@@ -10,6 +10,7 @@ use std::{
     },
     path::{Component, Path, PathBuf, Prefix},
     process::Command,
+    sync::OnceLock,
     time::{Duration, Instant},
 };
 use windows::{
@@ -86,12 +87,80 @@ pub(super) fn default_install_dir() -> PathBuf {
         .join(APP_NAME)
 }
 
+#[derive(Clone, Debug)]
+pub(super) struct OpError {
+    pub(super) user_message: String,
+    pub(super) technical_detail: String,
+}
+
+impl OpError {
+    pub(super) fn validation(msg: String) -> Self {
+        Self {
+            technical_detail: msg.clone(),
+            user_message: msg,
+        }
+    }
+
+    pub(super) fn system(user_message: &str, technical: impl Into<String>) -> Self {
+        let tech = technical.into();
+        Self {
+            user_message: user_message.to_owned(),
+            technical_detail: format!("{user_message}\n\nDetails: {tech}"),
+        }
+    }
+}
+
+struct UninstallRegSnapshot {
+    display_name: Option<String>,
+    display_version: Option<String>,
+    publisher: Option<String>,
+    display_icon: Option<String>,
+    install_location: Option<String>,
+    uninstall_string: Option<String>,
+    url_info_about: Option<String>,
+    help_link: Option<String>,
+}
+
+fn snapshot_uninstall_entry() -> Option<UninstallRegSnapshot> {
+    let display_version = read_reg_sz(UNINSTALL_REG_KEY, w!("DisplayVersion"))?;
+    Some(UninstallRegSnapshot {
+        display_name: read_reg_sz(UNINSTALL_REG_KEY, w!("DisplayName")),
+        display_version: Some(display_version),
+        publisher: read_reg_sz(UNINSTALL_REG_KEY, w!("Publisher")),
+        display_icon: read_reg_sz(UNINSTALL_REG_KEY, w!("DisplayIcon")),
+        install_location: read_reg_sz(UNINSTALL_REG_KEY, w!("InstallLocation")),
+        uninstall_string: read_reg_sz(UNINSTALL_REG_KEY, w!("UninstallString")),
+        url_info_about: read_reg_sz(UNINSTALL_REG_KEY, w!("URLInfoAbout")),
+        help_link: read_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink")),
+    })
+}
+
+fn restore_uninstall_entry(snap: &UninstallRegSnapshot) {
+    for (name, val) in [
+        (w!("DisplayName"), &snap.display_name),
+        (w!("DisplayVersion"), &snap.display_version),
+        (w!("Publisher"), &snap.publisher),
+        (w!("DisplayIcon"), &snap.display_icon),
+        (w!("InstallLocation"), &snap.install_location),
+        (w!("UninstallString"), &snap.uninstall_string),
+        (w!("URLInfoAbout"), &snap.url_info_about),
+        (w!("HelpLink"), &snap.help_link),
+    ] {
+        if let Some(v) = val {
+            let _ = set_reg_sz(UNINSTALL_REG_KEY, name, v);
+        }
+    }
+}
+
 pub(super) fn estimated_size_mb() -> u32 {
-    let exe_bytes = std::env::current_exe()
-        .ok()
-        .and_then(|p| fs::metadata(p).ok())
-        .map_or(1_500_000, |m| m.len());
-    ((exe_bytes + 512 * 1024) / (1024 * 1024)).max(2) as u32
+    static CACHED: OnceLock<u32> = OnceLock::new();
+    *CACHED.get_or_init(|| {
+        let exe_bytes = std::env::current_exe()
+            .ok()
+            .and_then(|p| fs::metadata(p).ok())
+            .map_or(1_500_000, |m| m.len());
+        ((exe_bytes + 512 * 1024) / (1024 * 1024)).max(2) as u32
+    })
 }
 
 pub(super) fn detect_existing_install() -> Option<ExistingInstall> {
@@ -337,18 +406,40 @@ pub(super) fn pick_folder_dialog(owner: HWND, current: &Path) -> Option<PathBuf>
 pub(super) fn run_install(
     cfg: &InstallConfig,
     mut report: impl FnMut(u8, ProgressStage),
-) -> std::result::Result<PathBuf, String> {
+) -> std::result::Result<PathBuf, OpError> {
+    let strings = cfg.locale.strings();
     report(8, ProgressStage::Validate);
-    let target_dir = validate_install_dir(&cfg.install_dir, cfg.locale)?;
-    let source_exe = std::env::current_exe()
-        .map_err(|e| format!("Could not resolve current executable: {e}"))?;
+    let target_dir =
+        validate_install_dir(&cfg.install_dir, cfg.locale).map_err(OpError::validation)?;
+    let source_exe = std::env::current_exe().map_err(|e| {
+        OpError::system(
+            strings.err_generic_install,
+            format!("Could not resolve current executable: {e}"),
+        )
+    })?;
     let dir_existed = target_dir.exists();
-    fs::create_dir_all(&target_dir)
-        .map_err(|e| format!("Could not create destination folder: {e}"))?;
+    fs::create_dir_all(&target_dir).map_err(|e| {
+        OpError::system(
+            strings.err_dir_access,
+            format!("Could not create destination folder: {e}"),
+        )
+    })?;
+
+    let cleanup_new_dir = || {
+        if !dir_existed {
+            let _ = fs::remove_dir(&target_dir);
+        }
+    };
 
     // Verify write permission cleanly before modifying existing binaries.
     let probe = target_dir.join(".vellium-write-check.tmp");
-    fs::write(&probe, b"ok").map_err(|e| format!("Destination folder is not writable: {e}"))?;
+    if let Err(e) = fs::write(&probe, b"ok") {
+        cleanup_new_dir();
+        return Err(OpError::system(
+            strings.err_dir_access,
+            format!("Destination folder is not writable: {e}"),
+        ));
+    }
     let _ = fs::remove_file(&probe);
 
     report(26, ProgressStage::StopRunning);
@@ -362,26 +453,44 @@ pub(super) fn run_install(
     let mut replaced_binary = false;
     if !same_file {
         let tmp_exe = target_dir.join("Context Actions.exe.tmp");
-        let copied = fs::copy(&source_exe, &tmp_exe)
-            .map_err(|e| format!("Failed to stage executable: {e}"))?;
+        let copied = match fs::copy(&source_exe, &tmp_exe) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                let _ = fs::remove_file(&tmp_exe);
+                cleanup_new_dir();
+                return Err(OpError::system(
+                    strings.err_copy_files,
+                    format!("Failed to stage executable: {e}"),
+                ));
+            }
+        };
         let expected = match fs::metadata(&source_exe) {
             Ok(meta) => meta.len(),
             Err(e) => {
                 let _ = fs::remove_file(&tmp_exe);
-                return Err(format!("Failed to read source executable metadata: {e}"));
+                cleanup_new_dir();
+                return Err(OpError::system(
+                    strings.err_copy_files,
+                    format!("Failed to read source executable metadata: {e}"),
+                ));
             }
         };
         if copied != expected {
             let _ = fs::remove_file(&tmp_exe);
-            return Err("Staged executable size verification failed.".into());
+            cleanup_new_dir();
+            return Err(OpError::system(
+                strings.err_copy_files,
+                "Staged executable size verification failed.",
+            ));
         }
         had_existing = target_exe.exists();
         if had_existing {
             let _ = fs::remove_file(&backup_exe);
             if let Err(e) = fs::rename(&target_exe, &backup_exe) {
                 let _ = fs::remove_file(&tmp_exe);
-                return Err(format!(
-                    "Existing binary is locked and cannot be replaced: {e}"
+                return Err(OpError::system(
+                    strings.err_copy_files,
+                    format!("Existing binary is locked and cannot be replaced: {e}"),
                 ));
             }
         }
@@ -389,23 +498,28 @@ pub(super) fn run_install(
             let _ = fs::remove_file(&tmp_exe);
             if had_existing {
                 let _ = fs::rename(&backup_exe, &target_exe);
+            } else {
+                cleanup_new_dir();
             }
-            return Err(format!("Atomic binary replacement failed: {err}"));
+            return Err(OpError::system(
+                strings.err_copy_files,
+                format!("Atomic binary replacement failed: {err}"),
+            ));
         }
         replaced_binary = true;
     }
 
     // Snapshot pre-existing shortcuts and registration state so any failure in post-steps rolls
-    // back newly created files, shortcuts, and registry entries cleanly without orphans.
+    // back newly created files, shortcuts, autostart, and Uninstall registry cleanly.
     let desktop_lnk = known_folder(&FOLDERID_Desktop).map(|d| d.join(SHORTCUT_NAME));
     let start_menu_lnk = known_folder(&FOLDERID_Programs).map(|p| p.join(SHORTCUT_NAME));
     let had_desktop_lnk = desktop_lnk.as_ref().is_some_and(|p| p.exists());
     let had_start_menu_lnk = start_menu_lnk.as_ref().is_some_and(|p| p.exists());
-    let had_uninstall_reg = detect_existing_install().is_some();
-    let had_autostart = menu::has_startup_entry();
+    let prev_uninstall = snapshot_uninstall_entry();
+    let prev_autostart_cmd = read_reg_sz(RUN_KEY, RUN_VALUE);
     let mut created_files: Vec<PathBuf> = Vec::new();
-    let mut wrote_autostart = false;
-    let mut wrote_uninstall_reg = false;
+    let mut touched_autostart = false;
+    let mut touched_uninstall_reg = false;
 
     // Keep backup_exe until shortcuts, autostart, and Apps & Features registration all succeed
     // so any failure rolls back cleanly and DisplayVersion is only updated once every step passes.
@@ -440,10 +554,10 @@ pub(super) fn run_install(
                 created_files.push(lnk.clone());
             }
         }
+        touched_autostart = true;
         set_autostart_entry(&target_exe, cfg.autostart)?;
-        wrote_autostart = cfg.autostart;
+        touched_uninstall_reg = true;
         register_uninstall_entry(&target_dir, &target_exe)?;
-        wrote_uninstall_reg = true;
         Ok(())
     })();
 
@@ -457,13 +571,21 @@ pub(super) fn run_install(
             dir_existed,
             &created_files,
         );
-        if wrote_autostart && !had_autostart {
-            remove_autostart_entry();
+        if touched_autostart {
+            if let Some(ref prev_cmd) = prev_autostart_cmd {
+                let _ = set_reg_sz(RUN_KEY, RUN_VALUE, prev_cmd);
+            } else {
+                remove_autostart_entry();
+            }
         }
-        if wrote_uninstall_reg && !had_uninstall_reg && !had_existing {
-            delete_reg_tree(UNINSTALL_REG_KEY);
+        if touched_uninstall_reg {
+            if let Some(ref prev_reg) = prev_uninstall {
+                restore_uninstall_entry(prev_reg);
+            } else if !had_existing {
+                delete_reg_tree(UNINSTALL_REG_KEY);
+            }
         }
-        return Err(err);
+        return Err(OpError::system(strings.err_shortcuts, err));
     }
 
     if had_existing {
@@ -508,7 +630,8 @@ pub(super) fn rollback_failed_install_files(
 pub(super) fn run_uninstall(
     cfg: &UninstallConfig,
     mut report: impl FnMut(u8, ProgressStage),
-) -> std::result::Result<Option<PathBuf>, String> {
+) -> std::result::Result<Option<PathBuf>, OpError> {
+    let strings = cfg.locale.strings();
     report(12, ProgressStage::StopRunning);
     stop_running_toolbar();
 
@@ -522,7 +645,7 @@ pub(super) fn run_uninstall(
     if let Some(dir) = target_dir
         && dir.exists()
     {
-        let validated_dir = validate_install_dir(&dir, cfg.locale)?;
+        let validated_dir = validate_install_dir(&dir, cfg.locale).map_err(OpError::validation)?;
         let installed_exe = validated_dir.join(EXE_NAME);
         let backup_exe = validated_dir.join("Context Actions.exe.bak");
         let tmp_exe = validated_dir.join("Context Actions.exe.tmp");
@@ -539,8 +662,12 @@ pub(super) fn run_uninstall(
             deferred_self_dir = Some(validated_dir);
         } else {
             if installed_exe.exists() {
-                fs::remove_file(&installed_exe)
-                    .map_err(|e| format!("Could not remove installed executable: {e}"))?;
+                fs::remove_file(&installed_exe).map_err(|e| {
+                    OpError::system(
+                        strings.err_remove_files,
+                        format!("Could not remove installed executable: {e}"),
+                    )
+                })?;
             }
             let _ = fs::remove_file(&backup_exe);
             let _ = fs::remove_file(&tmp_exe);

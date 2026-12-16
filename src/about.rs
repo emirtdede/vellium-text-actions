@@ -1,21 +1,28 @@
 //! AMOLED black "About & Legal" dialog implementing the Vellium Teknoloji A.S. corporate
 //! identity, official contact addresses, bilingual live legal links, social links,
 //! Microsoft platform references, and real Rust dependency license notices.
-use super::menu;
-use std::cell::{Cell, RefCell};
+use super::{
+    menu,
+    ui_common::{
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d, draw_app_emblem, high_contrast_enabled,
+        rgba_u8 as rgba,
+    },
+};
+use std::{
+    cell::{Cell, RefCell},
+    sync::OnceLock,
+};
 use windows::{
     Win32::{
         Foundation::*,
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
-            Dwm::*,
             Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
-            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
@@ -28,7 +35,7 @@ use windows::{
     },
     core::{PCWSTR, Result, w},
 };
-use windows_numerics::Vector2;
+use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: f32 = 880.0;
 const LOGICAL_H: f32 = 680.0;
@@ -551,6 +558,11 @@ fn compute_layout() -> Layout {
     }
 }
 
+fn layout() -> &'static Layout {
+    static LAYOUT: OnceLock<Layout> = OnceLock::new();
+    LAYOUT.get_or_init(compute_layout)
+}
+
 #[derive(Default)]
 struct State {
     scale: f32,
@@ -705,7 +717,7 @@ pub(super) fn open(owner: HWND) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_window_chrome(hwnd);
+        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
         let _ = SetForegroundWindow(hwnd);
@@ -741,78 +753,8 @@ fn window_title(tr: bool) -> &'static str {
     }
 }
 
-fn high_contrast_enabled() -> bool {
-    let mut contrast = HIGHCONTRASTW {
-        cbSize: size_of::<HIGHCONTRASTW>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: Standard read-only SPI_GETHIGHCONTRAST query with exact struct size.
-    unsafe {
-        SystemParametersInfoW(
-            SPI_GETHIGHCONTRAST,
-            contrast.cbSize,
-            Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-        .is_ok()
-            && contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
-    }
-}
-
-unsafe fn apply_window_chrome(hwnd: HWND) {
-    let hc = high_contrast_enabled();
-    let dark = i32::from(!hc);
-    // SAFETY: Applies DWM dark/AMOLED caption attributes strictly to our About window.
-    unsafe {
-        let small_icon = menu::titlebar_icon().unwrap_or_default();
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_SMALL as usize)),
-            Some(LPARAM(small_icon.0 as isize)),
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE,
-            (&dark as *const i32).cast(),
-            size_of::<i32>() as u32,
-        );
-        let (caption, border, text) = if hc {
-            (
-                COLORREF(DWMWA_COLOR_DEFAULT),
-                COLORREF(DWMWA_COLOR_DEFAULT),
-                COLORREF(DWMWA_COLOR_DEFAULT),
-            )
-        } else {
-            (
-                COLORREF(0x0000_0000),
-                COLORREF(0x0024_1E1E),
-                COLORREF(0x00F7_F5F5),
-            )
-        };
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_CAPTION_COLOR,
-            (&caption as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_BORDER_COLOR,
-            (&border as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_TEXT_COLOR,
-            (&text as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-    }
-}
-
 fn max_scroll(viewport_h: f32) -> f32 {
-    (compute_layout().content_height - viewport_h).max(0.0)
+    (layout().content_height - viewport_h).max(0.0)
 }
 
 fn clamp_scroll(scroll: f32, viewport_h: f32) -> f32 {
@@ -820,7 +762,7 @@ fn clamp_scroll(scroll: f32, viewport_h: f32) -> f32 {
 }
 
 fn scrollbar_thumb_rect(scroll: f32, viewport_h: f32) -> Option<LogicalRect> {
-    let layout = compute_layout();
+    let layout = layout();
     let max = (layout.content_height - viewport_h).max(0.0);
     if max <= 0.5 {
         return None;
@@ -843,7 +785,7 @@ fn hit_test(x: f32, y: f32, scroll: f32, viewport_h: f32) -> Option<Hit> {
         }
     }
     let cy = y + scroll;
-    let l = compute_layout();
+    let l = layout();
     if l.site_link.contains(x, cy) {
         return Some(Hit::SiteLink);
     }
@@ -955,8 +897,8 @@ fn hit_rect(l: &Layout, hit: Hit) -> Option<LogicalRect> {
 }
 
 fn scroll_hit_into_view(scroll: f32, viewport_h: f32, hit: Hit) -> f32 {
-    let layout = compute_layout();
-    let Some(r) = hit_rect(&layout, hit) else {
+    let layout = layout();
+    let Some(r) = hit_rect(layout, hit) else {
         return scroll;
     };
     let margin = 24.0;
@@ -1066,7 +1008,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let lx = px / scale;
                     let ly = py / scale;
                     if st.dragging {
-                        let layout = compute_layout();
+                        let layout = layout();
                         let max = (layout.content_height - st.viewport_h).max(0.0);
                         let track_top = 12.0;
                         let track_h = (st.viewport_h - 24.0).max(40.0);
@@ -1085,25 +1027,31 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     }
                 });
                 if redraw {
+                    let mut track = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    let _ = TrackMouseEvent(&mut track);
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
-                let mut track = TRACKMOUSEEVENT {
-                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: TME_LEAVE,
-                    hwndTrack: hwnd,
-                    dwHoverTime: 0,
-                };
-                let _ = TrackMouseEvent(&mut track);
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
-                STATE.with(|s| {
+                let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    if !st.dragging && st.hover.is_some() {
-                        st.hover = None;
-                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    if !st.dragging {
+                        let had_hover = st.hover.take().is_some();
+                        let had_pressed = st.pressed.take().is_some();
+                        had_hover || had_pressed
+                    } else {
+                        false
                     }
                 });
+                if changed {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_LBUTTONDOWN => {
@@ -1127,7 +1075,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             }
                         }
                         Some(Hit::ScrollTrack) => {
-                            let layout = compute_layout();
+                            let layout = layout();
                             let max = (layout.content_height - st.viewport_h).max(0.0);
                             let track_top = 12.0;
                             let track_h = (st.viewport_h - 24.0).max(40.0);
@@ -1142,9 +1090,15 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             redraw = true;
                         }
                         other => {
-                            st.focus = None;
-                            st.pressed = other;
-                            redraw = true;
+                            let had_focus = st.focus.take().is_some();
+                            if is_pointer_hit(other) {
+                                st.pressed = other;
+                                capture = true;
+                                redraw = true;
+                            } else {
+                                st.pressed = None;
+                                redraw = had_focus;
+                            }
                         }
                     }
                 });
@@ -1161,19 +1115,27 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
                 let mut release = false;
                 let mut action = None;
+                let mut redraw = false;
                 STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let scale = st.scale.max(0.5);
                     let hit = hit_test(px / scale, py / scale, st.scroll, st.viewport_h);
+                    let hover_changed = st.hover != hit;
                     if st.dragging {
                         st.dragging = false;
                         st.hover = hit;
                         release = true;
+                        redraw = true;
                     } else if let Some(pressed) = st.pressed.take() {
                         st.hover = hit;
+                        release = true;
+                        redraw = true;
                         if hit == Some(pressed) {
                             action = Some(pressed);
                         }
+                    } else if hover_changed {
+                        st.hover = hit;
+                        redraw = true;
                     }
                 });
                 if release {
@@ -1181,18 +1143,26 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 if let Some(hit) = action {
                     trigger_hit(hwnd, hit);
+                    redraw = true;
                 }
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                if redraw {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_CAPTURECHANGED => {
-                STATE.with(|s| {
+                // Keep `st.hover` intact so synchronous WM_CAPTURECHANGED from ReleaseCapture()
+                // inside WM_LBUTTONUP never wipes the freshly computed hover highlight/cursor.
+                let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    let was_d = st.dragging;
+                    let was_p = st.pressed.take().is_some();
                     st.dragging = false;
-                    st.pressed = None;
-                    st.hover = None;
+                    was_d || was_p
                 });
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                if changed {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_TIMER if wp.0 == COPIED_TIMER => {
@@ -1293,7 +1263,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED => {
-                apply_window_chrome(hwnd);
+                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -1491,6 +1461,7 @@ struct AboutPainter {
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke_round: ID2D1StrokeStyle,
+    vellium_logo: Option<ID2D1PathGeometry>,
     title_fmt: IDWriteTextFormat,
     section_fmt: IDWriteTextFormat,
     card_title_fmt: IDWriteTextFormat,
@@ -1501,27 +1472,8 @@ struct AboutPainter {
     mono_fmt: IDWriteTextFormat,
     center_small_fmt: IDWriteTextFormat,
     badge_fmt: IDWriteTextFormat,
-    mem_dc: HDC,
-    bitmap: HBITMAP,
-    old_bitmap: HGDIOBJ,
-    buf_size: (i32, i32),
-}
-
-impl Drop for AboutPainter {
-    fn drop(&mut self) {
-        // SAFETY: Releases owned GDI resources created exclusively by this painter.
-        unsafe {
-            if !self.mem_dc.is_invalid() {
-                if !self.old_bitmap.is_invalid() {
-                    let _ = SelectObject(self.mem_dc, self.old_bitmap);
-                }
-                if !self.bitmap.is_invalid() {
-                    let _ = DeleteObject(self.bitmap.into());
-                }
-                let _ = DeleteDC(self.mem_dc);
-            }
-        }
-    }
+    buffer: DibBuffer,
+    recreate_streak: u8,
 }
 
 impl AboutPainter {
@@ -1666,15 +1618,14 @@ impl AboutPainter {
                 DWRITE_TEXT_ALIGNMENT_CENTER,
                 false,
             )?;
-            let mem_dc = CreateCompatibleDC(None);
-            if mem_dc.is_invalid() {
-                return Err(windows::core::Error::from_hresult(E_FAIL));
-            }
+            let buffer = DibBuffer::new()?;
+            let vellium_logo = build_vellium_logo_geometry(&factory, 0.0, 0.0, 22.0, 17.6).ok();
             Ok(Self {
                 factory,
                 target,
                 brush,
                 stroke_round,
+                vellium_logo,
                 title_fmt,
                 section_fmt,
                 card_title_fmt,
@@ -1685,56 +1636,9 @@ impl AboutPainter {
                 mono_fmt,
                 center_small_fmt,
                 badge_fmt,
-                mem_dc,
-                bitmap: HBITMAP::default(),
-                old_bitmap: HGDIOBJ::default(),
-                buf_size: (0, 0),
+                buffer,
+                recreate_streak: 0,
             })
-        }
-    }
-
-    fn ensure_buffer(&mut self, w: i32, h: i32) -> bool {
-        if w <= 0 || h <= 0 {
-            return false;
-        }
-        if self.buf_size.0 >= w && self.buf_size.1 >= h && !self.bitmap.is_invalid() {
-            return true;
-        }
-        let tw = self.buf_size.0.max(w);
-        let th = self.buf_size.1.max(h);
-        let info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: tw,
-                biHeight: -th,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        // SAFETY: Creates a 32-bit DIB section owned exclusively by this painter.
-        unsafe {
-            let mut bits = std::ptr::null_mut();
-            let Ok(next) =
-                CreateDIBSection(Some(self.mem_dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
-            else {
-                return false;
-            };
-            if next.is_invalid() {
-                return false;
-            }
-            let prev = SelectObject(self.mem_dc, next.into());
-            if self.old_bitmap.is_invalid() {
-                self.old_bitmap = prev;
-            }
-            if !self.bitmap.is_invalid() {
-                let _ = DeleteObject(self.bitmap.into());
-            }
-            self.bitmap = next;
-            self.buf_size = (tw, th);
-            true
         }
     }
 
@@ -1979,61 +1883,38 @@ impl AboutPainter {
         self.round_box(box_rect, 10.0, p.tile, p.border);
         let pad = size * 0.16;
         let k = (size - pad * 2.0) / 24.0;
-        let ox = x + pad;
-        let oy = y + pad;
         // SAFETY: Active BeginDraw..EndDraw context on UI thread.
         unsafe {
-            self.brush.SetColor(&p.text);
-            self.target.DrawRoundedRectangle(
-                &D2D1_ROUNDED_RECT {
-                    rect: D2D_RECT_F {
-                        left: ox + 2.5 * k,
-                        top: oy + 4.5 * k,
-                        right: ox + 21.5 * k,
-                        bottom: oy + 15.0 * k,
-                    },
-                    radiusX: 4.25 * k,
-                    radiusY: 4.25 * k,
-                },
+            draw_app_emblem(
+                &self.target,
                 &self.brush,
-                (1.9 * k).max(1.3),
-                Some(&self.stroke_round),
-            );
-            for cx in [7.4_f32, 12.0, 16.6] {
-                self.target.FillEllipse(
-                    &D2D1_ELLIPSE {
-                        point: Vector2 {
-                            X: ox + cx * k,
-                            Y: oy + 9.75 * k,
-                        },
-                        radiusX: 1.35 * k,
-                        radiusY: 1.35 * k,
-                    },
-                    &self.brush,
-                );
-            }
-            self.target.DrawLine(
-                Vector2 {
-                    X: ox + 6.5 * k,
-                    Y: oy + 19.25 * k,
-                },
-                Vector2 {
-                    X: ox + 17.5 * k,
-                    Y: oy + 19.25 * k,
-                },
-                &self.brush,
-                (1.9 * k).max(1.3),
-                Some(&self.stroke_round),
+                &self.stroke_round,
+                x + pad,
+                y + pad,
+                k,
+                1.3,
+                p.text,
             );
         }
     }
 
-    fn draw_vellium_logo(&self, x: f32, y: f32, w: f32, h: f32, color: D2D1_COLOR_F) {
-        if let Ok(geometry) = build_vellium_logo_geometry(&self.factory, x, y, w, h) {
-            // SAFETY: Geometry was built on this painter's factory and stays on the UI thread.
+    fn draw_vellium_logo(&self, x: f32, y: f32, color: D2D1_COLOR_F) {
+        if let Some(geometry) = &self.vellium_logo {
+            // SAFETY: Cached geometry was built on this painter's factory and stays on the UI thread.
             unsafe {
+                let mut prev = Matrix3x2::identity();
+                self.target.GetTransform(&mut prev);
+                self.target.SetTransform(&Matrix3x2 {
+                    M11: prev.M11,
+                    M12: prev.M12,
+                    M21: prev.M21,
+                    M22: prev.M22,
+                    M31: prev.M31 + x * prev.M11,
+                    M32: prev.M32 + y * prev.M22,
+                });
                 self.brush.SetColor(&color);
-                self.target.FillGeometry(&geometry, &self.brush, None);
+                self.target.FillGeometry(geometry, &self.brush, None);
+                self.target.SetTransform(&prev);
             }
         }
     }
@@ -2089,7 +1970,7 @@ impl AboutPainter {
     fn paint(&mut self, dc: HDC, client: RECT) -> bool {
         let width = client.right - client.left;
         let height = client.bottom - client.top;
-        if !self.ensure_buffer(width, height) {
+        if !self.buffer.ensure_at_least(width, height) {
             return false;
         }
         let local = RECT {
@@ -2116,15 +1997,15 @@ impl AboutPainter {
         });
         let tr = menu::tr();
         let p = current_palette();
-        let l = compute_layout();
+        let l = layout();
 
-        // SAFETY: mem_dc holds a valid 32-bit DIBSection of at least width x height pixels.
+        // SAFETY: buffer.dc() holds a valid 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            if self.target.BindDC(self.mem_dc, &local).is_err() {
+            if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return false;
             }
             self.target.BeginDraw();
-            self.target.SetTransform(&windows_numerics::Matrix3x2 {
+            self.target.SetTransform(&Matrix3x2 {
                 M11: scale,
                 M22: scale,
                 ..Default::default()
@@ -2350,7 +2231,7 @@ impl AboutPainter {
                 1.0,
                 None,
             );
-            self.draw_vellium_logo(hl.left + 18.0, hl.bottom - 34.0, 22.0, 17.6, p.text);
+            self.draw_vellium_logo(hl.left + 18.0, hl.bottom - 34.0, p.text);
             let sig_text = format!("© {COPYRIGHT_YEAR} {COMPANY_NAME}");
             self.text(
                 &sig_text,
@@ -2748,7 +2629,7 @@ impl AboutPainter {
 
             // Dedicated keyboard focus ring (preserved independently of mouse hover).
             if let Some(focused) = focus
-                && let Some(raw_rect) = hit_rect(&l, focused)
+                && let Some(raw_rect) = hit_rect(l, focused)
             {
                 let mut fr = raw_rect.to_d2d(scroll);
                 let radius = match focused {
@@ -2810,7 +2691,8 @@ impl AboutPainter {
             }
 
             if let Err(err) = self.target.EndDraw(None, None) {
-                if err.code() == D2DERR_RECREATE_TARGET {
+                if err.code() == D2DERR_RECREATE_TARGET && self.recreate_streak < 2 {
+                    self.recreate_streak += 1;
                     let props = D2D1_RENDER_TARGET_PROPERTIES {
                         r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
                         pixelFormat: D2D1_PIXEL_FORMAT {
@@ -2833,13 +2715,14 @@ impl AboutPainter {
                 }
                 return false;
             }
+            self.recreate_streak = 0;
             let _ = BitBlt(
                 dc,
                 client.left,
                 client.top,
                 width,
                 height,
-                Some(self.mem_dc),
+                Some(self.buffer.dc()),
                 0,
                 0,
                 SRCCOPY,
@@ -3003,25 +2886,6 @@ fn build_vellium_logo_geometry(
         }
         sink.Close()?;
         Ok(geometry)
-    }
-}
-
-const fn rgba(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
-    D2D1_COLOR_F {
-        r: r as f32 / 255.0,
-        g: g as f32 / 255.0,
-        b: b as f32 / 255.0,
-        a,
-    }
-}
-
-fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
-    let v = color.0;
-    D2D1_COLOR_F {
-        r: (v & 0xFF) as f32 / 255.0,
-        g: ((v >> 8) & 0xFF) as f32 / 255.0,
-        b: ((v >> 16) & 0xFF) as f32 / 255.0,
-        a: alpha,
     }
 }
 

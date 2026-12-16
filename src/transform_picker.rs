@@ -1,5 +1,10 @@
 //! AMOLED black multi-select and reorderable Transform manager dialog with a minimal Direct2D scrollbar.
-use super::{menu, text};
+use super::{
+    menu, text,
+    ui_common::{
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d, high_contrast_enabled, rgba_u8 as rgba,
+    },
+};
 use std::cell::{Cell, RefCell};
 use windows::{
     Win32::{
@@ -7,13 +12,11 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
-            Dwm::*,
             Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
-            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
@@ -193,81 +196,18 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_window_chrome(hwnd);
+        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
     }
 }
 
-fn high_contrast_enabled() -> bool {
-    let mut contrast = HIGHCONTRASTW {
-        cbSize: size_of::<HIGHCONTRASTW>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: Standard read-only SPI_GETHIGHCONTRAST query.
-    unsafe {
-        SystemParametersInfoW(
-            SPI_GETHIGHCONTRAST,
-            contrast.cbSize,
-            Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-        .is_ok()
-            && contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
-    }
-}
-
-unsafe fn apply_window_chrome(hwnd: HWND) {
-    let hc = high_contrast_enabled();
-    let dark = i32::from(!hc);
-    // SAFETY: Applies DWM dark/AMOLED chrome attributes strictly to our owned dialog HWND.
-    unsafe {
-        let small_icon = menu::titlebar_icon().unwrap_or_default();
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_SMALL as usize)),
-            Some(LPARAM(small_icon.0 as isize)),
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE,
-            (&dark as *const i32).cast(),
-            size_of::<i32>() as u32,
-        );
-        let (caption, border, text_c) = if hc {
-            (
-                COLORREF(DWMWA_COLOR_DEFAULT),
-                COLORREF(DWMWA_COLOR_DEFAULT),
-                COLORREF(DWMWA_COLOR_DEFAULT),
-            )
-        } else {
-            (
-                COLORREF(0x0000_0000),
-                COLORREF(0x0024_1E1E),
-                COLORREF(0x00F7_F5F5),
-            )
-        };
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_CAPTION_COLOR,
-            (&caption as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_BORDER_COLOR,
-            (&border as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_TEXT_COLOR,
-            (&text_c as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-    }
+fn clear_capture_state(st: &mut State) -> bool {
+    let was_d = st.dragging;
+    let was_p = st.pressed.take().is_some();
+    st.dragging = false;
+    was_d || was_p
 }
 
 fn ensure_row_visible(scroll: f32, pos: usize) -> f32 {
@@ -639,14 +579,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_CAPTURECHANGED => {
-                let changed = STATE.with(|s| {
-                    let mut st = s.borrow_mut();
-                    let was_d = st.dragging;
-                    let was_p = st.pressed.take().is_some();
-                    let was_h = st.hover.take().is_some();
-                    st.dragging = false;
-                    was_d || was_p || was_h
-                });
+                // Keep `st.hover` intact so synchronous WM_CAPTURECHANGED from ReleaseCapture()
+                // inside WM_LBUTTONUP never wipes the freshly computed hover highlight/cursor.
+                let changed = STATE.with(|s| clear_capture_state(&mut s.borrow_mut()));
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
@@ -844,7 +779,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED => {
-                apply_window_chrome(hwnd);
+                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -929,27 +864,8 @@ struct DialogPainter {
     body_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
     muted_fmt: IDWriteTextFormat,
-    mem_dc: HDC,
-    bitmap: HBITMAP,
-    old_bitmap: HGDIOBJ,
-    buf_size: (i32, i32),
-}
-
-impl Drop for DialogPainter {
-    fn drop(&mut self) {
-        // SAFETY: Releases owned scratch GDI objects.
-        unsafe {
-            if !self.mem_dc.is_invalid() {
-                if !self.old_bitmap.is_invalid() {
-                    let _ = SelectObject(self.mem_dc, self.old_bitmap);
-                }
-                if !self.bitmap.is_invalid() {
-                    let _ = DeleteObject(self.bitmap.into());
-                }
-                let _ = DeleteDC(self.mem_dc);
-            }
-        }
-    }
+    buffer: DibBuffer,
+    recreate_streak: u8,
 }
 
 impl DialogPainter {
@@ -1027,10 +943,7 @@ impl DialogPainter {
                 DWRITE_FONT_WEIGHT_NORMAL,
                 DWRITE_TEXT_ALIGNMENT_LEADING,
             )?;
-            let mem_dc = CreateCompatibleDC(None);
-            if mem_dc.is_invalid() {
-                return Err(windows::core::Error::from_hresult(E_FAIL));
-            }
+            let buffer = DibBuffer::new()?;
             Ok(Self {
                 factory,
                 target,
@@ -1040,56 +953,9 @@ impl DialogPainter {
                 body_fmt,
                 center_fmt,
                 muted_fmt,
-                mem_dc,
-                bitmap: HBITMAP::default(),
-                old_bitmap: HGDIOBJ::default(),
-                buf_size: (0, 0),
+                buffer,
+                recreate_streak: 0,
             })
-        }
-    }
-
-    fn ensure_buffer(&mut self, width: i32, height: i32) -> bool {
-        if width <= 0 || height <= 0 {
-            return false;
-        }
-        if self.buf_size.0 >= width && self.buf_size.1 >= height && !self.bitmap.is_invalid() {
-            return true;
-        }
-        let target_w = self.buf_size.0.max(width);
-        let target_h = self.buf_size.1.max(height);
-        let info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: target_w,
-                biHeight: -target_h,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        // SAFETY: Creates a 32-bit top-down DIBSection for double-buffered dialog painting.
-        unsafe {
-            let mut bits = std::ptr::null_mut();
-            let Ok(next) =
-                CreateDIBSection(Some(self.mem_dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
-            else {
-                return false;
-            };
-            if next.is_invalid() {
-                return false;
-            }
-            let prev = SelectObject(self.mem_dc, next.into());
-            if self.old_bitmap.is_invalid() {
-                self.old_bitmap = prev;
-            }
-            if !self.bitmap.is_invalid() {
-                let _ = DeleteObject(self.bitmap.into());
-            }
-            self.bitmap = next;
-            self.buf_size = (target_w, target_h);
-            true
         }
     }
 
@@ -1107,7 +973,7 @@ impl DialogPainter {
     ) -> bool {
         let width = bounds.right - bounds.left;
         let height = bounds.bottom - bounds.top;
-        if !self.ensure_buffer(width, height) {
+        if !self.buffer.ensure_at_least(width, height) {
             return false;
         }
         let focused_row = match focus {
@@ -1124,7 +990,7 @@ impl DialogPainter {
         let order = menu::transform_order();
         let selected_count = menu::selected_transforms().len();
         let hc = high_contrast_enabled();
-        // SAFETY: mem_dc holds a live 32-bit DIBSection of at least width x height pixels.
+        // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
             let accent = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHT)));
             let accent_text = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)));
@@ -1145,7 +1011,7 @@ impl DialogPainter {
                 rgba(138, 138, 152, 1.0)
             };
             let card_border = if hc { text_main } else { rgba(34, 34, 42, 1.0) };
-            if self.target.BindDC(self.mem_dc, &local).is_err() {
+            if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return false;
             }
             self.target.BeginDraw();
@@ -1385,36 +1251,39 @@ impl DialogPainter {
             );
 
             let finish = self.target.EndDraw(None, None);
-            if let Err(err) = finish
-                && err.code() == D2DERR_RECREATE_TARGET
-            {
-                let props = D2D1_RENDER_TARGET_PROPERTIES {
-                    r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                    pixelFormat: D2D1_PIXEL_FORMAT {
-                        format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                        alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                    },
-                    dpiX: 96.0,
-                    dpiY: 96.0,
-                    usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                    minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-                };
-                if let Ok(target) = self.factory.CreateDCRenderTarget(&props)
-                    && let Ok(brush) = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
-                {
-                    self.target = target;
-                    self.brush = brush;
-                    return true;
+            if let Err(err) = finish {
+                if err.code() == D2DERR_RECREATE_TARGET && self.recreate_streak < 2 {
+                    self.recreate_streak += 1;
+                    let props = D2D1_RENDER_TARGET_PROPERTIES {
+                        r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
+                        pixelFormat: D2D1_PIXEL_FORMAT {
+                            format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                            alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+                        },
+                        dpiX: 96.0,
+                        dpiY: 96.0,
+                        usage: D2D1_RENDER_TARGET_USAGE_NONE,
+                        minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
+                    };
+                    if let Ok(target) = self.factory.CreateDCRenderTarget(&props)
+                        && let Ok(brush) =
+                            target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
+                    {
+                        self.target = target;
+                        self.brush = brush;
+                        return true;
+                    }
                 }
                 return false;
             }
+            self.recreate_streak = 0;
             let _ = BitBlt(
                 dc,
                 bounds.left,
                 bounds.top,
                 width,
                 height,
-                Some(self.mem_dc),
+                Some(self.buffer.dc()),
                 0,
                 0,
                 SRCCOPY,
@@ -1629,23 +1498,8 @@ impl DialogPainter {
     }
 }
 
-const fn rgba(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
-    D2D1_COLOR_F {
-        r: r as f32 / 255.0,
-        g: g as f32 / 255.0,
-        b: b as f32 / 255.0,
-        a,
-    }
-}
-
 fn from_colorref(c: COLORREF) -> D2D1_COLOR_F {
-    let v = c.0;
-    D2D1_COLOR_F {
-        r: (v & 0xFF) as f32 / 255.0,
-        g: ((v >> 8) & 0xFF) as f32 / 255.0,
-        b: ((v >> 16) & 0xFF) as f32 / 255.0,
-        a: 1.0,
-    }
+    colorref_to_d2d(c, 1.0)
 }
 
 const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
@@ -1672,5 +1526,19 @@ mod tests {
         assert!(hit_is_enabled(Hit::RowToggle(0)));
         assert!(!hit_is_enabled(Hit::Thumb));
         assert!(!hit_is_enabled(Hit::Track));
+    }
+
+    #[test]
+    fn capture_release_clears_pressed_and_dragging_without_wiping_hover() {
+        let mut st = State {
+            hover: Some(Hit::RowToggle(2)),
+            pressed: Some(Hit::RowToggle(2)),
+            dragging: true,
+            ..Default::default()
+        };
+        assert!(clear_capture_state(&mut st));
+        assert!(!st.dragging);
+        assert!(st.pressed.is_none());
+        assert!(st.hover == Some(Hit::RowToggle(2)));
     }
 }

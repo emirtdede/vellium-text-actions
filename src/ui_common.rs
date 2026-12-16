@@ -1,0 +1,282 @@
+//! Shared Win32, DWM, GDI double-buffer, and Direct2D helpers used across native UI surfaces.
+use crate::menu;
+use windows::{
+    Win32::{
+        Foundation::*,
+        Graphics::{
+            Direct2D::{Common::*, *},
+            Dwm::*,
+            Gdi::*,
+        },
+        UI::{
+            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+            WindowsAndMessaging::*,
+        },
+    },
+    core::Result,
+};
+use windows_numerics::Vector2;
+
+pub(crate) const fn rgba_u8(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
+    D2D1_COLOR_F {
+        r: r as f32 / 255.0,
+        g: g as f32 / 255.0,
+        b: b as f32 / 255.0,
+        a,
+    }
+}
+
+pub(crate) fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
+    let v = color.0;
+    D2D1_COLOR_F {
+        r: (v & 0xFF) as f32 / 255.0,
+        g: ((v >> 8) & 0xFF) as f32 / 255.0,
+        b: ((v >> 16) & 0xFF) as f32 / 255.0,
+        a: alpha,
+    }
+}
+
+pub(crate) fn high_contrast_enabled() -> bool {
+    let mut contrast = HIGHCONTRASTW {
+        cbSize: size_of::<HIGHCONTRASTW>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: Standard read-only SPI_GETHIGHCONTRAST query with exact struct size.
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST,
+            contrast.cbSize,
+            Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .is_ok()
+            && contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
+    }
+}
+
+pub(crate) unsafe fn apply_amoled_chrome(hwnd: HWND, border_dark: COLORREF) -> bool {
+    let hc = high_contrast_enabled();
+    let dark = i32::from(!hc);
+    // SAFETY: Applies DWM dark/AMOLED caption attributes strictly to our owned dialog HWND.
+    unsafe {
+        let small_icon = menu::titlebar_icon().unwrap_or_default();
+        SendMessageW(
+            hwnd,
+            WM_SETICON,
+            Some(WPARAM(ICON_SMALL as usize)),
+            Some(LPARAM(small_icon.0 as isize)),
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&dark as *const i32).cast(),
+            size_of::<i32>() as u32,
+        );
+        let (caption, border, text) = if hc {
+            (
+                COLORREF(DWMWA_COLOR_DEFAULT),
+                COLORREF(DWMWA_COLOR_DEFAULT),
+                COLORREF(DWMWA_COLOR_DEFAULT),
+            )
+        } else {
+            (COLORREF(0x0000_0000), border_dark, COLORREF(0x00F7_F5F5))
+        };
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_CAPTION_COLOR,
+            (&caption as *const COLORREF).cast(),
+            size_of::<COLORREF>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            (&border as *const COLORREF).cast(),
+            size_of::<COLORREF>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_TEXT_COLOR,
+            (&text as *const COLORREF).cast(),
+            size_of::<COLORREF>() as u32,
+        );
+    }
+    hc
+}
+
+pub(crate) fn sector_angles(index: usize, count: usize, radius: f32, gap: f32) -> (f64, f64) {
+    let step = std::f64::consts::TAU / count.max(2) as f64;
+    let mid = -std::f64::consts::FRAC_PI_2 + index as f64 * step;
+    let delta = ((gap * 0.5) / radius.max(1.0)).clamp(0.0, 0.45) as f64;
+    let half_gap = delta.asin().min(step * 0.42);
+    (mid - step * 0.5 + half_gap, mid + step * 0.5 - half_gap)
+}
+
+pub(crate) fn on_circle(center: Vector2, radius: f32, angle: f64) -> Vector2 {
+    let (sin, cos) = angle.sin_cos();
+    Vector2 {
+        X: center.X + cos as f32 * radius,
+        Y: center.Y + sin as f32 * radius,
+    }
+}
+
+/// Canonical `assets/logo.svg` monochrome glyph (viewBox `0 0 24 24`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn draw_app_emblem(
+    target: &ID2D1RenderTarget,
+    brush: &ID2D1SolidColorBrush,
+    stroke: &ID2D1StrokeStyle,
+    ox: f32,
+    oy: f32,
+    k: f32,
+    stroke_min: f32,
+    color: D2D1_COLOR_F,
+) {
+    // SAFETY: Caller invokes only inside BeginDraw..EndDraw on a live Direct2D render target.
+    unsafe {
+        let stroke_w = (1.9 * k).max(stroke_min);
+        brush.SetColor(&color);
+        target.DrawRoundedRectangle(
+            &D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: ox + 2.5 * k,
+                    top: oy + 4.5 * k,
+                    right: ox + 21.5 * k,
+                    bottom: oy + 15.0 * k,
+                },
+                radiusX: 4.25 * k,
+                radiusY: 4.25 * k,
+            },
+            brush,
+            stroke_w,
+            Some(stroke),
+        );
+        for dot_x in [7.4_f32, 12.0, 16.6] {
+            target.FillEllipse(
+                &D2D1_ELLIPSE {
+                    point: Vector2 {
+                        X: ox + dot_x * k,
+                        Y: oy + 9.75 * k,
+                    },
+                    radiusX: 1.35 * k,
+                    radiusY: 1.35 * k,
+                },
+                brush,
+            );
+        }
+        target.DrawLine(
+            Vector2 {
+                X: ox + 6.5 * k,
+                Y: oy + 19.25 * k,
+            },
+            Vector2 {
+                X: ox + 17.5 * k,
+                Y: oy + 19.25 * k,
+            },
+            brush,
+            stroke_w,
+            Some(stroke),
+        );
+    }
+}
+
+/// Owned 32-bit top-down BGRA DIBSection + memory DC for flicker-free Direct2D painting.
+pub(crate) struct DibBuffer {
+    mem_dc: HDC,
+    bitmap: HBITMAP,
+    old_bitmap: HGDIOBJ,
+    size: (i32, i32),
+}
+
+impl Drop for DibBuffer {
+    fn drop(&mut self) {
+        // SAFETY: All GDI handles were created and owned exclusively by this DibBuffer.
+        unsafe {
+            if !self.mem_dc.is_invalid() {
+                if !self.old_bitmap.is_invalid() {
+                    let _ = SelectObject(self.mem_dc, self.old_bitmap);
+                }
+                if !self.bitmap.is_invalid() {
+                    let _ = DeleteObject(self.bitmap.into());
+                }
+                let _ = DeleteDC(self.mem_dc);
+            }
+        }
+    }
+}
+
+impl DibBuffer {
+    pub(crate) fn new() -> Result<Self> {
+        // SAFETY: Allocates a memory DC confined to the calling UI thread.
+        let mem_dc = unsafe { CreateCompatibleDC(None) };
+        if mem_dc.is_invalid() {
+            return Err(windows::core::Error::from_hresult(E_FAIL));
+        }
+        Ok(Self {
+            mem_dc,
+            bitmap: HBITMAP::default(),
+            old_bitmap: HGDIOBJ::default(),
+            size: (0, 0),
+        })
+    }
+
+    pub(crate) fn dc(&self) -> HDC {
+        self.mem_dc
+    }
+
+    pub(crate) fn ensure_at_least(&mut self, width: i32, height: i32) -> bool {
+        if width <= 0 || height <= 0 {
+            return false;
+        }
+        if self.size.0 >= width && self.size.1 >= height && !self.bitmap.is_invalid() {
+            return true;
+        }
+        self.allocate(self.size.0.max(width), self.size.1.max(height))
+    }
+
+    pub(crate) fn ensure_exact(&mut self, width: i32, height: i32) -> bool {
+        if width <= 0 || height <= 0 {
+            return false;
+        }
+        if self.size == (width, height) && !self.bitmap.is_invalid() {
+            return true;
+        }
+        self.allocate(width, height)
+    }
+
+    fn allocate(&mut self, target_w: i32, target_h: i32) -> bool {
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: target_w,
+                biHeight: -target_h,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        // SAFETY: Creates a 32-bit top-down DIBSection owned exclusively by this buffer.
+        unsafe {
+            let mut bits = std::ptr::null_mut();
+            let Ok(next) =
+                CreateDIBSection(Some(self.mem_dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
+            else {
+                return false;
+            };
+            if next.is_invalid() {
+                return false;
+            }
+            let prev = SelectObject(self.mem_dc, next.into());
+            if self.old_bitmap.is_invalid() {
+                self.old_bitmap = prev;
+            }
+            if !self.bitmap.is_invalid() {
+                let _ = DeleteObject(self.bitmap.into());
+            }
+            self.bitmap = next;
+            self.size = (target_w, target_h);
+            true
+        }
+    }
+}

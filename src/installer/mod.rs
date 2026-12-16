@@ -3,6 +3,9 @@
 mod i18n;
 mod ops;
 
+use crate::ui_common::{
+    DibBuffer, colorref_to_d2d, draw_app_emblem, high_contrast_enabled, rgba_u8 as rgba,
+};
 use i18n::{LOCALES, Locale};
 use ops::{
     APP_NAME, APP_VERSION, ExistingInstall, InstallConfig, ProgressStage, UninstallConfig,
@@ -21,13 +24,12 @@ use windows::{
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
-            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                GetKeyState, ReleaseCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_BACK,
-                VK_CONTROL, VK_DELETE, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_SPACE, VK_TAB,
-                VK_UP,
+                GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT,
+                TrackMouseEvent, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_ESCAPE, VK_RETURN,
+                VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -146,6 +148,7 @@ enum WorkerEvent {
     Failed {
         is_uninstall: bool,
         message: String,
+        detail: String,
     },
 }
 
@@ -181,6 +184,7 @@ struct UiState {
     deferred_self_cleanup: Option<PathBuf>,
     error_is_uninstall: bool,
     error_message: String,
+    error_detail: String,
     error_copied: bool,
     hover: Option<Hit>,
     pressed: Option<Hit>,
@@ -243,6 +247,7 @@ impl UiState {
             deferred_self_cleanup: None,
             error_is_uninstall: false,
             error_message: String::new(),
+            error_detail: String::new(),
             error_copied: false,
             hover: None,
             pressed: None,
@@ -252,6 +257,10 @@ impl UiState {
             worker_busy: false,
             fast_timer: false,
         }
+    }
+
+    fn backdrop_visible(&self) -> bool {
+        !(self.screen == Screen::Welcome && self.options_open && self.current_options_anim() >= 1.0)
     }
 
     fn wants_fast_timer(&self) -> bool {
@@ -505,24 +514,6 @@ fn animations_enabled() -> bool {
         }
     }
     true
-}
-
-fn high_contrast_enabled() -> bool {
-    let mut hc = HIGHCONTRASTW {
-        cbSize: size_of::<HIGHCONTRASTW>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: Standard read-only SPI_GETHIGHCONTRAST query.
-    unsafe {
-        SystemParametersInfoW(
-            SPI_GETHIGHCONTRAST,
-            hc.cbSize,
-            Some((&mut hc as *mut HIGHCONTRASTW).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-        .is_ok()
-            && hc.dwFlags.contains(HCF_HIGHCONTRASTON)
-    }
 }
 
 // Geometry helpers in card-local logical space [0..640, 0..420].
@@ -804,11 +795,12 @@ fn start_install_worker(hwnd: HWND, st: &mut UiState) {
         });
         match result {
             Ok(exe_path) => push_worker_event(target, WorkerEvent::InstallDone { exe_path }),
-            Err(message) => push_worker_event(
+            Err(err) => push_worker_event(
                 target,
                 WorkerEvent::Failed {
                     is_uninstall: false,
-                    message,
+                    message: err.user_message,
+                    detail: err.technical_detail,
                 },
             ),
         }
@@ -845,11 +837,12 @@ fn start_uninstall_worker(hwnd: HWND, st: &mut UiState) {
                     deleted_data: deleted,
                 },
             ),
-            Err(message) => push_worker_event(
+            Err(err) => push_worker_event(
                 target,
                 WorkerEvent::Failed {
                     is_uninstall: true,
-                    message,
+                    message: err.user_message,
+                    detail: err.technical_detail,
                 },
             ),
         }
@@ -935,7 +928,11 @@ fn handle_click(hwnd: HWND, hit: Hit) {
                 _ => {}
             },
             Hit::CopyError => {
-                copy_err = Some(st.error_message.clone());
+                copy_err = Some(if st.error_detail.is_empty() {
+                    st.error_message.clone()
+                } else {
+                    st.error_detail.clone()
+                });
                 st.error_copied = true;
             }
             Hit::TitleDrag => {}
@@ -1012,10 +1009,12 @@ fn drain_worker_events(hwnd: HWND) {
                 WorkerEvent::Failed {
                     is_uninstall,
                     message,
+                    detail,
                 } => {
                     st.worker_busy = false;
                     st.error_is_uninstall = is_uninstall;
                     st.error_message = message;
+                    st.error_detail = detail;
                     st.error_copied = false;
                     st.set_screen(Screen::Failed);
                 }
@@ -1040,14 +1039,13 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let Some(st) = guard.as_mut() else {
                         return (false, None);
                     };
-                    let wants_fast = st.wants_fast_timer();
+                    let (draw, wants_fast) = should_animate_frame(st);
                     let next_ms = if wants_fast != st.fast_timer {
                         st.fast_timer = wants_fast;
                         Some(if wants_fast { 33_u32 } else { 80_u32 })
                     } else {
                         None
                     };
-                    let draw = (!st.reduced_motion && !st.high_contrast) || wants_fast;
                     (draw, next_ms)
                 });
                 if let Some(ms) = switch_timer {
@@ -1094,15 +1092,15 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     sync_hover_state(st, next)
                 });
                 if changed {
+                    let mut track = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    let _ = TrackMouseEvent(&mut track);
                     render_layered(hwnd);
                 }
-                let mut track = TRACKMOUSEEVENT {
-                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: TME_LEAVE,
-                    hwndTrack: hwnd,
-                    dwHoverTime: 0,
-                };
-                let _ = TrackMouseEvent(&mut track);
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
@@ -1111,12 +1109,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let Some(st) = guard.as_mut() else {
                         return false;
                     };
-                    if st.hover.is_some() {
-                        st.hover = None;
-                        true
-                    } else {
-                        false
-                    }
+                    clear_leave_state(st)
                 });
                 if changed {
                     render_layered(hwnd);
@@ -1154,22 +1147,46 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     );
                     return LRESULT(0);
                 }
+                if hit.is_some() {
+                    SetCapture(hwnd);
+                }
                 render_layered(hwnd);
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
                 let px = (lp.0 as u16) as i16 as f32;
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
-                let clicked = STATE.with(|cell| {
+                let (had_pressed, clicked) = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
-                    let st = guard.as_mut()?;
-                    let pressed = st.pressed.take()?;
+                    let Some(st) = guard.as_mut() else {
+                        return (false, None);
+                    };
+                    let Some(pressed) = st.pressed.take() else {
+                        return (false, None);
+                    };
                     let now = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
-                    (now == Some(pressed)).then_some(pressed)
+                    let _ = sync_hover_state(st, now);
+                    (true, (now == Some(pressed)).then_some(pressed))
                 });
+                if had_pressed {
+                    let _ = ReleaseCapture();
+                }
                 if let Some(hit) = clicked {
                     handle_click(hwnd, hit);
-                } else {
+                } else if had_pressed {
+                    render_layered(hwnd);
+                }
+                LRESULT(0)
+            }
+            WM_CAPTURECHANGED => {
+                // Keep `st.hover` intact so synchronous WM_CAPTURECHANGED from ReleaseCapture()
+                // inside WM_LBUTTONUP never drops hover styling.
+                let changed = STATE.with(|cell| {
+                    cell.borrow_mut()
+                        .as_mut()
+                        .is_some_and(|st| st.pressed.take().is_some())
+                });
+                if changed {
                     render_layered(hwnd);
                 }
                 LRESULT(0)
@@ -1470,6 +1487,18 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
     }
 }
 
+fn should_animate_frame(st: &UiState) -> (bool, bool) {
+    let wants_fast = st.wants_fast_timer();
+    let draw = (!st.reduced_motion && !st.high_contrast && st.backdrop_visible()) || wants_fast;
+    (draw, wants_fast)
+}
+
+fn clear_leave_state(st: &mut UiState) -> bool {
+    let had_hover = st.hover.take().is_some();
+    let had_pressed = st.pressed.take().is_some();
+    had_hover || had_pressed
+}
+
 fn sync_hover_state(st: &mut UiState, next: Option<Hit>) -> bool {
     let focus_synced = if let Some(Hit::LangOption(idx)) = next
         && st.lang_focus_idx != idx
@@ -1730,6 +1759,9 @@ struct InstallerPainter {
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke_round: ID2D1StrokeStyle,
+    clip_geo: Option<ID2D1RoundedRectangleGeometry>,
+    layer: Option<ID2D1Layer>,
+    path_fit_cache: RefCell<Option<(String, u32, String)>>,
     titlebar_fmt: IDWriteTextFormat,
     h1_fmt: IDWriteTextFormat,
     h2_fmt: IDWriteTextFormat,
@@ -1747,27 +1779,7 @@ struct InstallerPainter {
     check_fmt: IDWriteTextFormat,
     hint_fmt: IDWriteTextFormat,
     error_bang_fmt: IDWriteTextFormat,
-    mem_dc: HDC,
-    bitmap: HBITMAP,
-    old_bitmap: HGDIOBJ,
-    buf_size: (i32, i32),
-}
-
-impl Drop for InstallerPainter {
-    fn drop(&mut self) {
-        // SAFETY: Frees GDI resources created exclusively by this painter.
-        unsafe {
-            if !self.mem_dc.is_invalid() {
-                if !self.old_bitmap.is_invalid() {
-                    let _ = SelectObject(self.mem_dc, self.old_bitmap);
-                }
-                if !self.bitmap.is_invalid() {
-                    let _ = DeleteObject(self.bitmap.into());
-                }
-                let _ = DeleteDC(self.mem_dc);
-            }
-        }
-    }
+    buffer: DibBuffer,
 }
 
 impl InstallerPainter {
@@ -1941,16 +1953,25 @@ impl InstallerPainter {
                 DWRITE_TEXT_ALIGNMENT_CENTER,
                 false,
             )?;
-            let mem_dc = CreateCompatibleDC(None);
-            if mem_dc.is_invalid() {
-                return Err(windows::core::Error::from_hresult(E_FAIL));
-            }
+            let buffer = DibBuffer::new()?;
+            let card_d2d = RectF::new(0.0, 0.0, CARD_W, CARD_H).d2d();
+            let clip_geo = factory
+                .CreateRoundedRectangleGeometry(&D2D1_ROUNDED_RECT {
+                    rect: card_d2d,
+                    radiusX: CARD_RADIUS,
+                    radiusY: CARD_RADIUS,
+                })
+                .ok();
+            let layer = target.CreateLayer(None).ok();
             Ok(Self {
                 factory,
                 write,
                 target,
                 brush,
                 stroke_round,
+                clip_geo,
+                layer,
+                path_fit_cache: RefCell::new(None),
                 titlebar_fmt,
                 h1_fmt,
                 h2_fmt,
@@ -1968,54 +1989,8 @@ impl InstallerPainter {
                 check_fmt,
                 hint_fmt,
                 error_bang_fmt,
-                mem_dc,
-                bitmap: HBITMAP::default(),
-                old_bitmap: HGDIOBJ::default(),
-                buf_size: (0, 0),
+                buffer,
             })
-        }
-    }
-
-    fn ensure_buffer(&mut self, w: i32, h: i32) -> bool {
-        if w <= 0 || h <= 0 {
-            return false;
-        }
-        if self.buf_size == (w, h) && !self.bitmap.is_invalid() {
-            return true;
-        }
-        let info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: w,
-                biHeight: -h,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        // SAFETY: Allocates a 32-bit premultiplied BGRA top-down DIBSection for UpdateLayeredWindow.
-        unsafe {
-            let mut bits = std::ptr::null_mut();
-            let Ok(next) =
-                CreateDIBSection(Some(self.mem_dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
-            else {
-                return false;
-            };
-            if next.is_invalid() {
-                return false;
-            }
-            let prev = SelectObject(self.mem_dc, next.into());
-            if self.old_bitmap.is_invalid() {
-                self.old_bitmap = prev;
-            }
-            if !self.bitmap.is_invalid() {
-                let _ = DeleteObject(self.bitmap.into());
-            }
-            self.bitmap = next;
-            self.buf_size = (w, h);
-            true
         }
     }
 
@@ -2228,51 +2203,17 @@ impl InstallerPainter {
         // Canonical assets/logo.svg geometry (viewBox 0..24).
         let pad = size * 0.18;
         let k = (size - pad * 2.0) / 24.0;
-        let ox = left + pad;
-        let oy = top + pad;
         // SAFETY: Active BeginDraw..EndDraw context on UI thread.
         unsafe {
-            self.brush.SetColor(&with_alpha(pal.logo_fg, opacity));
-            self.target.DrawRoundedRectangle(
-                &D2D1_ROUNDED_RECT {
-                    rect: D2D_RECT_F {
-                        left: ox + 2.5 * k,
-                        top: oy + 4.5 * k,
-                        right: ox + 21.5 * k,
-                        bottom: oy + 15.0 * k,
-                    },
-                    radiusX: 4.25 * k,
-                    radiusY: 4.25 * k,
-                },
+            draw_app_emblem(
+                &self.target,
                 &self.brush,
-                (1.9 * k).max(1.8),
-                Some(&self.stroke_round),
-            );
-            for dot_x in [7.4_f32, 12.0, 16.6] {
-                self.target.FillEllipse(
-                    &D2D1_ELLIPSE {
-                        point: Vector2 {
-                            X: ox + dot_x * k,
-                            Y: oy + 9.75 * k,
-                        },
-                        radiusX: 1.35 * k,
-                        radiusY: 1.35 * k,
-                    },
-                    &self.brush,
-                );
-            }
-            self.target.DrawLine(
-                Vector2 {
-                    X: ox + 6.5 * k,
-                    Y: oy + 19.25 * k,
-                },
-                Vector2 {
-                    X: ox + 17.5 * k,
-                    Y: oy + 19.25 * k,
-                },
-                &self.brush,
-                (1.9 * k).max(1.8),
-                Some(&self.stroke_round),
+                &self.stroke_round,
+                left + pad,
+                top + pad,
+                k,
+                1.8,
+                with_alpha(pal.logo_fg, opacity),
             );
         }
     }
@@ -2711,7 +2652,7 @@ impl InstallerPainter {
         let scale = st.scale.max(0.5);
         let px_w = (WIN_W * scale).round() as i32;
         let px_h = (WIN_H * scale).round() as i32;
-        if !self.ensure_buffer(px_w, px_h) {
+        if !self.buffer.ensure_exact(px_w, px_h) {
             return;
         }
         st.options_anim = st.current_options_anim();
@@ -2731,10 +2672,11 @@ impl InstallerPainter {
             bottom: px_h,
         };
         let pal = installer_palette(st.high_contrast);
-        // SAFETY: mem_dc holds a valid 32-bit premultiplied BGRA DIBSection matching px_w x px_h.
+        let draw_backdrop = !pal.hc && st.backdrop_visible();
+        // SAFETY: buffer.dc() holds a valid 32-bit premultiplied BGRA DIBSection matching px_w x px_h.
         unsafe {
             for attempt in 0..2 {
-                if self.target.BindDC(self.mem_dc, &local).is_err() {
+                if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                     return;
                 }
                 self.target.BeginDraw();
@@ -2769,16 +2711,8 @@ impl InstallerPainter {
                     }
                 }
 
-                // Clip everything inside the 22px rounded card geometry!
-                let clip_geo = self
-                    .factory
-                    .CreateRoundedRectangleGeometry(&D2D1_ROUNDED_RECT {
-                        rect: card_d2d,
-                        radiusX: CARD_RADIUS,
-                        radiusY: CARD_RADIUS,
-                    });
-                let layer = self.target.CreateLayer(None).ok();
-                let clipped = if let (Ok(geo), Some(lay)) = (&clip_geo, &layer) {
+                // Clip everything inside the cached 22px rounded card geometry.
+                let clipped = if let (Some(geo), Some(lay)) = (&self.clip_geo, &self.layer) {
                     let mut params = D2D1_LAYER_PARAMETERS {
                         contentBounds: card_d2d,
                         geometricMask: std::mem::ManuallyDrop::new(Some(geo.clone().into())),
@@ -2790,16 +2724,16 @@ impl InstallerPainter {
                     };
                     self.target.PushLayer(&params, lay);
                     // Direct2D PushLayer borrows geometricMask without taking COM ownership; drop
-                    // the extra cloned ManuallyDrop reference immediately while `clip_geo` stays live.
+                    // the extra cloned ManuallyDrop reference immediately while `self.clip_geo` stays live.
                     std::mem::ManuallyDrop::drop(&mut params.geometricMask);
                     true
                 } else {
                     false
                 };
 
-                // Card background + drifting monochrome SoftBackdropCanvas (disabled in HC).
+                // Card background + drifting monochrome SoftBackdropCanvas (skipped in HC or when covered).
                 self.fill_rr(card_d2d, CARD_RADIUS, pal.card_bg);
-                if !pal.hc {
+                if draw_backdrop {
                     self.draw_soft_backdrop(t);
                 }
 
@@ -3479,6 +3413,7 @@ impl InstallerPainter {
                             && let Ok(brush) =
                                 target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
                         {
+                            self.layer = target.CreateLayer(None).ok();
                             self.target = target;
                             self.brush = brush;
                             if attempt == 0 {
@@ -3504,7 +3439,7 @@ impl InstallerPainter {
                 None,
                 None,
                 Some(&size),
-                Some(self.mem_dc),
+                Some(self.buffer.dc()),
                 Some(&src),
                 COLORREF(0),
                 Some(&blend),
@@ -3514,6 +3449,13 @@ impl InstallerPainter {
     }
 
     fn fit_trailing_input_text(&self, text: &str, max_width: f32) -> String {
+        let width_bits = max_width.to_bits();
+        if let Some((cached_in, cached_w, cached_out)) = self.path_fit_cache.borrow().as_ref()
+            && cached_in == text
+            && *cached_w == width_bits
+        {
+            return cached_out.clone();
+        }
         let measure = |candidate: &str| -> f32 {
             let wide: Vec<u16> = candidate.encode_utf16().collect();
             // SAFETY: DirectWrite factory and input_fmt live on this UI thread.
@@ -3532,27 +3474,30 @@ impl InstallerPainter {
                 }
             }
         };
-        if measure(text) <= max_width {
-            return text.to_owned();
-        }
-        let chars: Vec<(usize, char)> = text.char_indices().collect();
-        let mut lo = 0_usize;
-        let mut hi = chars.len();
-        while lo < hi {
-            let mid = lo + (hi - lo) / 2;
-            let byte_idx = chars[mid].0;
-            let candidate = format!("...{}", &text[byte_idx..]);
-            if measure(&candidate) <= max_width {
-                hi = mid;
-            } else {
-                lo = mid + 1;
-            }
-        }
-        if lo < chars.len() {
-            format!("...{}", &text[chars[lo].0..])
-        } else {
+        let fitted = if measure(text) <= max_width {
             text.to_owned()
-        }
+        } else {
+            let chars: Vec<(usize, char)> = text.char_indices().collect();
+            let mut lo = 0_usize;
+            let mut hi = chars.len();
+            while lo < hi {
+                let mid = lo + (hi - lo) / 2;
+                let byte_idx = chars[mid].0;
+                let candidate = format!("...{}", &text[byte_idx..]);
+                if measure(&candidate) <= max_width {
+                    hi = mid;
+                } else {
+                    lo = mid + 1;
+                }
+            }
+            if lo < chars.len() {
+                format!("...{}", &text[chars[lo].0..])
+            } else {
+                text.to_owned()
+            }
+        };
+        *self.path_fit_cache.borrow_mut() = Some((text.to_owned(), width_bits, fitted.clone()));
+        fitted
     }
 
     fn draw_options_sheet(&self, st: &UiState, rtl: bool, pal: &InstallerPalette) {
@@ -3865,25 +3810,6 @@ fn render_layered(hwnd: HWND) {
             }
         });
     });
-}
-
-const fn rgba(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
-    D2D1_COLOR_F {
-        r: r as f32 / 255.0,
-        g: g as f32 / 255.0,
-        b: b as f32 / 255.0,
-        a,
-    }
-}
-
-fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
-    let v = color.0;
-    D2D1_COLOR_F {
-        r: (v & 0xFF) as f32 / 255.0,
-        g: ((v >> 8) & 0xFF) as f32 / 255.0,
-        b: ((v >> 16) & 0xFF) as f32 / 255.0,
-        a: alpha,
-    }
 }
 
 fn sanitize_pasted_path(raw: &str) -> String {
@@ -4258,5 +4184,45 @@ mod tests {
             .filter(|&i| st.hover == Some(Hit::LangOption(i)) || st.lang_focus_idx == i)
             .collect();
         assert_eq!(highlighted, vec![3]);
+    }
+
+    #[test]
+    fn mouse_leave_clears_pressed_state_preventing_accidental_cta_trigger() {
+        let mut st = UiState::new_with(Mode::Uninstall, None, None, false);
+        st.hover = Some(Hit::PrimaryCta);
+        st.pressed = Some(Hit::PrimaryCta);
+        assert!(clear_leave_state(&mut st));
+        assert!(st.hover.is_none());
+        assert!(st.pressed.is_none());
+        assert!(!clear_leave_state(&mut st));
+    }
+
+    #[test]
+    fn idle_options_sheet_suppresses_hidden_backdrop_timer_redraws() {
+        let mut st = UiState::new_with(Mode::Setup, None, None, false);
+        st.reduced_motion = false;
+        st.high_contrast = false;
+        st.screen_changed_at = Instant::now() - std::time::Duration::from_secs(2);
+        let (draw_welcome, fast_welcome) = should_animate_frame(&st);
+        assert!(draw_welcome && !fast_welcome);
+
+        // Once the opaque options sheet finishes sliding open, backdrop is hidden so idle timer skips draws.
+        st.options_open = true;
+        st.options_anim_from = 1.0;
+        st.options_anim_at = Instant::now() - std::time::Duration::from_secs(2);
+        let (draw_options_idle, fast_options_idle) = should_animate_frame(&st);
+        assert!(!draw_options_idle && !fast_options_idle);
+    }
+
+    #[test]
+    fn op_error_separates_localized_user_copy_from_technical_diagnostics() {
+        for loc in LOCALES {
+            let s = loc.strings();
+            let err = ops::OpError::system(s.err_shortcuts, "IPersistFile failed: 0x80070005");
+            assert!(!err.user_message.contains("IPersistFile"));
+            assert!(!err.user_message.contains("0x80070005"));
+            assert!(err.technical_detail.contains("IPersistFile"));
+            assert!(err.technical_detail.contains(&err.user_message));
+        }
     }
 }

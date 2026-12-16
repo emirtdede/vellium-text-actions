@@ -1,5 +1,6 @@
 //! Windows Composition host backdrop and a transparent Direct2D foreground.
 use super::{Action, Surface, icon_paths, solid_background};
+use crate::ui_common::{colorref_to_d2d, draw_app_emblem, on_circle, sector_angles};
 use std::cell::OnceCell;
 use windows::{
     Foundation::{Size, TimeSpan},
@@ -37,6 +38,54 @@ thread_local! {
     static QUEUE: OnceCell<DispatcherQueueController> = const { OnceCell::new() };
 }
 
+struct WheelGeometryCache {
+    key: (u32, u32, u32, usize),
+    wedges: Vec<ID2D1PathGeometry>,
+    arcs: Vec<ID2D1PathGeometry>,
+}
+
+impl WheelGeometryCache {
+    fn build(
+        factory: &ID2D1Factory1,
+        logical_w: f32,
+        logical_h: f32,
+        inner_r: f32,
+        count: usize,
+    ) -> Option<Self> {
+        if count < 2 {
+            return None;
+        }
+        let center = Vector2 {
+            X: logical_w * 0.5,
+            Y: logical_h * 0.5,
+        };
+        let outer_r = (logical_w.min(logical_h) * 0.5).max(1.0);
+        let gap = 4.5_f32;
+        let wedge_outer = (outer_r - 1.5).max(inner_r + 4.0);
+        let wedge_inner = inner_r + 2.0;
+        let mut wedges = Vec::with_capacity(count);
+        let mut arcs = Vec::with_capacity(count);
+        for index in 0..count {
+            wedges.push(
+                create_wedge(factory, center, wedge_inner, wedge_outer, index, count, gap).ok()?,
+            );
+            arcs.push(
+                create_outer_arc(factory, center, wedge_outer - 1.2, index, count, gap).ok()?,
+            );
+        }
+        Some(Self {
+            key: (
+                logical_w.to_bits(),
+                logical_h.to_bits(),
+                inner_r.to_bits(),
+                count,
+            ),
+            wedges,
+            arcs,
+        })
+    }
+}
+
 pub(super) struct Glass {
     hwnd: HWND,
     target: DesktopWindowTarget,
@@ -59,6 +108,7 @@ pub(super) struct Glass {
     dimensions: (i32, i32, bool),
     supports_host_backdrop: bool,
     host_backdrop_on: bool,
+    wheel_cache: Option<WheelGeometryCache>,
 }
 
 impl Glass {
@@ -341,6 +391,7 @@ impl Glass {
                 dimensions: (1, 1, false),
                 supports_host_backdrop,
                 host_backdrop_on: supports_host_backdrop,
+                wheel_cache: None,
             })
         }
     }
@@ -377,7 +428,7 @@ impl Glass {
         let theme = super::menu::Preference::Theme.get();
         let use_backdrop = self.supports_host_backdrop
             && !toolbar.high_contrast
-            && transparency_enabled()
+            && toolbar.transparent
             && matches!(theme, 0 | 3 | 4);
         if self.supports_host_backdrop && self.host_backdrop_on != use_backdrop {
             let flag = i32::from(use_backdrop);
@@ -424,6 +475,32 @@ impl Glass {
             })?;
             self.dimensions = (width, height, circular);
         }
+        let logical_w = width as f32 / scale;
+        let logical_h = height as f32 / scale;
+        let desired_wheel = if toolbar.is_radial_subwheel() {
+            let count = toolbar.subwheel_slots().len();
+            let outer_r = (logical_w.min(logical_h) * 0.5).max(1.0);
+            let inner_r = (outer_r * 0.33).round();
+            (count >= 2).then_some((inner_r, count))
+        } else if toolbar.is_wheel() {
+            let (inner_r, _) = toolbar.wheel_radii();
+            let count = toolbar.actions.len();
+            (count >= 2).then_some((inner_r, count))
+        } else {
+            None
+        };
+        if let Some((inner_r, count)) = desired_wheel {
+            let key = (
+                logical_w.to_bits(),
+                logical_h.to_bits(),
+                inner_r.to_bits(),
+                count,
+            );
+            if self.wheel_cache.as_ref().is_none_or(|c| c.key != key) {
+                self.wheel_cache =
+                    WheelGeometryCache::build(&self.factory, logical_w, logical_h, inner_r, count);
+            }
+        }
         let interop: ICompositionDrawingSurfaceInterop = self.surface.cast()?;
         let mut offset = POINT::default();
         // SAFETY: BeginDraw owns the temporary device context until EndDraw.
@@ -433,8 +510,8 @@ impl Glass {
                 &dc,
                 toolbar,
                 scale,
-                width as f32 / scale,
-                height as f32 / scale,
+                logical_w,
+                logical_h,
                 offset,
                 tr,
                 use_backdrop,
@@ -526,6 +603,7 @@ impl Glass {
                 draw_subwheel(
                     dc,
                     &self.factory,
+                    self.wheel_cache.as_ref(),
                     &brush,
                     &self.stroke_round,
                     &self.subwheel_format,
@@ -644,15 +722,25 @@ impl Glass {
                     let hovered = toolbar.hover == Some(action) && enabled;
                     let selected_panel = opened_action == Some(action) && toolbar.hover.is_none();
                     let highlighted = hovered || selected_panel;
-                    if let Ok(wedge) = create_wedge(
-                        &self.factory,
-                        center,
-                        wedge_inner,
-                        wedge_outer,
-                        index,
-                        count,
-                        gap,
-                    ) {
+                    let cached_wedge = self
+                        .wheel_cache
+                        .as_ref()
+                        .and_then(|cache| cache.wedges.get(index));
+                    let fallback_wedge = if cached_wedge.is_none() {
+                        create_wedge(
+                            &self.factory,
+                            center,
+                            wedge_inner,
+                            wedge_outer,
+                            index,
+                            count,
+                            gap,
+                        )
+                        .ok()
+                    } else {
+                        None
+                    };
+                    if let Some(wedge) = cached_wedge.or(fallback_wedge.as_ref()) {
                         let fill = if high_contrast {
                             if highlighted { hover_fill } else { base_wedge }
                         } else if confirmed {
@@ -683,7 +771,7 @@ impl Glass {
                             base_wedge
                         };
                         brush.SetColor(&fill);
-                        dc.FillGeometry(&wedge, &brush, None);
+                        dc.FillGeometry(wedge, &brush, None);
                         brush.SetColor(&if high_contrast {
                             ink_enabled
                         } else if use_backdrop {
@@ -705,28 +793,38 @@ impl Glass {
                         } else {
                             rgba(0.22, 0.23, 0.29, 1.0)
                         });
-                        dc.DrawGeometry(&wedge, &brush, 1.0, None);
+                        dc.DrawGeometry(wedge, &brush, 1.0, None);
                     }
-                    if (highlighted || confirmed)
-                        && let Ok(arc) = create_outer_arc(
-                            &self.factory,
-                            center,
-                            wedge_outer - 1.2,
-                            index,
-                            count,
-                            gap,
-                        )
-                    {
-                        brush.SetColor(&if high_contrast {
-                            hover_fill
-                        } else if confirmed {
-                            rgba(0.38, 0.96, 0.66, 0.98)
-                        } else if light {
-                            rgba(0.0, 0.42, 0.78, 0.98)
+                    if highlighted || confirmed {
+                        let cached_arc = self
+                            .wheel_cache
+                            .as_ref()
+                            .and_then(|cache| cache.arcs.get(index));
+                        let fallback_arc = if cached_arc.is_none() {
+                            create_outer_arc(
+                                &self.factory,
+                                center,
+                                wedge_outer - 1.2,
+                                index,
+                                count,
+                                gap,
+                            )
+                            .ok()
                         } else {
-                            rgba(0.36, 0.80, 1.0, 0.98)
-                        });
-                        dc.DrawGeometry(&arc, &brush, 2.8, Some(&self.stroke_round));
+                            None
+                        };
+                        if let Some(arc) = cached_arc.or(fallback_arc.as_ref()) {
+                            brush.SetColor(&if high_contrast {
+                                hover_fill
+                            } else if confirmed {
+                                rgba(0.38, 0.96, 0.66, 0.98)
+                            } else if light {
+                                rgba(0.0, 0.42, 0.78, 0.98)
+                            } else {
+                                rgba(0.36, 0.80, 1.0, 0.98)
+                            });
+                            dc.DrawGeometry(arc, &brush, 2.8, Some(&self.stroke_round));
+                        }
                     }
                 }
                 let hub_r = (inner_r - 2.5).max(8.0);
@@ -800,7 +898,17 @@ impl Glass {
                     } else {
                         rgba(1.0, 1.0, 1.0, 0.50)
                     };
-                    draw_hub_emblem(dc, &brush, &self.stroke_round, center, emblem);
+                    let k = 20.0 / 19.0;
+                    draw_app_emblem(
+                        dc,
+                        &brush,
+                        &self.stroke_round,
+                        center.X - 12.0 * k,
+                        center.Y - 12.0 * k,
+                        k,
+                        1.5,
+                        emblem,
+                    );
                 }
             }
             for (index, action) in toolbar.actions.iter().copied().enumerate() {
@@ -993,22 +1101,6 @@ pub(crate) fn transparency_enabled() -> bool {
     value != 0
 }
 
-fn sector_angles(index: usize, count: usize, radius: f32, gap: f32) -> (f64, f64) {
-    let step = std::f64::consts::TAU / count.max(2) as f64;
-    let mid = -std::f64::consts::FRAC_PI_2 + index as f64 * step;
-    let delta = ((gap * 0.5) / radius.max(1.0)).clamp(0.0, 0.45) as f64;
-    let half_gap = delta.asin().min(step * 0.42);
-    (mid - step * 0.5 + half_gap, mid + step * 0.5 - half_gap)
-}
-
-fn on_circle(center: Vector2, radius: f32, angle: f64) -> Vector2 {
-    let (sin, cos) = angle.sin_cos();
-    Vector2 {
-        X: center.X + cos as f32 * radius,
-        Y: center.Y + sin as f32 * radius,
-    }
-}
-
 fn create_wedge(
     factory: &ID2D1Factory1,
     center: Vector2,
@@ -1145,56 +1237,6 @@ fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
             G: 244,
             B: 248,
         },
-    }
-}
-
-unsafe fn draw_hub_emblem(
-    target: &ID2D1RenderTarget,
-    brush: &ID2D1SolidColorBrush,
-    stroke: &ID2D1StrokeStyle,
-    center: Vector2,
-    color: D2D1_COLOR_F,
-) {
-    // SAFETY: Called only inside BeginDraw..EndDraw on a live render target.
-    unsafe {
-        brush.SetColor(&color);
-        let pill = D2D1_ROUNDED_RECT {
-            rect: rect(
-                center.X - 10.0,
-                center.Y - 7.5,
-                center.X + 10.0,
-                center.Y + 3.5,
-            ),
-            radiusX: 4.5,
-            radiusY: 4.5,
-        };
-        target.DrawRoundedRectangle(&pill, brush, 1.5, Some(stroke));
-        for dx in [-4.8_f32, 0.0, 4.8] {
-            target.FillEllipse(
-                &D2D1_ELLIPSE {
-                    point: Vector2 {
-                        X: center.X + dx,
-                        Y: center.Y - 2.0,
-                    },
-                    radiusX: 1.35,
-                    radiusY: 1.35,
-                },
-                brush,
-            );
-        }
-        target.DrawLine(
-            Vector2 {
-                X: center.X - 5.5,
-                Y: center.Y + 8.0,
-            },
-            Vector2 {
-                X: center.X + 5.5,
-                Y: center.Y + 8.0,
-            },
-            brush,
-            1.5,
-            Some(stroke),
-        );
     }
 }
 
@@ -1403,6 +1445,7 @@ unsafe fn create_subhub_sub_format(write: &IDWriteFactory) -> Result<IDWriteText
 unsafe fn draw_subwheel(
     target: &ID2D1RenderTarget,
     factory: &ID2D1Factory1,
+    wheel_cache: Option<&WheelGeometryCache>,
     brush: &ID2D1SolidColorBrush,
     stroke_round: &ID2D1StrokeStyle,
     slot_format: &IDWriteTextFormat,
@@ -1483,9 +1526,13 @@ unsafe fn draw_subwheel(
         for (index, slot) in slots.iter().enumerate() {
             let hovered = slot.enabled && hovered_hit == Some(slot.hit);
             let is_empty = slot.label.is_empty();
-            if let Ok(wedge) =
-                create_wedge(factory, center, wedge_inner, wedge_outer, index, count, gap)
-            {
+            let cached_wedge = wheel_cache.and_then(|cache| cache.wedges.get(index));
+            let fallback_wedge = if cached_wedge.is_none() {
+                create_wedge(factory, center, wedge_inner, wedge_outer, index, count, gap).ok()
+            } else {
+                None
+            };
+            if let Some(wedge) = cached_wedge.or(fallback_wedge.as_ref()) {
                 let fill = if high_contrast {
                     if hovered {
                         colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
@@ -1543,23 +1590,28 @@ unsafe fn draw_subwheel(
                     rgba(0.22, 0.23, 0.29, 1.0)
                 };
                 brush.SetColor(&fill);
-                target.FillGeometry(&wedge, brush, None);
+                target.FillGeometry(wedge, brush, None);
                 brush.SetColor(&rim);
-                target.DrawGeometry(&wedge, brush, 1.0, None);
+                target.DrawGeometry(wedge, brush, 1.0, None);
             }
-            if hovered
-                && let Ok(arc) =
-                    create_outer_arc(factory, center, wedge_outer - 1.2, index, count, gap)
-            {
-                let arc_color = if high_contrast {
-                    colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
-                } else if light {
-                    rgba(0.0, 0.42, 0.78, 0.98)
+            if hovered {
+                let cached_arc = wheel_cache.and_then(|cache| cache.arcs.get(index));
+                let fallback_arc = if cached_arc.is_none() {
+                    create_outer_arc(factory, center, wedge_outer - 1.2, index, count, gap).ok()
                 } else {
-                    rgba(0.36, 0.80, 1.0, 0.98)
+                    None
                 };
-                brush.SetColor(&arc_color);
-                target.DrawGeometry(&arc, brush, 2.8, Some(stroke_round));
+                if let Some(arc) = cached_arc.or(fallback_arc.as_ref()) {
+                    let arc_color = if high_contrast {
+                        colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
+                    } else if light {
+                        rgba(0.0, 0.42, 0.78, 0.98)
+                    } else {
+                        rgba(0.36, 0.80, 1.0, 0.98)
+                    };
+                    brush.SetColor(&arc_color);
+                    target.DrawGeometry(arc, brush, 2.8, Some(stroke_round));
+                }
             }
             if !is_empty {
                 let angle = std::f64::consts::TAU * index as f64 / count as f64;
@@ -1720,16 +1772,6 @@ unsafe fn draw_subwheel(
     }
 }
 
-fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
-    let v = color.0;
-    D2D1_COLOR_F {
-        r: (v & 0xFF) as f32 / 255.0,
-        g: ((v >> 8) & 0xFF) as f32 / 255.0,
-        b: ((v >> 16) & 0xFF) as f32 / 255.0,
-        a: alpha,
-    }
-}
-
 const LIGHT_INK: D2D1_COLOR_F = rgba(0.08, 0.10, 0.14, 1.0);
 const LIGHT_CONFIRMED_INK: D2D1_COLOR_F = rgba(0.0, 0.36, 0.21, 1.0);
 const LIGHT_GLASS_HOVER_WEDGE: D2D1_COLOR_F = rgba(0.86, 0.94, 1.0, 0.82);
@@ -1827,6 +1869,7 @@ mod tests {
             let result = (|| {
                 let mut surface = Glass::new(hwnd)?;
                 let mut toolbar = Surface::new();
+                toolbar.transparent = transparency_enabled();
                 toolbar.actions = vec![Action::Cut, Action::Copy, Action::Paste, Action::Delete];
                 toolbar.enabled = vec![Action::Copy];
                 let first = surface.draw(&toolbar, 320, 64, true);

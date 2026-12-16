@@ -11,7 +11,6 @@ use windows::Win32::{
     Graphics::{Dwm::*, Gdi::*},
     System::{DataExchange::IsClipboardFormatAvailable, Variant::*},
     UI::{
-        Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
         Controls::{MARGINS, WM_MOUSELEAVE},
         HiDpi::*,
         Input::KeyboardAndMouse::*,
@@ -153,6 +152,7 @@ pub(super) struct Surface {
     glass: RefCell<Option<glass::Glass>>,
     glass_retry_after: Cell<Option<Instant>>,
     high_contrast: bool,
+    transparent: bool,
     radial: bool,
     content: usize,
     light: bool,
@@ -173,6 +173,7 @@ impl Surface {
             glass: RefCell::new(None),
             glass_retry_after: Cell::new(None),
             high_contrast: false,
+            transparent: false,
             radial: false,
             content: 0,
             light: false,
@@ -666,7 +667,7 @@ impl Surface {
             self.pressed = None;
             self.deadline = Some(Instant::now() + VISIBLE);
             self.selection = Some(selection);
-            self.theme_changed(hwnd);
+            self.theme_changed(hwnd, false);
             if self.glass.get_mut().is_none() {
                 // WS_EX_NOREDIRECTIONBITMAP discards GDI output; never show an invisible
                 // HWND_TOPMOST popup that would silently intercept pointer clicks.
@@ -872,7 +873,7 @@ impl Surface {
     pub(super) fn update_theme(&mut self, hwnd: HWND) {
         self.glass_retry_after.set(None);
         if self.selection.is_some() {
-            self.theme_changed(hwnd);
+            self.theme_changed(hwnd, true);
             self.redraw(hwnd);
         }
     }
@@ -883,7 +884,7 @@ impl Surface {
         }
         self.glass_retry_after.set(None);
         if self.selection.is_some() {
-            self.theme_changed(hwnd);
+            self.theme_changed(hwnd, true);
             self.redraw(hwnd);
         }
     }
@@ -895,21 +896,11 @@ impl Surface {
         }
     }
 
-    fn theme_changed(&mut self, hwnd: HWND) {
+    fn theme_changed(&mut self, hwnd: HWND, update_frame: bool) {
         // SAFETY: DWM receives pointers to correctly sized attributes and margins.
         unsafe {
-            let mut contrast = HIGHCONTRASTW {
-                cbSize: size_of::<HIGHCONTRASTW>() as u32,
-                ..Default::default()
-            };
-            self.high_contrast = SystemParametersInfoW(
-                SPI_GETHIGHCONTRAST,
-                contrast.cbSize,
-                Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
-                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-            )
-            .is_ok()
-                && contrast.dwFlags.contains(HCF_HIGHCONTRASTON);
+            self.high_contrast = crate::ui_common::high_contrast_enabled();
+            self.transparent = glass::transparency_enabled();
             let set = |key, value: i32| {
                 DwmSetWindowAttribute(hwnd, key, (&value as *const i32).cast(), 4)
             };
@@ -939,9 +930,11 @@ impl Surface {
                 }
             }
             let _ = apply_backdrop(hwnd, DWMSBT_NONE, MARGINS::default());
-            let mut rect = RECT::default();
-            if GetClientRect(hwnd, &mut rect).is_ok() {
-                self.update_window_frame(hwnd, rect.right - rect.left, rect.bottom - rect.top);
+            if update_frame {
+                let mut rect = RECT::default();
+                if GetClientRect(hwnd, &mut rect).is_ok() {
+                    self.update_window_frame(hwnd, rect.right - rect.left, rect.bottom - rect.top);
+                }
             }
         }
     }

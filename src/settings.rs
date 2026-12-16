@@ -4,6 +4,10 @@ use super::{
     text,
     toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
     transform_picker,
+    ui_common::{
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, on_circle,
+        rgba_u8 as rgba, sector_angles,
+    },
 };
 use std::cell::{Cell, RefCell};
 use windows::{
@@ -18,7 +22,6 @@ use windows::{
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
-            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::{
                 BST_CHECKED, COMBOBOXINFO, DRAWITEMSTRUCT, GetComboBoxInfo, MARGINS,
                 MEASUREITEMSTRUCT, ODS_COMBOBOXEDIT, ODS_FOCUS, ODS_SELECTED, SetWindowTheme,
@@ -241,7 +244,7 @@ const FIELDS: &[(Preference, Label, &[Label])] = &[
     (
         Preference::Transform,
         ("Dönüştür düğmesi", "Transform button"),
-        &[("Menüyü aç", "Open menu")],
+        &[],
     ),
 ];
 
@@ -559,7 +562,8 @@ fn populate(hwnd: HWND) -> Result<()> {
                 size_pref_to_combo(pref.get())
             } else {
                 pref.get()
-            };
+            }
+            .min(choices.len().saturating_sub(1));
             SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected_index)), None);
         }
         control(
@@ -735,25 +739,6 @@ pub(super) fn dispatch(message: &mut MSG) -> bool {
 
 const fn rgb(red: u8, green: u8, blue: u8) -> COLORREF {
     COLORREF((red as u32) | ((green as u32) << 8) | ((blue as u32) << 16))
-}
-
-const fn rgba(red: u8, green: u8, blue: u8, alpha: f32) -> D2D1_COLOR_F {
-    D2D1_COLOR_F {
-        r: red as f32 / 255.0,
-        g: green as f32 / 255.0,
-        b: blue as f32 / 255.0,
-        a: alpha,
-    }
-}
-
-fn from_colorref(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
-    let value = color.0;
-    D2D1_COLOR_F {
-        r: (value & 0xFF) as f32 / 255.0,
-        g: ((value >> 8) & 0xFF) as f32 / 255.0,
-        b: ((value >> 16) & 0xFF) as f32 / 255.0,
-        a: alpha,
-    }
 }
 
 const fn d2d_rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
@@ -1039,62 +1024,10 @@ fn palette() -> Palette {
 fn apply_theme(hwnd: HWND) {
     // SAFETY: The settings HWND is owned by this thread and attribute arguments are sized correctly.
     unsafe {
-        let mut contrast = HIGHCONTRASTW {
-            cbSize: size_of::<HIGHCONTRASTW>() as u32,
-            ..Default::default()
-        };
-        let high_contrast = SystemParametersInfoW(
-            SPI_GETHIGHCONTRAST,
-            contrast.cbSize,
-            Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-        .is_ok()
-            && contrast.dwFlags.contains(HCF_HIGHCONTRASTON);
         // The settings popup is always pure AMOLED black (unless Windows High Contrast is enabled).
         // Selected themes apply exclusively to the preview and the floating toolbar.
         let _ = apply_backdrop(hwnd, DWMSBT_NONE, MARGINS::default());
-        let dark_title = i32::from(!high_contrast);
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE,
-            (&dark_title as *const i32).cast(),
-            size_of::<i32>() as u32,
-        );
-        let small_icon = menu::titlebar_icon().unwrap_or_default();
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_SMALL as usize)),
-            Some(LPARAM(small_icon.0 as isize)),
-        );
-        let (caption, border, text) = if high_contrast {
-            (
-                COLORREF(DWMWA_COLOR_DEFAULT),
-                COLORREF(DWMWA_COLOR_DEFAULT),
-                COLORREF(DWMWA_COLOR_DEFAULT),
-            )
-        } else {
-            (rgb(0, 0, 0), rgb(30, 30, 36), rgb(245, 245, 247))
-        };
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_CAPTION_COLOR,
-            (&caption as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_BORDER_COLOR,
-            (&border as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_TEXT_COLOR,
-            (&text as *const COLORREF).cast(),
-            size_of::<COLORREF>() as u32,
-        );
+        let high_contrast = apply_amoled_chrome(hwnd, rgb(30, 30, 36));
         let colors = if high_contrast {
             system_palette()
         } else {
@@ -1241,27 +1174,8 @@ struct Renderer {
     stroke_round: ID2D1StrokeStyle,
     write: IDWriteFactory,
     formats: TextFormats,
-    mem_dc: HDC,
-    bitmap: HBITMAP,
-    old_bitmap: HGDIOBJ,
-    buf_size: (i32, i32),
-}
-
-impl Drop for Renderer {
-    fn drop(&mut self) {
-        // SAFETY: All GDI handles were created and owned exclusively by this Renderer.
-        unsafe {
-            if !self.mem_dc.is_invalid() {
-                if !self.old_bitmap.is_invalid() {
-                    let _ = SelectObject(self.mem_dc, self.old_bitmap);
-                }
-                if !self.bitmap.is_invalid() {
-                    let _ = DeleteObject(self.bitmap.into());
-                }
-                let _ = DeleteDC(self.mem_dc);
-            }
-        }
-    }
+    buffer: DibBuffer,
+    recreate_streak: u8,
 }
 
 impl Renderer {
@@ -1285,10 +1199,7 @@ impl Renderer {
             )?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let formats = TextFormats::new(&write, scale)?;
-            let mem_dc = CreateCompatibleDC(None);
-            if mem_dc.is_invalid() {
-                return Err(windows::core::Error::from_hresult(E_FAIL));
-            }
+            let buffer = DibBuffer::new()?;
             Ok(Self {
                 factory,
                 target,
@@ -1296,10 +1207,8 @@ impl Renderer {
                 stroke_round,
                 write,
                 formats,
-                mem_dc,
-                bitmap: HBITMAP::default(),
-                old_bitmap: HGDIOBJ::default(),
-                buf_size: (0, 0),
+                buffer,
+                recreate_streak: 0,
             })
         }
     }
@@ -1328,51 +1237,6 @@ impl Renderer {
         }
     }
 
-    fn ensure_buffer(&mut self, width: i32, height: i32) -> bool {
-        if width <= 0 || height <= 0 {
-            return false;
-        }
-        if self.buf_size.0 >= width && self.buf_size.1 >= height && !self.bitmap.is_invalid() {
-            return true;
-        }
-        let target_w = self.buf_size.0.max(width);
-        let target_h = self.buf_size.1.max(height);
-        let info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: target_w,
-                biHeight: -target_h,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        // SAFETY: Create a 32-bit top-down DIBSection owned by this Renderer and swap cleanly.
-        unsafe {
-            let mut bits = std::ptr::null_mut();
-            let Ok(next) =
-                CreateDIBSection(Some(self.mem_dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
-            else {
-                return false;
-            };
-            if next.is_invalid() {
-                return false;
-            }
-            let prev = SelectObject(self.mem_dc, next.into());
-            if self.old_bitmap.is_invalid() {
-                self.old_bitmap = prev;
-            }
-            if !self.bitmap.is_invalid() {
-                let _ = DeleteObject(self.bitmap.into());
-            }
-            self.bitmap = next;
-            self.buf_size = (target_w, target_h);
-            true
-        }
-    }
-
     fn render_to_dc(
         &mut self,
         dc: HDC,
@@ -1382,7 +1246,7 @@ impl Renderer {
     ) -> PaintStatus {
         let width = dest.right - dest.left;
         let height = dest.bottom - dest.top;
-        if !self.ensure_buffer(width, height) {
+        if !self.buffer.ensure_at_least(width, height) {
             return PaintStatus::Failed;
         }
         self.ensure_scale(scale);
@@ -1392,9 +1256,9 @@ impl Renderer {
             right: width,
             bottom: height,
         };
-        // SAFETY: mem_dc holds a valid 32-bit DIBSection of at least width x height pixels.
+        // SAFETY: buffer.dc() holds a valid 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            if self.target.BindDC(self.mem_dc, &local).is_err() {
+            if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return PaintStatus::Failed;
             }
             self.target.BeginDraw();
@@ -1405,22 +1269,25 @@ impl Renderer {
             let finish = self.target.EndDraw(None, None);
             if let Err(err) = finish {
                 if err.code() == D2DERR_RECREATE_TARGET
+                    && self.recreate_streak < 2
                     && let Ok(target) = Self::create_target(&self.factory)
                     && let Ok(brush) = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
                 {
+                    self.recreate_streak += 1;
                     self.target = target;
                     self.brush = brush;
                     return PaintStatus::Recreated;
                 }
                 return PaintStatus::Failed;
             }
+            self.recreate_streak = 0;
             if BitBlt(
                 dc,
                 dest.left,
                 dest.top,
                 width,
                 height,
-                Some(self.mem_dc),
+                Some(self.buffer.dc()),
                 0,
                 0,
                 SRCCOPY,
@@ -1726,22 +1593,6 @@ struct WedgeSpec {
     index: usize,
     count: usize,
     gap: f32,
-}
-
-fn sector_angles(index: usize, count: usize, radius: f32, gap: f32) -> (f64, f64) {
-    let step = std::f64::consts::TAU / count.max(2) as f64;
-    let mid = -std::f64::consts::FRAC_PI_2 + index as f64 * step;
-    let delta = ((gap * 0.5) / radius.max(1.0)).clamp(0.0, 0.45) as f64;
-    let half_gap = delta.asin().min(step * 0.42);
-    (mid - step * 0.5 + half_gap, mid + step * 0.5 - half_gap)
-}
-
-fn on_circle(center: Vector2, radius: f32, angle: f64) -> Vector2 {
-    let (sin, cos) = angle.sin_cos();
-    Vector2 {
-        X: center.X + cos as f32 * radius,
-        Y: center.Y + sin as f32 * radius,
-    }
 }
 
 fn with_renderer(
@@ -2480,7 +2331,15 @@ unsafe extern "system" fn themed_control(
                         | CB_SETCURSEL
                         | CB_SHOWDROPDOWN
                 ) {
-                    let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
+                    // BS_OWNERDRAW buttons/pickers never paint classic Win32 GetDC chrome, so coalesce
+                    // their repaints via InvalidateRect; keep synchronous RDW_UPDATENOW for Check/Combo
+                    // where standard controls paint directly on state changes.
+                    if id == ControlFace::Button as usize || id == ControlFace::Picker as usize {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    } else {
+                        let _ =
+                            RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
+                    }
                 }
                 result
             }

@@ -547,6 +547,9 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) {
 }
 
 pub(super) fn toggle_visibility(hwnd: HWND, index: usize) -> bool {
+    if index >= 8 {
+        return false;
+    }
     let current = PREFERENCES.load(Relaxed);
     let bit = 1_u32 << index;
     let next = current ^ bit;
@@ -750,6 +753,9 @@ fn save_transform_order(order: [u8; TRANSFORM_COUNT]) -> bool {
 fn migrate_preferences(value: u32) -> u32 {
     const OLD_THEME: u32 = 3 << 8;
     const THEME: u32 = 7 << 26;
+    const LANGUAGE_MASK: u32 = 3 << 10;
+    const CONTENT_MASK: u32 = 3 << 13;
+    const SIZE_MASK: u32 = (3 << 15) | (1 << 29);
     let legacy = (value & OLD_THEME) >> 8;
     let current = (value & THEME) >> 26;
     let theme = match (current, legacy) {
@@ -757,7 +763,21 @@ fn migrate_preferences(value: u32) -> u32 {
         (1..=5, _) => current,
         _ => 0,
     };
-    (value & !(OLD_THEME | THEME)) | (theme << 26)
+    let mut cleaned = (value & !(OLD_THEME | THEME)) | (theme << 26);
+    if (cleaned & 0xFF) == 0 {
+        cleaned |= DEFAULTS;
+    }
+    if ((cleaned & LANGUAGE_MASK) >> 10) > 2 {
+        cleaned &= !LANGUAGE_MASK;
+    }
+    if ((cleaned & CONTENT_MASK) >> 13) > 2 {
+        cleaned &= !CONTENT_MASK;
+    }
+    let size = (((cleaned >> 29) & 1) << 2) | ((cleaned >> 15) & 3);
+    if size > 4 {
+        cleaned &= !SIZE_MASK;
+    }
+    cleaned
 }
 
 fn read_dword(key: PCWSTR, name: PCWSTR) -> Option<u32> {
@@ -1290,6 +1310,20 @@ mod tests {
 
         let only_copy = 1_u32 << 1;
         assert_eq!((only_copy ^ (1 << 1)) & 0xFF, 0);
+    }
+
+    #[test]
+    fn migrate_preferences_clamps_corrupted_fields_and_empty_visibility() {
+        // Out-of-range language (3), content (3), size (5..=7), theme (6), and zero visibility.
+        let corrupt = (3 << 10) | (3 << 13) | (1 << 15) | (1 << 29) | (6 << 26);
+        let cleaned = migrate_preferences(corrupt);
+        assert_eq!(cleaned & 0xFF, DEFAULTS);
+        assert_eq!((cleaned >> 10) & 3, 0);
+        assert_eq!((cleaned >> 13) & 3, 0);
+        assert_eq!((((cleaned >> 29) & 1) << 2) | ((cleaned >> 15) & 3), 0);
+        assert_eq!((cleaned >> 26) & 7, 0);
+        assert!(!toggle_visibility(HWND::default(), 8));
+        assert!(!toggle_visibility(HWND::default(), 26));
     }
 
     #[test]

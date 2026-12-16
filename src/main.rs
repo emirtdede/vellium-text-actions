@@ -4,7 +4,7 @@ use std::{
     collections::VecDeque,
     sync::{
         Arc, Condvar, Mutex, OnceLock,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -57,6 +57,7 @@ mod settings;
 mod text;
 mod toolbar;
 mod transform_picker;
+mod ui_common;
 
 use toolbar::{Action, Surface};
 
@@ -68,6 +69,104 @@ const MAX_AGE: Duration = Duration::from_millis(650);
 const INSTANCE_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.ContextActions.SingleInstance");
 const RESTORED_SEQ_VALID: u64 = 1 << 32;
 static LAST_RESTORED_CLIPBOARD_SEQ: AtomicU64 = AtomicU64::new(0);
+static CLIPBOARD_WRITE_GEN: AtomicU64 = AtomicU64::new(0);
+static DELAYED_PASTE_CONSUMED: AtomicBool = AtomicBool::new(false);
+static DELAYED_PASTE: Mutex<Option<DelayedPaste>> = Mutex::new(None);
+
+struct DelayedPaste {
+    text: Vec<u16>,
+    generation: u64,
+}
+
+impl Drop for DelayedPaste {
+    fn drop(&mut self) {
+        self.text.fill(0);
+        std::hint::black_box(&mut self.text);
+    }
+}
+
+fn clear_delayed_paste() {
+    if let Ok(mut slot) = DELAYED_PASTE.lock() {
+        *slot = None;
+    }
+}
+
+unsafe fn render_delayed_paste_format(format: u32) -> bool {
+    if format != 13 {
+        return false;
+    }
+    let text = match DELAYED_PASTE.lock() {
+        Ok(guard) => match guard.as_ref() {
+            Some(staged) if staged.generation == CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) => {
+                staged.text.clone()
+            }
+            _ => return false,
+        },
+        Err(_) => return false,
+    };
+    // SAFETY: Caller is inside WM_RENDERFORMAT or WM_RENDERALLFORMATS with the clipboard open.
+    // Ownership of `block` transfers to Windows iff SetClipboardData succeeds.
+    let rendered = unsafe {
+        let Ok(block) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (text.len() + 1) * 2) else {
+            return false;
+        };
+        let output = GlobalLock(block).cast::<u16>();
+        if output.is_null() {
+            let _ = GlobalFree(Some(block));
+            return false;
+        }
+        std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
+        let _ = GlobalUnlock(block);
+        if SetClipboardData(13, Some(HANDLE(block.0))).is_ok() {
+            true
+        } else {
+            let _ = GlobalFree(Some(block));
+            false
+        }
+    };
+    if rendered {
+        DELAYED_PASTE_CONSUMED.store(true, Ordering::Release);
+    }
+    rendered
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PasteWaitOutcome {
+    Consumed,
+    OwnershipLost,
+    TimedOut,
+}
+
+fn wait_for_paste_consumption(
+    max_wait: Duration,
+    poll_step: Duration,
+    mut is_consumed: impl FnMut() -> bool,
+    mut ownership_lost: impl FnMut() -> bool,
+    mut sleep: impl FnMut(Duration),
+) -> PasteWaitOutcome {
+    let mut waited = Duration::ZERO;
+    while waited < max_wait {
+        if is_consumed() {
+            return PasteWaitOutcome::Consumed;
+        }
+        if ownership_lost() {
+            return PasteWaitOutcome::OwnershipLost;
+        }
+        let step = poll_step.min(max_wait - waited);
+        if step.is_zero() {
+            break;
+        }
+        sleep(step);
+        waited += step;
+    }
+    if is_consumed() {
+        PasteWaitOutcome::Consumed
+    } else if ownership_lost() {
+        PasteWaitOutcome::OwnershipLost
+    } else {
+        PasteWaitOutcome::TimedOut
+    }
+}
 
 struct InstanceGuard(HANDLE);
 
@@ -761,10 +860,28 @@ fn replace_selected_text(
                         ClipboardSnapshot::Text(prev_text) => Some(prev_text.as_slice()),
                         _ => None,
                     };
-                    let write = unsafe { copy_with_privacy(hwnd, replacement, true) };
+                    let write = unsafe { stage_browser_paste(hwnd, replacement) };
                     if write.copied {
                         if toolbar::send_edit(Action::Paste, previous.source) {
-                            if let Some(seq_after) = write.restore_seq {
+                            if let Some(paste_gen) = write.delayed_gen {
+                                let outcome = wait_for_paste_consumption(
+                                    Duration::from_millis(450),
+                                    Duration::from_millis(15),
+                                    || DELAYED_PASTE_CONSUMED.load(Ordering::Acquire),
+                                    || !still_owns_paste(hwnd, paste_gen),
+                                    std::thread::sleep,
+                                );
+                                if outcome == PasteWaitOutcome::Consumed {
+                                    // Brief grace period so the browser finishes GlobalUnlock + CloseClipboard.
+                                    std::thread::sleep(Duration::from_millis(45));
+                                }
+                                clear_delayed_paste();
+                                if outcome != PasteWaitOutcome::OwnershipLost {
+                                    unsafe {
+                                        restore_clipboard_for_generation(hwnd, paste_gen, prior);
+                                    }
+                                }
+                            } else if let Some(seq_after) = write.restore_seq {
                                 std::thread::sleep(Duration::from_millis(160));
                                 unsafe {
                                     restore_clipboard_if_unchanged(hwnd, seq_after, prior);
@@ -775,10 +892,17 @@ fn replace_selected_text(
                         // Paste dispatch failed: replace the temporary privacy-tagged entry with a
                         // clean user-visible copy (or restore prior clipboard if clean copy fails)
                         // so ExcludeClipboardContentFromMonitorProcessing is never left behind.
+                        clear_delayed_paste();
                         copied = unsafe { copy(hwnd, replacement) };
-                        if !copied && let Some(seq_after) = write.restore_seq {
-                            unsafe {
-                                restore_clipboard_if_unchanged(hwnd, seq_after, prior);
+                        if !copied {
+                            if let Some(paste_gen) = write.delayed_gen {
+                                unsafe {
+                                    restore_clipboard_for_generation(hwnd, paste_gen, prior);
+                                }
+                            } else if let Some(seq_after) = write.restore_seq {
+                                unsafe {
+                                    restore_clipboard_if_unchanged(hwnd, seq_after, prior);
+                                }
                             }
                         }
                         unsafe {
@@ -1083,7 +1207,24 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let _ = DestroyWindow(hwnd);
                 LRESULT(0)
             }
+            WM_RENDERFORMAT => {
+                let _ = render_delayed_paste_format(wp.0 as u32);
+                LRESULT(0)
+            }
+            WM_RENDERALLFORMATS => {
+                if OpenClipboard(Some(hwnd)).is_ok() {
+                    let _ = render_delayed_paste_format(13);
+                    let _ = CloseClipboard();
+                }
+                clear_delayed_paste();
+                LRESULT(0)
+            }
+            WM_DESTROYCLIPBOARD => {
+                clear_delayed_paste();
+                LRESULT(0)
+            }
             WM_DESTROY => {
+                clear_delayed_paste();
                 DEFERRED.with(|slot| *slot.borrow_mut() = DeferredMessages::default());
                 if let Some(queue) = REQUESTS.get() {
                     queue.close();
@@ -1403,6 +1544,28 @@ unsafe fn clipboard_is_protected_or_complex(hwnd: HWND) -> bool {
     }
 }
 
+unsafe fn read_locked_unicode_text(mem: HGLOBAL, total_units: usize) -> Option<Vec<u16>> {
+    // SAFETY: Caller holds OpenClipboard and verified `total_units` fits within GlobalSize(mem).
+    unsafe {
+        let ptr = GlobalLock(mem).cast::<u16>();
+        if ptr.is_null() {
+            return None;
+        }
+        let slice = std::slice::from_raw_parts(ptr, total_units);
+        let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
+        let mut owned = slice[..len].to_vec();
+        let _ = GlobalUnlock(mem);
+        // Never split a trailing UTF-16 high surrogate.
+        if owned
+            .last()
+            .is_some_and(|&u| (0xD800..=0xDBFF).contains(&u))
+        {
+            owned.pop();
+        }
+        Some(owned)
+    }
+}
+
 unsafe fn snapshot_clipboard(hwnd: HWND) -> ClipboardSnapshot {
     // SAFETY: Acquires the clipboard lock once and enumerates every present format so rich/Office/
     // HTML/RTF/image/file payloads and password-manager entries (ExcludeClipboardContentFromMonitorProcessing,
@@ -1416,21 +1579,9 @@ unsafe fn snapshot_clipboard(hwnd: HWND) -> ClipboardSnapshot {
             OpenClipboardClass::Empty => ClipboardSnapshot::Empty,
             OpenClipboardClass::ProtectedOrComplex => ClipboardSnapshot::ProtectedOrComplex,
             OpenClipboardClass::PlainText(mem, total_units) => {
-                let ptr = GlobalLock(mem).cast::<u16>();
-                if ptr.is_null() {
-                    ClipboardSnapshot::ProtectedOrComplex
-                } else {
-                    let slice = std::slice::from_raw_parts(ptr, total_units);
-                    let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
-                    let mut owned = slice[..len].to_vec();
-                    let _ = GlobalUnlock(mem);
-                    if owned
-                        .last()
-                        .is_some_and(|&u| (0xD800..=0xDBFF).contains(&u))
-                    {
-                        owned.pop();
-                    }
-                    ClipboardSnapshot::Text(owned)
+                match read_locked_unicode_text(mem, total_units) {
+                    Some(owned) => ClipboardSnapshot::Text(owned),
+                    None => ClipboardSnapshot::ProtectedOrComplex,
                 }
             }
         };
@@ -1454,22 +1605,7 @@ unsafe fn read_clipboard_text(hwnd: HWND) -> Option<Vec<u16>> {
             if total_units == 0 || total_units > 2_097_152 {
                 return None;
             }
-            let ptr = GlobalLock(mem).cast::<u16>();
-            if ptr.is_null() {
-                return None;
-            }
-            let slice = std::slice::from_raw_parts(ptr, total_units);
-            let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
-            let mut owned = slice[..len].to_vec();
-            let _ = GlobalUnlock(mem);
-            // Never split a trailing UTF-16 high surrogate.
-            if owned
-                .last()
-                .is_some_and(|&u| (0xD800..=0xDBFF).contains(&u))
-            {
-                owned.pop();
-            }
-            Some(owned)
+            read_locked_unicode_text(mem, total_units)
         })();
         let _ = CloseClipboard();
         result
@@ -1530,6 +1666,137 @@ unsafe fn with_clipboard_owner<R>(hwnd: HWND, f: impl FnOnce(HWND) -> R) -> Opti
 struct ClipboardWrite {
     copied: bool,
     restore_seq: Option<u32>,
+    delayed_gen: Option<u64>,
+}
+
+fn still_owns_paste(hwnd: HWND, generation: u64) -> bool {
+    if CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) != generation {
+        return false;
+    }
+    // SAFETY: Read-only Win32 clipboard owner query.
+    unsafe { GetClipboardOwner().is_ok_and(|cur| cur == hwnd) }
+}
+
+unsafe fn stage_browser_paste(hwnd: HWND, text: &[u16]) -> ClipboardWrite {
+    // SAFETY: Uses delayed rendering (SetClipboardData(CF_UNICODETEXT, None)) when the UI-thread
+    // popup HWND is live so WM_RENDERFORMAT signals the exact moment the browser consumes the paste.
+    unsafe {
+        if !IsWindow(Some(hwnd)).as_bool() {
+            return copy_with_privacy(hwnd, text, true);
+        }
+        let generation = CLIPBOARD_WRITE_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+        DELAYED_PASTE_CONSUMED.store(false, Ordering::Release);
+        if let Ok(mut slot) = DELAYED_PASTE.lock() {
+            *slot = Some(DelayedPaste {
+                text: text.to_vec(),
+                generation,
+            });
+        } else {
+            return copy_with_privacy(hwnd, text, true);
+        }
+        let mut staged = false;
+        if OpenClipboard(Some(hwnd)).is_ok() {
+            if EmptyClipboard().is_ok() {
+                // Microsoft Docs: SetClipboardData(fmt, NULL) returns NULL on both success and error;
+                // distinguish via SetLastError(ERROR_SUCCESS) + GetLastError().
+                SetLastError(ERROR_SUCCESS);
+                let delayed_ok = match SetClipboardData(13, None) {
+                    Ok(_) => true,
+                    Err(_) => GetLastError() == ERROR_SUCCESS,
+                };
+                if delayed_ok {
+                    set_clipboard_dword(w!("ExcludeClipboardContentFromMonitorProcessing"), 0);
+                    set_clipboard_dword(w!("CanIncludeInClipboardHistory"), 0);
+                    set_clipboard_dword(w!("CanUploadToCloudClipboard"), 0);
+                    staged = true;
+                }
+            }
+            let _ = CloseClipboard();
+        }
+        if !staged {
+            clear_delayed_paste();
+            return ClipboardWrite {
+                copied: false,
+                restore_seq: None,
+                delayed_gen: None,
+            };
+        }
+        ClipboardWrite {
+            copied: true,
+            restore_seq: None,
+            delayed_gen: Some(generation),
+        }
+    }
+}
+
+unsafe fn restore_clipboard_for_generation(hwnd: HWND, generation: u64, prior: Option<&[u16]>) {
+    // SAFETY: Retries briefly if the browser still holds OpenClipboard, then checks both
+    // GetClipboardOwner() == hwnd and CLIPBOARD_WRITE_GEN == generation inside OpenClipboard
+    // so concurrent copies from external apps or our own UI thread are never overwritten.
+    unsafe {
+        if !IsWindow(Some(hwnd)).as_bool() {
+            return;
+        }
+        let block = if let Some(text) = prior {
+            let Ok(mem) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (text.len() + 1) * 2) else {
+                return;
+            };
+            let output = GlobalLock(mem).cast::<u16>();
+            if output.is_null() {
+                let _ = GlobalFree(Some(mem));
+                return;
+            }
+            std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
+            let _ = GlobalUnlock(mem);
+            Some(mem)
+        } else {
+            None
+        };
+        let mut moved = false;
+        let mut emptied_only = false;
+        for attempt in 0..6 {
+            if OpenClipboard(Some(hwnd)).is_ok() {
+                let still_ours = CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) == generation
+                    && GetClipboardOwner().is_ok_and(|cur| cur == hwnd);
+                if still_ours && EmptyClipboard().is_ok() {
+                    match block {
+                        Some(mem) => {
+                            moved = SetClipboardData(13, Some(HANDLE(mem.0))).is_ok();
+                            if moved {
+                                set_clipboard_dword(w!("CanIncludeInClipboardHistory"), 0);
+                                set_clipboard_dword(w!("CanUploadToCloudClipboard"), 0);
+                            }
+                        }
+                        None => {
+                            emptied_only = true;
+                        }
+                    }
+                }
+                let _ = CloseClipboard();
+                break;
+            }
+            if attempt < 5 {
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        }
+        if moved {
+            if GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
+                LAST_RESTORED_CLIPBOARD_SEQ.store(
+                    u64::from(GetClipboardSequenceNumber()) | RESTORED_SEQ_VALID,
+                    Ordering::Relaxed,
+                );
+            } else {
+                LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
+            }
+        } else if emptied_only {
+            LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
+        }
+        if let Some(mem) = block
+            && !moved
+        {
+            let _ = GlobalFree(Some(mem));
+        }
+    }
 }
 
 unsafe fn restore_clipboard_if_unchanged(hwnd: HWND, expected_seq: u32, prior: Option<&[u16]>) {
@@ -1611,10 +1878,13 @@ unsafe fn copy_with_privacy(
     // so Windows's synthesized CF_LOCALE / CF_TEXT / CF_OEMTEXT increments are included, guarded
     // by GetClipboardOwner() == owner while `owner` is still live.
     unsafe {
+        CLIPBOARD_WRITE_GEN.fetch_add(1, Ordering::AcqRel);
+        clear_delayed_paste();
         let Ok(block) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (text.len() + 1) * 2) else {
             return ClipboardWrite {
                 copied: false,
                 restore_seq: None,
+                delayed_gen: None,
             };
         };
         let output = GlobalLock(block).cast::<u16>();
@@ -1623,6 +1893,7 @@ unsafe fn copy_with_privacy(
             return ClipboardWrite {
                 copied: false,
                 restore_seq: None,
+                delayed_gen: None,
             };
         }
         std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
@@ -1643,6 +1914,7 @@ unsafe fn copy_with_privacy(
                 return ClipboardWrite {
                     copied: false,
                     restore_seq: None,
+                    delayed_gen: None,
                 };
             }
             if !exclude_from_history {
@@ -1655,11 +1927,13 @@ unsafe fn copy_with_privacy(
             ClipboardWrite {
                 copied: true,
                 restore_seq,
+                delayed_gen: None,
             }
         })
         .unwrap_or(ClipboardWrite {
             copied: false,
             restore_seq: None,
+            delayed_gen: None,
         });
         if !result.copied {
             let _ = GlobalFree(Some(block));
@@ -1896,6 +2170,61 @@ mod click_tests {
         // Missing CF_UNICODETEXT
         assert!(!clipboard_formats_are_plain_text(&[], false, HIST, CLOUD));
         assert!(!clipboard_formats_are_plain_text(&[2], false, HIST, CLOUD)); // CF_BITMAP
+    }
+
+    #[test]
+    fn delayed_paste_wait_detects_fast_slow_hijack_and_timeout_cleanly() {
+        // Fast browser consumption exits on the second poll (~15 ms).
+        let mut polls = 0_u32;
+        let mut slept = Duration::ZERO;
+        let fast = wait_for_paste_consumption(
+            Duration::from_millis(450),
+            Duration::from_millis(15),
+            || {
+                polls += 1;
+                polls >= 2
+            },
+            || false,
+            |d| slept += d,
+        );
+        assert_eq!(fast, PasteWaitOutcome::Consumed);
+        assert_eq!(slept, Duration::from_millis(15));
+
+        // Slow loaded browser (> 160 ms) still completes before 450 ms ceiling.
+        let slow_slept = std::cell::Cell::new(Duration::ZERO);
+        let slow = wait_for_paste_consumption(
+            Duration::from_millis(450),
+            Duration::from_millis(15),
+            || slow_slept.get() >= Duration::from_millis(240),
+            || false,
+            |d| slow_slept.set(slow_slept.get() + d),
+        );
+        assert_eq!(slow, PasteWaitOutcome::Consumed);
+        assert_eq!(slow_slept.get(), Duration::from_millis(240));
+
+        // External clipboard takeover aborts immediately without waiting full timeout.
+        let hijack_slept = std::cell::Cell::new(Duration::ZERO);
+        let hijacked = wait_for_paste_consumption(
+            Duration::from_millis(450),
+            Duration::from_millis(15),
+            || false,
+            || hijack_slept.get() >= Duration::from_millis(30),
+            |d| hijack_slept.set(hijack_slept.get() + d),
+        );
+        assert_eq!(hijacked, PasteWaitOutcome::OwnershipLost);
+        assert_eq!(hijack_slept.get(), Duration::from_millis(30));
+
+        // Unconsumed paste terminates deterministically at max_wait.
+        let mut timeout_slept = Duration::ZERO;
+        let timed_out = wait_for_paste_consumption(
+            Duration::from_millis(450),
+            Duration::from_millis(15),
+            || false,
+            || false,
+            |d| timeout_slept += d,
+        );
+        assert_eq!(timed_out, PasteWaitOutcome::TimedOut);
+        assert_eq!(timeout_slept, Duration::from_millis(450));
     }
 
     #[test]

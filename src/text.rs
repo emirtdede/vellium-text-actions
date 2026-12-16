@@ -1,6 +1,7 @@
 //! Local text transformations and explicit browser handoffs.
 use base64::{Engine, engine::general_purpose::STANDARD};
 use unicode_normalization::UnicodeNormalization;
+use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Copy)]
 pub(super) enum Transform {
@@ -236,8 +237,6 @@ pub(super) fn transform(op: Transform, text: &str, tr: bool) -> Option<String> {
         Base64Decode => String::from_utf8(STANDARD.decode(text.trim()).ok()?).ok()?,
     })
 }
-
-use unicode_segmentation::UnicodeSegmentation;
 
 pub(super) fn url_encode(text: &str) -> String {
     use std::fmt::Write;
