@@ -475,7 +475,7 @@ impl Glass {
             // SAFETY: Reads standard Windows High Contrast text color.
             colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOWTEXT) }), 1.0)
         } else if light {
-            rgba(0.08, 0.10, 0.14, 1.0)
+            LIGHT_INK
         } else {
             rgba(0.98, 0.99, 1.0, 1.0)
         };
@@ -490,7 +490,7 @@ impl Glass {
         let confirmed_ink = if high_contrast {
             ink_enabled
         } else if light {
-            rgba(0.0, 0.46, 0.28, 1.0)
+            LIGHT_CONFIRMED_INK
         } else {
             rgba(0.62, 1.0, 0.78, 1.0)
         };
@@ -657,7 +657,11 @@ impl Glass {
                             if highlighted { hover_fill } else { base_wedge }
                         } else if confirmed {
                             if use_backdrop {
-                                rgba(0.24, 0.86, 0.56, 0.34)
+                                if light {
+                                    LIGHT_GLASS_CONFIRMED_WEDGE
+                                } else {
+                                    rgba(0.24, 0.86, 0.56, 0.34)
+                                }
                             } else if light {
                                 rgba(0.84, 0.97, 0.90, 1.0)
                             } else {
@@ -666,7 +670,7 @@ impl Glass {
                         } else if highlighted {
                             if use_backdrop {
                                 if light {
-                                    rgba(0.0, 0.47, 0.84, 0.24)
+                                    LIGHT_GLASS_HOVER_WEDGE
                                 } else {
                                     rgba(0.24, 0.72, 1.0, 0.34)
                                 }
@@ -1455,7 +1459,7 @@ unsafe fn draw_subwheel(
         // SAFETY: Reads standard Windows High Contrast text color.
         colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOWTEXT) }), 1.0)
     } else if light {
-        rgba(0.08, 0.10, 0.14, 1.0)
+        LIGHT_INK
     } else {
         rgba(0.98, 0.99, 1.0, 1.0)
     };
@@ -1491,7 +1495,7 @@ unsafe fn draw_subwheel(
                 } else if hovered {
                     if use_backdrop {
                         if light {
-                            rgba(0.0, 0.47, 0.84, 0.24)
+                            LIGHT_GLASS_HOVER_WEDGE
                         } else {
                             rgba(0.24, 0.72, 1.0, 0.34)
                         }
@@ -1607,7 +1611,7 @@ unsafe fn draw_subwheel(
         } else if back_hovered {
             if use_backdrop {
                 if light {
-                    rgba(0.0, 0.47, 0.84, 0.28)
+                    LIGHT_GLASS_HOVER_HUB
                 } else {
                     rgba(0.24, 0.72, 1.0, 0.36)
                 }
@@ -1726,6 +1730,12 @@ fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
     }
 }
 
+const LIGHT_INK: D2D1_COLOR_F = rgba(0.08, 0.10, 0.14, 1.0);
+const LIGHT_CONFIRMED_INK: D2D1_COLOR_F = rgba(0.0, 0.36, 0.21, 1.0);
+const LIGHT_GLASS_HOVER_WEDGE: D2D1_COLOR_F = rgba(0.86, 0.94, 1.0, 0.82);
+const LIGHT_GLASS_HOVER_HUB: D2D1_COLOR_F = rgba(0.84, 0.93, 1.0, 0.86);
+const LIGHT_GLASS_CONFIRMED_WEDGE: D2D1_COLOR_F = rgba(0.84, 0.98, 0.90, 0.84);
+
 const fn rgba(r: f32, g: f32, b: f32, a: f32) -> D2D1_COLOR_F {
     D2D1_COLOR_F { r, g, b, a }
 }
@@ -1743,6 +1753,57 @@ const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
 mod tests {
     use super::*;
     use windows::Win32::UI::WindowsAndMessaging::*;
+
+    fn relative_luminance(c: D2D1_COLOR_F) -> f64 {
+        let lin = |v: f32| {
+            let v = f64::from(v.clamp(0.0, 1.0));
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+    }
+
+    fn blend_over(fg: D2D1_COLOR_F, bg: D2D1_COLOR_F) -> D2D1_COLOR_F {
+        let a = fg.a;
+        rgba(
+            fg.r * a + bg.r * (1.0 - a),
+            fg.g * a + bg.g * (1.0 - a),
+            fg.b * a + bg.b * (1.0 - a),
+            1.0,
+        )
+    }
+
+    fn contrast_ratio(a: D2D1_COLOR_F, b: D2D1_COLOR_F) -> f64 {
+        let (l1, l2) = (relative_luminance(a), relative_luminance(b));
+        let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
+        (hi + 0.05) / (lo + 0.05)
+    }
+
+    #[test]
+    fn light_glass_hover_and_confirmed_wedges_preserve_aa_contrast_over_dark_and_light_desktops() {
+        let dark_desktop = rgba(0.0, 0.0, 0.0, 1.0);
+        let light_desktop = rgba(1.0, 1.0, 1.0, 1.0);
+        for desktop in [dark_desktop, light_desktop] {
+            let hover_surface = blend_over(LIGHT_GLASS_HOVER_WEDGE, desktop);
+            let hub_surface = blend_over(LIGHT_GLASS_HOVER_HUB, desktop);
+            let confirmed_surface = blend_over(LIGHT_GLASS_CONFIRMED_WEDGE, desktop);
+            assert!(
+                contrast_ratio(LIGHT_INK, hover_surface) >= 4.5,
+                "light glass hover wedge contrast fell below WCAG AA"
+            );
+            assert!(
+                contrast_ratio(LIGHT_INK, hub_surface) >= 4.5,
+                "light glass hover hub contrast fell below WCAG AA"
+            );
+            assert!(
+                contrast_ratio(LIGHT_CONFIRMED_INK, confirmed_surface) >= 4.5,
+                "light glass confirmed wedge contrast fell below WCAG AA"
+            );
+        }
+    }
 
     #[test]
     #[ignore = "requires a Windows desktop and a Direct3D device"]

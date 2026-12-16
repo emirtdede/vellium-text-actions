@@ -391,6 +391,16 @@ fn hit_test(lx: f32, ly: f32, scroll: f32) -> Option<Hit> {
     None
 }
 
+fn hit_is_enabled(hit: Hit) -> bool {
+    match hit {
+        Hit::SelectAll | Hit::Done | Hit::RowToggle(_) => true,
+        Hit::ResetOrder => !menu::is_default_transform_order(),
+        Hit::RowUp(pos) => pos > 0 && pos < menu::TRANSFORM_COUNT,
+        Hit::RowDown(pos) => pos + 1 < menu::TRANSFORM_COUNT,
+        Hit::Thumb | Hit::Track => false,
+    }
+}
+
 fn notify_owner() {
     STATE.with(|s| {
         let st = s.borrow();
@@ -440,19 +450,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_SETCURSOR if (lp.0 & 0xffff) as u32 == HTCLIENT => {
-                let interactive = STATE.with(|s| {
-                    matches!(
-                        s.borrow().hover,
-                        Some(
-                            Hit::SelectAll
-                                | Hit::ResetOrder
-                                | Hit::Done
-                                | Hit::RowToggle(_)
-                                | Hit::RowUp(_)
-                                | Hit::RowDown(_)
-                        )
-                    )
-                });
+                let interactive = STATE.with(|s| s.borrow().hover.is_some_and(hit_is_enabled));
                 let cursor_id = if interactive { IDC_HAND } else { IDC_ARROW };
                 if let Ok(cursor) = LoadCursorW(None, cursor_id) {
                     SetCursor(Some(cursor));
@@ -531,10 +529,12 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_LBUTTONDOWN => {
                 let px = i32::from((lp.0 & 0xffff) as i16) as f32;
                 let py = i32::from(((lp.0 >> 16) & 0xffff) as i16) as f32;
-                let hit = STATE.with(|s| {
-                    let st = s.borrow();
+                let (hit, had_focus) = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
                     let scale = st.scale.max(0.5);
-                    hit_test(px / scale, py / scale, st.scroll)
+                    let h = hit_test(px / scale, py / scale, st.scroll);
+                    let cleared_focus = st.focus.take().is_some();
+                    (h, cleared_focus)
                 });
                 match hit {
                     Some(Hit::Thumb) => {
@@ -560,51 +560,12 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         });
                         let _ = InvalidateRect(Some(hwnd), None, false);
                     }
-                    Some(Hit::SelectAll) => {
-                        STATE.with(|s| s.borrow_mut().pressed = Some(Hit::SelectAll));
+                    Some(h) if hit_is_enabled(h) => {
+                        STATE.with(|s| s.borrow_mut().pressed = Some(h));
                         SetCapture(hwnd);
-                        let changed = if menu::all_transforms_selected() {
-                            menu::clear_all_transforms()
-                        } else {
-                            menu::select_all_transforms()
-                        };
-                        if changed {
-                            notify_owner();
-                        }
                         let _ = InvalidateRect(Some(hwnd), None, false);
                     }
-                    Some(Hit::ResetOrder) => {
-                        if !menu::is_default_transform_order() {
-                            STATE.with(|s| s.borrow_mut().pressed = Some(Hit::ResetOrder));
-                            SetCapture(hwnd);
-                            if menu::reset_transform_order() {
-                                notify_owner();
-                            }
-                            let _ = InvalidateRect(Some(hwnd), None, false);
-                        }
-                    }
-                    Some(Hit::Done) => {
-                        let _ = DestroyWindow(hwnd);
-                    }
-                    Some(Hit::RowToggle(pos)) => {
-                        let order = menu::transform_order();
-                        if let Some(&idx) = order.get(pos)
-                            && menu::toggle_transform(usize::from(idx))
-                        {
-                            notify_owner();
-                            let _ = InvalidateRect(Some(hwnd), None, false);
-                        }
-                    }
-                    Some(Hit::RowUp(pos)) if menu::move_transform(pos, -1).is_some() => {
-                        STATE.with(|s| s.borrow_mut().pressed = Some(Hit::RowUp(pos)));
-                        SetCapture(hwnd);
-                        notify_owner();
-                        let _ = InvalidateRect(Some(hwnd), None, false);
-                    }
-                    Some(Hit::RowDown(pos)) if menu::move_transform(pos, 1).is_some() => {
-                        STATE.with(|s| s.borrow_mut().pressed = Some(Hit::RowDown(pos)));
-                        SetCapture(hwnd);
-                        notify_owner();
+                    _ if had_focus => {
                         let _ = InvalidateRect(Some(hwnd), None, false);
                     }
                     _ => {}
@@ -614,21 +575,65 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_LBUTTONUP => {
                 let px = i32::from((lp.0 & 0xffff) as i16) as f32;
                 let py = i32::from(((lp.0 >> 16) & 0xffff) as i16) as f32;
-                let (was_dragging, was_pressed, hover_changed) = STATE.with(|s| {
+                let (was_dragging, pressed_hit, activated, hover_changed) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let was_d = st.dragging;
-                    let was_p = st.pressed.take().is_some();
+                    let pressed = st.pressed.take();
                     st.dragging = false;
                     let scale = st.scale.max(0.5);
                     let next_hover = hit_test(px / scale, py / scale, st.scroll);
                     let h_changed = st.hover != next_hover;
                     st.hover = next_hover;
-                    (was_d, was_p, h_changed)
+                    let fired = pressed.filter(|&h| next_hover == Some(h) && hit_is_enabled(h));
+                    (was_d, pressed.is_some(), fired, h_changed)
                 });
-                if was_dragging || was_pressed {
+                if was_dragging || pressed_hit {
                     let _ = ReleaseCapture();
                 }
-                if was_dragging || was_pressed || hover_changed {
+                if let Some(hit) = activated {
+                    match hit {
+                        Hit::SelectAll => {
+                            let changed = if menu::all_transforms_selected() {
+                                menu::clear_all_transforms()
+                            } else {
+                                menu::select_all_transforms()
+                            };
+                            if changed {
+                                notify_owner();
+                            }
+                        }
+                        Hit::ResetOrder => {
+                            if !menu::is_default_transform_order() && menu::reset_transform_order()
+                            {
+                                notify_owner();
+                            }
+                        }
+                        Hit::Done => {
+                            let _ = DestroyWindow(hwnd);
+                            return LRESULT(0);
+                        }
+                        Hit::RowToggle(pos) => {
+                            let order = menu::transform_order();
+                            if let Some(&idx) = order.get(pos)
+                                && menu::toggle_transform(usize::from(idx))
+                            {
+                                notify_owner();
+                            }
+                        }
+                        Hit::RowUp(pos) => {
+                            if menu::move_transform(pos, -1).is_some() {
+                                notify_owner();
+                            }
+                        }
+                        Hit::RowDown(pos) => {
+                            if menu::move_transform(pos, 1).is_some() {
+                                notify_owner();
+                            }
+                        }
+                        Hit::Thumb | Hit::Track => {}
+                    }
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                } else if was_dragging || pressed_hit || hover_changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
                 LRESULT(0)
@@ -1649,5 +1654,23 @@ const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
         top,
         right,
         bottom,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disabled_reorder_arrows_and_scrollbar_are_not_clickable_pointer_targets() {
+        assert!(!hit_is_enabled(Hit::RowUp(0)));
+        assert!(hit_is_enabled(Hit::RowUp(1)));
+        assert!(hit_is_enabled(Hit::RowDown(0)));
+        assert!(!hit_is_enabled(Hit::RowDown(menu::TRANSFORM_COUNT - 1)));
+        assert!(hit_is_enabled(Hit::SelectAll));
+        assert!(hit_is_enabled(Hit::Done));
+        assert!(hit_is_enabled(Hit::RowToggle(0)));
+        assert!(!hit_is_enabled(Hit::Thumb));
+        assert!(!hit_is_enabled(Hit::Track));
     }
 }

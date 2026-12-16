@@ -1047,7 +1047,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     } else {
                         None
                     };
-                    let draw = !st.reduced_motion || wants_fast;
+                    let draw = (!st.reduced_motion && !st.high_contrast) || wants_fast;
                     (draw, next_ms)
                 });
                 if let Some(ms) = switch_timer {
@@ -1091,12 +1091,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         return false;
                     };
                     let next = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
-                    if st.hover != next {
-                        st.hover = next;
-                        true
-                    } else {
-                        false
-                    }
+                    sync_hover_state(st, next)
                 });
                 if changed {
                     render_layered(hwnd);
@@ -1472,6 +1467,23 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             _ => DefWindowProcW(hwnd, message, wp, lp),
         }
+    }
+}
+
+fn sync_hover_state(st: &mut UiState, next: Option<Hit>) -> bool {
+    let focus_synced = if let Some(Hit::LangOption(idx)) = next
+        && st.lang_focus_idx != idx
+    {
+        st.lang_focus_idx = idx;
+        true
+    } else {
+        false
+    };
+    if st.hover != next || focus_synced {
+        st.hover = next;
+        true
+    } else {
+        false
     }
 }
 
@@ -4228,5 +4240,23 @@ mod tests {
         assert!(up_dir.exists());
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn hovering_language_option_syncs_focus_so_only_one_item_highlights() {
+        let mut st = UiState::new_with(Mode::Setup, None, None, false);
+        st.reduced_motion = true;
+        st.locale = Locale::Tr;
+        st.lang_focus_idx = 0;
+        st.set_options_open(true);
+        st.lang_menu_open = true;
+
+        assert!(sync_hover_state(&mut st, Some(Hit::LangOption(3))));
+        assert_eq!(st.hover, Some(Hit::LangOption(3)));
+        assert_eq!(st.lang_focus_idx, 3);
+        let highlighted: Vec<usize> = (0..LOCALES.len())
+            .filter(|&i| st.hover == Some(Hit::LangOption(i)) || st.lang_focus_idx == i)
+            .collect();
+        assert_eq!(highlighted, vec![3]);
     }
 }

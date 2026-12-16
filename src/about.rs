@@ -2221,7 +2221,7 @@ impl AboutPainter {
             self.text(
                 "vellium.dev",
                 &self.small_bold_fmt,
-                d2d_rect(c2, hl.top + 90.0, c2 + 84.0, hl.top + 110.0),
+                d2d_rect(c2, hl.top + 90.0, c2 + 68.0, hl.top + 110.0),
                 site_color,
             );
             self.draw_external_icon(c2 + 76.0, hl.top + 100.0, site_color);
@@ -2245,10 +2245,10 @@ impl AboutPainter {
             self.text(
                 "github.com/VelliumHQ",
                 &self.small_bold_fmt,
-                d2d_rect(c1, hl.top + 136.0, c1 + 144.0, hl.top + 156.0),
+                d2d_rect(c1, hl.top + 136.0, c1 + 140.0, hl.top + 156.0),
                 gh_color,
             );
-            self.draw_external_icon(c1 + 139.0, hl.top + 146.0, gh_color);
+            self.draw_external_icon(c1 + 150.0, hl.top + 146.0, gh_color);
 
             if menu::is_msix_packaged() {
                 self.text(
@@ -2289,7 +2289,7 @@ impl AboutPainter {
                     d2d_rect(c2, hl.top + 136.0, c2 + 168.0, hl.top + 156.0),
                     sp_color,
                 );
-                self.draw_external_icon(c2 + 174.0, hl.top + 146.0, sp_color);
+                self.draw_external_icon(c2 + 178.0, hl.top + 146.0, sp_color);
             }
 
             // Row C

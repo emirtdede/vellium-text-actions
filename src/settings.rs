@@ -775,6 +775,7 @@ struct Palette {
     outline: D2D1_COLOR_F,
     check_outline: D2D1_COLOR_F,
     text: D2D1_COLOR_F,
+    button_text: D2D1_COLOR_F,
     muted: D2D1_COLOR_F,
     accent: D2D1_COLOR_F,
     accent_text: D2D1_COLOR_F,
@@ -807,11 +808,13 @@ fn system_palette() -> Palette {
         let window_ref = COLORREF(GetSysColor(COLOR_WINDOW));
         let face_ref = COLORREF(GetSysColor(COLOR_BTNFACE));
         let text_ref = COLORREF(GetSysColor(COLOR_WINDOWTEXT));
+        let btn_text_ref = COLORREF(GetSysColor(COLOR_BTNTEXT));
         let accent_ref = COLORREF(GetSysColor(COLOR_HIGHLIGHT));
         let accent_text_ref = COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT));
         let window = from_colorref(window_ref, 1.0);
         let face = from_colorref(face_ref, 1.0);
         let text = from_colorref(text_ref, 1.0);
+        let button_text = from_colorref(btn_text_ref, 1.0);
         let accent = from_colorref(accent_ref, 1.0);
         let accent_text = from_colorref(accent_text_ref, 1.0);
         Palette {
@@ -823,6 +826,7 @@ fn system_palette() -> Palette {
             outline: text,
             check_outline: text,
             text,
+            button_text,
             muted: text,
             accent,
             accent_text,
@@ -858,6 +862,7 @@ fn amoled_palette() -> Palette {
         outline: rgba(34, 34, 42, 1.0),
         check_outline: rgba(126, 126, 138, 1.0),
         text: rgba(245, 245, 247, 1.0),
+        button_text: rgba(245, 245, 247, 1.0),
         muted: rgba(148, 148, 160, 1.0),
         accent: from_colorref(accent_ref, 1.0),
         accent_text: from_colorref(accent_text_ref, 1.0),
@@ -2002,6 +2007,10 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             } else {
                 &renderer.formats.preview_radial
             }
+        } else if size_preset == 4 {
+            &renderer.formats.preview_tiny
+        } else if size_preset == 1 {
+            &renderer.formats.preview_compact
         } else {
             &renderer.formats.preview_normal
         };
@@ -2172,9 +2181,32 @@ fn preview_layout(
         right: frame_left + pill_w.round() as i32,
         bottom: frame_top + pill_h.round() as i32,
     };
+    let compact = size_preset == 1 || size_preset == 4;
+    let tiny = size_preset == 4;
     let inner_pad_x = (6.0 * scale).round() as i32;
-    let inner_pad_y = (5.0 * scale).round() as i32;
-    let icon_size = if mode == 1 { 18.0 } else { 16.0 } * scale;
+    let inner_pad_y = (if tiny {
+        3.0
+    } else if compact {
+        4.0
+    } else {
+        5.0
+    } * scale)
+        .round() as i32;
+    let icon_size = if mode == 1 {
+        if tiny {
+            14.0
+        } else if compact {
+            16.0
+        } else {
+            18.0
+        }
+    } else if tiny {
+        11.0
+    } else if compact {
+        13.5
+    } else {
+        16.0
+    } * scale;
     let cells = (0..count)
         .map(|index| {
             let left = frame.left + inner_pad_x + (index as f32 * step).round() as i32;
@@ -2653,7 +2685,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                 let text_color = if colors.high_contrast && (hovered || pressed) {
                     colors.accent_text
                 } else {
-                    colors.text
+                    colors.button_text
                 };
                 renderer.fill_round_rect(
                     d2d_rect(0.0, 0.0, width, height),
@@ -3186,5 +3218,46 @@ mod tests {
         let client_h = (win_h - 58) as f64;
         assert!((client_w / f64::from(WIDTH) - scale).abs() < 0.01);
         assert!((client_h / f64::from(HEIGHT) - scale).abs() < 0.01);
+    }
+
+    #[test]
+    fn horizontal_preview_keeps_icon_and_text_unclipped_across_all_sizes() {
+        for scale in [1.0_f32, 1.25, 1.5, 2.0] {
+            let area = RECT {
+                left: 0,
+                top: 0,
+                right: (616.0 * scale).round() as i32,
+                bottom: (188.0 * scale).round() as i32,
+            };
+            for count in 1..=8 {
+                for size_preset in 0..=4 {
+                    for mode in 0..=2 {
+                        let layout = preview_layout(area, count, size_preset, mode, false, scale);
+                        assert!(!layout.is_radial);
+                        assert!(layout.frame.left >= area.left && layout.frame.right <= area.right);
+                        assert!(layout.frame.top >= area.top && layout.frame.bottom <= area.bottom);
+                        let min_text_h = match size_preset {
+                            4 => 11.0 * scale,
+                            1 => 13.0 * scale,
+                            _ => 15.0 * scale,
+                        };
+                        for cell in &layout.cells {
+                            let cell_h = (cell.bottom - cell.top) as f32;
+                            if mode == 0 {
+                                let text_h = cell_h - (layout.icon_size + 1.5 * scale);
+                                assert!(
+                                    text_h >= min_text_h,
+                                    "horizontal preview text height {text_h} < {min_text_h} for count={count} size={size_preset} scale={scale}"
+                                );
+                            } else if mode == 1 {
+                                assert!(cell_h >= layout.icon_size);
+                            } else {
+                                assert!(cell_h >= min_text_h);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
