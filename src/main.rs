@@ -1565,6 +1565,22 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
+            WM_MEASUREITEM if wp.0 == 0 && lp.0 != 0 => {
+                let measure = &mut *(lp.0 as *mut windows::Win32::UI::Controls::MEASUREITEMSTRUCT);
+                if menu::measure_tray_item(hwnd, measure) {
+                    LRESULT(1)
+                } else {
+                    DefWindowProcW(hwnd, message, wp, lp)
+                }
+            }
+            WM_DRAWITEM if wp.0 == 0 && lp.0 != 0 => {
+                let item = &*(lp.0 as *const windows::Win32::UI::Controls::DRAWITEMSTRUCT);
+                if menu::draw_tray_item(hwnd, item) {
+                    LRESULT(1)
+                } else {
+                    DefWindowProcW(hwnd, message, wp, lp)
+                }
+            }
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_DWMCOMPOSITIONCHANGED => {
                 let ran = ACTIVE.with(|active| {
                     if let Ok(mut toolbar) = active.try_borrow_mut() {

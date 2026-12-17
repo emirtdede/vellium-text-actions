@@ -1,7 +1,7 @@
 //! Native menus for the toolbar and notification area.
 use super::{REQUESTS, Request, Selection, copy, i18n, text};
 use fluent_bundle::FluentValue;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::sync::{
     Condvar, Mutex, OnceLock, RwLock,
     atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
@@ -11,11 +11,13 @@ use windows::{
     ApplicationModel::{StartupTask, StartupTaskState},
     Win32::{
         Foundation::*,
-        Graphics::Gdi::{COLOR_WINDOW, GetSysColor},
+        Graphics::Gdi::*,
         Storage::Packaging::Appx::GetCurrentPackageFullName,
         System::{Com::*, Registry::*},
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+            Controls::{DRAWITEMSTRUCT, MEASUREITEMSTRUCT, ODS_SELECTED, ODT_MENU},
+            HiDpi::GetDpiForWindow,
             Shell::*,
             WindowsAndMessaging::*,
         },
@@ -36,6 +38,8 @@ pub(super) const TRANSFORM_COUNT: usize = text::TRANSFORMS.len();
 const ALL_TRANSFORMS_MASK: u32 = (1_u32 << TRANSFORM_COUNT) - 1;
 static TRANSFORM_MASK: AtomicU32 = AtomicU32::new(ALL_TRANSFORMS_MASK);
 static TRANSFORM_ORDER: Mutex<[u8; TRANSFORM_COUNT]> = Mutex::new(default_transform_order());
+static PREVIEW_BACKDROP: AtomicU32 = AtomicU32::new(0);
+pub(super) const PREVIEW_BACKDROP_COUNT: usize = 5;
 
 const fn default_transform_order() -> [u8; TRANSFORM_COUNT] {
     let mut order = [0_u8; TRANSFORM_COUNT];
@@ -99,6 +103,26 @@ impl Preference {
 
 pub(super) fn visible(index: usize) -> bool {
     PREFERENCES.load(Relaxed) & (1 << index) != 0
+}
+
+pub(super) fn preview_backdrop() -> usize {
+    (PREVIEW_BACKDROP.load(Relaxed) as usize).min(PREVIEW_BACKDROP_COUNT - 1)
+}
+
+pub(super) fn set_preview_backdrop(index: usize) {
+    let clamped = index.min(PREVIEW_BACKDROP_COUNT - 1) as u32;
+    PREVIEW_BACKDROP.store(clamped, Relaxed);
+    // SAFETY: Writes strictly one DWORD under this application's HKCU settings key.
+    unsafe {
+        let _ = RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("PreviewBackdrop"),
+            REG_DWORD.0,
+            Some((&clamped as *const u32).cast()),
+            size_of::<u32>() as u32,
+        );
+    }
 }
 
 pub(super) fn light_surface() -> bool {
@@ -458,6 +482,213 @@ fn build_tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
     data
 }
 
+struct TrayMenuItem {
+    label: Vec<u16>,
+    checked: bool,
+    separator: bool,
+    bold: bool,
+}
+
+thread_local! {
+    static TRAY_MENU_ITEMS: RefCell<Vec<TrayMenuItem>> = const { RefCell::new(Vec::new()) };
+}
+
+fn tray_menu_dpi_scale(hwnd: HWND) -> f32 {
+    // SAFETY: Read-only DPI query for our own application window.
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    (if dpi == 0 { 96 } else { dpi } as f32 / 96.0).max(1.0)
+}
+
+unsafe fn create_tray_menu_font(scale: f32, bold: bool) -> HFONT {
+    // SAFETY: Standard GDI logical font creation; caller deletes the returned HFONT.
+    unsafe {
+        CreateFontW(
+            -(13.0 * scale).round() as i32,
+            0,
+            0,
+            0,
+            if bold { FW_SEMIBOLD.0 } else { FW_NORMAL.0 } as i32,
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            CLEARTYPE_QUALITY,
+            (DEFAULT_PITCH.0 | FF_DONTCARE.0) as u32,
+            w!("Segoe UI Variable"),
+        )
+    }
+}
+
+pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRUCT) -> bool {
+    if measure.CtlType != ODT_MENU {
+        return false;
+    }
+    let idx = measure.itemData;
+    TRAY_MENU_ITEMS.with(|slot| {
+        let items = slot.borrow();
+        let Some(item) = items.get(idx) else {
+            return false;
+        };
+        let scale = tray_menu_dpi_scale(hwnd);
+        if item.separator {
+            measure.itemWidth = (140.0 * scale).round() as u32;
+            measure.itemHeight = (9.0 * scale).round().max(5.0) as u32;
+            return true;
+        }
+        // SAFETY: Measures text in a temporary screen DC and releases all GDI objects immediately.
+        unsafe {
+            let dc = GetDC(Some(hwnd));
+            let mut text_w = (120.0 * scale).round() as i32;
+            if !dc.is_invalid() {
+                let font = create_tray_menu_font(scale, item.bold);
+                let old = if !font.is_invalid() {
+                    SelectObject(dc, font.into())
+                } else {
+                    HGDIOBJ::default()
+                };
+                let mut sz = SIZE::default();
+                let len = item.label.len().saturating_sub(1);
+                if len > 0 && GetTextExtentPoint32W(dc, &item.label[..len], &mut sz).as_bool() {
+                    text_w = sz.cx;
+                }
+                if !old.is_invalid() {
+                    let _ = SelectObject(dc, old);
+                }
+                if !font.is_invalid() {
+                    let _ = DeleteObject(font.into());
+                }
+                let _ = ReleaseDC(Some(hwnd), dc);
+            }
+            measure.itemWidth =
+                (text_w + (52.0 * scale).round() as i32).max((156.0 * scale) as i32) as u32;
+            measure.itemHeight = (30.0 * scale).round().max(22.0) as u32;
+        }
+        true
+    })
+}
+
+pub(super) unsafe fn draw_tray_item(hwnd: HWND, item: &DRAWITEMSTRUCT) -> bool {
+    if item.CtlType != ODT_MENU {
+        return false;
+    }
+    let idx = item.itemData;
+    TRAY_MENU_ITEMS.with(|slot| {
+        let items = slot.borrow();
+        let Some(entry) = items.get(idx) else {
+            return false;
+        };
+        let scale = tray_menu_dpi_scale(hwnd);
+        let rc = item.rcItem;
+        let dc = item.hDC;
+        let selected = (item.itemState.0 & ODS_SELECTED.0) != 0;
+        let rtl = i18n::is_rtl();
+        // SAFETY: Paints strictly into Win32's WM_DRAWITEM DC and cleans up every GDI object.
+        unsafe {
+            let bg_color = if selected && !entry.separator {
+                COLORREF(0x0046_2C18) // RGB(24, 44, 70)
+            } else {
+                COLORREF(0x000E_0A0A) // RGB(10, 10, 14) AMOLED surface
+            };
+            let bg_brush = CreateSolidBrush(bg_color);
+            if !bg_brush.is_invalid() {
+                FillRect(dc, &rc, bg_brush);
+                let _ = DeleteObject(bg_brush.into());
+            }
+            if entry.separator {
+                let y = (rc.top + rc.bottom) / 2;
+                let pad = (10.0 * scale).round() as i32;
+                let line_rc = RECT {
+                    left: rc.left + pad,
+                    top: y,
+                    right: (rc.right - pad).max(rc.left + pad),
+                    bottom: y + 1,
+                };
+                let sep_brush = CreateSolidBrush(COLORREF(0x002E_2424)); // RGB(36, 36, 46)
+                if !sep_brush.is_invalid() {
+                    FillRect(dc, &line_rc, sep_brush);
+                    let _ = DeleteObject(sep_brush.into());
+                }
+                return true;
+            }
+            let gutter = (28.0 * scale).round() as i32;
+            let trail = (14.0 * scale).round() as i32;
+            if entry.checked {
+                let cx = if rtl {
+                    rc.right - gutter / 2
+                } else {
+                    rc.left + gutter / 2
+                };
+                let cy = (rc.top + rc.bottom) / 2;
+                let pen = CreatePen(
+                    PS_SOLID,
+                    (1.7 * scale).round().max(1.0) as i32,
+                    COLORREF(0x00FF_C24C), // RGB(76, 194, 255)
+                );
+                if !pen.is_invalid() {
+                    let old_pen = SelectObject(dc, pen.into());
+                    let s = scale;
+                    let _ = MoveToEx(dc, cx - (4.0 * s).round() as i32, cy, None);
+                    let _ = LineTo(
+                        dc,
+                        cx - (1.0 * s).round() as i32,
+                        cy + (3.2 * s).round() as i32,
+                    );
+                    let _ = LineTo(
+                        dc,
+                        cx + (4.5 * s).round() as i32,
+                        cy - (3.2 * s).round() as i32,
+                    );
+                    let _ = SelectObject(dc, old_pen);
+                    let _ = DeleteObject(pen.into());
+                }
+            }
+            let font = create_tray_menu_font(scale, entry.bold);
+            let old_font = if !font.is_invalid() {
+                SelectObject(dc, font.into())
+            } else {
+                HGDIOBJ::default()
+            };
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, COLORREF(0x00F7_F5F5)); // RGB(245, 245, 247)
+            let mut text_rc = if rtl {
+                RECT {
+                    left: rc.left + trail,
+                    top: rc.top,
+                    right: (rc.right - gutter).max(rc.left + trail),
+                    bottom: rc.bottom,
+                }
+            } else {
+                RECT {
+                    left: rc.left + gutter,
+                    top: rc.top,
+                    right: (rc.right - trail).max(rc.left + gutter),
+                    bottom: rc.bottom,
+                }
+            };
+            let mut label = entry.label.clone();
+            let text_len = label.len().saturating_sub(1);
+            let flags = DT_SINGLELINE
+                | DT_VCENTER
+                | DT_END_ELLIPSIS
+                | if rtl {
+                    DT_RIGHT | DT_RTLREADING
+                } else {
+                    DT_LEFT
+                };
+            let _ = DrawTextW(dc, &mut label[..text_len], &mut text_rc, flags);
+            if !old_font.is_invalid() {
+                let _ = SelectObject(dc, old_font);
+            }
+            if !font.is_invalid() {
+                let _ = DeleteObject(font.into());
+            }
+        }
+        true
+    })
+}
+
 pub(super) fn show_tray_menu(hwnd: HWND) {
     const CMD_SETTINGS: usize = 1;
     const CMD_TOGGLE: usize = 2;
@@ -468,6 +699,7 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
     let enabled_lbl = wide(&i18n::t("tray-enabled"));
     let about_lbl = wide(&i18n::t("tray-about"));
     let exit_lbl = wide(&i18n::t("tray-exit"));
+    let high_contrast = crate::ui_common::high_contrast_enabled();
 
     // SAFETY: Creates a temporary Win32 popup menu for our notification icon and destroys it immediately.
     let command = unsafe {
@@ -475,16 +707,86 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
             let _ = super::settings::open(hwnd);
             return;
         };
-        let _ = AppendMenuW(menu, MF_STRING, CMD_SETTINGS, PCWSTR(settings_lbl.as_ptr()));
-        let check_flag = if is_enabled() {
-            MF_STRING | MF_CHECKED
+        let mut bg_brush = HBRUSH::default();
+        if high_contrast {
+            let _ = AppendMenuW(menu, MF_STRING, CMD_SETTINGS, PCWSTR(settings_lbl.as_ptr()));
+            let check_flag = if is_enabled() {
+                MF_STRING | MF_CHECKED
+            } else {
+                MF_STRING | MF_UNCHECKED
+            };
+            let _ = AppendMenuW(menu, check_flag, CMD_TOGGLE, PCWSTR(enabled_lbl.as_ptr()));
+            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+            let _ = AppendMenuW(menu, MF_STRING, CMD_ABOUT, PCWSTR(about_lbl.as_ptr()));
+            let _ = AppendMenuW(menu, MF_STRING, CMD_EXIT, PCWSTR(exit_lbl.as_ptr()));
         } else {
-            MF_STRING | MF_UNCHECKED
-        };
-        let _ = AppendMenuW(menu, check_flag, CMD_TOGGLE, PCWSTR(enabled_lbl.as_ptr()));
-        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, CMD_ABOUT, PCWSTR(about_lbl.as_ptr()));
-        let _ = AppendMenuW(menu, MF_STRING, CMD_EXIT, PCWSTR(exit_lbl.as_ptr()));
+            TRAY_MENU_ITEMS.with(|slot| {
+                let mut items = slot.borrow_mut();
+                items.clear();
+                items.push(TrayMenuItem {
+                    label: settings_lbl,
+                    checked: false,
+                    separator: false,
+                    bold: true,
+                });
+                items.push(TrayMenuItem {
+                    label: enabled_lbl,
+                    checked: is_enabled(),
+                    separator: false,
+                    bold: false,
+                });
+                items.push(TrayMenuItem {
+                    label: Vec::new(),
+                    checked: false,
+                    separator: true,
+                    bold: false,
+                });
+                items.push(TrayMenuItem {
+                    label: about_lbl,
+                    checked: false,
+                    separator: false,
+                    bold: false,
+                });
+                items.push(TrayMenuItem {
+                    label: exit_lbl,
+                    checked: false,
+                    separator: false,
+                    bold: false,
+                });
+            });
+            bg_brush = CreateSolidBrush(COLORREF(0x000E_0A0A));
+            if !bg_brush.is_invalid() {
+                let info = MENUINFO {
+                    cbSize: size_of::<MENUINFO>() as u32,
+                    fMask: MIM_BACKGROUND | MIM_STYLE,
+                    dwStyle: MNS_NOCHECK,
+                    hbrBack: bg_brush,
+                    ..Default::default()
+                };
+                let _ = SetMenuInfo(menu, &info);
+            }
+            for (idx, (cmd_id, is_sep)) in [
+                (CMD_SETTINGS, false),
+                (CMD_TOGGLE, false),
+                (0, true),
+                (CMD_ABOUT, false),
+                (CMD_EXIT, false),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let item_info = MENUITEMINFOW {
+                    cbSize: size_of::<MENUITEMINFOW>() as u32,
+                    fMask: MIIM_ID | MIIM_FTYPE | MIIM_DATA | MIIM_STATE,
+                    fType: MFT_OWNERDRAW,
+                    fState: if is_sep { MFS_DISABLED } else { MFS_ENABLED },
+                    wID: cmd_id as u32,
+                    dwItemData: idx,
+                    ..Default::default()
+                };
+                let _ = InsertMenuItemW(menu, idx as u32, true, &item_info);
+            }
+        }
         let _ = SetMenuDefaultItem(menu, CMD_SETTINGS as u32, 0);
 
         let mut pt = POINT::default();
@@ -500,6 +802,10 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
         );
         let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(menu);
+        if !bg_brush.is_invalid() {
+            let _ = DeleteObject(bg_brush.into());
+        }
+        TRAY_MENU_ITEMS.with(|slot| slot.borrow_mut().clear());
         selected.0 as usize
     };
 
@@ -554,6 +860,7 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     // DEFAULTS already stores legacy Preference::Transform = 0, so skip the redundant registry write.
     ok &= save_transform_mask_inner(ALL_TRANSFORMS_MASK, false);
     ok &= save_transform_order(default_transform_order());
+    set_preview_backdrop(0);
     if !ok {
         notify_save_failed(hwnd);
     }
@@ -701,6 +1008,9 @@ pub(super) fn load_settings() {
         && let Ok(mut slot) = TRANSFORM_ORDER.lock()
     {
         *slot = order;
+    }
+    if let Some(backdrop) = read_dword(SETTINGS_KEY, w!("PreviewBackdrop")) {
+        PREVIEW_BACKDROP.store(backdrop.min((PREVIEW_BACKDROP_COUNT - 1) as u32), Relaxed);
     }
     // Resolve persisted BCP-47 language tag (falling back cleanly to legacy DWORD bits on first
     // upgrade), then initialize strictly the ONE active locale in the central Fluent engine.

@@ -461,13 +461,15 @@ impl Surface {
         }
     }
 
-    fn subwheel_slot_hit(&self, slot_index: usize) -> Option<PanelHit> {
+    fn subwheel_slot_hit_dir(&self, slot_index: usize, rtl: bool) -> Option<PanelHit> {
         let panel = self.panel.as_ref().filter(|p| p.radial_subwheel)?;
         if panel.items.len() <= 8 {
             let (id, _) = panel.items.get(slot_index)?;
             return (*id != 0).then_some(PanelHit::Item(slot_index));
         }
         let start = panel.page * panel.page_size;
+        let next_enabled = (panel.page + 1) * panel.page_size < panel.items.len();
+        let prev_enabled = panel.page > 0;
         match slot_index {
             0..=2 => {
                 let idx = start + slot_index;
@@ -476,8 +478,20 @@ impl Surface {
                     .get(idx)
                     .and_then(|(id, _)| (*id != 0).then_some(PanelHit::Item(idx)))
             }
-            3 => ((panel.page + 1) * panel.page_size < panel.items.len()).then_some(PanelHit::Next),
-            4 => (panel.page > 0).then_some(PanelHit::Previous),
+            3 => {
+                if rtl {
+                    prev_enabled.then_some(PanelHit::Previous)
+                } else {
+                    next_enabled.then_some(PanelHit::Next)
+                }
+            }
+            4 => {
+                if rtl {
+                    next_enabled.then_some(PanelHit::Next)
+                } else {
+                    prev_enabled.then_some(PanelHit::Previous)
+                }
+            }
             5 | 6 => {
                 let idx = start + (slot_index - 2);
                 panel
@@ -489,7 +503,7 @@ impl Surface {
         }
     }
 
-    fn subwheel_slots(&self) -> Vec<SubWheelSlot> {
+    fn subwheel_slots_dir(&self, rtl: bool) -> Vec<SubWheelSlot> {
         let Some(panel) = self.panel.as_ref().filter(|p| p.radial_subwheel) else {
             return Vec::new();
         };
@@ -523,25 +537,36 @@ impl Surface {
                 }
             }
         };
-        // 7-wedge symmetric paged sub-wheel: 5 items around top/sides,
-        // Next fixed at bottom-right (index 3) and Previous fixed at bottom-left (index 4).
+        let next_slot = SubWheelSlot {
+            hit: PanelHit::Next,
+            label: i18n::t("panel-next"),
+            enabled: next_enabled,
+        };
+        let prev_slot = SubWheelSlot {
+            hit: PanelHit::Previous,
+            label: i18n::t("panel-prev"),
+            enabled: panel.page > 0,
+        };
+        // 7-wedge symmetric paged sub-wheel: 5 items around top/sides;
+        // bottom-right (index 3) and bottom-left (index 4) mirror for RTL reading order.
+        let (bottom_right, bottom_left) = if rtl {
+            (prev_slot, next_slot)
+        } else {
+            (next_slot, prev_slot)
+        };
         vec![
             make_item(0),
             make_item(1),
             make_item(2),
-            SubWheelSlot {
-                hit: PanelHit::Next,
-                label: i18n::t("panel-next"),
-                enabled: next_enabled,
-            },
-            SubWheelSlot {
-                hit: PanelHit::Previous,
-                label: i18n::t("panel-prev"),
-                enabled: panel.page > 0,
-            },
+            bottom_right,
+            bottom_left,
             make_item(3),
             make_item(4),
         ]
+    }
+
+    fn subwheel_slots(&self) -> Vec<SubWheelSlot> {
+        self.subwheel_slots_dir(i18n::is_rtl())
     }
 
     fn subwheel_page_text(&self) -> Option<String> {
@@ -579,7 +604,7 @@ impl Surface {
             let index = (((angle + step * 0.5).rem_euclid(std::f64::consts::TAU)) / step).floor()
                 as usize
                 % count;
-            return self.subwheel_slot_hit(index);
+            return self.subwheel_slot_hit_dir(index, rtl);
         }
         if let Some(geom) = self.panel_pagination_geometry(rtl)
             && (self.px(geom.top)..self.px(geom.top + geom.btn_h)).contains(&y)
@@ -1145,8 +1170,16 @@ impl Surface {
                 .is_none_or(|panel| panel.radial_subwheel)
     }
 
+    fn bar_cell_size(&self) -> (i32, i32) {
+        match self.content {
+            1 => (48, 48),
+            2 => (76, 44),
+            _ => (76, 64),
+        }
+    }
+
     fn wheel_radii(&self) -> (f32, f32) {
-        wheel_radii_for(self.actions.len())
+        wheel_radii_for_content(self.actions.len(), self.content)
     }
 
     fn active_wheel_radii(&self) -> (f32, f32) {
@@ -1196,16 +1229,26 @@ impl Surface {
             let diameter = (outer_r * 2.0).round() as i32;
             (diameter, diameter)
         } else {
-            (16 + 76 * self.actions.len() as i32, 64)
+            let (cell_w, cell_h) = self.bar_cell_size();
+            (16 + cell_w * self.actions.len() as i32, cell_h)
         }
     }
 
-    fn cell(&self, index: usize) -> (i32, i32) {
+    fn cell_rect_dir(&self, index: usize, rtl: bool) -> (i32, i32, i32, i32) {
         if !self.is_wheel() {
-            return (
-                8 + 76 * index as i32,
-                self.panel.as_ref().map_or(0, |p| p.toolbar_y),
-            );
+            let (cell_w, cell_h) = self.bar_cell_size();
+            let top = self.panel.as_ref().map_or(0, |p| p.toolbar_y);
+            let left = if rtl {
+                let container_w = self
+                    .panel
+                    .as_ref()
+                    .filter(|p| !p.radial_subwheel)
+                    .map_or_else(|| 16 + cell_w * self.actions.len() as i32, |p| p.width);
+                container_w - 8 - cell_w * (index as i32 + 1)
+            } else {
+                8 + cell_w * index as i32
+            };
+            return (left, top, cell_w, cell_h);
         }
         let angle = std::f64::consts::TAU * index as f64 / self.actions.len() as f64;
         let (inner_r, outer_r) = self.wheel_radii();
@@ -1215,10 +1258,16 @@ impl Surface {
         (
             (f64::from(cx) + sin * radius).round() as i32 - 38,
             (f64::from(cy) - cos * radius).round() as i32 - 31,
+            76,
+            62,
         )
     }
 
-    fn hit(&self, x: i32, y: i32) -> Option<Action> {
+    fn cell_rect(&self, index: usize) -> (i32, i32, i32, i32) {
+        self.cell_rect_dir(index, i18n::is_rtl())
+    }
+
+    fn hit_dir(&self, x: i32, y: i32, rtl: bool) -> Option<Action> {
         if self.is_radial_subwheel() {
             return None;
         }
@@ -1249,12 +1298,17 @@ impl Surface {
             .copied()
             .enumerate()
             .find_map(|(index, action)| {
-                let (left, top) = self.cell(index);
-                ((self.px(left)..self.px(left + 76)).contains(&x)
-                    && (self.px(top + 5)..self.px(top + 59)).contains(&y)
+                let (left, top, cell_w, cell_h) = self.cell_rect_dir(index, rtl);
+                let inset = if cell_h >= 60 { 5 } else { 4 };
+                ((self.px(left)..self.px(left + cell_w)).contains(&x)
+                    && (self.px(top + inset)..self.px(top + cell_h - inset)).contains(&y)
                     && self.enabled.contains(&action))
                 .then_some(action)
             })
+    }
+
+    fn hit(&self, x: i32, y: i32) -> Option<Action> {
+        self.hit_dir(x, y, i18n::is_rtl())
     }
 
     fn px(&self, dip: i32) -> i32 {
@@ -1276,13 +1330,22 @@ impl Surface {
     }
 }
 
-fn wheel_radii_for(count: usize) -> (f32, f32) {
+fn wheel_radii_for_content(count: usize, content: usize) -> (f32, f32) {
     let count = count.max(2) as f64;
     let angle = std::f64::consts::PI / count;
-    let mid_r = ((42.0 / angle.sin()).ceil() as f32).max(74.0);
+    let (min_arc_w, min_mid_r) = match content {
+        1 => (32.0, 56.0_f32),
+        2 => (40.0, 66.0_f32),
+        _ => (42.0, 74.0_f32),
+    };
+    let mid_r = ((min_arc_w / angle.sin()).ceil() as f32).max(min_mid_r);
     let outer_r = (mid_r / 0.68).round();
     let inner_r = (outer_r * 0.33).round();
     (inner_r, outer_r)
+}
+
+fn wheel_radii_for(count: usize) -> (f32, f32) {
+    wheel_radii_for_content(count, 0)
 }
 
 fn action_available(action: Action, has_text: bool, editable: bool, clipboard_text: bool) -> bool {
@@ -1292,16 +1355,6 @@ fn action_available(action: Action, has_text: bool, editable: bool, clipboard_te
             has_text
         }
         Action::Cut | Action::Delete => editable && has_text,
-    }
-}
-
-pub(super) fn solid_background(theme: usize, light: bool) -> COLORREF {
-    if theme == 5 {
-        rgb(28, 28, 28)
-    } else if light {
-        rgb(255, 255, 255)
-    } else {
-        rgb(0, 0, 0)
     }
 }
 
@@ -1330,10 +1383,6 @@ pub(super) fn apply_backdrop(
         let _ = set(DWMSBT_NONE);
         false
     }
-}
-
-const fn rgb(red: u32, green: u32, blue: u32) -> COLORREF {
-    COLORREF(red | green << 8 | blue << 16)
 }
 
 pub(super) fn icon_paths(action: Action, confirmed: bool) -> &'static [&'static [(i32, i32)]] {
@@ -1479,6 +1528,7 @@ mod tests {
         let _guard = crate::i18n::I18N_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _ = crate::i18n::init_for_preference("tr");
         let mut surface = Surface::new();
         surface.actions = vec![Action::Copy, Action::Transform];
         surface.enabled = surface.actions.clone();
@@ -1566,7 +1616,7 @@ mod tests {
         let (width, height) = surface.logical_size();
         assert_eq!(width, height);
         for (index, action) in ACTIONS.into_iter().enumerate() {
-            let (left, top) = surface.cell(index);
+            let (left, top, _, _) = surface.cell_rect(index);
             assert!(surface.hit(left + 38, top + 31) == Some(action));
         }
         assert!(surface.hit(width / 2, height / 2).is_none());
@@ -1681,5 +1731,69 @@ mod tests {
             surface.panel_hit_dir(rtl.previous.left + 10, rtl.previous.top + 8, true),
             Some(PanelHit::Previous)
         );
+    }
+
+    #[test]
+    fn compact_content_modes_shrink_horizontal_and_radial_toolbar_geometry() {
+        let mut surface = Surface::new();
+        surface.actions = vec![Action::Cut, Action::Copy, Action::Paste, Action::Delete];
+        surface.enabled = surface.actions.clone();
+        surface.content = 0;
+        let (both_w, both_h) = surface.logical_size();
+        surface.content = 1;
+        let (icon_w, icon_h) = surface.logical_size();
+        surface.content = 2;
+        let (label_w, label_h) = surface.logical_size();
+        assert!(icon_w < both_w && icon_h < both_h);
+        assert_eq!(label_w, both_w);
+        assert!(label_h < both_h);
+        // Hit-testing matches compact icon-only cells.
+        surface.content = 1;
+        let (left, top, cell_w, cell_h) = surface.cell_rect_dir(1, false);
+        assert!(surface.hit_dir(left + cell_w / 2, top + cell_h / 2, false) == Some(Action::Copy));
+        // Radial wheel also compacts cleanly for icon-only mode.
+        surface.radial = true;
+        surface.content = 0;
+        let (r_both, _) = surface.logical_size();
+        surface.content = 1;
+        let (r_icon, _) = surface.logical_size();
+        assert!(r_icon < r_both);
+    }
+
+    #[test]
+    fn horizontal_toolbar_and_radial_subwheel_mirror_for_rtl() {
+        let mut surface = Surface::new();
+        surface.actions = vec![Action::Cut, Action::Copy, Action::Delete];
+        surface.enabled = surface.actions.clone();
+        let (cut_l, _, cw, ch) = surface.cell_rect_dir(0, true);
+        let (del_l, _, _, _) = surface.cell_rect_dir(2, true);
+        assert!(cut_l > del_l, "RTL must place first action on the right");
+        assert!(surface.hit_dir(cut_l + cw / 2, ch / 2, true) == Some(Action::Cut));
+        assert!(surface.hit_dir(del_l + cw / 2, ch / 2, true) == Some(Action::Delete));
+        surface.radial = true;
+        surface.panel = Some(Panel {
+            kind: 3,
+            items: (1..=20).map(|i| (i, format!("T{i}"))).collect(),
+            page: 1,
+            page_size: SUBWHEEL_PAGE_SIZE,
+            hover: None,
+            pressed: None,
+            original: RECT::default(),
+            toolbar_y: 0,
+            list_y: 0,
+            width: 300,
+            radial_subwheel: true,
+        });
+        let ltr_slots = surface.subwheel_slots_dir(false);
+        let rtl_slots = surface.subwheel_slots_dir(true);
+        assert_eq!(ltr_slots[3].hit, PanelHit::Next);
+        assert_eq!(ltr_slots[4].hit, PanelHit::Previous);
+        assert_eq!(rtl_slots[3].hit, PanelHit::Previous);
+        assert_eq!(rtl_slots[4].hit, PanelHit::Next);
+        assert_eq!(
+            surface.subwheel_slot_hit_dir(3, true),
+            Some(PanelHit::Previous)
+        );
+        assert_eq!(surface.subwheel_slot_hit_dir(4, true), Some(PanelHit::Next));
     }
 }

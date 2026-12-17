@@ -1,7 +1,13 @@
 //! Windows Composition host backdrop and a transparent Direct2D foreground.
-use super::{Action, Surface, icon_paths, solid_background};
-use crate::ui_common::{colorref_to_d2d, draw_app_emblem, on_circle, sector_angles};
+use super::{Action, Surface, icon_paths};
+use crate::ui_common::{
+    colorref_to_d2d, draw_app_emblem, on_circle, resolve_theme_surface, sector_angles,
+};
 use std::cell::OnceCell;
+use std::sync::{
+    OnceLock,
+    atomic::{AtomicU8, Ordering},
+};
 use windows::{
     Foundation::{Size, TimeSpan},
     Graphics::{
@@ -218,6 +224,10 @@ impl Glass {
                         .then(|| compositor.CreateHostBackdropBrush().ok())
                         .flatten();
                     let supports_host_backdrop = host_brush.is_some();
+                    HOST_BACKDROP_RUNTIME.store(
+                        if supports_host_backdrop { 2 } else { 1 },
+                        Ordering::Relaxed,
+                    );
                     if let Some(brush) = host_brush {
                         let backdrop = compositor.CreateSpriteVisual()?;
                         backdrop.SetRelativeSizeAdjustment(fill)?;
@@ -300,9 +310,19 @@ impl Glass {
                 )?;
                 format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
                 format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
                 if rtl {
                     let _ = format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
                 }
+                let label_ellipsis = write.CreateEllipsisTrimmingSign(&format)?;
+                format.SetTrimming(
+                    &DWRITE_TRIMMING {
+                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                        delimiter: 0,
+                        delimiterCount: 0,
+                    },
+                    &label_ellipsis,
+                )?;
                 let hub_format = write.CreateTextFormat(
                     w!("Segoe UI Variable"),
                     None,
@@ -561,6 +581,7 @@ impl Glass {
         let light = toolbar.light;
         let high_contrast = toolbar.high_contrast;
         let theme = super::menu::Preference::Theme.get();
+        let ts = resolve_theme_surface(theme, light, use_backdrop);
         let hc_window = if high_contrast {
             // SAFETY: Reads standard Windows High Contrast system colors.
             colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOW) }), 1.0)
@@ -576,41 +597,25 @@ impl Glass {
         let ink_enabled = if high_contrast {
             // SAFETY: Reads standard Windows High Contrast text color.
             colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOWTEXT) }), 1.0)
-        } else if light {
-            LIGHT_INK
         } else {
-            rgba(0.98, 0.99, 1.0, 1.0)
+            ts.ink
         };
         let ink_disabled = if high_contrast {
             // SAFETY: Reads standard Windows High Contrast disabled text color.
             colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_GRAYTEXT) }), 1.0)
-        } else if light {
-            rgba(0.08, 0.10, 0.14, 0.44)
         } else {
-            rgba(0.98, 0.99, 1.0, 0.46)
+            ts.disabled_ink
         };
         let confirmed_ink = if high_contrast {
             ink_enabled
-        } else if light {
-            LIGHT_CONFIRMED_INK
         } else {
-            rgba(0.62, 1.0, 0.78, 1.0)
+            ts.confirmed_ink
         };
         let hover_fill = if high_contrast {
             // SAFETY: Reads standard Windows High Contrast selection highlight color.
             colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_HIGHLIGHT) }), 1.0)
-        } else if use_backdrop {
-            if light {
-                rgba(0.0, 0.0, 0.0, 0.09)
-            } else {
-                rgba(1.0, 1.0, 1.0, 0.18)
-            }
-        } else if light {
-            rgba(0.88, 0.91, 0.96, 1.0)
-        } else if theme == 5 {
-            rgba(0.24, 0.25, 0.29, 1.0)
         } else {
-            rgba(0.14, 0.15, 0.19, 1.0)
+            ts.hover
         };
         // SAFETY: The caller owns an active drawing surface and all drawing data lives through each call.
         unsafe {
@@ -651,29 +656,11 @@ impl Glass {
                     radiusY: 14.0,
                 };
                 if !use_backdrop {
-                    let bg = if high_contrast {
-                        hc_window
-                    } else {
-                        colorref_to_d2d(solid_background(theme, light), 1.0)
-                    };
+                    let bg = if high_contrast { hc_window } else { ts.surface };
                     brush.SetColor(&bg);
                     dc.FillRoundedRectangle(&outer_box, &brush);
                 }
-                let rim_color = if high_contrast {
-                    ink_enabled
-                } else if use_backdrop {
-                    if light {
-                        rgba(1.0, 1.0, 1.0, 0.65)
-                    } else {
-                        rgba(1.0, 1.0, 1.0, 0.22)
-                    }
-                } else if light {
-                    rgba(0.76, 0.79, 0.85, 1.0)
-                } else if theme == 5 {
-                    rgba(0.28, 0.29, 0.34, 1.0)
-                } else {
-                    rgba(0.20, 0.21, 0.26, 1.0)
-                };
+                let rim_color = if high_contrast { ink_enabled } else { ts.rim };
                 brush.SetColor(&rim_color);
                 dc.DrawRoundedRectangle(
                     &D2D1_ROUNDED_RECT {
@@ -766,6 +753,8 @@ impl Glass {
                             wp.confirmed_wedge
                         } else if highlighted {
                             wp.hover_wedge
+                        } else if !enabled {
+                            wp.empty_wedge
                         } else {
                             wp.base_wedge
                         };
@@ -859,9 +848,19 @@ impl Glass {
                     );
                 }
             }
+            let wheel_label_w = if wheel_mode {
+                let (inner_r, _) = toolbar.wheel_radii();
+                let outer_r = (logical_w.min(logical_h) * 0.5).max(1.0);
+                let label_r = inner_r + (outer_r - inner_r) * 0.54;
+                let count = toolbar.actions.len().max(2) as f32;
+                (2.0 * label_r * (std::f32::consts::PI / count).sin() - 10.0).clamp(52.0, 92.0)
+            } else {
+                0.0
+            };
             for (index, action) in toolbar.actions.iter().copied().enumerate() {
-                let (left, top) = toolbar.cell(index);
-                let (left, top) = (left as f32, top as f32);
+                let (left, top, cell_w, cell_h) = toolbar.cell_rect(index);
+                let (left, top, cell_w, cell_h) =
+                    (left as f32, top as f32, cell_w as f32, cell_h as f32);
                 let enabled = toolbar.enabled.contains(&action);
                 let confirmed = action == Action::Copy && toolbar.copied_until.is_some();
                 let active_highlight = enabled
@@ -875,10 +874,16 @@ impl Glass {
                         item_highlight
                     };
                 if !wheel_mode && item_highlight {
+                    let inset = if cell_h >= 60.0 { 5.0 } else { 4.0 };
                     brush.SetColor(&hover_fill);
                     dc.FillRoundedRectangle(
                         &D2D1_ROUNDED_RECT {
-                            rect: rect(left + 2.0, top + 5.0, left + 74.0, top + 59.0),
+                            rect: rect(
+                                left + 2.0,
+                                top + inset,
+                                left + cell_w - 2.0,
+                                top + cell_h - inset,
+                            ),
                             radiusX: 9.0,
                             radiusY: 9.0,
                         },
@@ -889,13 +894,16 @@ impl Glass {
                     hc_highlight_text
                 } else if confirmed {
                     confirmed_ink
+                } else if item_highlight {
+                    ts.active_ink
                 } else if enabled {
                     ink_enabled
                 } else {
                     ink_disabled
                 });
+                let icon_x = left + (cell_w - 20.0) * 0.5;
                 let icon_y = if toolbar.content == 1 {
-                    if wheel_mode { 21.0 } else { 22.0 }
+                    (cell_h - 20.0) * 0.5
                 } else if wheel_mode {
                     9.0
                 } else {
@@ -905,7 +913,7 @@ impl Glass {
                     for path in icon_paths(action, confirmed) {
                         for segment in path.windows(2) {
                             let point = |(x, y): (i32, i32)| Vector2 {
-                                X: left + 28.0 + x as f32,
+                                X: icon_x + x as f32,
                                 Y: top + icon_y + y as f32,
                             };
                             dc.DrawLine(
@@ -920,17 +928,23 @@ impl Glass {
                 }
                 if toolbar.content != 1 {
                     let (text_top, text_bottom) = if toolbar.content == 2 {
-                        if wheel_mode { (0.0, 62.0) } else { (0.0, 64.0) }
+                        (0.0, cell_h)
                     } else if wheel_mode {
                         (31.0, 53.0)
                     } else {
                         (34.0, 57.0)
                     };
+                    let (text_left, text_right) = if wheel_mode {
+                        let cx = left + cell_w * 0.5;
+                        (cx - wheel_label_w * 0.5, cx + wheel_label_w * 0.5)
+                    } else {
+                        (left + 4.0, left + cell_w - 4.0)
+                    };
                     crate::i18n::with_wide(action.label_key(confirmed), |label| {
                         dc.DrawText(
                             label,
                             &self.format,
-                            &rect(left, top + text_top, left + 76.0, top + text_bottom),
+                            &rect(text_left, top + text_top, text_right, top + text_bottom),
                             &brush,
                             D2D1_DRAW_TEXT_OPTIONS_CLIP,
                             DWRITE_MEASURING_MODE_NATURAL,
@@ -964,10 +978,15 @@ impl Glass {
                     ink_disabled
                 });
                 let label: Vec<_> = label.encode_utf16().collect();
+                let (pad_l, pad_r) = if crate::i18n::is_rtl() {
+                    (8.0, 9.0)
+                } else {
+                    (9.0, 8.0)
+                };
                 dc.DrawText(
                     &label,
                     &self.menu_format,
-                    &rect(left + 9.0, top, right - 8.0, bottom),
+                    &rect(left + pad_l, top, right - pad_r, bottom),
                     &brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
@@ -1029,6 +1048,40 @@ fn create_d3d11_device() -> Result<ID3D11Device> {
             None,
         )?;
         device.ok_or_else(|| windows::core::Error::from_hresult(E_FAIL))
+    }
+}
+
+static HOST_BACKDROP_RUNTIME: AtomicU8 = AtomicU8::new(0);
+static WINDOWS11_BUILD: OnceLock<bool> = OnceLock::new();
+
+pub(crate) fn host_backdrop_supported() -> bool {
+    match HOST_BACKDROP_RUNTIME.load(Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => *WINDOWS11_BUILD.get_or_init(|| {
+            let mut buf = [0_u16; 32];
+            let mut bytes = (buf.len() * size_of::<u16>()) as u32;
+            // SAFETY: Reads one small Windows version string from HKLM into a local buffer.
+            let status = unsafe {
+                RegGetValueW(
+                    HKEY_LOCAL_MACHINE,
+                    w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"),
+                    w!("CurrentBuildNumber"),
+                    RRF_RT_REG_SZ,
+                    None,
+                    Some(buf.as_mut_ptr().cast()),
+                    Some(&mut bytes),
+                )
+            };
+            if status != ERROR_SUCCESS {
+                return false;
+            }
+            let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            String::from_utf16_lossy(&buf[..len])
+                .trim()
+                .parse::<u32>()
+                .is_ok_and(|build| build >= 22000)
+        }),
     }
 }
 
@@ -1149,43 +1202,12 @@ fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
             B: 0,
         };
     }
-    match (theme, light) {
-        (0, false) => Color {
-            A: 48,
-            R: 22,
-            G: 28,
-            B: 40,
-        },
-        (0, true) => Color {
-            A: 145,
-            R: 242,
-            G: 247,
-            B: 255,
-        },
-        (4, false) => Color {
-            A: 102,
-            R: 24,
-            G: 30,
-            B: 44,
-        },
-        (4, true) => Color {
-            A: 182,
-            R: 244,
-            G: 247,
-            B: 252,
-        },
-        (_, false) => Color {
-            A: 168,
-            R: 26,
-            G: 30,
-            B: 40,
-        },
-        (_, true) => Color {
-            A: 215,
-            R: 242,
-            G: 244,
-            B: 248,
-        },
+    let c = resolve_theme_surface(theme, light, true).surface;
+    Color {
+        A: (c.a.clamp(0.0, 1.0) * 255.0).round() as u8,
+        R: (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+        G: (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+        B: (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
     }
 }
 
@@ -1384,134 +1406,20 @@ impl WheelPalette {
                 hub_rim_hover: ink_enabled,
             };
         }
-        let base_wedge = if use_backdrop {
-            match (theme, light) {
-                (4, false) => rgba(1.0, 1.0, 1.0, 0.21),
-                (3, false) => rgba(0.92, 0.95, 1.0, 0.15),
-                (_, false) => rgba(1.0, 1.0, 1.0, 0.16),
-                (4, true) => rgba(1.0, 1.0, 1.0, 0.62),
-                (3, true) => rgba(0.97, 0.98, 1.0, 0.68),
-                (_, true) => rgba(1.0, 1.0, 1.0, 0.50),
-            }
-        } else if light {
-            rgba(1.0, 1.0, 1.0, 1.0)
-        } else if theme == 5 {
-            rgba(0.15, 0.155, 0.175, 1.0)
-        } else {
-            rgba(0.02, 0.02, 0.03, 1.0)
-        };
-        let hover_wedge = if use_backdrop {
-            if light {
-                LIGHT_GLASS_HOVER_WEDGE
-            } else {
-                rgba(0.24, 0.72, 1.0, 0.34)
-            }
-        } else if light {
-            rgba(0.87, 0.94, 1.0, 1.0)
-        } else {
-            rgba(0.11, 0.23, 0.37, 1.0)
-        };
-        let confirmed_wedge = if use_backdrop {
-            if light {
-                LIGHT_GLASS_CONFIRMED_WEDGE
-            } else {
-                rgba(0.24, 0.86, 0.56, 0.34)
-            }
-        } else if light {
-            rgba(0.84, 0.97, 0.90, 1.0)
-        } else {
-            rgba(0.10, 0.28, 0.20, 1.0)
-        };
-        let empty_wedge = if use_backdrop {
-            if light {
-                rgba(1.0, 1.0, 1.0, 0.26)
-            } else {
-                rgba(1.0, 1.0, 1.0, 0.06)
-            }
-        } else if light {
-            rgba(0.95, 0.96, 0.98, 0.72)
-        } else if theme == 5 {
-            rgba(0.11, 0.115, 0.13, 0.82)
-        } else {
-            rgba(0.02, 0.02, 0.03, 0.78)
-        };
-        let (rim, rim_hover) = if use_backdrop {
-            if light {
-                (rgba(1.0, 1.0, 1.0, 0.78), rgba(0.0, 0.42, 0.78, 0.48))
-            } else {
-                (rgba(1.0, 1.0, 1.0, 0.26), rgba(1.0, 1.0, 1.0, 0.50))
-            }
-        } else if light {
-            let c = rgba(0.76, 0.79, 0.85, 1.0);
-            (c, c)
-        } else if theme == 5 {
-            let c = rgba(0.30, 0.32, 0.38, 1.0);
-            (c, c)
-        } else {
-            let c = rgba(0.22, 0.23, 0.29, 1.0);
-            (c, c)
-        };
-        let arc_hover = if light {
-            rgba(0.0, 0.42, 0.78, 0.98)
-        } else {
-            rgba(0.36, 0.80, 1.0, 0.98)
-        };
-        let arc_confirmed = rgba(0.38, 0.96, 0.66, 0.98);
-        let hub_fill = if use_backdrop {
-            if light {
-                rgba(1.0, 1.0, 1.0, 0.56)
-            } else {
-                rgba(1.0, 1.0, 1.0, 0.13)
-            }
-        } else if light {
-            rgba(0.96, 0.97, 0.99, 1.0)
-        } else if theme == 5 {
-            rgba(0.12, 0.125, 0.145, 1.0)
-        } else {
-            rgba(0.03, 0.03, 0.045, 1.0)
-        };
-        let hub_fill_hover = if use_backdrop {
-            if light {
-                LIGHT_GLASS_HOVER_HUB
-            } else {
-                rgba(0.24, 0.72, 1.0, 0.36)
-            }
-        } else if light {
-            rgba(0.87, 0.94, 1.0, 1.0)
-        } else {
-            rgba(0.11, 0.23, 0.37, 1.0)
-        };
-        let hub_rim = if use_backdrop {
-            if light {
-                rgba(1.0, 1.0, 1.0, 0.76)
-            } else {
-                rgba(1.0, 1.0, 1.0, 0.28)
-            }
-        } else if light {
-            rgba(0.76, 0.79, 0.85, 1.0)
-        } else if theme == 5 {
-            rgba(0.30, 0.32, 0.38, 1.0)
-        } else {
-            rgba(0.22, 0.23, 0.29, 1.0)
-        };
-        let hub_rim_hover = if light {
-            rgba(0.0, 0.42, 0.78, 0.95)
-        } else {
-            rgba(0.36, 0.80, 1.0, 0.95)
-        };
+        let ts = resolve_theme_surface(theme, light, use_backdrop);
         Self {
-            base_wedge,
-            hover_wedge,
-            confirmed_wedge,
-            empty_wedge,
-            rim,
-            rim_hover,
-            arc_hover,
-            arc_confirmed,
-            hub_fill,
-            hub_fill_hover,
-            hub_rim,
-            hub_rim_hover,
+            base_wedge: ts.surface,
+            hover_wedge: ts.hover,
+            confirmed_wedge: ts.confirmed,
+            empty_wedge: ts.empty_wedge,
+            rim: ts.rim,
+            rim_hover: ts.rim_hover,
+            arc_hover: ts.arc_hover,
+            arc_confirmed: ts.arc_confirmed,
+            hub_fill: ts.hub,
+            hub_fill_hover: ts.hub_hover,
+            hub_rim: ts.hub_rim,
+            hub_rim_hover: ts.hub_rim_hover,
         }
     }
 }
@@ -1614,28 +1522,23 @@ unsafe fn draw_subwheel(
     let chord = (2.0 * label_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 10.0)
         .clamp(52.0, 96.0);
     let box_h = ((outer_r - inner_r) * 0.58).clamp(32.0, 52.0);
+    let ts = resolve_theme_surface(theme, light, use_backdrop);
     let ink_enabled = if high_contrast {
         // SAFETY: Reads standard Windows High Contrast text color.
         colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOWTEXT) }), 1.0)
-    } else if light {
-        LIGHT_INK
     } else {
-        rgba(0.98, 0.99, 1.0, 1.0)
+        ts.ink
     };
     let ink_disabled = if high_contrast {
         // SAFETY: Reads standard Windows High Contrast gray text color.
         colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_GRAYTEXT) }), 1.0)
-    } else if light {
-        rgba(0.08, 0.10, 0.14, 0.36)
     } else {
-        rgba(0.98, 0.99, 1.0, 0.36)
+        ts.disabled_ink
     };
     let ink_info = if high_contrast {
         ink_enabled
-    } else if light {
-        rgba(0.10, 0.12, 0.16, 0.72)
     } else {
-        rgba(0.92, 0.94, 0.98, 0.78)
+        ts.info_ink
     };
     // SAFETY: Called only inside BeginDraw..EndDraw on a live Direct2D render target.
     unsafe {
@@ -1803,12 +1706,6 @@ unsafe fn draw_subwheel(
     }
 }
 
-const LIGHT_INK: D2D1_COLOR_F = rgba(0.08, 0.10, 0.14, 1.0);
-const LIGHT_CONFIRMED_INK: D2D1_COLOR_F = rgba(0.0, 0.36, 0.21, 1.0);
-const LIGHT_GLASS_HOVER_WEDGE: D2D1_COLOR_F = rgba(0.86, 0.94, 1.0, 0.82);
-const LIGHT_GLASS_HOVER_HUB: D2D1_COLOR_F = rgba(0.84, 0.93, 1.0, 0.86);
-const LIGHT_GLASS_CONFIRMED_WEDGE: D2D1_COLOR_F = rgba(0.84, 0.98, 0.90, 0.84);
-
 const fn rgba(r: f32, g: f32, b: f32, a: f32) -> D2D1_COLOR_F {
     D2D1_COLOR_F { r, g, b, a }
 }
@@ -1856,25 +1753,76 @@ mod tests {
     }
 
     #[test]
-    fn light_glass_hover_and_confirmed_wedges_preserve_aa_contrast_over_dark_and_light_desktops() {
+    fn all_themes_preserve_wcag_aa_contrast_over_pure_white_and_pure_black() {
         let dark_desktop = rgba(0.0, 0.0, 0.0, 1.0);
         let light_desktop = rgba(1.0, 1.0, 1.0, 1.0);
-        for desktop in [dark_desktop, light_desktop] {
-            let hover_surface = blend_over(LIGHT_GLASS_HOVER_WEDGE, desktop);
-            let hub_surface = blend_over(LIGHT_GLASS_HOVER_HUB, desktop);
-            let confirmed_surface = blend_over(LIGHT_GLASS_CONFIRMED_WEDGE, desktop);
-            assert!(
-                contrast_ratio(LIGHT_INK, hover_surface) >= 4.5,
-                "light glass hover wedge contrast fell below WCAG AA"
+        for theme in 0..=5 {
+            for light in [false, true] {
+                for use_backdrop in [false, true] {
+                    let ts = resolve_theme_surface(theme, light, use_backdrop);
+                    for desktop in [dark_desktop, light_desktop] {
+                        let base = blend_over(ts.surface, desktop);
+                        let hub = blend_over(ts.hub, desktop);
+                        let hover = blend_over(ts.hover, desktop);
+                        let confirmed = blend_over(ts.confirmed, desktop);
+                        assert!(
+                            contrast_ratio(ts.ink, base) >= 4.5,
+                            "base contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.ink, base)
+                        );
+                        assert!(
+                            contrast_ratio(ts.ink, hub) >= 4.5,
+                            "hub contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.ink, hub)
+                        );
+                        assert!(
+                            contrast_ratio(ts.active_ink, hover) >= 4.5,
+                            "hover contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.active_ink, hover)
+                        );
+                        assert!(
+                            contrast_ratio(ts.confirmed_ink, confirmed) >= 4.5,
+                            "confirmed contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.confirmed_ink, confirmed)
+                        );
+                    }
+                    // Confirmed outer arc must remain visible in Light mode too (>= 4.5:1 on white).
+                    if theme == 2 || (matches!(theme, 0 | 3 | 4) && light) {
+                        let arc = blend_over(ts.arc_confirmed, light_desktop);
+                        assert!(
+                            contrast_ratio(arc, light_desktop) >= 4.5,
+                            "light arc_confirmed contrast failed for theme={theme}: {:.2}",
+                            contrast_ratio(arc, light_desktop)
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn glass_opacity_order_is_consistent_across_horizontal_and_radial() {
+        for light in [false, true] {
+            let clear = resolve_theme_surface(0, light, true);
+            let acrylic = resolve_theme_surface(4, light, true);
+            let mica = resolve_theme_surface(3, light, true);
+            assert!(clear.surface.a < acrylic.surface.a && acrylic.surface.a < mica.surface.a);
+            let h_clear = backdrop_tint(0, light, false);
+            let h_acrylic = backdrop_tint(4, light, false);
+            let h_mica = backdrop_tint(3, light, false);
+            assert!(h_clear.A < h_acrylic.A && h_acrylic.A < h_mica.A);
+            // Solid AMOLED Black must be true #000000 and distinct from opaque glass fallbacks.
+            let amoled = resolve_theme_surface(1, false, false);
+            let gray = resolve_theme_surface(5, false, false);
+            let fallback_clear = resolve_theme_surface(0, false, false);
+            let fallback_mica = resolve_theme_surface(3, false, false);
+            assert_eq!(
+                (amoled.surface.r, amoled.surface.g, amoled.surface.b),
+                (0.0, 0.0, 0.0)
             );
-            assert!(
-                contrast_ratio(LIGHT_INK, hub_surface) >= 4.5,
-                "light glass hover hub contrast fell below WCAG AA"
-            );
-            assert!(
-                contrast_ratio(LIGHT_CONFIRMED_INK, confirmed_surface) >= 4.5,
-                "light glass confirmed wedge contrast fell below WCAG AA"
-            );
+            assert_ne!(amoled.surface.r, gray.surface.r);
+            assert_ne!(amoled.surface.b, fallback_clear.surface.b);
+            assert_ne!(fallback_clear.surface.r, fallback_mica.surface.r);
         }
     }
 

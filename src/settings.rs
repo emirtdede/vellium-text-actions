@@ -7,7 +7,8 @@ use super::{
     transform_picker,
     ui_common::{
         DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, create_bgra_dc_target,
-        create_round_stroke_style, on_circle, rgba_u8 as rgba, sector_angles,
+        create_round_stroke_style, on_circle, resolve_theme_surface, rgba_u8 as rgba,
+        sector_angles,
     },
 };
 use fluent_bundle::FluentValue;
@@ -26,18 +27,20 @@ use windows::{
             Controls::{
                 BST_CHECKED, COMBOBOXINFO, DRAWITEMSTRUCT, GetComboBoxInfo, MARGINS,
                 MEASUREITEMSTRUCT, ODS_COMBOBOXEDIT, ODS_FOCUS, ODS_SELECTED, SetWindowTheme,
-                WM_MOUSELEAVE,
+                TOOLTIPS_CLASSW, TTF_IDISHWND, TTF_SUBCLASS, TTM_ADDTOOLW, TTM_UPDATETIPTEXTW,
+                TTS_ALWAYSTIP, TTS_NOPREFIX, TTTOOLINFOW, WM_MOUSELEAVE,
             },
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                GetFocus, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
-                VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
+                EnableWindow, GetFocus, IsWindowEnabled, SetFocus, TME_LEAVE, TRACKMOUSEEVENT,
+                TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
+                VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
             },
             Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::*,
         },
     },
-    core::{PCWSTR, Result, w},
+    core::{PCWSTR, PWSTR, Result, w},
 };
 use windows_numerics::{Matrix3x2, Vector2};
 
@@ -71,6 +74,7 @@ thread_local! {
     static RENDERER: RefCell<Option<Renderer>> = const { RefCell::new(None) };
     static PREVIEW_BG: Cell<usize> = const { Cell::new(0) };
     static SWATCH_HOVER: Cell<Option<usize>> = const { Cell::new(None) };
+    static SWATCH_TIP: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
 }
 
 // Win32 SS_OWNERDRAW, SS_RIGHT, and SS_NOTIFY styles for static child controls.
@@ -93,7 +97,6 @@ struct PreviewBackdrop {
     top_left: D2D1_COLOR_F,
     bottom_right: D2D1_COLOR_F,
     outline: D2D1_COLOR_F,
-    light_backdrop: bool,
 }
 
 const PREVIEW_BACKDROPS: [PreviewBackdrop; 5] = [
@@ -102,40 +105,45 @@ const PREVIEW_BACKDROPS: [PreviewBackdrop; 5] = [
         top_left: rgba(18, 76, 188, 1.0),
         bottom_right: rgba(66, 132, 214, 1.0),
         outline: rgba(44, 56, 78, 1.0),
-        light_backdrop: false,
     },
     // 1: Sunset Purple-Magenta
     PreviewBackdrop {
         top_left: rgba(82, 30, 152, 1.0),
         bottom_right: rgba(219, 39, 119, 1.0),
         outline: rgba(84, 44, 76, 1.0),
-        light_backdrop: false,
     },
     // 2: Emerald Ocean Teal
     PreviewBackdrop {
         top_left: rgba(6, 95, 70, 1.0),
         bottom_right: rgba(14, 165, 233, 1.0),
         outline: rgba(36, 70, 82, 1.0),
-        light_backdrop: false,
     },
     // 3: Bright Light Desktop
     PreviewBackdrop {
         top_left: rgba(218, 226, 238, 1.0),
         bottom_right: rgba(244, 247, 252, 1.0),
         outline: rgba(74, 80, 92, 1.0),
-        light_backdrop: true,
     },
     // 4: Deep Night Slate
     PreviewBackdrop {
         top_left: rgba(14, 16, 24, 1.0),
         bottom_right: rgba(34, 40, 56, 1.0),
         outline: rgba(48, 52, 64, 1.0),
-        light_backdrop: false,
     },
 ];
 
 fn preview_backdrop(index: usize) -> PreviewBackdrop {
     PREVIEW_BACKDROPS[index.min(PREVIEW_BACKDROPS.len() - 1)]
+}
+
+fn swatch_accessible_label(index: usize) -> String {
+    let clamped = index.min(PREVIEW_BACKDROPS.len() - 1);
+    format!(
+        "{} ({}/{})",
+        i18n::t("settings-backdrop"),
+        clamped + 1,
+        PREVIEW_BACKDROPS.len()
+    )
 }
 
 fn transform_summary() -> String {
@@ -599,10 +607,11 @@ fn populate(hwnd: HWND) -> Result<()> {
                 &action.label(false),
                 200 + index,
                 check,
-                (x, y, 145, 24),
+                (x, y, 151, 24),
             )?;
             set_check(item, menu::visible(index));
         }
+        sync_visible_action_checks(hwnd);
         control(
             w!("STATIC"),
             &i18n::t("settings-section-preview"),
@@ -617,20 +626,24 @@ fn populate(hwnd: HWND) -> Result<()> {
             SS_RIGHT_STYLE,
             (378, 446, 122, 24),
         )?;
-        control(
+        let active_bg = menu::preview_backdrop();
+        PREVIEW_BG.with(|slot| slot.set(active_bg));
+        let swatch_label = swatch_accessible_label(active_bg);
+        let swatch_ctrl = control(
             w!("STATIC"),
-            "",
+            &swatch_label,
             301,
             SS_NOTIFY_STYLE | WS_TABSTOP,
             (508, 446, 140, 24),
         )?;
+        attach_swatch_tooltip(hwnd, swatch_ctrl, &swatch_label);
         control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 474, 616, 188))?;
         let enabled = control(
             w!("BUTTON"),
             &i18n::t("settings-enabled"),
             ID_ENABLED,
             check,
-            (32, 696, 144, 24),
+            (32, 696, 196, 24),
         )?;
         set_check(
             enabled,
@@ -641,7 +654,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-startup"),
             ID_STARTUP,
             check,
-            (188, 696, 280, 24),
+            (240, 696, 408, 24),
         )?;
         set_check(startup, menu::has_startup_entry());
         let push_style = WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32);
@@ -650,21 +663,21 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-restore"),
             ID_RESTORE,
             push_style,
-            (32, 729, 244, 29),
+            (32, 729, 286, 29),
         )?;
         control(
             w!("BUTTON"),
             &i18n::t("settings-about"),
             ID_ABOUT,
             push_style,
-            (398, 729, 130, 29),
+            (370, 729, 148, 29),
         )?;
         control(
             w!("BUTTON"),
             &i18n::t("settings-exit"),
             ID_EXIT,
             push_style,
-            (538, 729, 110, 29),
+            (528, 729, 120, 29),
         )?;
     }
     Ok(())
@@ -675,11 +688,124 @@ unsafe fn set_check(hwnd: HWND, checked: bool) {
     unsafe { SendMessageW(hwnd, BM_SETCHECK, Some(WPARAM(usize::from(checked))), None) };
 }
 
+unsafe fn sync_visible_action_checks(hwnd: HWND) {
+    let checked_count = (0..ACTIONS.len()).filter(|&i| menu::visible(i)).count();
+    // SAFETY: Updates enabled state solely for our owned visible-action checkboxes.
+    unsafe {
+        for index in 0..ACTIONS.len() {
+            if let Ok(item) = GetDlgItem(Some(hwnd), 200 + index as i32) {
+                let allow_toggle = checked_count > 1 || !menu::visible(index);
+                let _ = EnableWindow(item, allow_toggle);
+                let _ = InvalidateRect(Some(item), None, false);
+            }
+        }
+    }
+}
+
+unsafe fn destroy_swatch_tooltip() {
+    let tip = SWATCH_TIP.with(|slot| slot.replace(HWND::default()));
+    if !tip.is_invalid() {
+        // SAFETY: Destroys only the tooltip HWND owned by this settings dialog.
+        let _ = unsafe { DestroyWindow(tip) };
+    }
+}
+
+unsafe fn attach_swatch_tooltip(parent: HWND, swatch_hwnd: HWND, text: &str) {
+    // SAFETY: Creates one standard Win32 tooltip bound to our owned swatch control.
+    unsafe {
+        destroy_swatch_tooltip();
+        let Ok(module) = GetModuleHandleW(None) else {
+            return;
+        };
+        let Ok(tip) = CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            TOOLTIPS_CLASSW,
+            PCWSTR::null(),
+            WINDOW_STYLE(WS_POPUP.0 | TTS_NOPREFIX | TTS_ALWAYSTIP),
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            Some(parent),
+            None,
+            Some(HINSTANCE(module.0)),
+            None,
+        ) else {
+            return;
+        };
+        let mut wide = menu::wide(text);
+        let info = TTTOOLINFOW {
+            cbSize: size_of::<TTTOOLINFOW>() as u32,
+            uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+            hwnd: parent,
+            uId: swatch_hwnd.0 as usize,
+            lpszText: PWSTR(wide.as_mut_ptr()),
+            ..Default::default()
+        };
+        SendMessageW(
+            tip,
+            TTM_ADDTOOLW,
+            None,
+            Some(LPARAM((&info as *const TTTOOLINFOW) as isize)),
+        );
+        SWATCH_TIP.with(|slot| slot.set(tip));
+    }
+}
+
+unsafe fn select_preview_backdrop(swatch_hwnd: HWND, chosen: usize) {
+    let clamped = chosen.min(PREVIEW_BACKDROPS.len() - 1);
+    PREVIEW_BG.with(|slot| slot.set(clamped));
+    menu::set_preview_backdrop(clamped);
+    let label = swatch_accessible_label(clamped);
+    let mut wide = menu::wide(&label);
+    // SAFETY: Updates accessible caption and tooltip on our owned swatch control.
+    unsafe {
+        let _ = DefWindowProcW(
+            swatch_hwnd,
+            WM_SETTEXT,
+            WPARAM(0),
+            LPARAM(wide.as_ptr() as isize),
+        );
+        let tip = SWATCH_TIP.with(Cell::get);
+        if !tip.is_invalid()
+            && let Ok(parent) = GetParent(swatch_hwnd)
+        {
+            let info = TTTOOLINFOW {
+                cbSize: size_of::<TTTOOLINFOW>() as u32,
+                uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+                hwnd: parent,
+                uId: swatch_hwnd.0 as usize,
+                lpszText: PWSTR(wide.as_mut_ptr()),
+                ..Default::default()
+            };
+            SendMessageW(
+                tip,
+                TTM_UPDATETIPTEXTW,
+                None,
+                Some(LPARAM((&info as *const TTTOOLINFOW) as isize)),
+            );
+        }
+        let _ = InvalidateRect(Some(swatch_hwnd), None, false);
+        if let Ok(parent) = GetParent(swatch_hwnd) {
+            invalidate_preview(parent);
+        }
+    }
+}
+
+fn notify_toolbar_theme() {
+    let owner = OWNER.with(Cell::get);
+    if !owner.is_invalid() {
+        // SAFETY: Notifies our owned hidden toolbar window to refresh its surface if visible.
+        let _ = unsafe { PostMessageW(Some(owner), WM_THEMECHANGED, WPARAM(0), LPARAM(0)) };
+    }
+}
+
 fn rebuild(hwnd: HWND) {
     language_picker::close();
     transform_picker::close();
     // SAFETY: Enumerate and destroy only this owned window's controls, replacing their font.
     unsafe {
+        destroy_swatch_tooltip();
         HOVERED.with(|slot| slot.set(HWND::default()));
         SWATCH_HOVER.with(|slot| slot.set(None));
         let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
@@ -793,11 +919,13 @@ struct PreviewPalette {
     stage_outline: D2D1_COLOR_F,
     wedge: D2D1_COLOR_F,
     wedge_active: D2D1_COLOR_F,
+    wedge_disabled: D2D1_COLOR_F,
     rim: D2D1_COLOR_F,
     accent_arc: D2D1_COLOR_F,
     hub: D2D1_COLOR_F,
     ink: D2D1_COLOR_F,
     active_ink: D2D1_COLOR_F,
+    disabled_ink: D2D1_COLOR_F,
 }
 
 fn system_palette() -> Palette {
@@ -882,141 +1010,38 @@ fn preview_palette(
     backdrop_index: usize,
 ) -> PreviewPalette {
     if colors.high_contrast {
+        // SAFETY: Standard read-only High Contrast disabled text color query.
+        let disabled_ink = from_colorref(COLORREF(unsafe { GetSysColor(COLOR_GRAYTEXT) }), 1.0);
         return PreviewPalette {
             stage_top_left: colors.control,
             stage_outline: colors.outline,
             wedge: colors.background,
             wedge_active: colors.accent,
+            wedge_disabled: colors.background,
             rim: colors.text,
             accent_arc: colors.accent,
             hub: colors.background,
             ink: colors.text,
             active_ink: colors.accent_text,
+            disabled_ink,
         };
     }
     let stage = preview_backdrop(backdrop_index);
-    let glass_light = light || stage.light_backdrop;
-    match (theme, transparent) {
-        // Windows Cam: pure luminous clear frosted glass.
-        (0, true) => {
-            if glass_light {
-                PreviewPalette {
-                    stage_top_left: stage.top_left,
-                    stage_outline: stage.outline,
-                    wedge: rgba(255, 255, 255, 0.56),
-                    wedge_active: rgba(255, 255, 255, 0.82),
-                    rim: rgba(148, 163, 184, 0.88),
-                    accent_arc: rgba(0, 103, 192, 1.0),
-                    hub: rgba(255, 255, 255, 0.68),
-                    ink: rgba(18, 22, 30, 1.0),
-                    active_ink: rgba(12, 16, 24, 1.0),
-                }
-            } else {
-                PreviewPalette {
-                    stage_top_left: stage.top_left,
-                    stage_outline: stage.outline,
-                    wedge: rgba(255, 255, 255, 0.16),
-                    wedge_active: rgba(56, 178, 255, 0.36),
-                    rim: rgba(255, 255, 255, 0.40),
-                    accent_arc: rgba(112, 214, 255, 1.0),
-                    hub: rgba(255, 255, 255, 0.14),
-                    ink: rgba(255, 255, 255, 1.0),
-                    active_ink: rgba(255, 255, 255, 1.0),
-                }
-            }
-        }
-        // Acrylic: satin frosted translucent acrylic glass.
-        (4, true) => {
-            if glass_light {
-                PreviewPalette {
-                    stage_top_left: stage.top_left,
-                    stage_outline: stage.outline,
-                    wedge: rgba(255, 255, 255, 0.68),
-                    wedge_active: rgba(232, 244, 255, 0.90),
-                    rim: rgba(142, 158, 180, 0.90),
-                    accent_arc: rgba(0, 103, 192, 1.0),
-                    hub: rgba(255, 255, 255, 0.78),
-                    ink: rgba(16, 20, 28, 1.0),
-                    active_ink: rgba(10, 14, 22, 1.0),
-                }
-            } else {
-                PreviewPalette {
-                    stage_top_left: stage.top_left,
-                    stage_outline: stage.outline,
-                    wedge: rgba(255, 255, 255, 0.23),
-                    wedge_active: rgba(68, 184, 255, 0.42),
-                    rim: rgba(255, 255, 255, 0.46),
-                    accent_arc: rgba(118, 218, 255, 1.0),
-                    hub: rgba(255, 255, 255, 0.20),
-                    ink: rgba(255, 255, 255, 1.0),
-                    active_ink: rgba(255, 255, 255, 1.0),
-                }
-            }
-        }
-        // Mica: soft silky desktop-tinted ambient glass.
-        (3, true) => {
-            if glass_light {
-                PreviewPalette {
-                    stage_top_left: stage.top_left,
-                    stage_outline: stage.outline,
-                    wedge: rgba(248, 250, 255, 0.74),
-                    wedge_active: rgba(226, 240, 255, 0.92),
-                    rim: rgba(168, 178, 194, 0.92),
-                    accent_arc: rgba(0, 103, 192, 1.0),
-                    hub: rgba(250, 252, 255, 0.84),
-                    ink: rgba(20, 24, 32, 1.0),
-                    active_ink: rgba(14, 18, 26, 1.0),
-                }
-            } else {
-                PreviewPalette {
-                    stage_top_left: stage.top_left,
-                    stage_outline: stage.outline,
-                    wedge: rgba(242, 246, 255, 0.13),
-                    wedge_active: rgba(68, 156, 244, 0.30),
-                    rim: rgba(255, 255, 255, 0.28),
-                    accent_arc: rgba(96, 205, 255, 1.0),
-                    hub: rgba(242, 246, 255, 0.11),
-                    ink: rgba(246, 248, 252, 1.0),
-                    active_ink: rgba(255, 255, 255, 1.0),
-                }
-            }
-        }
-        // Pure White theme preview.
-        (2, _) | (0 | 3 | 4, false) if light => PreviewPalette {
-            stage_top_left: stage.top_left,
-            stage_outline: stage.outline,
-            wedge: rgba(255, 255, 255, 1.0),
-            wedge_active: rgba(228, 241, 255, 1.0),
-            rim: rgba(196, 204, 216, 1.0),
-            accent_arc: rgba(0, 103, 192, 1.0),
-            hub: rgba(245, 247, 250, 1.0),
-            ink: rgba(20, 22, 26, 1.0),
-            active_ink: rgba(12, 16, 24, 1.0),
-        },
-        // Gray theme preview (#1C1C1C).
-        (5, _) => PreviewPalette {
-            stage_top_left: stage.top_left,
-            stage_outline: stage.outline,
-            wedge: rgba(36, 36, 36, 1.0),
-            wedge_active: rgba(44, 72, 108, 1.0),
-            rim: rgba(84, 84, 92, 1.0),
-            accent_arc: rgba(76, 194, 255, 1.0),
-            hub: rgba(28, 28, 28, 1.0),
-            ink: rgba(245, 245, 247, 1.0),
-            active_ink: rgba(255, 255, 255, 1.0),
-        },
-        // Pure Black (AMOLED) theme preview (#000000).
-        _ => PreviewPalette {
-            stage_top_left: stage.top_left,
-            stage_outline: stage.outline,
-            wedge: rgba(0, 0, 0, 1.0),
-            wedge_active: rgba(20, 48, 82, 1.0),
-            rim: rgba(66, 66, 76, 1.0),
-            accent_arc: rgba(76, 194, 255, 1.0),
-            hub: rgba(8, 8, 10, 1.0),
-            ink: rgba(245, 245, 247, 1.0),
-            active_ink: rgba(255, 255, 255, 1.0),
-        },
+    // Drive the preview directly from the exact same surface resolver as the live toolbar
+    // (never override `light` based on the stage swatch) so Preview == Live in every mode.
+    let ts = resolve_theme_surface(theme, light, transparent);
+    PreviewPalette {
+        stage_top_left: stage.top_left,
+        stage_outline: stage.outline,
+        wedge: ts.surface,
+        wedge_active: ts.hover,
+        wedge_disabled: ts.empty_wedge,
+        rim: ts.rim,
+        accent_arc: ts.arc_hover,
+        hub: ts.hub,
+        ink: ts.ink,
+        active_ink: ts.active_ink,
+        disabled_ink: ts.disabled_ink,
     }
 }
 
@@ -1794,10 +1819,12 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
     let preview_colors = preview_palette(
         Preference::Theme.get(),
         menu::light_surface(),
-        !colors.high_contrast && glass::transparency_enabled(),
+        !colors.high_contrast && glass::transparency_enabled() && glass::host_backdrop_supported(),
         colors,
         backdrop_idx,
     );
+    let has_transforms = menu::selected_transform_count() > 0;
+    let action_enabled = |action: Action| action != Action::Transform || has_transforms;
     let actions: Vec<_> = ACTIONS
         .into_iter()
         .enumerate()
@@ -1810,6 +1837,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
     let mode = Preference::Content.get();
     let radial = Preference::Layout.get() == 1;
     let size_preset = Preference::Size.get();
+    let rtl = i18n::is_rtl();
     with_renderer(item.hwndItem, dc, area, scale, |renderer, width, height| {
         renderer.clear(colors.section);
         let stage = d2d_rect(0.0, 0.0, width, height);
@@ -1838,11 +1866,19 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             right: width.round() as i32,
             bottom: height.round() as i32,
         };
-        let layout = preview_layout(local_area, actions.len(), size_preset, mode, radial, scale);
+        let layout = preview_layout(
+            local_area,
+            actions.len(),
+            size_preset,
+            mode,
+            radial,
+            rtl,
+            scale,
+        );
         let active_index = actions
             .iter()
-            .position(|&action| action == Action::Copy)
-            .unwrap_or(0);
+            .position(|&action| action == Action::Copy && action_enabled(action))
+            .or_else(|| actions.iter().position(|&action| action_enabled(action)));
         if layout.is_radial {
             let center = Vector2 {
                 X: (layout.frame.left + layout.frame.right) as f32 * 0.5,
@@ -1851,10 +1887,13 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             let gap = (3.0 * scale).max(2.0);
             let arc_w = (2.6 * scale).max(2.0);
             let count = actions.len();
-            for index in 0..count {
-                let active = index == active_index;
+            for (index, &action) in actions.iter().enumerate() {
+                let enabled = action_enabled(action);
+                let active = active_index == Some(index);
                 let fill = if active {
                     preview_colors.wedge_active
+                } else if !enabled {
+                    preview_colors.wedge_disabled
                 } else {
                     preview_colors.wedge
                 };
@@ -1876,7 +1915,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             }
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
-            if let Some(&active_action) = actions.get(active_index) {
+            if let Some(&active_action) = active_index.and_then(|idx| actions.get(idx)) {
                 let hub_pad = 4.0 * scale;
                 i18n::with_wide(active_action.label_key(false), |hub_label| {
                     renderer.draw_text(
@@ -1905,7 +1944,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 preview_colors.rim,
                 1.0,
             );
-            if let Some(active_cell) = layout.cells.get(active_index) {
+            if let Some(active_cell) = active_index.and_then(|idx| layout.cells.get(idx)) {
                 renderer.fill_round_rect(
                     d2d_rect(
                         active_cell.left as f32 + 2.0 * scale,
@@ -1943,8 +1982,11 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             let top = cell.top as f32;
             let right = cell.right as f32;
             let bottom = cell.bottom as f32;
-            let item_color = if index == active_index {
+            let enabled = action_enabled(action);
+            let item_color = if active_index == Some(index) {
                 preview_colors.active_ink
+            } else if !enabled {
+                preview_colors.disabled_ink
             } else {
                 preview_colors.ink
             };
@@ -1999,6 +2041,7 @@ fn preview_layout(
     size_preset: usize,
     mode: usize,
     radial: bool,
+    rtl: bool,
     scale: f32,
 ) -> PreviewGeometry {
     let scale = scale.max(0.5);
@@ -2007,32 +2050,49 @@ fn preview_layout(
     let center_x = (area.left + area.right) as f32 * 0.5;
     let center_y = (area.top + area.bottom) as f32 * 0.5;
     if radial && count > 1 {
-        let desired_d = [172.0_f32, 160.0, 178.0, 182.0, 152.0][size_preset.min(4)] * scale;
+        // Ascending radial diameters mapped to storage IDs [Normal, Small, Large, XL, XS]:
+        // 114 -> 130 -> 148 -> 164 -> 180 (+16..18 DIP per step, zero clamping at 100%).
+        let desired_d = [148.0_f32, 130.0, 164.0, 180.0, 114.0][size_preset.min(4)] * scale;
         let max_d = (area_h - 8.0 * scale).min(area_w - 16.0 * scale).max(32.0);
         let diameter = desired_d.min(max_d);
         let outer_r = diameter * 0.5;
         let inner_r = (outer_r * 0.34).max(16.0 * scale);
         let mid_r = (inner_r + outer_r) * 0.5;
         let band = (outer_r - inner_r).max(10.0);
-        let compact = count >= 6 || size_preset == 4;
-        let icon_size = if mode == 1 {
-            (if compact { 14.0 } else { 16.5 }) * scale
+        let compact = count >= 6 || size_preset == 4 || size_preset == 1;
+        let base_icon = if mode == 1 {
+            match size_preset {
+                4 => 11.5,
+                1 => 13.0,
+                2 => 15.5,
+                3 => 17.0,
+                _ if count >= 6 => 13.5,
+                _ => 15.0,
+            }
         } else {
-            (if compact { 10.5 } else { 12.5 }) * scale
+            match size_preset {
+                4 => 9.5,
+                1 => 10.5,
+                2 => 12.0,
+                3 => 13.0,
+                _ if count >= 6 => 10.5,
+                _ => 11.5,
+            }
         };
+        let icon_size = base_icon * scale;
         let sector_chord =
             (2.0 * mid_r * (std::f32::consts::PI / count as f32).sin() - 5.0 * scale).max(14.0);
         let cell_w = match mode {
             1 => (icon_size + 4.0 * scale).min(sector_chord),
             _ => {
-                let desired = if compact { 46.0 } else { 54.0 } * scale;
+                let desired = if compact { 44.0 } else { 52.0 } * scale;
                 desired.min(sector_chord).min(band * 1.15)
             }
         };
         let cell_h = match mode {
-            0 => (icon_size + (if compact { 12.5 } else { 14.5 }) * scale).min(band - 6.0 * scale),
+            0 => (icon_size + (if compact { 11.5 } else { 13.5 }) * scale).min(band - 6.0 * scale),
             1 => (icon_size + 4.0 * scale).min(band - 6.0 * scale),
-            _ => (if compact { 14.5 } else { 16.0 } * scale).min(band - 6.0 * scale),
+            _ => (if compact { 13.5 } else { 15.5 } * scale).min(band - 6.0 * scale),
         };
         let hw = cell_w * 0.5;
         let hh = cell_h * 0.5;
@@ -2081,7 +2141,9 @@ fn preview_layout(
         };
     }
     let count_f = count.max(1) as f32;
-    let base_step = [72.0_f32, 60.0, 80.0, 88.0, 50.0][size_preset.min(4)] * scale;
+    // Ascending steps [Normal, Small, Large, XL, XS]: 44 -> 51 -> 58 -> 66 -> 74
+    // so all 5 presets stay strictly distinct even with all 8 actions enabled.
+    let base_step = [58.0_f32, 51.0, 66.0, 74.0, 44.0][size_preset.min(4)] * scale;
     let desired_step = if mode == 1 {
         base_step * 0.65
     } else {
@@ -2092,7 +2154,7 @@ fn preview_layout(
         .min(desired_step)
         .max(16.0);
     let pill_w = step * count_f + 12.0 * scale;
-    let base_h = [52.0_f32, 44.0, 58.0, 64.0, 38.0][size_preset.min(4)] * scale;
+    let base_h = [48.0_f32, 42.0, 56.0, 64.0, 36.0][size_preset.min(4)] * scale;
     let desired_h = if mode == 0 { base_h } else { base_h * 0.78 };
     let pill_h = desired_h.min((area_h - 14.0 * scale).max(20.0));
     let frame_left = (center_x - pill_w * 0.5).round() as i32;
@@ -2131,8 +2193,13 @@ fn preview_layout(
     } * scale;
     let cells = (0..count)
         .map(|index| {
-            let left = frame.left + inner_pad_x + (index as f32 * step).round() as i32;
-            let right = frame.left + inner_pad_x + ((index + 1) as f32 * step).round() as i32;
+            let visual = if rtl {
+                count.saturating_sub(1).saturating_sub(index)
+            } else {
+                index
+            };
+            let left = frame.left + inner_pad_x + (visual as f32 * step).round() as i32;
+            let right = frame.left + inner_pad_x + ((visual + 1) as f32 * step).round() as i32;
             RECT {
                 left,
                 top: frame.top + inner_pad_y,
@@ -2297,11 +2364,7 @@ unsafe extern "system" fn themed_control(
                         _ => None,
                     };
                     if let Some(chosen) = next {
-                        PREVIEW_BG.with(|slot| slot.set(chosen));
-                        let _ = InvalidateRect(Some(hwnd), None, false);
-                        if let Ok(parent) = GetParent(hwnd) {
-                            invalidate_preview(parent);
-                        }
+                        select_preview_backdrop(hwnd, chosen);
                         return LRESULT(0);
                     }
                     return DefSubclassProc(hwnd, message, wp, lp);
@@ -2320,11 +2383,7 @@ unsafe extern "system" fn themed_control(
                             window_scale(),
                             i18n::is_rtl(),
                         ) {
-                            PREVIEW_BG.with(|slot| slot.set(chosen));
-                            let _ = InvalidateRect(Some(hwnd), None, false);
-                            if let Ok(parent) = GetParent(hwnd) {
-                                invalidate_preview(parent);
-                            }
+                            select_preview_backdrop(hwnd, chosen);
                         }
                     }
                     return LRESULT(0);
@@ -2562,7 +2621,8 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
             renderer.clear(colors.section);
             let focus_width = if colors.high_contrast { 2.0 } else { 1.5 };
             if is_check {
-                if focused {
+                let enabled = IsWindowEnabled(hwnd).as_bool();
+                if focused && enabled {
                     renderer.fill_round_rect(
                         d2d_rect(0.5, 0.5, width - 0.5, height - 0.5),
                         5.0 * scale,
@@ -2579,7 +2639,14 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                 };
                 let top = (height - edge) * 0.5;
                 let box_rect = d2d_rect(left, top, left + edge, top + edge);
-                let fill = if selected {
+                let muted_box = if colors.high_contrast {
+                    colors.background
+                } else {
+                    rgba(52, 54, 64, 1.0)
+                };
+                let fill = if !enabled {
+                    muted_box
+                } else if selected {
                     colors.accent
                 } else if colors.high_contrast {
                     colors.background
@@ -2590,7 +2657,9 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                 } else {
                     colors.control
                 };
-                let (border, box_stroke) = if colors.high_contrast {
+                let (border, box_stroke) = if !enabled {
+                    (colors.outline, 1.0)
+                } else if colors.high_contrast {
                     if selected {
                         (colors.text, 1.5)
                     } else if hovered || pressed {
@@ -2620,8 +2689,13 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         Y: top + edge * 0.30,
                     };
                     let mark_w = (1.75 * scale).max(1.25);
-                    renderer.draw_line(p0, p1, colors.accent_text, mark_w);
-                    renderer.draw_line(p1, p2, colors.accent_text, mark_w);
+                    let mark_color = if enabled {
+                        colors.accent_text
+                    } else {
+                        colors.muted
+                    };
+                    renderer.draw_line(p0, p1, mark_color, mark_w);
+                    renderer.draw_line(p1, p2, mark_color, mark_w);
                 }
                 let text_bounds = if rtl {
                     d2d_rect(
@@ -2633,7 +2707,8 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                 } else {
                     d2d_rect(left + edge + 8.0 * scale, 0.0, width - 4.0 * scale, height)
                 };
-                renderer.draw_text(&label, &renderer.formats.body, text_bounds, colors.text);
+                let label_color = if enabled { colors.text } else { colors.muted };
+                renderer.draw_text(&label, &renderer.formats.body, text_bounds, label_color);
             } else {
                 let fill = if pressed {
                     colors.control_pressed
@@ -2872,6 +2947,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         if pref.set(stored) {
                             let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
                             invalidate_preview(hwnd);
+                            notify_toolbar_theme();
                         } else {
                             let current = if matches!(pref, Preference::Size) {
                                 size_pref_to_combo(pref.get())
@@ -2916,6 +2992,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let prev_pref = menu::language_preference();
                             let needs_restart =
                                 menu::restore_defaults(owner_hwnd, hwnd, STARTUP_SYNC);
+                            PREVIEW_BG.with(|slot| slot.set(menu::preview_backdrop()));
+                            notify_toolbar_theme();
                             if needs_restart {
                                 if i18n::preflight_preference(i18n::SYSTEM_PREF).is_err() {
                                     let _ = menu::save_language_preference(&prev_pref);
@@ -2962,7 +3040,9 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 let _ = menu::toggle_visibility(owner.get(), id - 200);
                             });
                             set_check(HWND(lp.0 as _), menu::visible(id - 200));
+                            sync_visible_action_checks(hwnd);
                             invalidate_preview(hwnd);
+                            notify_toolbar_theme();
                         }
                         _ => {}
                     }
@@ -3023,6 +3103,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
                     let _ = InvalidateRect(Some(picker), None, false);
                 }
+                invalidate_preview(hwnd);
                 LRESULT(0)
             }
             REBUILD_UI => {
@@ -3066,7 +3147,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_MEASUREITEM if is_combo_id(wp.0) => {
                 let measure = &mut *(lp.0 as *mut MEASUREITEMSTRUCT);
-                measure.itemHeight = (20.0 * window_scale()).round().max(14.0) as u32;
+                measure.itemHeight = (23.0 * window_scale()).round().max(18.0) as u32;
                 LRESULT(1)
             }
             WM_DRAWITEM if is_combo_id(wp.0) => {
@@ -3120,6 +3201,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 language_picker::close();
                 transform_picker::close();
                 super::about::close();
+                destroy_swatch_tooltip();
                 HOVERED.with(|slot| slot.set(HWND::default()));
                 SWATCH_HOVER.with(|slot| slot.set(None));
                 let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
@@ -3146,8 +3228,8 @@ mod tests {
             right: 616,
             bottom: 188,
         };
-        let horizontal = preview_layout(area, 5, 0, 2, false, 1.0);
-        let radial = preview_layout(area, 5, 0, 2, true, 1.0);
+        let horizontal = preview_layout(area, 5, 0, 2, false, false, 1.0);
+        let radial = preview_layout(area, 5, 0, 2, true, false, 1.0);
         assert!(!horizontal.is_radial);
         assert!(radial.is_radial);
         assert!(radial.inner_radius > 0.0 && radial.outer_radius > radial.inner_radius);
@@ -3189,7 +3271,8 @@ mod tests {
             for count in 2..=8 {
                 for size_preset in 0..=4 {
                     for mode in 0..=2 {
-                        let layout = preview_layout(area, count, size_preset, mode, true, scale);
+                        let layout =
+                            preview_layout(area, count, size_preset, mode, true, false, scale);
                         assert!(layout.is_radial);
                         let cx = (layout.frame.left + layout.frame.right) as f32 * 0.5;
                         let cy = (layout.frame.top + layout.frame.bottom) as f32 * 0.5;
@@ -3238,26 +3321,72 @@ mod tests {
 
         let glass_preview = preview_palette(0, false, true, popup, 0);
         let acrylic_preview = preview_palette(4, false, true, popup, 1);
-        let glass_on_light = preview_palette(0, false, true, popup, 3);
+        let mica_preview = preview_palette(3, false, true, popup, 2);
+        let glass_dark_on_bright = preview_palette(0, false, true, popup, 3);
+        let glass_light_mode = preview_palette(0, true, true, popup, 3);
         let white_preview = preview_palette(2, true, false, popup, 4);
         let black_preview = preview_palette(1, false, false, popup, 0);
-        assert!(glass_preview.wedge.a < 0.3);
+        let win10_glass = preview_palette(0, false, false, popup, 0);
+        assert!(glass_preview.wedge.a >= 0.55 && glass_preview.wedge.a < 0.65);
         assert!(acrylic_preview.wedge.a > glass_preview.wedge.a);
-        assert!(
-            glass_on_light.ink.r < 0.2,
-            "glass on bright backdrop must use dark ink"
-        );
+        assert!(mica_preview.wedge.a > acrylic_preview.wedge.a && mica_preview.wedge.a < 0.90);
+        // Dark-mode preview stays faithful to the live toolbar even over the bright stage swatch.
+        assert!(glass_dark_on_bright.ink.r > 0.9);
+        assert!(glass_light_mode.ink.r < 0.2);
         assert_ne!(
             glass_preview.stage_top_left.r,
             acrylic_preview.stage_top_left.r
         );
         assert_eq!(white_preview.wedge.r, 1.0);
         assert_eq!(black_preview.wedge.r, 0.0);
+        // Opaque fallback for Windows 10 / Transparency-Off stays distinct from pure black.
+        assert_ne!(win10_glass.wedge.b, black_preview.wedge.b);
         for combo in 0..5 {
             assert_eq!(size_pref_to_combo(size_combo_to_pref(combo)), combo);
         }
         assert_eq!(size_combo_to_pref(0), 4);
         assert_eq!(size_combo_to_pref(2), 0);
+    }
+
+    #[test]
+    fn preview_size_presets_scale_monotonically_and_mirror_in_rtl() {
+        let area = RECT {
+            left: 0,
+            top: 0,
+            right: 616,
+            bottom: 188,
+        };
+        let ordered = [4_usize, 1, 0, 2, 3]; // XS < SM < MD < LG < XL
+        let radial_d: Vec<i32> = ordered
+            .iter()
+            .map(|&preset| {
+                let g = preview_layout(area, 8, preset, 0, true, false, 1.0);
+                g.frame.right - g.frame.left
+            })
+            .collect();
+        let horiz_w: Vec<i32> = ordered
+            .iter()
+            .map(|&preset| {
+                let g = preview_layout(area, 8, preset, 0, false, false, 1.0);
+                g.frame.right - g.frame.left
+            })
+            .collect();
+        for pair in radial_d.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "radial sizes must strictly grow: {radial_d:?}"
+            );
+        }
+        for pair in horiz_w.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "horizontal 8-action sizes must strictly grow: {horiz_w:?}"
+            );
+        }
+        let ltr = preview_layout(area, 5, 0, 0, false, false, 1.0);
+        let rtl = preview_layout(area, 5, 0, 0, false, true, 1.0);
+        assert!(ltr.cells[0].left < ltr.cells[4].left);
+        assert!(rtl.cells[0].left > rtl.cells[4].left);
     }
 
     #[test]
@@ -3284,7 +3413,8 @@ mod tests {
             for count in 1..=8 {
                 for size_preset in 0..=4 {
                     for mode in 0..=2 {
-                        let layout = preview_layout(area, count, size_preset, mode, false, scale);
+                        let layout =
+                            preview_layout(area, count, size_preset, mode, false, false, scale);
                         assert!(!layout.is_radial);
                         assert!(layout.frame.left >= area.left && layout.frame.right <= area.right);
                         assert!(layout.frame.top >= area.top && layout.frame.bottom <= area.bottom);

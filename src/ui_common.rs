@@ -28,6 +28,243 @@ pub(crate) const fn rgba_u8(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
     }
 }
 
+/// Canonical color and translucency tokens shared by the live toolbar, radial wheel,
+/// sub-wheel, and Settings preview so every surface stays visually identical and WCAG AA safe.
+#[derive(Clone, Copy)]
+pub(crate) struct ThemeSurface {
+    pub surface: D2D1_COLOR_F,
+    pub hover: D2D1_COLOR_F,
+    pub confirmed: D2D1_COLOR_F,
+    pub empty_wedge: D2D1_COLOR_F,
+    pub rim: D2D1_COLOR_F,
+    pub rim_hover: D2D1_COLOR_F,
+    pub arc_hover: D2D1_COLOR_F,
+    pub arc_confirmed: D2D1_COLOR_F,
+    pub hub: D2D1_COLOR_F,
+    pub hub_hover: D2D1_COLOR_F,
+    pub hub_rim: D2D1_COLOR_F,
+    pub hub_rim_hover: D2D1_COLOR_F,
+    pub ink: D2D1_COLOR_F,
+    pub active_ink: D2D1_COLOR_F,
+    pub disabled_ink: D2D1_COLOR_F,
+    pub confirmed_ink: D2D1_COLOR_F,
+    pub info_ink: D2D1_COLOR_F,
+}
+
+pub(crate) const LIGHT_INK: D2D1_COLOR_F = rgba_u8(16, 20, 28, 1.0);
+pub(crate) const LIGHT_CONFIRMED_INK: D2D1_COLOR_F = rgba_u8(6, 96, 48, 1.0);
+pub(crate) const DARK_INK: D2D1_COLOR_F = rgba_u8(255, 255, 255, 1.0);
+pub(crate) const DARK_CONFIRMED_INK: D2D1_COLOR_F = rgba_u8(158, 255, 199, 1.0);
+
+pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: bool) -> ThemeSurface {
+    let is_glass = matches!(theme, 0 | 3 | 4);
+    let glass_active = use_backdrop && is_glass;
+    let light_mode = match theme {
+        1 | 5 => false,
+        2 => true,
+        _ => light,
+    };
+
+    let (surface, hub, empty_wedge, rim) = if glass_active {
+        // Consistent translucency order across both Horizontal and Radial surfaces:
+        // Windows Cam (clearest) < Acrylic (frosted satin) < Mica (silky matte).
+        // Every alpha is calibrated to meet WCAG AA (>= 4.5:1) even over pure #FFFFFF or #000000.
+        match (theme, light_mode) {
+            (0, false) => (
+                rgba_u8(16, 22, 34, 0.60),
+                rgba_u8(14, 20, 32, 0.66),
+                rgba_u8(16, 22, 34, 0.38),
+                rgba_u8(255, 255, 255, 0.30),
+            ),
+            (4, false) => (
+                rgba_u8(24, 30, 42, 0.70),
+                rgba_u8(20, 26, 38, 0.76),
+                rgba_u8(24, 30, 42, 0.44),
+                rgba_u8(255, 255, 255, 0.36),
+            ),
+            (_, false) => (
+                rgba_u8(28, 32, 40, 0.82),
+                rgba_u8(24, 28, 36, 0.86),
+                rgba_u8(28, 32, 40, 0.54),
+                rgba_u8(255, 255, 255, 0.22),
+            ),
+            (0, true) => (
+                rgba_u8(246, 249, 255, 0.62),
+                rgba_u8(248, 250, 255, 0.68),
+                rgba_u8(246, 249, 255, 0.40),
+                rgba_u8(15, 23, 42, 0.22),
+            ),
+            (4, true) => (
+                rgba_u8(244, 247, 252, 0.72),
+                rgba_u8(246, 248, 253, 0.78),
+                rgba_u8(244, 247, 252, 0.48),
+                rgba_u8(15, 23, 42, 0.24),
+            ),
+            (_, true) => (
+                rgba_u8(242, 244, 248, 0.84),
+                rgba_u8(244, 246, 250, 0.88),
+                rgba_u8(242, 244, 248, 0.58),
+                rgba_u8(15, 23, 42, 0.18),
+            ),
+        }
+    } else {
+        // Distinct opaque surfaces for solid themes AND Windows 10 / Transparency-Off fallbacks
+        // so glass presets never silently collapse into identical black/white duplicates.
+        match (theme, light_mode) {
+            (1, _) => (
+                rgba_u8(0, 0, 0, 1.0),
+                rgba_u8(8, 8, 11, 1.0),
+                rgba_u8(6, 6, 8, 0.84),
+                rgba_u8(64, 64, 74, 1.0),
+            ),
+            (5, _) => (
+                rgba_u8(38, 38, 42, 1.0),
+                rgba_u8(30, 30, 34, 1.0),
+                rgba_u8(28, 28, 32, 0.84),
+                rgba_u8(86, 86, 94, 1.0),
+            ),
+            (2, _) => (
+                rgba_u8(255, 255, 255, 1.0),
+                rgba_u8(245, 247, 250, 1.0),
+                rgba_u8(242, 244, 248, 0.86),
+                rgba_u8(196, 204, 216, 1.0),
+            ),
+            (0, false) => (
+                rgba_u8(18, 22, 30, 1.0),
+                rgba_u8(14, 18, 26, 1.0),
+                rgba_u8(12, 16, 22, 0.84),
+                rgba_u8(66, 74, 90, 1.0),
+            ),
+            (4, false) => (
+                rgba_u8(24, 29, 39, 1.0),
+                rgba_u8(20, 25, 34, 1.0),
+                rgba_u8(18, 22, 30, 0.84),
+                rgba_u8(74, 82, 98, 1.0),
+            ),
+            (_, false) => (
+                rgba_u8(32, 35, 42, 1.0),
+                rgba_u8(26, 29, 36, 1.0),
+                rgba_u8(24, 27, 33, 0.84),
+                rgba_u8(78, 82, 92, 1.0),
+            ),
+            (0, true) => (
+                rgba_u8(242, 247, 255, 1.0),
+                rgba_u8(236, 242, 252, 1.0),
+                rgba_u8(232, 238, 248, 0.86),
+                rgba_u8(184, 196, 214, 1.0),
+            ),
+            (4, true) => (
+                rgba_u8(237, 242, 249, 1.0),
+                rgba_u8(232, 237, 245, 1.0),
+                rgba_u8(228, 234, 242, 0.86),
+                rgba_u8(180, 190, 206, 1.0),
+            ),
+            (_, true) => (
+                rgba_u8(233, 236, 242, 1.0),
+                rgba_u8(228, 231, 238, 1.0),
+                rgba_u8(224, 228, 235, 0.86),
+                rgba_u8(178, 184, 196, 1.0),
+            ),
+        }
+    };
+
+    let (hover, confirmed, hub_hover, rim_hover) = if glass_active {
+        if light_mode {
+            (
+                rgba_u8(218, 236, 255, 0.88),
+                rgba_u8(214, 245, 228, 0.90),
+                rgba_u8(218, 236, 255, 0.90),
+                rgba_u8(0, 103, 192, 0.58),
+            )
+        } else {
+            let hover_alpha = match theme {
+                0 => 0.82,
+                4 => 0.85,
+                _ => 0.88,
+            };
+            (
+                rgba_u8(16, 78, 148, hover_alpha),
+                rgba_u8(12, 92, 56, (hover_alpha + 0.04).min(0.92)),
+                rgba_u8(16, 78, 148, (hover_alpha + 0.04).min(0.92)),
+                rgba_u8(130, 214, 255, 0.70),
+            )
+        }
+    } else if light_mode {
+        (
+            rgba_u8(224, 239, 255, 1.0),
+            rgba_u8(214, 246, 228, 1.0),
+            rgba_u8(224, 239, 255, 1.0),
+            rgba_u8(0, 103, 192, 0.56),
+        )
+    } else if theme == 5 {
+        (
+            rgba_u8(44, 72, 108, 1.0),
+            rgba_u8(26, 78, 56, 1.0),
+            rgba_u8(44, 72, 108, 1.0),
+            rgba_u8(92, 206, 255, 0.72),
+        )
+    } else {
+        (
+            rgba_u8(20, 51, 87, 1.0),
+            rgba_u8(16, 68, 46, 1.0),
+            rgba_u8(20, 51, 87, 1.0),
+            rgba_u8(92, 206, 255, 0.72),
+        )
+    };
+
+    let (arc_hover, arc_confirmed, hub_rim_hover) = if light_mode {
+        (
+            rgba_u8(0, 103, 192, 0.98),
+            rgba_u8(10, 122, 62, 0.98),
+            rgba_u8(0, 103, 192, 0.95),
+        )
+    } else {
+        (
+            rgba_u8(92, 206, 255, 0.98),
+            rgba_u8(82, 240, 162, 0.98),
+            rgba_u8(92, 206, 255, 0.95),
+        )
+    };
+
+    let (ink, active_ink, disabled_ink, confirmed_ink, info_ink) = if light_mode {
+        (
+            LIGHT_INK,
+            rgba_u8(12, 16, 24, 1.0),
+            rgba_u8(20, 26, 36, 0.44),
+            LIGHT_CONFIRMED_INK,
+            rgba_u8(24, 30, 42, 0.72),
+        )
+    } else {
+        (
+            DARK_INK,
+            rgba_u8(255, 255, 255, 1.0),
+            rgba_u8(250, 252, 255, 0.46),
+            DARK_CONFIRMED_INK,
+            rgba_u8(235, 240, 250, 0.78),
+        )
+    };
+
+    ThemeSurface {
+        surface,
+        hover,
+        confirmed,
+        empty_wedge,
+        rim,
+        rim_hover,
+        arc_hover,
+        arc_confirmed,
+        hub,
+        hub_hover,
+        hub_rim: rim,
+        hub_rim_hover,
+        ink,
+        active_ink,
+        disabled_ink,
+        confirmed_ink,
+        info_ink,
+    }
+}
+
 pub(crate) fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
     let v = color.0;
     D2D1_COLOR_F {
