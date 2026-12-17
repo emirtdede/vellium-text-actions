@@ -128,7 +128,7 @@ public static class NotepadTestStage {
         return dest;
     }
 
-    public static Form CreateNotepadStage(string wallpaperPath, bool darkMode, int editorOffsetX, out RichTextBox editorBox, out Bitmap wallpaperBmp) {
+    public static Form CreateNotepadStage(string wallpaperPath, bool darkMode, out RichTextBox editorBox, out Bitmap wallpaperBmp) {
         const int stageW = 1280;
         const int stageH = 760;
         var bg = PrepareWallpaper(wallpaperPath, stageW, stageH);
@@ -149,10 +149,10 @@ public static class NotepadTestStage {
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .SetValue(f, true, null);
 
-        // Windows 11 Notepad window bounds centered (or slightly offset left when showcasing side panels)
-        int winW = 760;
-        int winH = 476;
-        int winX = (stageW - winW) / 2 + editorOffsetX;
+        // Compact Windows 11 Notepad window dead-center, sized tightly to its fixed text content
+        int winW = 504;
+        int winH = 242;
+        int winX = (stageW - winW) / 2;
         int winY = (stageH - winH) / 2;
         var win = new Rectangle(winX, winY, winW, winH);
 
@@ -211,7 +211,7 @@ public static class NotepadTestStage {
                 }
 
                 // Active Notepad tab ("Notlar.txt") seamlessly merging into menu bar
-                var tabRect = new Rectangle(win.X + 42, win.Y + 7, 212, 34);
+                var tabRect = new Rectangle(win.X + 40, win.Y + 7, 176, 34);
                 using (var tp = RoundedRect(tabRect, 7))
                 using (var tabBr = new SolidBrush(tabActiveBg))
                 using (var tabPen = new Pen(divCol, 1f)) {
@@ -220,18 +220,18 @@ public static class NotepadTestStage {
                 }
                 using (var tabFont = new Font("Segoe UI Variable", 9.0f, FontStyle.Regular))
                 using (var tabTxt = new SolidBrush(textPrimary)) {
-                    g.DrawString("Notlar.txt", tabFont, tabTxt, win.X + 56, win.Y + 15);
+                    g.DrawString("Notlar.txt", tabFont, tabTxt, win.X + 54, win.Y + 15);
                 }
                 // Tab close x
                 using (var xPen = new Pen(textMuted, 1.15f)) {
-                    int cx = win.X + 234;
+                    int cx = win.X + 198;
                     int cy = win.Y + 23;
                     g.DrawLine(xPen, cx - 3, cy - 3, cx + 3, cy + 3);
                     g.DrawLine(xPen, cx + 3, cy - 3, cx - 3, cy + 3);
                 }
                 // New tab "+" icon right beside tab
                 using (var plusPen = new Pen(glyphCol, 1.2f)) {
-                    int px = win.X + 270;
+                    int px = win.X + 232;
                     int py = win.Y + 23;
                     g.DrawLine(plusPen, px - 4, py, px + 4, py);
                     g.DrawLine(plusPen, px, py - 4, px, py + 4);
@@ -285,17 +285,17 @@ public static class NotepadTestStage {
                 using (var dPen = new Pen(divCol, 1f)) {
                     g.DrawLine(dPen, win.X, sbY, win.Right, sbY);
                     // Vertical separators in status bar
-                    foreach (int sx in new int[] { win.X + 128, win.Right - 270, win.Right - 208, win.Right - 84 }) {
+                    foreach (int sx in new int[] { win.X + 106, win.Right - 224, win.Right - 170, win.Right - 66 }) {
                         g.DrawLine(dPen, sx, sbY + 7, sx, win.Bottom - 7);
                     }
                 }
                 using (var sFont = new Font("Segoe UI Variable", 8.5f, FontStyle.Regular))
                 using (var sTxt = new SolidBrush(textMuted)) {
-                    g.DrawString("Sat 3, Stn 34", sFont, sTxt, win.X + 16, sbY + 7);
-                    g.DrawString("172 karakter", sFont, sTxt, win.X + 142, sbY + 7);
-                    g.DrawString("%100", sFont, sTxt, win.Right - 256, sbY + 7);
-                    g.DrawString("Windows (CRLF)", sFont, sTxt, win.Right - 194, sbY + 7);
-                    g.DrawString("UTF-8", sFont, sTxt, win.Right - 68, sbY + 7);
+                    g.DrawString("Sat 3, Stn 13", sFont, sTxt, win.X + 14, sbY + 7);
+                    g.DrawString("127 karakter", sFont, sTxt, win.X + 116, sbY + 7);
+                    g.DrawString("%100", sFont, sTxt, win.Right - 214, sbY + 7);
+                    g.DrawString("Windows (CRLF)", sFont, sTxt, win.Right - 160, sbY + 7);
+                    g.DrawString("UTF-8", sFont, sTxt, win.Right - 54, sbY + 7);
                 }
 
                 g.ResetClip();
@@ -311,17 +311,17 @@ public static class NotepadTestStage {
         rtb.BorderStyle = BorderStyle.None;
         rtb.BackColor = editorBg;
         rtb.ForeColor = textPrimary;
-        rtb.Font = new Font("Consolas", 12.0f, FontStyle.Regular);
-        rtb.Bounds = new Rectangle(win.X + 20, win.Y + 90, win.Width - 40, win.Height - 134);
+        rtb.Font = new Font("Consolas", 11.0f, FontStyle.Regular);
+        rtb.Bounds = new Rectangle(win.X + 18, win.Y + 86, win.Width - 36, win.Height - 124);
         rtb.ScrollBars = RichTextBoxScrollBars.None;
+        rtb.WordWrap = false;
         rtb.HideSelection = false;
         rtb.Text =
-            "Vellium Text Actions - Notlar\r\n" +
+            "Vellium Text Actions\r\n" +
             "\r\n" +
-            "Metni seçtiğinde araç çubuğu imlecin hemen yanında açılır.\r\n" +
-            "Kopyala, ara, çevir veya dönüştür işlemlerini tek tıkla uygula.\r\n" +
-            "\r\n" +
-            "Desteklenen düzenler: Yatay, Dikey (liste), Dikey (sütun), Yuvarlak.";
+            "Herhangi bir uygulamada metin seçtiğinde\r\n" +
+            "kopyala, ara, çevir ve dönüştür araçları\r\n" +
+            "anında yanında açılır.";
         f.Controls.Add(rtb);
         editorBox = rtb;
         return f;
@@ -415,8 +415,7 @@ function Invoke-StageCapture(
     $proc = Start-Process -FilePath $exePath -ArgumentList "--background" -WorkingDirectory (Split-Path $exePath) -PassThru
     $rtb = $null
     $wpBmp = $null
-    $offsetX = if ($openMorePanel -and ($layoutId -eq 2 -or $layoutId -eq 3)) { -90 } else { 0 }
-    $form = [NotepadTestStage]::CreateNotepadStage($wpPath, $darkMode, $offsetX, [ref]$rtb, [ref]$wpBmp)
+    $form = [NotepadTestStage]::CreateNotepadStage($wpPath, $darkMode, [ref]$rtb, [ref]$wpBmp)
     try {
         $tb = [IntPtr]::Zero
         for ($i = 0; $i -lt 50; $i++) {
@@ -433,18 +432,19 @@ function Invoke-StageCapture(
         [System.Windows.Forms.Application]::DoEvents()
         Start-Sleep -Milliseconds 220
 
-        # Select realistic Turkish phrase inside Windows 11 Notepad
-        $phrase = if ($layoutId -eq 2 -or $layoutId -eq 3) { "araç çubuğu" } else { "araç çubuğu imlecin hemen yanında" }
+        # Select short realistic word ("bir") for vertical layouts to prove cursor & text clearance,
+        # and natural phrase ("kopyala, ara, çevir") for horizontal/radial layouts.
+        $phrase = if ($layoutId -eq 2 -or $layoutId -eq 3) { "bir" } else { "kopyala, ara, çevir" }
         $idx = $rtb.Text.IndexOf($phrase)
         if ($idx -lt 0) { $idx = 0; $phrase = "Vellium Text Actions" }
         $rtb.Select($idx, $phrase.Length)
         [System.Windows.Forms.Application]::DoEvents()
         Start-Sleep -Milliseconds 120
 
-        # Place cursor cleanly near end of selection (for vertical) or center (for horizontal/radial)
+        # Place cursor right beside the selected word (matching real mouse drag release on "bir")
         $charIdx = if ($layoutId -eq 2 -or $layoutId -eq 3) { $idx + $phrase.Length } else { $idx + [int]($phrase.Length / 2) }
         $localPt = $rtb.GetPositionFromCharIndex($charIdx)
-        $screenPt = $rtb.PointToScreen((New-Object System.Drawing.Point ($localPt.X + 8), ($localPt.Y + 10)))
+        $screenPt = $rtb.PointToScreen((New-Object System.Drawing.Point ($localPt.X + 4), ($localPt.Y + 10)))
         [NotepadTestStage]::SetCursorPos($screenPt.X, $screenPt.Y) | Out-Null
         Start-Sleep -Milliseconds 70
         [NotepadTestStage]::TriggerHotkey()

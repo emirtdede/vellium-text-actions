@@ -17,6 +17,7 @@ use windows::Win32::{
 
 const CONFIRM: Duration = Duration::from_millis(1050);
 const VISIBLE: Duration = Duration::from_secs(5);
+const CLICK_GUARD: Duration = Duration::from_millis(180);
 const IDLE_TIMER: usize = 1;
 const ROW_HEIGHT: i32 = 30;
 const ROWS_PER_PAGE: usize = 7;
@@ -161,6 +162,7 @@ pub(super) struct Surface {
     hover: Option<Action>,
     pressed: Option<Action>,
     copied_until: Option<Instant>,
+    opened_at: Option<Instant>,
     deadline: Option<Instant>,
     dpi: i32,
     glass: Option<glass::Glass>,
@@ -183,6 +185,7 @@ impl Surface {
             hover: None,
             pressed: None,
             copied_until: None,
+            opened_at: None,
             deadline: None,
             dpi: 96,
             glass: None,
@@ -768,6 +771,7 @@ impl Surface {
             if self.selection.as_ref().is_some_and(|old| {
                 old.source == selection.source
                     && old.anchor == selection.anchor
+                    && old.bounds == selection.bounds
                     && old.text == selection.text
                     && old.editable == selection.editable
                     && old.protected == selection.protected
@@ -838,22 +842,30 @@ impl Surface {
                 self.hide(hwnd);
                 return;
             }
+            let mut cursor_pt = POINT::default();
+            let cursor = GetCursorPos(&mut cursor_pt).is_ok().then_some(cursor_pt);
             let (x, y) = toolbar_anchor_pos(
                 selection.anchor,
+                selection.bounds,
+                cursor,
                 width,
                 height,
                 work,
                 self.is_vertical(),
                 i18n::is_rtl(),
-                self.px(10),
-                self.px(25),
-                self.px(14),
-                self.px(24),
+                AnchorMetrics {
+                    gap_above: self.px(10),
+                    gap_below: self.px(12),
+                    gap_side: self.px(22),
+                    cursor_gap: self.px(26),
+                    align_y: self.px(24),
+                },
             );
             self.copied_until = None;
             self.hover = None;
             self.pressed = None;
-            self.deadline = Some(Instant::now() + VISIBLE);
+            let now = Instant::now();
+            self.deadline = Some(now + VISIBLE);
             self.selection = Some(selection);
             self.theme_changed(hwnd, false);
             if self.glass.is_none() {
@@ -864,6 +876,13 @@ impl Surface {
             }
             self.update_window_frame(hwnd, width, height);
             let opening = !IsWindowVisible(hwnd).as_bool();
+            let mut prev_rect = RECT::default();
+            let repositioned = !opening
+                && GetWindowRect(hwnd, &mut prev_rect).is_ok()
+                && (prev_rect.left != x || prev_rect.top != y);
+            if opening || repositioned {
+                self.opened_at = Some(now);
+            }
             let _ = SetWindowPos(
                 hwnd,
                 Some(HWND_TOPMOST),
@@ -955,6 +974,13 @@ impl Surface {
                     self.redraw(hwnd);
                 }
                 WM_LBUTTONDOWN => {
+                    if self.click_guard_active(Instant::now()) {
+                        self.pressed = None;
+                        if let Some(panel) = self.panel.as_mut() {
+                            panel.pressed = None;
+                        }
+                        return;
+                    }
                     self.pressed = hit;
                     if let Some(panel) = self.panel.as_mut() {
                         panel.pressed = panel_hit;
@@ -1449,11 +1475,17 @@ impl Surface {
         dip * self.dpi / 96
     }
 
+    fn click_guard_active(&self, now: Instant) -> bool {
+        self.opened_at
+            .is_some_and(|opened| now.saturating_duration_since(opened) < CLICK_GUARD)
+    }
+
     fn hide(&mut self, hwnd: HWND) {
         self.selection = None;
         self.panel = None;
         self.tracking_mouse = false;
         PANEL_OWNER.with(|owner| owner.set(None));
+        self.opened_at = None;
         self.deadline = None;
         self.copied_until = None;
         // SAFETY: The timer and window are owned by this UI thread.
@@ -1499,46 +1531,94 @@ fn side_panel_anchor_x(
     )
 }
 
+#[derive(Clone, Copy)]
+struct AnchorMetrics {
+    gap_above: i32,
+    gap_below: i32,
+    gap_side: i32,
+    cursor_gap: i32,
+    align_y: i32,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn toolbar_anchor_pos(
     anchor: POINT,
+    bounds: RECT,
+    cursor: Option<POINT>,
     width: i32,
     height: i32,
     work: RECT,
     vertical: bool,
     rtl: bool,
-    gap_above: i32,
-    gap_below: i32,
-    gap_side: i32,
-    align_y: i32,
+    m: AnchorMetrics,
 ) -> (i32, i32) {
+    let sel_left = bounds.left.min(anchor.x);
+    let sel_right = bounds.right.max(anchor.x);
+    let sel_top = bounds.top.min(anchor.y);
+    let sel_bottom = bounds.bottom.max(anchor.y.saturating_add(16));
     if vertical {
-        let right_x = anchor.x.saturating_add(gap_side);
-        let left_x = anchor.x.saturating_sub(width + gap_side);
-        let preferred_x = if rtl {
-            if left_x >= work.left {
+        let mut y = sel_top
+            .saturating_sub(m.align_y)
+            .clamp(work.top, work.bottom - height);
+        let cursor_near = |cand_x: i32, cand_y: i32| -> bool {
+            cursor.is_some_and(|pt| {
+                pt.x >= cand_x.saturating_sub(m.cursor_gap)
+                    && pt.x <= cand_x.saturating_add(width + m.cursor_gap)
+                    && pt.y >= cand_y.saturating_sub(m.gap_above)
+                    && pt.y <= cand_y.saturating_add(height + m.gap_above)
+            })
+        };
+        let mut right_x = sel_right.saturating_add(m.gap_side);
+        if cursor_near(right_x, y)
+            && let Some(pt) = cursor
+        {
+            right_x = right_x.max(pt.x.saturating_add(m.cursor_gap));
+        }
+        let mut left_x = sel_left.saturating_sub(width + m.gap_side);
+        if cursor_near(left_x, y)
+            && let Some(pt) = cursor
+        {
+            left_x = left_x.min(pt.x.saturating_sub(width + m.cursor_gap));
+        }
+        let fits_right = right_x <= work.right - width;
+        let fits_left = left_x >= work.left;
+        let x = if rtl {
+            if fits_left {
                 left_x
-            } else if right_x <= work.right - width {
+            } else if fits_right {
                 right_x
             } else {
-                anchor.x.saturating_sub(width / 2)
+                anchor
+                    .x
+                    .saturating_sub(width / 2)
+                    .clamp(work.left, work.right - width)
             }
-        } else if right_x <= work.right - width {
+        } else if fits_right {
             right_x
-        } else if left_x >= work.left {
+        } else if fits_left {
             left_x
         } else {
-            anchor.x.saturating_sub(width / 2)
+            anchor
+                .x
+                .saturating_sub(width / 2)
+                .clamp(work.left, work.right - width)
         };
-        let x = preferred_x.clamp(work.left, work.right - width);
-        let y = anchor
-            .y
-            .saturating_sub(align_y)
-            .clamp(work.top, work.bottom - height);
+        // Last-resort vertical escape when neither horizontal side fits (e.g. full-width line).
+        if cursor_near(x, y)
+            && let Some(pt) = cursor
+        {
+            let below = sel_bottom.max(pt.y).saturating_add(m.gap_below);
+            let above = sel_top.min(pt.y).saturating_sub(height + m.gap_above);
+            if below <= work.bottom - height {
+                y = below;
+            } else if above >= work.top {
+                y = above;
+            }
+        }
         return (x, y);
     }
-    let above = anchor.y.saturating_sub(height + gap_above);
-    let below = anchor.y.saturating_add(gap_below);
+    let above = sel_top.saturating_sub(height + m.gap_above);
+    let below = sel_bottom.saturating_add(m.gap_below);
     let preferred_y = if above >= work.top {
         above
     } else if below <= work.bottom - height {
@@ -2162,5 +2242,105 @@ mod tests {
         };
         let (x_rtl, right_rtl) = side_panel_anchor_x(mid, 160, 296, work, true);
         assert!(!right_rtl && x_rtl + 456 == 960);
+    }
+
+    #[test]
+    fn vertical_toolbar_stays_clear_of_short_word_bounds_and_mouse_cursor() {
+        let work = RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1040,
+        };
+        let metrics = AnchorMetrics {
+            gap_above: 10,
+            gap_below: 12,
+            gap_side: 22,
+            cursor_gap: 26,
+            align_y: 24,
+        };
+        // Short 3-letter word ("bir"): 22px wide at x=400..422, y=300..320.
+        let bir_bounds = RECT {
+            left: 400,
+            top: 300,
+            right: 422,
+            bottom: 320,
+        };
+        let bir_anchor = POINT { x: 411, y: 300 };
+
+        // Case 1: Dragging left-to-right and releasing slightly past "bir" (cursor at 434).
+        let (x1, _y1) = toolbar_anchor_pos(
+            bir_anchor,
+            bir_bounds,
+            Some(POINT { x: 434, y: 310 }),
+            160,
+            216,
+            work,
+            true,
+            false,
+            metrics,
+        );
+        assert!(
+            x1 >= 434 + 26,
+            "must keep >= 26px clearance from cursor: x={x1}"
+        );
+        assert!(x1 >= bir_bounds.right + 22);
+
+        // Case 2: Double-clicking center of "bir" (cursor at 411).
+        let (x2, _) = toolbar_anchor_pos(
+            bir_anchor,
+            bir_bounds,
+            Some(POINT { x: 411, y: 310 }),
+            160,
+            216,
+            work,
+            true,
+            false,
+            metrics,
+        );
+        assert!(x2 >= bir_bounds.right + 22);
+        assert!(x2 >= 411 + 26);
+
+        // Case 3: Keyboard selection with mouse parked far right (must NOT teleport to cursor).
+        let (x3, _) = toolbar_anchor_pos(
+            bir_anchor,
+            bir_bounds,
+            Some(POINT { x: 1400, y: 310 }),
+            160,
+            216,
+            work,
+            true,
+            false,
+            metrics,
+        );
+        assert_eq!(x3, bir_bounds.right + 22);
+
+        // Case 4: Short word near right monitor edge flips cleanly left of both text and cursor.
+        let edge_bounds = RECT {
+            left: 1860,
+            top: 300,
+            right: 1882,
+            bottom: 320,
+        };
+        let (x4, _) = toolbar_anchor_pos(
+            POINT { x: 1871, y: 300 },
+            edge_bounds,
+            Some(POINT { x: 1888, y: 310 }),
+            160,
+            216,
+            work,
+            true,
+            false,
+            metrics,
+        );
+        assert!(x4 + 160 <= edge_bounds.left - 22);
+
+        // Case 5: Spawn click guard suppresses immediate phantom clicks and releases after 180ms.
+        let mut surface = Surface::new();
+        let t0 = Instant::now();
+        surface.opened_at = Some(t0);
+        assert!(surface.click_guard_active(t0 + Duration::from_millis(50)));
+        assert!(surface.click_guard_active(t0 + Duration::from_millis(179)));
+        assert!(!surface.click_guard_active(t0 + CLICK_GUARD));
     }
 }

@@ -22,6 +22,21 @@ use windows::{
     core::{Interface, PCWSTR, w},
 };
 
+static DRAG_BUTTON_DOWN: AtomicBool = AtomicBool::new(false);
+
+fn left_drag_in_progress() -> bool {
+    if !DRAG_BUTTON_DOWN.load(Ordering::Relaxed) {
+        return false;
+    }
+    // Self-heal if Windows ever drops an up event (e.g. UAC desktop switch).
+    // SAFETY: Read-only Win32 key-state query for VK_LBUTTON.
+    if unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } >= 0 {
+        DRAG_BUTTON_DOWN.store(false, Ordering::Relaxed);
+        return false;
+    }
+    true
+}
+
 #[windows::core::implement(IUIAutomationEventHandler)]
 struct SelectionEvents;
 
@@ -31,6 +46,9 @@ impl IUIAutomationEventHandler_Impl for SelectionEvents_Impl {
         _: windows::core::Ref<IUIAutomationElement>,
         _: UIA_EVENT_ID,
     ) -> windows::core::Result<()> {
+        if left_drag_in_progress() {
+            return Ok(());
+        }
         // SAFETY: GetForegroundWindow reads the current window identity only.
         enqueue(unsafe { GetForegroundWindow() }, false);
         Ok(())
@@ -344,6 +362,7 @@ struct Selection {
     source: isize,
     at: Instant,
     anchor: POINT,
+    bounds: RECT,
     text: Vec<u16>,
     editable: bool,
     protected: bool,
@@ -753,6 +772,9 @@ extern "system" fn on_selection(
 ) {
     // SAFETY: These read-only window queries run in the WinEvent callback.
     unsafe {
+        if left_drag_in_progress() {
+            return;
+        }
         let foreground = GetForegroundWindow();
         if !hwnd.is_invalid()
             && !foreground.is_invalid()
@@ -799,20 +821,30 @@ extern "system" fn on_mouse(code: i32, message: WPARAM, data: LPARAM) -> LRESULT
             && (message.0 == WM_LBUTTONDOWN as usize || message.0 == WM_LBUTTONUP as usize)
         {
             let click = &*(data.0 as *const MSLLHOOKSTRUCT);
+            if message.0 == WM_LBUTTONUP as usize {
+                DRAG_BUTTON_DOWN.store(false, Ordering::Relaxed);
+            }
             if click.flags & LLMHF_INJECTED == 0 && message.0 == WM_LBUTTONDOWN as usize {
-                CLICK_START.with(|start| start.set(Some(click.pt)));
-            } else if click.flags & LLMHF_INJECTED == 0
-                && CLICK_START.with(|start| {
-                    start.take().is_some_and(|point| {
-                        point.x.abs_diff(click.pt.x) <= GetSystemMetrics(SM_CXDRAG).max(0) as u32
-                            && point.y.abs_diff(click.pt.y)
-                                <= GetSystemMetrics(SM_CYDRAG).max(0) as u32
-                    })
-                })
-            {
                 let source = GetForegroundWindow();
                 let hit = WindowFromPoint(click.pt);
                 if !source.is_invalid() && GetAncestor(hit, GA_ROOT) == source {
+                    DRAG_BUTTON_DOWN.store(true, Ordering::Relaxed);
+                }
+                CLICK_START.with(|start| start.set(Some(click.pt)));
+            } else if click.flags & LLMHF_INJECTED == 0
+                && let Some(start_pt) = CLICK_START.with(|start| start.take())
+            {
+                let dragged = start_pt.x.abs_diff(click.pt.x)
+                    > GetSystemMetrics(SM_CXDRAG).max(0) as u32
+                    || start_pt.y.abs_diff(click.pt.y) > GetSystemMetrics(SM_CYDRAG).max(0) as u32;
+                let source = GetForegroundWindow();
+                let hit = WindowFromPoint(click.pt);
+                if dragged {
+                    LAST_CLICK.with(|last| last.set(None));
+                    if !source.is_invalid() && GetAncestor(hit, GA_ROOT) == source {
+                        enqueue(source, false);
+                    }
+                } else if !source.is_invalid() && GetAncestor(hit, GA_ROOT) == source {
                     let latest = Click {
                         source: source.0 as isize,
                         point: click.pt,
@@ -1131,7 +1163,7 @@ unsafe fn query(
                 .GetAttributeValue(UIA_IsReadOnlyAttributeId)
                 .is_ok_and(|value| toolbar::attribute_allows_editing(&value));
         let edit_target = editable.then(|| runtime_id(&element)).flatten();
-        let anchor = if text.is_empty() {
+        let (anchor, bounds) = if text.is_empty() {
             if edit_target.is_none() {
                 return Err(reject());
             }
@@ -1143,6 +1175,7 @@ unsafe fn query(
             source,
             at,
             anchor,
+            bounds,
             text: text.to_vec(),
             editable: edit_target.is_some(),
             protected: false,
@@ -1170,10 +1203,12 @@ fn protected_selection(
         }
         let edit_target =
             runtime_id(element).ok_or_else(|| windows::core::Error::from_hresult(E_FAIL))?;
+        let (anchor, bounds) = field_anchor(element)?;
         Ok(Selection {
             source,
             at,
-            anchor: field_anchor(element)?,
+            anchor,
+            bounds,
             text: Vec::new(),
             editable: true,
             protected: true,
@@ -1182,22 +1217,23 @@ fn protected_selection(
     }
 }
 
-fn field_anchor(element: &IUIAutomationElement) -> windows::core::Result<POINT> {
+fn field_anchor(element: &IUIAutomationElement) -> windows::core::Result<(POINT, RECT)> {
     // SAFETY: Read only the element's bounds, never its value.
     let bounds = unsafe { element.CurrentBoundingRectangle()? };
     if bounds.right <= bounds.left || bounds.bottom <= bounds.top {
         return Err(windows::core::Error::from_hresult(E_FAIL));
     }
-    Ok(POINT {
+    let anchor = POINT {
         x: ((i64::from(bounds.left) + i64::from(bounds.right)) / 2) as i32,
         y: bounds.top,
-    })
+    };
+    Ok((anchor, bounds))
 }
 
 fn caret_anchor(
     element: &IUIAutomationElement,
     range: &IUIAutomationTextRange,
-) -> windows::core::Result<POINT> {
+) -> windows::core::Result<(POINT, RECT)> {
     // SAFETY: UIA objects are confined to the initialized selection worker.
     unsafe {
         if let Ok(anchor) = range_anchor(range) {
@@ -1250,7 +1286,7 @@ fn runtime_id(element: &IUIAutomationElement) -> Option<Vec<i32>> {
     }
 }
 
-fn range_anchor(range: &IUIAutomationTextRange) -> windows::core::Result<POINT> {
+fn range_anchor(range: &IUIAutomationTextRange) -> windows::core::Result<(POINT, RECT)> {
     // SAFETY: UIA transfers ownership of a one-dimensional SAFEARRAY of doubles.
     // Each visible segment supplies x, y, width, height in screen pixels.
     unsafe {
@@ -1277,10 +1313,19 @@ fn range_anchor(range: &IUIAutomationTextRange) -> windows::core::Result<POINT> 
             if !values.iter().all(|value| value.is_finite()) || width < 0.0 || height <= 0.0 {
                 return Err(windows::core::Error::from_hresult(E_FAIL));
             }
-            Ok(POINT {
-                x: (left + width / 2.0) as i32,
-                y: top as i32,
-            })
+            let rect = RECT {
+                left: left.floor() as i32,
+                top: top.floor() as i32,
+                right: (left + width).ceil() as i32,
+                bottom: (top + height).ceil() as i32,
+            };
+            Ok((
+                POINT {
+                    x: (left + width / 2.0) as i32,
+                    y: top as i32,
+                },
+                rect,
+            ))
         })();
         let _ = SafeArrayDestroy(bounds);
         result
@@ -2186,6 +2231,12 @@ mod click_tests {
             source: 99,
             at: now,
             anchor: POINT { x: 10, y: 20 },
+            bounds: RECT {
+                left: 5,
+                top: 20,
+                right: 15,
+                bottom: 36,
+            },
             text: vec![b'a' as u16],
             editable: true,
             protected: false,
