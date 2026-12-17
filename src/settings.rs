@@ -1,7 +1,7 @@
 //! The notification-area icon opens one native settings window.
 use super::{
     accent_picker, i18n, language_picker,
-    menu::{self, Preference},
+    menu::{self, Preference, ToolbarLayout},
     more_picker, text,
     toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
     transform_picker,
@@ -337,6 +337,19 @@ fn more_summary() -> String {
 // 0 = Normal, 1 = Small, 2 = Large, 3 = Extra large, 4 = Extra small.
 const SIZE_COMBO_TO_PREF: [usize; 5] = [4, 1, 0, 2, 3];
 
+const LAYOUT_COMBO_TO_PREF: [usize; 4] = [0, 2, 3, 1];
+
+fn layout_combo_to_pref(combo_index: usize) -> usize {
+    LAYOUT_COMBO_TO_PREF.get(combo_index).copied().unwrap_or(0)
+}
+
+fn layout_pref_to_combo(pref_value: usize) -> usize {
+    LAYOUT_COMBO_TO_PREF
+        .iter()
+        .position(|&value| value == pref_value)
+        .unwrap_or(0)
+}
+
 fn size_combo_to_pref(combo_index: usize) -> usize {
     SIZE_COMBO_TO_PREF.get(combo_index).copied().unwrap_or(0)
 }
@@ -382,6 +395,8 @@ const FIELDS: &[(Preference, &str, &[ChoiceText])] = &[
         "settings-field-layout",
         &[
             ChoiceText::Key("settings-layout-horizontal"),
+            ChoiceText::Key("settings-layout-vertical-list"),
+            ChoiceText::Key("settings-layout-vertical-stack"),
             ChoiceText::Key("settings-layout-radial"),
         ],
     ),
@@ -752,10 +767,10 @@ fn populate(hwnd: HWND) -> Result<()> {
                     Some(LPARAM(text.as_ptr() as isize)),
                 );
             }
-            let selected_index = if matches!(pref, Preference::Size) {
-                size_pref_to_combo(pref.get())
-            } else {
-                pref.get()
+            let selected_index = match pref {
+                Preference::Size => size_pref_to_combo(pref.get()),
+                Preference::Layout => layout_pref_to_combo(pref.get()),
+                _ => pref.get(),
             }
             .min(choices.len().saturating_sub(1));
             SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected_index)), None);
@@ -1399,6 +1414,9 @@ struct TextFormats {
     preview_radial: IDWriteTextFormat,
     preview_compact: IDWriteTextFormat,
     preview_tiny: IDWriteTextFormat,
+    preview_list_normal: IDWriteTextFormat,
+    preview_list_compact: IDWriteTextFormat,
+    preview_list_tiny: IDWriteTextFormat,
     preview_hub: IDWriteTextFormat,
 }
 
@@ -1485,6 +1503,21 @@ impl TextFormats {
             )?,
             preview_compact: make(8.8, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_TEXT_ALIGNMENT_CENTER)?,
             preview_tiny: make(7.7, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_TEXT_ALIGNMENT_CENTER)?,
+            preview_list_normal: make(
+                11.0,
+                DWRITE_FONT_WEIGHT_MEDIUM,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?,
+            preview_list_compact: make(
+                9.5,
+                DWRITE_FONT_WEIGHT_MEDIUM,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?,
+            preview_list_tiny: make(
+                8.2,
+                DWRITE_FONT_WEIGHT_MEDIUM,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?,
             preview_hub: make(
                 10.0,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
@@ -2272,7 +2305,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
     let dc = item.hDC;
     let scale = window_scale();
     let mode = Preference::Content.get();
-    let radial = Preference::Layout.get() == 1;
+    let toolbar_layout = menu::toolbar_layout();
     let size_preset = Preference::Size.get();
     let rtl = i18n::is_rtl();
     with_renderer(item.hwndItem, dc, area, scale, |renderer, width, height| {
@@ -2308,7 +2341,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             actions.len(),
             size_preset,
             mode,
-            radial,
+            toolbar_layout,
             rtl,
             scale,
         );
@@ -2316,7 +2349,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             .iter()
             .position(|&action| action == Action::Copy && action_enabled(action))
             .or_else(|| actions.iter().position(|&action| action_enabled(action)));
-        if layout.is_radial {
+        if layout.kind == ToolbarLayout::Radial {
             let center = Vector2 {
                 X: (layout.frame.left + layout.frame.right) as f32 * 0.5,
                 Y: (layout.frame.top + layout.frame.bottom) as f32 * 0.5,
@@ -2391,6 +2424,11 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 });
             }
         } else {
+            let shell_radius = if layout.kind.is_vertical() {
+                10.0 * scale
+            } else {
+                12.0 * scale
+            };
             renderer.fill_round_rect(
                 d2d_rect(
                     layout.frame.left as f32,
@@ -2398,44 +2436,89 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                     layout.frame.right as f32,
                     layout.frame.bottom as f32,
                 ),
-                12.0 * scale,
+                shell_radius,
                 preview_colors.wedge,
                 preview_colors.rim,
                 1.0,
             );
             if let Some(active_cell) = active_index.and_then(|idx| layout.cells.get(idx)) {
+                let (hl_rect, hl_radius) = if layout.kind.is_vertical() {
+                    (
+                        d2d_rect(
+                            active_cell.left as f32,
+                            active_cell.top as f32 + 0.5 * scale,
+                            active_cell.right as f32,
+                            active_cell.bottom as f32 - 0.5 * scale,
+                        ),
+                        6.0 * scale,
+                    )
+                } else {
+                    (
+                        d2d_rect(
+                            active_cell.left as f32 + 2.0 * scale,
+                            active_cell.top as f32,
+                            active_cell.right as f32 - 2.0 * scale,
+                            active_cell.bottom as f32,
+                        ),
+                        8.0 * scale,
+                    )
+                };
                 renderer.fill_round_rect(
-                    d2d_rect(
-                        active_cell.left as f32 + 2.0 * scale,
-                        active_cell.top as f32,
-                        active_cell.right as f32 - 2.0 * scale,
-                        active_cell.bottom as f32,
-                    ),
-                    8.0 * scale,
+                    hl_rect,
+                    hl_radius,
                     preview_colors.wedge_active,
                     rgba(0, 0, 0, 0.0),
                     0.0,
                 );
             }
         }
-        let text_fmt = if layout.is_radial {
-            if size_preset == 4 && actions.len() >= 6 {
-                &renderer.formats.preview_tiny
-            } else if actions.len() >= 6 || size_preset == 1 || size_preset == 4 {
-                &renderer.formats.preview_compact
-            } else {
-                &renderer.formats.preview_radial
+        let first_cell_h = layout
+            .cells
+            .first()
+            .map_or(24.0 * scale, |c| (c.bottom - c.top) as f32);
+        let text_fmt = match layout.kind {
+            ToolbarLayout::Radial => {
+                if size_preset == 4 && actions.len() >= 6 {
+                    &renderer.formats.preview_tiny
+                } else if actions.len() >= 6 || size_preset == 1 || size_preset == 4 {
+                    &renderer.formats.preview_compact
+                } else {
+                    &renderer.formats.preview_radial
+                }
             }
-        } else if size_preset == 4 {
-            &renderer.formats.preview_tiny
-        } else if size_preset == 1 {
-            &renderer.formats.preview_compact
-        } else {
-            &renderer.formats.preview_normal
+            ToolbarLayout::VerticalList => {
+                if size_preset == 4 || first_cell_h < 19.5 * scale {
+                    &renderer.formats.preview_list_tiny
+                } else if size_preset == 1 || first_cell_h < 23.0 * scale {
+                    &renderer.formats.preview_list_compact
+                } else {
+                    &renderer.formats.preview_list_normal
+                }
+            }
+            ToolbarLayout::VerticalStack => {
+                if size_preset == 4 || first_cell_h < 25.0 * scale {
+                    &renderer.formats.preview_tiny
+                } else if size_preset == 1 || first_cell_h < 32.0 * scale {
+                    &renderer.formats.preview_compact
+                } else {
+                    &renderer.formats.preview_normal
+                }
+            }
+            ToolbarLayout::Horizontal => {
+                if size_preset == 4 {
+                    &renderer.formats.preview_tiny
+                } else if size_preset == 1 {
+                    &renderer.formats.preview_compact
+                } else {
+                    &renderer.formats.preview_normal
+                }
+            }
         };
         let icon_px = layout.icon_size;
         let icon_scale = icon_px / 20.0;
         let stroke_w = (1.45 * icon_scale).max(1.0);
+        let is_vlist = layout.kind == ToolbarLayout::VerticalList;
+        let is_vstack = layout.kind == ToolbarLayout::VerticalStack;
         for (index, (action, cell)) in actions.into_iter().zip(layout.cells).enumerate() {
             let left = cell.left as f32;
             let top = cell.top as f32;
@@ -2450,8 +2533,17 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 preview_colors.ink
             };
             if mode != 2 {
-                let icon_x = (left + right - icon_px) * 0.5;
-                let icon_y = if mode == 1 {
+                let icon_x = if is_vlist && mode == 0 {
+                    let pad = 7.0 * scale;
+                    if rtl {
+                        right - pad - icon_px
+                    } else {
+                        left + pad
+                    }
+                } else {
+                    (left + right - icon_px) * 0.5
+                };
+                let icon_y = if mode == 1 || (is_vlist && mode == 0) {
                     (top + bottom - icon_px) * 0.5
                 } else {
                     top + 1.0 * scale
@@ -2467,18 +2559,28 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 }
             }
             if mode != 1 {
-                let text_top = if mode == 0 {
-                    top + icon_px + 1.5 * scale
+                let text_rect = if is_vlist {
+                    let pad = 7.0 * scale;
+                    if mode == 0 {
+                        let gap = 6.0 * scale;
+                        if rtl {
+                            d2d_rect(left + pad, top, right - pad - icon_px - gap, bottom)
+                        } else {
+                            d2d_rect(left + pad + icon_px + gap, top, right - pad, bottom)
+                        }
+                    } else {
+                        d2d_rect(left + pad, top, right - pad, bottom)
+                    }
                 } else {
-                    top
+                    let text_top = if mode == 0 {
+                        top + icon_px + (if is_vstack { 1.0 } else { 1.5 }) * scale
+                    } else {
+                        top
+                    };
+                    d2d_rect(left, text_top, right, bottom)
                 };
                 i18n::with_wide(action.label_key(false), |label| {
-                    renderer.draw_text(
-                        label,
-                        text_fmt,
-                        d2d_rect(left, text_top, right, bottom),
-                        item_color,
-                    );
+                    renderer.draw_text(label, text_fmt, text_rect, item_color);
                 });
             }
         }
@@ -2488,7 +2590,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
 struct PreviewGeometry {
     frame: RECT,
     cells: Vec<RECT>,
-    is_radial: bool,
+    kind: ToolbarLayout,
     inner_radius: f32,
     outer_radius: f32,
     icon_size: f32,
@@ -2499,7 +2601,7 @@ fn preview_layout(
     count: usize,
     size_preset: usize,
     mode: usize,
-    radial: bool,
+    toolbar_layout: ToolbarLayout,
     rtl: bool,
     scale: f32,
 ) -> PreviewGeometry {
@@ -2508,7 +2610,7 @@ fn preview_layout(
     let area_h = (area.bottom - area.top).max(1) as f32;
     let center_x = (area.left + area.right) as f32 * 0.5;
     let center_y = (area.top + area.bottom) as f32 * 0.5;
-    if radial && count > 1 {
+    if toolbar_layout == ToolbarLayout::Radial && count > 1 {
         // Ascending radial diameters mapped to storage IDs [Normal, Small, Large, XL, XS]:
         // 114 -> 130 -> 148 -> 164 -> 180 (+16..18 DIP per step, zero clamping at 100%),
         // compacted smoothly for Icon-only (0.86x) and Label-only (0.94x) to mirror live wheels.
@@ -2601,9 +2703,79 @@ fn preview_layout(
         return PreviewGeometry {
             frame,
             cells,
-            is_radial: true,
+            kind: ToolbarLayout::Radial,
             inner_radius: inner_r,
             outer_radius: outer_r,
+            icon_size,
+        };
+    }
+    if toolbar_layout.is_vertical() {
+        let count_f = count.max(1) as f32;
+        let is_list = toolbar_layout == ToolbarLayout::VerticalList;
+        let desired_w = if is_list {
+            match mode {
+                1 => [38.0_f32, 34.0, 44.0, 50.0, 29.0][size_preset.min(4)],
+                2 => [128.0_f32, 112.0, 146.0, 164.0, 96.0][size_preset.min(4)],
+                _ => [146.0_f32, 128.0, 166.0, 186.0, 110.0][size_preset.min(4)],
+            }
+        } else {
+            match mode {
+                1 => [40.0_f32, 35.0, 46.0, 52.0, 30.0][size_preset.min(4)],
+                _ => [64.0_f32, 56.0, 74.0, 84.0, 48.0][size_preset.min(4)],
+            }
+        } * scale;
+        let pill_w = desired_w.min((area_w - 24.0 * scale).max(24.0));
+        let desired_row_h = if is_list {
+            match mode {
+                1 => [23.0_f32, 20.0, 26.0, 28.5, 17.0][size_preset.min(4)],
+                2 => [22.5_f32, 19.5, 25.5, 28.0, 16.5][size_preset.min(4)],
+                _ => [24.0_f32, 21.0, 27.0, 29.5, 18.0][size_preset.min(4)],
+            }
+        } else {
+            match mode {
+                1 => [25.0_f32, 22.0, 28.5, 32.0, 19.0][size_preset.min(4)],
+                2 => [23.5_f32, 20.5, 26.5, 30.0, 18.0][size_preset.min(4)],
+                _ => [30.0_f32, 26.5, 34.0, 38.0, 23.0][size_preset.min(4)],
+            }
+        } * scale;
+        let pad_x = (if is_list { 5.0 } else { 4.0 } * scale).round();
+        let pad_y = (if is_list { 4.5 } else { 4.0 } * scale).round();
+        let max_inner_h = (area_h - 8.0 * scale - pad_y * 2.0).max(count_f * 14.0 * scale);
+        let row_h = desired_row_h.min(max_inner_h / count_f).max(14.0 * scale);
+        let pill_h = (row_h * count_f + pad_y * 2.0).min(area_h - 6.0 * scale);
+        let frame_left = (center_x - pill_w * 0.5).round() as i32;
+        let frame_top = (center_y - pill_h * 0.5).round() as i32;
+        let frame = RECT {
+            left: frame_left,
+            top: frame_top,
+            right: frame_left + pill_w.round() as i32,
+            bottom: frame_top + pill_h.round() as i32,
+        };
+        let pad_x_i = pad_x as i32;
+        let pad_y_i = pad_y as i32;
+        let inner_h = (frame.bottom - frame.top - pad_y_i * 2).max(count as i32) as f32;
+        let actual_row_h = inner_h / count_f;
+        let icon_size = if mode == 1 {
+            (actual_row_h * 0.62).clamp(9.0 * scale, 16.5 * scale)
+        } else if is_list {
+            (actual_row_h * 0.56).clamp(8.5 * scale, 14.0 * scale)
+        } else {
+            (actual_row_h * 0.38).clamp(7.5 * scale, 13.5 * scale)
+        };
+        let cells = (0..count)
+            .map(|index| RECT {
+                left: frame.left + pad_x_i,
+                top: frame.top + pad_y_i + (index as f32 * actual_row_h).round() as i32,
+                right: frame.right - pad_x_i,
+                bottom: frame.top + pad_y_i + ((index + 1) as f32 * actual_row_h).round() as i32,
+            })
+            .collect();
+        return PreviewGeometry {
+            frame,
+            cells,
+            kind: toolbar_layout,
+            inner_radius: 0.0,
+            outer_radius: 0.0,
             icon_size,
         };
     }
@@ -2678,7 +2850,7 @@ fn preview_layout(
     PreviewGeometry {
         frame,
         cells,
-        is_radial: false,
+        kind: ToolbarLayout::Horizontal,
         inner_radius: 0.0,
         outer_radius: 0.0,
         icon_size,
@@ -3515,10 +3687,10 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 {
                     let selected = SendMessageW(HWND(lp.0 as _), CB_GETCURSEL, None, None).0;
                     if selected >= 0 {
-                        let stored = if matches!(pref, Preference::Size) {
-                            size_combo_to_pref(selected as usize)
-                        } else {
-                            selected as usize
+                        let stored = match pref {
+                            Preference::Size => size_combo_to_pref(selected as usize),
+                            Preference::Layout => layout_combo_to_pref(selected as usize),
+                            _ => selected as usize,
                         };
                         if pref.set(stored) {
                             let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
@@ -3533,10 +3705,10 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 notify_toolbar_theme();
                             }
                         } else {
-                            let current = if matches!(pref, Preference::Size) {
-                                size_pref_to_combo(pref.get())
-                            } else {
-                                pref.get()
+                            let current = match pref {
+                                Preference::Size => size_pref_to_combo(pref.get()),
+                                Preference::Layout => layout_pref_to_combo(pref.get()),
+                                _ => pref.get(),
                             };
                             SendMessageW(
                                 HWND(lp.0 as _),
@@ -3981,10 +4153,10 @@ mod tests {
             right: 616,
             bottom: 188,
         };
-        let horizontal = preview_layout(area, 5, 0, 2, false, false, 1.0);
-        let radial = preview_layout(area, 5, 0, 2, true, false, 1.0);
-        assert!(!horizontal.is_radial);
-        assert!(radial.is_radial);
+        let horizontal = preview_layout(area, 5, 0, 2, ToolbarLayout::Horizontal, false, 1.0);
+        let radial = preview_layout(area, 5, 0, 2, ToolbarLayout::Radial, false, 1.0);
+        assert_eq!(horizontal.kind, ToolbarLayout::Horizontal);
+        assert_eq!(radial.kind, ToolbarLayout::Radial);
         assert!(radial.inner_radius > 0.0 && radial.outer_radius > radial.inner_radius);
         assert!(
             horizontal.frame.right - horizontal.frame.left
@@ -4024,9 +4196,16 @@ mod tests {
             for count in 2..=8 {
                 for size_preset in 0..=4 {
                     for mode in 0..=2 {
-                        let layout =
-                            preview_layout(area, count, size_preset, mode, true, false, scale);
-                        assert!(layout.is_radial);
+                        let layout = preview_layout(
+                            area,
+                            count,
+                            size_preset,
+                            mode,
+                            ToolbarLayout::Radial,
+                            false,
+                            scale,
+                        );
+                        assert_eq!(layout.kind, ToolbarLayout::Radial);
                         let cx = (layout.frame.left + layout.frame.right) as f32 * 0.5;
                         let cy = (layout.frame.top + layout.frame.bottom) as f32 * 0.5;
                         assert!(layout.frame.left >= area.left);
@@ -4056,6 +4235,60 @@ mod tests {
                                     "corner ({x},{y}) exceeded outer_radius {} (dist={dist}) for count={count} size={size_preset} mode={mode} scale={scale}",
                                     layout.outer_radius
                                 );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn vertical_previews_stay_inside_stage_and_unclipped_across_all_sizes() {
+        for scale in [1.0_f32, 1.25, 1.5, 2.0] {
+            let area = RECT {
+                left: 0,
+                top: 0,
+                right: (616.0 * scale).round() as i32,
+                bottom: (188.0 * scale).round() as i32,
+            };
+            for kind in [ToolbarLayout::VerticalList, ToolbarLayout::VerticalStack] {
+                for count in 1..=8 {
+                    for size_preset in 0..=4 {
+                        for mode in 0..=2 {
+                            let layout =
+                                preview_layout(area, count, size_preset, mode, kind, false, scale);
+                            assert_eq!(layout.kind, kind);
+                            assert!(
+                                layout.frame.left >= area.left && layout.frame.right <= area.right
+                            );
+                            assert!(
+                                layout.frame.top >= area.top && layout.frame.bottom <= area.bottom
+                            );
+                            assert_eq!(layout.cells.len(), count);
+                            for pair in layout.cells.windows(2) {
+                                assert_eq!(pair[0].left, pair[1].left);
+                                assert!(pair[0].bottom <= pair[1].top + 1);
+                            }
+                            for cell in &layout.cells {
+                                let cell_h = (cell.bottom - cell.top) as f32;
+                                assert!(
+                                    cell.left >= layout.frame.left
+                                        && cell.right <= layout.frame.right
+                                );
+                                assert!(
+                                    cell.top >= layout.frame.top
+                                        && cell.bottom <= layout.frame.bottom
+                                );
+                                if kind == ToolbarLayout::VerticalStack && mode == 0 {
+                                    let text_h = cell_h - (layout.icon_size + 1.0 * scale);
+                                    assert!(
+                                        text_h >= 10.0 * scale,
+                                        "vertical stack text height {text_h} too small for count={count} size={size_preset} scale={scale}"
+                                    );
+                                } else if mode != 2 {
+                                    assert!(cell_h >= layout.icon_size);
+                                }
                             }
                         }
                     }
@@ -4097,6 +4330,13 @@ mod tests {
         for combo in 0..5 {
             assert_eq!(size_pref_to_combo(size_combo_to_pref(combo)), combo);
         }
+        for combo in 0..4 {
+            assert_eq!(layout_pref_to_combo(layout_combo_to_pref(combo)), combo);
+        }
+        assert_eq!(layout_combo_to_pref(0), 0);
+        assert_eq!(layout_combo_to_pref(1), 2);
+        assert_eq!(layout_combo_to_pref(2), 3);
+        assert_eq!(layout_combo_to_pref(3), 1);
         assert_eq!(size_combo_to_pref(0), 4);
         assert_eq!(size_combo_to_pref(2), 0);
     }
@@ -4113,14 +4353,29 @@ mod tests {
         let radial_d: Vec<i32> = ordered
             .iter()
             .map(|&preset| {
-                let g = preview_layout(area, 8, preset, 0, true, false, 1.0);
+                let g = preview_layout(area, 8, preset, 0, ToolbarLayout::Radial, false, 1.0);
                 g.frame.right - g.frame.left
             })
             .collect();
         let horiz_w: Vec<i32> = ordered
             .iter()
             .map(|&preset| {
-                let g = preview_layout(area, 8, preset, 0, false, false, 1.0);
+                let g = preview_layout(area, 8, preset, 0, ToolbarLayout::Horizontal, false, 1.0);
+                g.frame.right - g.frame.left
+            })
+            .collect();
+        let vlist_w: Vec<i32> = ordered
+            .iter()
+            .map(|&preset| {
+                let g = preview_layout(area, 8, preset, 0, ToolbarLayout::VerticalList, false, 1.0);
+                g.frame.right - g.frame.left
+            })
+            .collect();
+        let vstack_w: Vec<i32> = ordered
+            .iter()
+            .map(|&preset| {
+                let g =
+                    preview_layout(area, 8, preset, 0, ToolbarLayout::VerticalStack, false, 1.0);
                 g.frame.right - g.frame.left
             })
             .collect();
@@ -4136,14 +4391,26 @@ mod tests {
                 "horizontal 8-action sizes must strictly grow: {horiz_w:?}"
             );
         }
-        let ltr = preview_layout(area, 5, 0, 0, false, false, 1.0);
-        let rtl = preview_layout(area, 5, 0, 0, false, true, 1.0);
+        for pair in vlist_w.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "vertical list 8-action widths must strictly grow: {vlist_w:?}"
+            );
+        }
+        for pair in vstack_w.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "vertical stack 8-action widths must strictly grow: {vstack_w:?}"
+            );
+        }
+        let ltr = preview_layout(area, 5, 0, 0, ToolbarLayout::Horizontal, false, 1.0);
+        let rtl = preview_layout(area, 5, 0, 0, ToolbarLayout::Horizontal, true, 1.0);
         assert!(ltr.cells[0].left < ltr.cells[4].left);
         assert!(rtl.cells[0].left > rtl.cells[4].left);
         // Radial preview also compacts for Icon-only and Label-only modes to match live wheels.
-        let r_both = preview_layout(area, 6, 0, 0, true, false, 1.0);
-        let r_label = preview_layout(area, 6, 0, 2, true, false, 1.0);
-        let r_icon = preview_layout(area, 6, 0, 1, true, false, 1.0);
+        let r_both = preview_layout(area, 6, 0, 0, ToolbarLayout::Radial, false, 1.0);
+        let r_label = preview_layout(area, 6, 0, 2, ToolbarLayout::Radial, false, 1.0);
+        let r_icon = preview_layout(area, 6, 0, 1, ToolbarLayout::Radial, false, 1.0);
         assert!(r_icon.outer_radius < r_label.outer_radius);
         assert!(r_label.outer_radius < r_both.outer_radius);
     }
@@ -4172,9 +4439,16 @@ mod tests {
             for count in 1..=8 {
                 for size_preset in 0..=4 {
                     for mode in 0..=2 {
-                        let layout =
-                            preview_layout(area, count, size_preset, mode, false, false, scale);
-                        assert!(!layout.is_radial);
+                        let layout = preview_layout(
+                            area,
+                            count,
+                            size_preset,
+                            mode,
+                            ToolbarLayout::Horizontal,
+                            false,
+                            scale,
+                        );
+                        assert_eq!(layout.kind, ToolbarLayout::Horizontal);
                         assert!(layout.frame.left >= area.left && layout.frame.right <= area.right);
                         assert!(layout.frame.top >= area.top && layout.frame.bottom <= area.bottom);
                         let min_text_h = match size_preset {

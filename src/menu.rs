@@ -133,6 +133,29 @@ const fn default_transform_order() -> [u8; TRANSFORM_COUNT] {
     order
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ToolbarLayout {
+    Horizontal,
+    Radial,
+    VerticalList,
+    VerticalStack,
+}
+
+impl ToolbarLayout {
+    pub(super) const fn from_pref(value: usize) -> Self {
+        match value {
+            1 => Self::Radial,
+            2 => Self::VerticalList,
+            3 => Self::VerticalStack,
+            _ => Self::Horizontal,
+        }
+    }
+
+    pub(super) const fn is_vertical(self) -> bool {
+        matches!(self, Self::VerticalList | Self::VerticalStack)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(super) enum Preference {
     Theme,
@@ -161,6 +184,11 @@ impl Preference {
 
     pub(super) fn get(self) -> usize {
         let bits = PREFERENCES.load(Relaxed);
+        if matches!(self, Self::Layout) {
+            let low = (bits >> 12) & 1;
+            let high = (bits >> 31) & 1;
+            return ((high << 1) | low) as usize;
+        }
         if matches!(self, Self::Size) {
             let low = (bits >> 15) & 3;
             let high = (bits >> 29) & 1;
@@ -172,6 +200,12 @@ impl Preference {
 
     pub(super) fn set(self, choice: usize) -> bool {
         let old = PREFERENCES.load(Relaxed);
+        if matches!(self, Self::Layout) {
+            let val = (choice as u32) & 3;
+            let cleared = old & !((1 << 12) | (1 << 31));
+            let next = cleared | ((val & 1) << 12) | (((val >> 1) & 1) << 31);
+            return save_preferences(next);
+        }
         if matches!(self, Self::Size) {
             let val = (choice as u32) & 7;
             let cleared = old & !((3 << 15) | (1 << 29));
@@ -181,6 +215,10 @@ impl Preference {
         let (shift, mask) = self.field();
         save_preferences((old & !(mask << shift)) | ((choice as u32 & mask) << shift))
     }
+}
+
+pub(super) fn toolbar_layout() -> ToolbarLayout {
+    ToolbarLayout::from_pref(Preference::Layout.get())
 }
 
 pub(super) fn visible(index: usize) -> bool {
@@ -2431,6 +2469,28 @@ mod tests {
             DEFAULTS | (5 << 26)
         );
         assert_eq!(migrate_preferences(DEFAULTS | (7 << 26)), DEFAULTS);
+    }
+
+    #[test]
+    fn layout_preference_packs_four_layouts_without_disturbing_neighbors() {
+        let base = DEFAULTS | (5 << 26) | (2 << 13) | (1 << 29) | DISABLED_BIT;
+        for (raw, expected) in [
+            (0_u32, ToolbarLayout::Horizontal),
+            (1_u32, ToolbarLayout::Radial),
+            (2_u32, ToolbarLayout::VerticalList),
+            (3_u32, ToolbarLayout::VerticalStack),
+        ] {
+            let cleared = base & !((1 << 12) | (1 << 31));
+            let packed = cleared | ((raw & 1) << 12) | (((raw >> 1) & 1) << 31);
+            let decoded = (((packed >> 31) & 1) << 1) | ((packed >> 12) & 1);
+            assert_eq!(decoded, raw);
+            assert_eq!(ToolbarLayout::from_pref(decoded as usize), expected);
+            assert_eq!((packed >> 26) & 7, 5);
+            assert_eq!((packed >> 13) & 3, 2);
+            assert_eq!((packed >> 29) & 1, 1);
+            assert_ne!(packed & DISABLED_BIT, 0);
+            assert_eq!(migrate_preferences(packed), packed);
+        }
     }
 
     #[test]

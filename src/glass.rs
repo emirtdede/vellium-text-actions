@@ -1,5 +1,5 @@
 //! Windows Composition host backdrop and a transparent Direct2D foreground.
-use super::{Action, Surface, icon_paths};
+use super::{Action, PanelDivider, Surface, icon_paths};
 use crate::ui_common::{
     ThemeSurface, colorref_to_d2d, draw_app_emblem, on_circle, resolve_theme_surface, sector_angles,
 };
@@ -677,7 +677,7 @@ impl Glass {
                     1.0,
                     None,
                 );
-                if let Some(div_y) = toolbar.panel_divider_y() {
+                if let Some(divider) = toolbar.panel_divider() {
                     brush.SetColor(&if high_contrast {
                         ink_enabled
                     } else if light {
@@ -685,16 +685,23 @@ impl Glass {
                     } else {
                         rgba(1.0, 1.0, 1.0, 0.12)
                     });
-                    dc.DrawLine(
-                        Vector2 { X: 10.0, Y: div_y },
-                        Vector2 {
-                            X: (logical_w - 10.0).max(10.0),
-                            Y: div_y,
-                        },
-                        &brush,
-                        1.0,
-                        None,
-                    );
+                    let (start, end) = match divider {
+                        PanelDivider::Horizontal(div_y) => (
+                            Vector2 { X: 10.0, Y: div_y },
+                            Vector2 {
+                                X: (logical_w - 10.0).max(10.0),
+                                Y: div_y,
+                            },
+                        ),
+                        PanelDivider::Vertical(div_x) => (
+                            Vector2 { X: div_x, Y: 10.0 },
+                            Vector2 {
+                                X: div_x,
+                                Y: (logical_h - 10.0).max(10.0),
+                            },
+                        ),
+                    };
+                    dc.DrawLine(start, end, &brush, 1.0, None);
                 }
             }
             if wheel_mode {
@@ -883,7 +890,23 @@ impl Glass {
                         item_highlight
                     };
                 if !wheel_mode && (item_highlight || (!high_contrast && confirmed)) {
-                    let inset = if cell_h >= 60.0 { 5.0 } else { 4.0 };
+                    let (hl_rect, hl_radius) = if toolbar.is_vertical() {
+                        (
+                            rect(left, top + 1.0, left + cell_w, top + cell_h - 1.0),
+                            8.0,
+                        )
+                    } else {
+                        let inset = if cell_h >= 60.0 { 5.0 } else { 4.0 };
+                        (
+                            rect(
+                                left + 2.0,
+                                top + inset,
+                                left + cell_w - 2.0,
+                                top + cell_h - inset,
+                            ),
+                            9.0,
+                        )
+                    };
                     brush.SetColor(&if !high_contrast && confirmed {
                         ts.confirmed
                     } else {
@@ -891,14 +914,9 @@ impl Glass {
                     });
                     dc.FillRoundedRectangle(
                         &D2D1_ROUNDED_RECT {
-                            rect: rect(
-                                left + 2.0,
-                                top + inset,
-                                left + cell_w - 2.0,
-                                top + cell_h - inset,
-                            ),
-                            radiusX: 9.0,
-                            radiusY: 9.0,
+                            rect: hl_rect,
+                            radiusX: hl_radius,
+                            radiusY: hl_radius,
                         },
                         &brush,
                     );
@@ -914,50 +932,86 @@ impl Glass {
                 } else {
                     ink_disabled
                 });
-                let icon_x = left + (cell_w - 20.0) * 0.5;
-                let icon_y = if toolbar.content == 1 {
-                    (cell_h - 20.0) * 0.5
+                let vertical_list = toolbar.is_vertical_list();
+                let vertical_stack = toolbar.is_vertical() && !vertical_list;
+                let rtl = crate::i18n::is_rtl();
+                let icon_scale = if vertical_list && toolbar.content == 0 {
+                    0.85_f32
+                } else if vertical_list && toolbar.content == 1 {
+                    0.95_f32
+                } else {
+                    1.0_f32
+                };
+                let icon_dim = 20.0 * icon_scale;
+                let icon_x = if vertical_list && toolbar.content == 0 {
+                    if rtl {
+                        left + cell_w - 10.0 - icon_dim
+                    } else {
+                        left + 10.0
+                    }
+                } else {
+                    left + (cell_w - icon_dim) * 0.5
+                };
+                let icon_y = if toolbar.content == 1 || (vertical_list && toolbar.content == 0) {
+                    (cell_h - icon_dim) * 0.5
+                } else if vertical_stack {
+                    7.0
                 } else if wheel_mode {
                     9.0
                 } else {
                     11.0
                 };
                 if toolbar.content != 2 {
+                    let stroke_w = if icon_scale < 1.0 { 1.45 } else { 1.55 };
                     for path in icon_paths(action, confirmed) {
                         for segment in path.windows(2) {
                             let point = |(x, y): (i32, i32)| Vector2 {
-                                X: icon_x + x as f32,
-                                Y: top + icon_y + y as f32,
+                                X: icon_x + x as f32 * icon_scale,
+                                Y: top + icon_y + y as f32 * icon_scale,
                             };
                             dc.DrawLine(
                                 point(segment[0]),
                                 point(segment[1]),
                                 &brush,
-                                1.55,
+                                stroke_w,
                                 Some(&self.stroke_round),
                             );
                         }
                     }
                 }
                 if toolbar.content != 1 {
-                    let (text_top, text_bottom) = if toolbar.content == 2 {
-                        (0.0, cell_h)
-                    } else if wheel_mode {
-                        (31.0, 53.0)
+                    let (text_left, text_top, text_right, text_bottom, fmt) = if vertical_list {
+                        let (l, r) = if toolbar.content == 2 {
+                            (left + 12.0, left + cell_w - 12.0)
+                        } else if rtl {
+                            (left + 10.0, left + cell_w - 35.0)
+                        } else {
+                            (left + 35.0, left + cell_w - 10.0)
+                        };
+                        (l, top, r, top + cell_h, &self.menu_format)
                     } else {
-                        (34.0, 57.0)
-                    };
-                    let (text_left, text_right) = if wheel_mode {
-                        let cx = left + cell_w * 0.5;
-                        (cx - wheel_label_w * 0.5, cx + wheel_label_w * 0.5)
-                    } else {
-                        (left + 4.0, left + cell_w - 4.0)
+                        let (t_top, t_bottom) = if toolbar.content == 2 {
+                            (0.0, cell_h)
+                        } else if vertical_stack {
+                            (29.0, 51.0)
+                        } else if wheel_mode {
+                            (31.0, 53.0)
+                        } else {
+                            (34.0, 57.0)
+                        };
+                        let (t_left, t_right) = if wheel_mode {
+                            let cx = left + cell_w * 0.5;
+                            (cx - wheel_label_w * 0.5, cx + wheel_label_w * 0.5)
+                        } else {
+                            (left + 4.0, left + cell_w - 4.0)
+                        };
+                        (t_left, top + t_top, t_right, top + t_bottom, &self.format)
                     };
                     crate::i18n::with_wide(action.label_key(confirmed), |label| {
                         dc.DrawText(
                             label,
-                            &self.format,
-                            &rect(text_left, top + text_top, text_right, top + text_bottom),
+                            fmt,
+                            &rect(text_left, text_top, text_right, text_bottom),
                             &brush,
                             D2D1_DRAW_TEXT_OPTIONS_CLIP,
                             DWRITE_MEASURING_MODE_NATURAL,
@@ -1978,14 +2032,41 @@ mod tests {
                     hover: None,
                     pressed: None,
                     original: RECT::default(),
+                    toolbar_x: 0,
                     toolbar_y: 0,
+                    list_x: 0,
                     list_y: 64,
+                    list_width: 320,
                     width: 320,
                     radial_subwheel: false,
+                    side_attached: false,
                 });
                 let second = surface.draw(&toolbar, 320, 110);
-                toolbar.radial = true;
+                toolbar.layout = crate::menu::ToolbarLayout::VerticalList;
                 toolbar.panel = None;
+                let vlist = surface.draw(&toolbar, 160, 148);
+                toolbar.panel = Some(super::super::Panel {
+                    kind: 4,
+                    items: vec![(2, "Düz metin olarak kopyala".into())],
+                    page: 0,
+                    page_size: 7,
+                    hover: None,
+                    pressed: None,
+                    original: RECT::default(),
+                    toolbar_x: 0,
+                    toolbar_y: 0,
+                    list_x: 160,
+                    list_y: 0,
+                    list_width: 296,
+                    width: 456,
+                    radial_subwheel: false,
+                    side_attached: true,
+                });
+                let vlist_side = surface.draw(&toolbar, 456, 148);
+                toolbar.layout = crate::menu::ToolbarLayout::VerticalStack;
+                toolbar.panel = None;
+                let vstack = surface.draw(&toolbar, 88, 236);
+                toolbar.layout = crate::menu::ToolbarLayout::Radial;
                 let small_wheel = surface.draw(&toolbar, 183, 183);
                 let large_wheel = surface.draw(&toolbar, 239, 239);
                 toolbar.high_contrast = true;
@@ -1999,15 +2080,22 @@ mod tests {
                     hover: None,
                     pressed: None,
                     original: RECT::default(),
+                    toolbar_x: 0,
                     toolbar_y: 0,
+                    list_x: 0,
                     list_y: 0,
+                    list_width: 260,
                     width: 260,
                     radial_subwheel: true,
+                    side_attached: false,
                 });
                 let subwheel = surface.draw(&toolbar, 260, 260);
                 surface.detach();
                 first
                     .and(second)
+                    .and(vlist)
+                    .and(vlist_side)
+                    .and(vstack)
                     .and(small_wheel)
                     .and(large_wheel)
                     .and(high_contrast_wheel)

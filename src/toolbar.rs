@@ -75,6 +75,12 @@ struct PanelPagination {
     next: PaginationButton,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum PanelDivider {
+    Horizontal(f32),
+    Vertical(f32),
+}
+
 struct Panel {
     kind: usize,
     items: Vec<(usize, String)>,
@@ -83,10 +89,14 @@ struct Panel {
     hover: Option<PanelHit>,
     pressed: Option<PanelHit>,
     original: RECT,
+    toolbar_x: i32,
     toolbar_y: i32,
+    list_x: i32,
     list_y: i32,
+    list_width: i32,
     width: i32,
     radial_subwheel: bool,
+    side_attached: bool,
 }
 
 pub(super) fn dismiss_panel_outside(point: POINT) {
@@ -112,7 +122,7 @@ pub(super) const ACTIONS: [Action; 8] = [
     Action::More,
 ];
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Action {
     Cut,
     Copy,
@@ -157,7 +167,7 @@ pub(super) struct Surface {
     glass_retry_after: Option<Instant>,
     high_contrast: bool,
     transparent: bool,
-    radial: bool,
+    layout: menu::ToolbarLayout,
     content: usize,
     light: bool,
     tracking_mouse: bool,
@@ -179,7 +189,7 @@ impl Surface {
             glass_retry_after: None,
             high_contrast: false,
             transparent: false,
-            radial: false,
+            layout: menu::ToolbarLayout::Horizontal,
             content: 0,
             light: false,
             tracking_mouse: false,
@@ -251,10 +261,14 @@ impl Surface {
                     hover: None,
                     pressed: None,
                     original,
+                    toolbar_x: 0,
                     toolbar_y: 0,
+                    list_x: 0,
                     list_y: 0,
+                    list_width: diameter,
                     width: diameter,
                     radial_subwheel: true,
+                    side_attached: false,
                 });
                 PANEL_OWNER.with(|owner| owner.set(Some(hwnd)));
                 self.update_window_frame(hwnd, pixel_d, pixel_d);
@@ -271,6 +285,72 @@ impl Surface {
                 return true;
             }
             let (w, h) = self.logical_size();
+            if self.is_vertical() {
+                let list_width = 296;
+                let logical_height = (work.bottom - work.top) * 96 / self.dpi;
+                let available_rows = ((logical_height - 16) / ROW_HEIGHT).max(0) as usize;
+                let paged = items.len() > available_rows.min(ROWS_PER_PAGE);
+                let page_size = if paged {
+                    available_rows.saturating_sub(1)
+                } else {
+                    available_rows
+                }
+                .min(ROWS_PER_PAGE);
+                if page_size > 0 {
+                    let rows = items.len().min(page_size) as i32;
+                    let list_height = 16 + rows * ROW_HEIGHT + if paged { ROW_HEIGHT } else { 0 };
+                    let total_w = w + list_width;
+                    let total_h = h.max(list_height);
+                    let pixel_width = self.px(total_w);
+                    let pixel_height = self.px(total_h);
+                    if pixel_width <= work.right - work.left
+                        && pixel_height <= work.bottom - work.top
+                    {
+                        let (x, panel_on_right) = side_panel_anchor_x(
+                            original,
+                            self.px(w),
+                            self.px(list_width),
+                            work,
+                            i18n::is_rtl(),
+                        );
+                        let y = original.top.clamp(work.top, work.bottom - pixel_height);
+                        let toolbar_x = if panel_on_right { 0 } else { list_width };
+                        let list_x = if panel_on_right { w } else { 0 };
+                        let toolbar_y =
+                            ((original.top - y) * 96 / self.dpi).clamp(0, (total_h - h).max(0));
+                        self.panel = Some(Panel {
+                            kind,
+                            items,
+                            page: 0,
+                            page_size,
+                            hover: None,
+                            pressed: None,
+                            original,
+                            toolbar_x,
+                            toolbar_y,
+                            list_x,
+                            list_y: 0,
+                            list_width,
+                            width: total_w,
+                            radial_subwheel: false,
+                            side_attached: true,
+                        });
+                        PANEL_OWNER.with(|owner| owner.set(Some(hwnd)));
+                        self.update_window_frame(hwnd, pixel_width, pixel_height);
+                        let _ = SetWindowPos(
+                            hwnd,
+                            Some(HWND_TOPMOST),
+                            x,
+                            y,
+                            pixel_width,
+                            pixel_height,
+                            SWP_NOACTIVATE,
+                        );
+                        self.redraw(hwnd);
+                        return true;
+                    }
+                }
+            }
             let width = w.max(296);
             let logical_height = (work.bottom - work.top) * 96 / self.dpi;
             let available_rows = ((logical_height - h - 16) / ROW_HEIGHT).max(0) as usize;
@@ -304,10 +384,14 @@ impl Surface {
                 hover: None,
                 pressed: None,
                 original,
+                toolbar_x: 0,
                 toolbar_y,
+                list_x: 0,
                 list_y,
+                list_width: width,
                 width,
                 radial_subwheel: false,
+                side_attached: false,
             });
             PANEL_OWNER.with(|owner| owner.set(Some(hwnd)));
             self.update_window_frame(hwnd, pixel_width, pixel_height);
@@ -370,9 +454,9 @@ impl Surface {
                         (
                             PanelHit::Item(index + start),
                             name.as_str(),
-                            8,
+                            panel.list_x + 8,
                             panel.list_y + 8 + index as i32 * ROW_HEIGHT,
-                            panel.width - 16,
+                            panel.list_width - 16,
                             *id != 0,
                         )
                     })
@@ -384,7 +468,9 @@ impl Surface {
         if panel.radial_subwheel || panel.items.len() <= panel.page_size {
             return None;
         }
-        let btn_w = 96.min((panel.width - 118) / 2).max(76);
+        let base_x = panel.list_x;
+        let list_w = panel.list_width;
+        let btn_w = 96.min((list_w - 118) / 2).max(76);
         let btn_h = 24;
         let gap = 6;
         let pad = 10;
@@ -392,15 +478,16 @@ impl Surface {
         let prev_enabled = panel.page > 0;
         let next_enabled = (panel.page + 1) * panel.page_size < panel.items.len();
         let (prev_left, next_left, label_left, label_right) = if rtl {
-            let next_l = pad;
+            let next_l = base_x + pad;
             let prev_l = next_l + btn_w + gap;
             let lbl_l = prev_l + btn_w + 8;
-            let lbl_r = (panel.width - 14).max(lbl_l);
+            let lbl_r = (base_x + list_w - 14).max(lbl_l);
             (prev_l, next_l, lbl_l, lbl_r)
         } else {
-            let next_l = (panel.width - pad - btn_w).max(8);
-            let prev_l = (next_l - gap - btn_w).max(8);
-            (prev_l, next_l, 14, (prev_l - 8).max(14))
+            let next_l = (base_x + list_w - pad - btn_w).max(base_x + 8);
+            let prev_l = (next_l - gap - btn_w).max(base_x + 8);
+            let lbl_l = base_x + 14;
+            (prev_l, next_l, lbl_l, (prev_l - 8).max(lbl_l))
         };
         Some(PaginationGeometry {
             top,
@@ -701,7 +788,7 @@ impl Surface {
             }
             let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut vertical);
             use menu::Preference;
-            self.radial = Preference::Layout.get() == 1;
+            self.layout = menu::toolbar_layout();
             self.content = Preference::Content.get();
             self.dpi = dpi as i32 * [100, 85, 115, 130, 72][Preference::Size.get().min(4)] / 100;
             self.actions.clear();
@@ -751,21 +838,18 @@ impl Surface {
                 self.hide(hwnd);
                 return;
             }
-            let above = selection.anchor.y.saturating_sub(height + self.px(10));
-            let below = selection.anchor.y.saturating_add(self.px(25));
-            let preferred_y = if above >= work.top {
-                above
-            } else if below <= work.bottom - height {
-                below
-            } else {
-                selection.anchor.y.saturating_sub(height / 2)
-            };
-            let y = preferred_y.clamp(work.top, work.bottom - height);
-            let x = selection
-                .anchor
-                .x
-                .saturating_sub(width / 2)
-                .clamp(work.left, work.right - width);
+            let (x, y) = toolbar_anchor_pos(
+                selection.anchor,
+                width,
+                height,
+                work,
+                self.is_vertical(),
+                i18n::is_rtl(),
+                self.px(10),
+                self.px(25),
+                self.px(14),
+                self.px(24),
+            );
             self.copied_until = None;
             self.hover = None;
             self.pressed = None;
@@ -1153,7 +1237,15 @@ impl Surface {
     }
 
     fn is_wheel(&self) -> bool {
-        self.radial && self.actions.len() > 1
+        self.layout == menu::ToolbarLayout::Radial && self.actions.len() > 1
+    }
+
+    pub(super) fn is_vertical(&self) -> bool {
+        self.layout.is_vertical()
+    }
+
+    pub(super) fn is_vertical_list(&self) -> bool {
+        self.layout == menu::ToolbarLayout::VerticalList
     }
 
     fn is_radial_subwheel(&self) -> bool {
@@ -1171,10 +1263,22 @@ impl Surface {
     }
 
     fn bar_cell_size(&self) -> (i32, i32) {
-        match self.content {
-            1 => (48, 48),
-            2 => (76, 44),
-            _ => (76, 64),
+        match self.layout {
+            menu::ToolbarLayout::VerticalList => match self.content {
+                1 => (44, 38),
+                2 => (132, 32),
+                _ => (148, 34),
+            },
+            menu::ToolbarLayout::VerticalStack => match self.content {
+                1 => (48, 46),
+                2 => (84, 36),
+                _ => (76, 56),
+            },
+            menu::ToolbarLayout::Horizontal | menu::ToolbarLayout::Radial => match self.content {
+                1 => (48, 48),
+                2 => (76, 44),
+                _ => (76, 64),
+            },
         }
     }
 
@@ -1214,13 +1318,23 @@ impl Surface {
         })
     }
 
-    fn panel_divider_y(&self) -> Option<f32> {
+    pub(super) fn panel_divider(&self) -> Option<PanelDivider> {
         let panel = self.panel.as_ref().filter(|p| !p.radial_subwheel)?;
-        Some(if panel.list_y > panel.toolbar_y {
-            panel.list_y as f32 + 0.5
+        if panel.side_attached {
+            Some(PanelDivider::Vertical(if panel.list_x > panel.toolbar_x {
+                panel.list_x as f32 + 0.5
+            } else {
+                panel.toolbar_x as f32 - 0.5
+            }))
         } else {
-            panel.toolbar_y as f32 - 0.5
-        })
+            Some(PanelDivider::Horizontal(
+                if panel.list_y > panel.toolbar_y {
+                    panel.list_y as f32 + 0.5
+                } else {
+                    panel.toolbar_y as f32 - 0.5
+                },
+            ))
+        }
     }
 
     fn logical_size(&self) -> (i32, i32) {
@@ -1228,6 +1342,9 @@ impl Surface {
             let (_, outer_r) = self.wheel_radii();
             let diameter = (outer_r * 2.0).round() as i32;
             (diameter, diameter)
+        } else if self.is_vertical() {
+            let (cell_w, cell_h) = self.bar_cell_size();
+            (12 + cell_w, 12 + cell_h * self.actions.len() as i32)
         } else {
             let (cell_w, cell_h) = self.bar_cell_size();
             (16 + cell_w * self.actions.len() as i32, cell_h)
@@ -1235,6 +1352,17 @@ impl Surface {
     }
 
     fn cell_rect_dir(&self, index: usize, rtl: bool) -> (i32, i32, i32, i32) {
+        if self.is_vertical() {
+            let (cell_w, cell_h) = self.bar_cell_size();
+            let base_x = self.panel.as_ref().map_or(0, |p| p.toolbar_x);
+            let base_y = self.panel.as_ref().map_or(0, |p| p.toolbar_y);
+            return (
+                base_x + 6,
+                base_y + 6 + cell_h * index as i32,
+                cell_w,
+                cell_h,
+            );
+        }
         if !self.is_wheel() {
             let (cell_w, cell_h) = self.bar_cell_size();
             let top = self.panel.as_ref().map_or(0, |p| p.toolbar_y);
@@ -1299,7 +1427,13 @@ impl Surface {
             .enumerate()
             .find_map(|(index, action)| {
                 let (left, top, cell_w, cell_h) = self.cell_rect_dir(index, rtl);
-                let inset = if cell_h >= 60 { 5 } else { 4 };
+                let inset = if self.is_vertical() {
+                    1
+                } else if cell_h >= 60 {
+                    5
+                } else {
+                    4
+                };
                 ((self.px(left)..self.px(left + cell_w)).contains(&x)
                     && (self.px(top + inset)..self.px(top + cell_h - inset)).contains(&y)
                     && self.enabled.contains(&action))
@@ -1337,6 +1471,87 @@ fn panel_anchor_x(original: RECT, pixel_width: i32, work: RECT, rtl: bool) -> i3
         original.left
     };
     preferred.clamp(work.left, work.right - pixel_width)
+}
+
+fn side_panel_anchor_x(
+    original: RECT,
+    toolbar_w_px: i32,
+    list_w_px: i32,
+    work: RECT,
+    rtl: bool,
+) -> (i32, bool) {
+    let total_w_px = toolbar_w_px + list_w_px;
+    let fits_right = original.left + total_w_px <= work.right;
+    let fits_left = original.right - total_w_px >= work.left;
+    let panel_on_right = if rtl {
+        !fits_left && fits_right
+    } else {
+        fits_right || !fits_left
+    };
+    let preferred_x = if panel_on_right {
+        original.left
+    } else {
+        original.right - total_w_px
+    };
+    (
+        preferred_x.clamp(work.left, work.right - total_w_px),
+        panel_on_right,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn toolbar_anchor_pos(
+    anchor: POINT,
+    width: i32,
+    height: i32,
+    work: RECT,
+    vertical: bool,
+    rtl: bool,
+    gap_above: i32,
+    gap_below: i32,
+    gap_side: i32,
+    align_y: i32,
+) -> (i32, i32) {
+    if vertical {
+        let right_x = anchor.x.saturating_add(gap_side);
+        let left_x = anchor.x.saturating_sub(width + gap_side);
+        let preferred_x = if rtl {
+            if left_x >= work.left {
+                left_x
+            } else if right_x <= work.right - width {
+                right_x
+            } else {
+                anchor.x.saturating_sub(width / 2)
+            }
+        } else if right_x <= work.right - width {
+            right_x
+        } else if left_x >= work.left {
+            left_x
+        } else {
+            anchor.x.saturating_sub(width / 2)
+        };
+        let x = preferred_x.clamp(work.left, work.right - width);
+        let y = anchor
+            .y
+            .saturating_sub(align_y)
+            .clamp(work.top, work.bottom - height);
+        return (x, y);
+    }
+    let above = anchor.y.saturating_sub(height + gap_above);
+    let below = anchor.y.saturating_add(gap_below);
+    let preferred_y = if above >= work.top {
+        above
+    } else if below <= work.bottom - height {
+        below
+    } else {
+        anchor.y.saturating_sub(height / 2)
+    };
+    let y = preferred_y.clamp(work.top, work.bottom - height);
+    let x = anchor
+        .x
+        .saturating_sub(width / 2)
+        .clamp(work.left, work.right - width);
+    (x, y)
 }
 
 fn wheel_radii_for_content(count: usize, content: usize) -> (f32, f32) {
@@ -1552,10 +1767,14 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            toolbar_x: 0,
             toolbar_y: 0,
+            list_x: 0,
             list_y: 64,
+            list_width: 296,
             width: 296,
             radial_subwheel: false,
+            side_attached: false,
         });
         assert!(surface.hit(110, 20) == Some(Action::Transform));
         assert!(surface.panel_hit(15, 75) == Some(PanelHit::Item(0)));
@@ -1622,7 +1841,7 @@ mod tests {
     #[test]
     fn radial_buttons_share_geometry_with_hit_testing() {
         let mut surface = Surface::new();
-        surface.radial = true;
+        surface.layout = menu::ToolbarLayout::Radial;
         surface.actions = ACTIONS.to_vec();
         surface.enabled = surface.actions.clone();
         let (width, height) = surface.logical_size();
@@ -1637,7 +1856,7 @@ mod tests {
     #[test]
     fn radial_subwheel_opens_pure_circular_second_wheel_without_box() {
         let mut surface = Surface::new();
-        surface.radial = true;
+        surface.layout = menu::ToolbarLayout::Radial;
         surface.actions = ACTIONS.to_vec();
         surface.enabled = surface.actions.clone();
         let (w, _) = surface.logical_size();
@@ -1656,14 +1875,18 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            toolbar_x: 0,
             toolbar_y: 0,
+            list_x: 0,
             list_y: 0,
+            list_width: w,
             width: w,
             radial_subwheel: true,
+            side_attached: false,
         });
         assert!(surface.is_circular());
         assert!(surface.is_radial_subwheel());
-        assert!(surface.panel_divider_y().is_none());
+        assert!(surface.panel_divider().is_none());
         assert!(surface.panel_pagination().is_none());
         let (inner_r, outer_r) = surface.active_wheel_radii();
         let cx = outer_r.round() as i32;
@@ -1720,10 +1943,14 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            toolbar_x: 0,
             toolbar_y: 0,
+            list_x: 0,
             list_y: 64,
+            list_width: 340,
             width: 340,
             radial_subwheel: false,
+            side_attached: false,
         });
         let ltr = surface
             .panel_pagination_dir(false)
@@ -1764,7 +1991,7 @@ mod tests {
         let (left, top, cell_w, cell_h) = surface.cell_rect_dir(1, false);
         assert!(surface.hit_dir(left + cell_w / 2, top + cell_h / 2, false) == Some(Action::Copy));
         // Radial wheel compacts for icon-only mode while preserving a readable center hub (>= 55 DIP).
-        surface.radial = true;
+        surface.layout = menu::ToolbarLayout::Radial;
         surface.content = 0;
         let (r_both, _) = surface.logical_size();
         surface.content = 1;
@@ -1807,7 +2034,7 @@ mod tests {
         assert!(cut_l > del_l, "RTL must place first action on the right");
         assert!(surface.hit_dir(cut_l + cw / 2, ch / 2, true) == Some(Action::Cut));
         assert!(surface.hit_dir(del_l + cw / 2, ch / 2, true) == Some(Action::Delete));
-        surface.radial = true;
+        surface.layout = menu::ToolbarLayout::Radial;
         surface.panel = Some(Panel {
             kind: 3,
             items: (1..=20).map(|i| (i, format!("T{i}"))).collect(),
@@ -1816,10 +2043,14 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            toolbar_x: 0,
             toolbar_y: 0,
+            list_x: 0,
             list_y: 0,
+            list_width: 300,
             width: 300,
             radial_subwheel: true,
+            side_attached: false,
         });
         let ltr_slots = surface.subwheel_slots_dir(false);
         let rtl_slots = surface.subwheel_slots_dir(true);
@@ -1832,5 +2063,104 @@ mod tests {
             Some(PanelHit::Previous)
         );
         assert_eq!(surface.subwheel_slot_hit_dir(4, true), Some(PanelHit::Next));
+    }
+
+    #[test]
+    fn vertical_layouts_stack_rows_hit_test_and_open_side_attached_panels() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _ = crate::i18n::init_for_preference("tr");
+        let mut surface = Surface::new();
+        surface.actions = vec![Action::Cut, Action::Copy, Action::Paste, Action::More];
+        surface.enabled = surface.actions.clone();
+
+        surface.layout = menu::ToolbarLayout::VerticalList;
+        let (list_w, list_h) = surface.logical_size();
+        surface.layout = menu::ToolbarLayout::VerticalStack;
+        let (stack_w, stack_h) = surface.logical_size();
+        assert!(list_w > stack_w, "list rows are wider than stacked tiles");
+        assert!(list_h < stack_h, "list rows are more compact vertically");
+
+        surface.layout = menu::ToolbarLayout::VerticalList;
+        let (r0_l, r0_t, r0_w, r0_h) = surface.cell_rect_dir(0, false);
+        let (r1_l, r1_t, _, _) = surface.cell_rect_dir(1, false);
+        assert_eq!(r0_l, r1_l);
+        assert_eq!(r1_t, r0_t + r0_h);
+        assert_eq!(
+            surface.hit_dir(r0_l + r0_w / 2, r0_t + r0_h / 2, false),
+            Some(Action::Cut)
+        );
+        assert_eq!(
+            surface.hit_dir(r1_l + r0_w / 2, r1_t + r0_h / 2, false),
+            Some(Action::Copy)
+        );
+
+        // Side-attached panel on the right preserves vertical toolbar hits and vertical divider.
+        surface.panel = Some(Panel {
+            kind: 3,
+            items: (1..=12).map(|id| (id, format!("Item {id}"))).collect(),
+            page: 0,
+            page_size: 7,
+            hover: None,
+            pressed: None,
+            original: RECT::default(),
+            toolbar_x: 0,
+            toolbar_y: 0,
+            list_x: list_w,
+            list_y: 0,
+            list_width: 296,
+            width: list_w + 296,
+            radial_subwheel: false,
+            side_attached: true,
+        });
+        assert_eq!(
+            surface.panel_divider(),
+            Some(PanelDivider::Vertical(list_w as f32 + 0.5))
+        );
+        assert_eq!(surface.hit_dir(list_w / 2, 20, false), Some(Action::Cut));
+        assert_eq!(
+            surface.panel_hit_dir(list_w + 20, 20, false),
+            Some(PanelHit::Item(0))
+        );
+        let pager = surface.panel_pagination_dir(false).expect("side pager");
+        assert!(pager.label_left >= list_w);
+        assert!(pager.next.left + pager.next.width <= list_w + 296);
+        assert_eq!(
+            surface.panel_hit_dir(pager.next.left + 10, pager.next.top + 8, false),
+            Some(PanelHit::Next)
+        );
+
+        // Side anchor flips cleanly near monitor edges and mirrors in RTL.
+        let work = RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1040,
+        };
+        let near_left = RECT {
+            left: 120,
+            top: 200,
+            right: 280,
+            bottom: 420,
+        };
+        let (x_ltr, right_ltr) = side_panel_anchor_x(near_left, 160, 296, work, false);
+        assert!(right_ltr && x_ltr == 120);
+        let near_right = RECT {
+            left: 1740,
+            top: 200,
+            right: 1900,
+            bottom: 420,
+        };
+        let (x_flip, right_flip) = side_panel_anchor_x(near_right, 160, 296, work, false);
+        assert!(!right_flip && x_flip + 456 == 1900);
+        let mid = RECT {
+            left: 800,
+            top: 200,
+            right: 960,
+            bottom: 420,
+        };
+        let (x_rtl, right_rtl) = side_panel_anchor_x(mid, 160, 296, work, true);
+        assert!(!right_rtl && x_rtl + 456 == 960);
     }
 }
