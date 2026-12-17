@@ -282,7 +282,6 @@ settings-more-selected = { $count } seçili · { $first }
 accent-picker-title = Vurgu rengi
 accent-picker-heading = Vurgu rengi
 accent-picker-system = Sistem rengi
-accent-picker-presets = Hazır renkler
 accent-picker-apply = Uygula
 accent-picker-hint = #RRGGBB renk kodu girin veya paletten seçin
 accent-picker-invalid = Geçersiz renk kodu · Örnek: #0078D4

@@ -282,7 +282,6 @@ settings-more-selected = { $count } محدد · { $first }
 accent-picker-title = لون التمييز
 accent-picker-heading = لون التمييز
 accent-picker-system = لون النظام
-accent-picker-presets = ألوان جاهزة
 accent-picker-apply = تطبيق
 accent-picker-hint = أدخل رمز #RRGGBB أو اختر من لوحة الألوان
 accent-picker-invalid = رمز لون غير صالح · مثال: #0078D4

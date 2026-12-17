@@ -282,7 +282,6 @@ settings-more-selected = { $count } נבחרו · { $first }
 accent-picker-title = צבע הדגשה
 accent-picker-heading = צבע הדגשה
 accent-picker-system = צבע המערכת
-accent-picker-presets = צבעים מוכנים
 accent-picker-apply = החל
 accent-picker-hint = הזן קוד #RRGGBB או בחר מהפלטה
 accent-picker-invalid = קוד צבע לא תקין · דוגמה: #0078D4

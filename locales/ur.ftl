@@ -282,7 +282,6 @@ settings-more-selected = { $count } منتخب · { $first }
 accent-picker-title = نمایاں رنگ
 accent-picker-heading = نمایاں رنگ
 accent-picker-system = سسٹم رنگ
-accent-picker-presets = تیار رنگ
 accent-picker-apply = لاگو کریں
 accent-picker-hint = #RRGGBB کوڈ درج کریں یا پیلیٹ سے منتخب کریں
 accent-picker-invalid = غلط رنگ کوڈ · مثال: #0078D4

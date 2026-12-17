@@ -282,7 +282,6 @@ settings-more-selected = { $count } filifilia · { $first }
 accent-picker-title = Lanu fa'ailoga
 accent-picker-heading = Lanu fa'ailoga
 accent-picker-system = Lanu o le polokalame
-accent-picker-presets = Lanu ua saunia
 accent-picker-apply = Fa'aaoga
 accent-picker-hint = Tusi le code #RRGGBB pe filifili mai le palete
 accent-picker-invalid = Code lanu e le sa'o · Fa'ata'ita'iga: #0078D4

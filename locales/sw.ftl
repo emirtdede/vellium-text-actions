@@ -291,7 +291,6 @@ settings-more-selected = { $count } zimechaguliwa · { $first }
 accent-picker-title = Rangi ya lafudhi
 accent-picker-heading = Rangi ya lafudhi
 accent-picker-system = Rangi ya mfumo
-accent-picker-presets = Rangi zilizotayarishwa
 accent-picker-apply = Tumia
 accent-picker-hint = Weka msimbo #RRGGBB au chagua kutoka kwenye paleti
 accent-picker-invalid = Msimbo wa rangi si sahihi · Mfano: #0078D4

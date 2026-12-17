@@ -1,11 +1,10 @@
 //! AMOLED black Accent Color picker dialog with interactive 2D HSV palette, Hue slider,
-//! 12 curated presets, editable HEX code input, live preview, RTL, DPI, and High Contrast support.
+//! editable HEX code input, live preview, RTL, DPI, and High Contrast support.
 use super::{
     i18n, menu,
     ui_common::{
         DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
-        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        create_bgra_dc_target, high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use std::cell::{Cell, RefCell};
@@ -28,8 +27,8 @@ use windows::{
             HiDpi::*,
             Input::KeyboardAndMouse::{
                 GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
-                VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
-                VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                VK_BACK, VK_CONTROL, VK_DELETE, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_RETURN,
+                VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB,
             },
             WindowsAndMessaging::*,
         },
@@ -39,22 +38,19 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 468;
-const LOGICAL_H: i32 = 532;
+const LOGICAL_H: i32 = 440;
 const MARGIN: f32 = 16.0;
 const SV_LEFT: f32 = MARGIN;
-const SV_TOP: f32 = 52.0;
+const SV_TOP: f32 = 54.0;
 const SV_RIGHT: f32 = 452.0;
-const SV_BOTTOM: f32 = 232.0;
-const HUE_TOP: f32 = 244.0;
-const HUE_BOTTOM: f32 = 264.0;
-const PRESETS_LABEL_TOP: f32 = 276.0;
-const PRESETS_TOP: f32 = 298.0;
-const SWATCH_SIZE: f32 = 30.0;
-const HEX_CARD_TOP: f32 = 382.0;
-const HEX_CARD_BOTTOM: f32 = 446.0;
-const HINT_TOP: f32 = 452.0;
-const FOOTER_TOP: f32 = 482.0;
-const FOOTER_BOTTOM: f32 = 516.0;
+const SV_BOTTOM: f32 = 244.0;
+const HUE_TOP: f32 = 256.0;
+const HUE_BOTTOM: f32 = 276.0;
+const HEX_CARD_TOP: f32 = 290.0;
+const HEX_CARD_BOTTOM: f32 = 354.0;
+const HINT_TOP: f32 = 360.0;
+const FOOTER_TOP: f32 = 390.0;
+const FOOTER_BOTTOM: f32 = 424.0;
 
 const SV_BMP_W: u32 = 180;
 const SV_BMP_H: u32 = 90;
@@ -66,7 +62,6 @@ enum Hit {
     SystemBtn,
     SvCanvas,
     HueBar,
-    Swatch(usize),
     HexBox,
     ApplyBtn,
     DoneBtn,
@@ -75,7 +70,6 @@ enum Hit {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FocusTarget {
     SystemBtn,
-    Swatch(usize),
     HexBox,
     ApplyBtn,
     DoneBtn,
@@ -368,20 +362,6 @@ fn hue_rect() -> D2D_RECT_F {
     rect(SV_LEFT, HUE_TOP, SV_RIGHT, HUE_BOTTOM)
 }
 
-fn swatch_rect(index: usize, rtl: bool) -> D2D_RECT_F {
-    let col = index % 6;
-    let row = index / 6;
-    let total_w = SV_RIGHT - SV_LEFT;
-    let gap_x = (total_w - 6.0 * SWATCH_SIZE) / 5.0;
-    let left = if rtl {
-        SV_RIGHT - SWATCH_SIZE - col as f32 * (SWATCH_SIZE + gap_x)
-    } else {
-        SV_LEFT + col as f32 * (SWATCH_SIZE + gap_x)
-    };
-    let top = PRESETS_TOP + row as f32 * (SWATCH_SIZE + 10.0);
-    rect(left, top, left + SWATCH_SIZE, top + SWATCH_SIZE)
-}
-
 fn hex_row_rects(rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
     let top = HEX_CARD_TOP + 13.0;
     let bottom = HEX_CARD_BOTTOM - 13.0;
@@ -426,11 +406,6 @@ fn hit_test(x: f32, y: f32, rtl: bool) -> Option<Hit> {
     }
     if contains(hue_rect(), x, y) {
         return Some(Hit::HueBar);
-    }
-    for i in 0..menu::PRESET_ACCENTS.len() {
-        if contains(swatch_rect(i, rtl), x, y) {
-            return Some(Hit::Swatch(i));
-        }
     }
     let (_, input_rc, apply_rc) = hex_row_rects(rtl);
     if contains(input_rc, x, y) {
@@ -668,7 +643,6 @@ fn handle_hex_char(ch: char) -> bool {
 fn next_focus(current: Option<FocusTarget>, reverse: bool) -> FocusTarget {
     let order = [
         FocusTarget::SystemBtn,
-        FocusTarget::Swatch(0),
         FocusTarget::HexBox,
         FocusTarget::ApplyBtn,
         FocusTarget::DoneBtn,
@@ -680,11 +654,7 @@ fn next_focus(current: Option<FocusTarget>, reverse: bool) -> FocusTarget {
             FocusTarget::SystemBtn
         };
     };
-    let normalized = match cur {
-        FocusTarget::Swatch(_) => FocusTarget::Swatch(0),
-        other => other,
-    };
-    let idx = order.iter().position(|&t| t == normalized).unwrap_or(0);
+    let idx = order.iter().position(|&t| t == cur).unwrap_or(0);
     if reverse {
         order[(idx + order.len() - 1) % order.len()]
     } else {
@@ -859,7 +829,6 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                             if other.is_some() {
                                 st.focus = match other {
                                     Some(Hit::SystemBtn) => Some(FocusTarget::SystemBtn),
-                                    Some(Hit::Swatch(i)) => Some(FocusTarget::Swatch(i)),
                                     Some(Hit::ApplyBtn) => Some(FocusTarget::ApplyBtn),
                                     Some(Hit::DoneBtn) => Some(FocusTarget::DoneBtn),
                                     _ => None,
@@ -893,11 +862,6 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 if pressed.is_some() && pressed == hit {
                     match hit {
                         Some(Hit::SystemBtn) => apply_system_choice(),
-                        Some(Hit::Swatch(i)) => {
-                            if let Some(&rgb) = menu::PRESET_ACCENTS.get(i) {
-                                apply_rgb_choice(rgb, true, false);
-                            }
-                        }
                         Some(Hit::ApplyBtn) => {
                             let _ = apply_hex_input(true);
                         }
@@ -1077,36 +1041,6 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     }
                 } else {
                     match focus {
-                        Some(FocusTarget::Swatch(idx)) => {
-                            let rtl = i18n::is_rtl();
-                            let next_idx = match vk {
-                                VK_LEFT => Some(if rtl {
-                                    (idx + 1).min(menu::PRESET_ACCENTS.len() - 1)
-                                } else {
-                                    idx.saturating_sub(1)
-                                }),
-                                VK_RIGHT => Some(if rtl {
-                                    idx.saturating_sub(1)
-                                } else {
-                                    (idx + 1).min(menu::PRESET_ACCENTS.len() - 1)
-                                }),
-                                VK_UP => Some(idx.saturating_sub(6)),
-                                VK_DOWN => Some((idx + 6).min(menu::PRESET_ACCENTS.len() - 1)),
-                                VK_RETURN | VK_SPACE => {
-                                    if let Some(&rgb) = menu::PRESET_ACCENTS.get(idx) {
-                                        apply_rgb_choice(rgb, true, false);
-                                    }
-                                    None
-                                }
-                                _ => None,
-                            };
-                            if let Some(ni) = next_idx {
-                                STATE
-                                    .with(|s| s.borrow_mut().focus = Some(FocusTarget::Swatch(ni)));
-                            }
-                            let _ = InvalidateRect(Some(hwnd), None, false);
-                            return LRESULT(0);
-                        }
                         Some(FocusTarget::SystemBtn) if matches!(vk, VK_RETURN | VK_SPACE) => {
                             apply_system_choice();
                             let _ = InvalidateRect(Some(hwnd), None, false);
@@ -1146,9 +1080,7 @@ struct DialogPainter {
     factory: ID2D1Factory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
-    stroke: ID2D1StrokeStyle,
     title_fmt: IDWriteTextFormat,
-    label_fmt: IDWriteTextFormat,
     mono_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
     muted_fmt: IDWriteTextFormat,
@@ -1165,7 +1097,6 @@ impl DialogPainter {
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
             let (target, brush) = create_bgra_dc_target(&factory)?;
-            let stroke = create_round_stroke_style(&factory)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let locale = i18n::bcp47_wide();
             let rtl = i18n::is_rtl();
@@ -1192,19 +1123,6 @@ impl DialogPainter {
             let _ = title_fmt.SetTextAlignment(leading);
             let _ = title_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             let _ = title_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let label_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                12.5,
-                PCWSTR(locale.as_ptr()),
-            )?;
-            let _ = label_fmt.SetReadingDirection(dir);
-            let _ = label_fmt.SetTextAlignment(leading);
-            let _ = label_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
 
             let mono_fmt = write.CreateTextFormat(
                 w!("Consolas"),
@@ -1252,9 +1170,7 @@ impl DialogPainter {
                 factory,
                 target,
                 brush,
-                stroke,
                 title_fmt,
-                label_fmt,
                 mono_fmt,
                 center_fmt,
                 muted_fmt,
@@ -1508,69 +1424,6 @@ impl DialogPainter {
             self.target.DrawEllipse(&thumb, &self.brush, 2.8, None);
             self.brush.SetColor(&rgba(255, 255, 255, 1.0));
             self.target.DrawEllipse(&thumb, &self.brush, 1.5, None);
-
-            // Preset swatches section
-            i18n::with_wide("accent-picker-presets", |w| {
-                self.draw_wide(
-                    w,
-                    &self.label_fmt,
-                    rect(
-                        SV_LEFT + 2.0,
-                        PRESETS_LABEL_TOP,
-                        SV_RIGHT - 2.0,
-                        PRESETS_TOP - 2.0,
-                    ),
-                    text_muted,
-                );
-            });
-            for (i, &rgb) in menu::PRESET_ACCENTS.iter().enumerate() {
-                let r = swatch_rect(i, rtl);
-                let is_active = !use_system && active_rgb == rgb;
-                let hovered = hover == Some(Hit::Swatch(i));
-                let focused = focus == Some(FocusTarget::Swatch(i));
-                let fill = rgba(rgb.0, rgb.1, rgb.2, 1.0);
-                let border = if is_active || focused {
-                    rgba(255, 255, 255, 0.95)
-                } else if hovered {
-                    rgba(255, 255, 255, 0.65)
-                } else {
-                    rgba(255, 255, 255, 0.16)
-                };
-                self.fill_round(r, 8.0, fill, border);
-                if is_active {
-                    let check_rgb = menu::accent_text_rgb(rgb);
-                    self.brush
-                        .SetColor(&rgba(check_rgb.0, check_rgb.1, check_rgb.2, 1.0));
-                    let cx = (r.left + r.right) * 0.5;
-                    let cy = (r.top + r.bottom) * 0.5;
-                    self.target.DrawLine(
-                        Vector2 {
-                            X: cx - 5.0,
-                            Y: cy + 0.5,
-                        },
-                        Vector2 {
-                            X: cx - 1.4,
-                            Y: cy + 4.2,
-                        },
-                        &self.brush,
-                        2.1,
-                        Some(&self.stroke),
-                    );
-                    self.target.DrawLine(
-                        Vector2 {
-                            X: cx - 1.4,
-                            Y: cy + 4.2,
-                        },
-                        Vector2 {
-                            X: cx + 5.5,
-                            Y: cy - 3.6,
-                        },
-                        &self.brush,
-                        2.1,
-                        Some(&self.stroke),
-                    );
-                }
-            }
 
             // HEX input card
             self.fill_round(
@@ -1897,7 +1750,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hsv_rgb_round_trip_preserves_primaries_and_presets() {
+    fn hsv_rgb_round_trip_preserves_primaries_and_samples() {
         let samples = [
             (255, 0, 0),
             (0, 255, 0),
@@ -1908,8 +1761,12 @@ mod tests {
             (0, 0, 0),
             (255, 255, 255),
             (128, 128, 128),
+            (0x00, 0x78, 0xD4),
+            (0x00, 0xB2, 0x94),
+            (0xF7, 0x63, 0x0C),
+            (0xE3, 0x00, 0x8C),
         ];
-        for rgb in samples.into_iter().chain(menu::PRESET_ACCENTS) {
+        for rgb in samples {
             let (h, s, v) = rgb_to_hsv(rgb);
             let out = hsv_to_rgb(h, s, v);
             assert!(
@@ -1922,11 +1779,9 @@ mod tests {
     }
 
     #[test]
-    fn accent_picker_rtl_mirrors_header_swatches_and_footer() {
+    fn accent_picker_rtl_mirrors_header_hex_and_footer() {
         assert!(system_btn_rect(false).left > heading_rect(false).left);
         assert!(system_btn_rect(true).left < heading_rect(true).left);
-        assert!(swatch_rect(0, false).left < swatch_rect(5, false).left);
-        assert!(swatch_rect(0, true).left > swatch_rect(5, true).left);
         let (ltr_sw, _, ltr_ap) = hex_row_rects(false);
         let (rtl_sw, _, rtl_ap) = hex_row_rects(true);
         assert!(ltr_sw.left < ltr_ap.left);

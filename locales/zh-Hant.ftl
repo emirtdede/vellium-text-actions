@@ -282,7 +282,6 @@ settings-more-selected = 已選 { $count } 項 · { $first }
 accent-picker-title = 強調色
 accent-picker-heading = 強調色
 accent-picker-system = 系統色彩
-accent-picker-presets = 預設色彩
 accent-picker-apply = 套用
 accent-picker-hint = 輸入 #RRGGBB 色碼或從調色盤選取
 accent-picker-invalid = 無效的色碼 · 範例：#0078D4

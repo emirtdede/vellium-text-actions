@@ -285,7 +285,6 @@ settings-more-selected = { $count } valgt · { $first }
 accent-picker-title = Aksentfarge
 accent-picker-heading = Aksentfarge
 accent-picker-system = Systemfarge
-accent-picker-presets = Forhåndsvalgte farger
 accent-picker-apply = Bruk
 accent-picker-hint = Skriv inn en #RRGGBB-kode eller velg fra paletten
 accent-picker-invalid = Ugyldig fargekode · Eksempel: #0078D4

@@ -282,7 +282,6 @@ settings-more-selected = An zaɓi { $count } · { $first }
 accent-picker-title = Launin alama
 accent-picker-heading = Launin alama
 accent-picker-system = Launin tsari
-accent-picker-presets = Launuka na musamman
 accent-picker-apply = Aiwatar
 accent-picker-hint = Shigar da lambar #RRGGBB ko zaɓa daga fentin launi
 accent-picker-invalid = Lambar launi ba ta dace ba · Misali: #0078D4

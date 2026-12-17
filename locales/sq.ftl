@@ -285,7 +285,6 @@ settings-more-selected = { $count } zgjedhur · { $first }
 accent-picker-title = Ngjyra e theksimit
 accent-picker-heading = Ngjyra e theksimit
 accent-picker-system = Ngjyra e sistemit
-accent-picker-presets = Ngjyra të gatshme
 accent-picker-apply = Zbato
 accent-picker-hint = Shkruani kodin #RRGGBB ose zgjidhni nga paleta
 accent-picker-invalid = Kod i pavlefshëm ngjyre · Shembull: #0078D4

@@ -282,7 +282,6 @@ settings-more-selected = { $count } chwazi · { $first }
 accent-picker-title = Koulè aksan
 accent-picker-heading = Koulè aksan
 accent-picker-system = Koulè sistèm
-accent-picker-presets = Koulè pare
 accent-picker-apply = Aplike
 accent-picker-hint = Antre yon kòd #RRGGBB oswa chwazi nan palèt la
 accent-picker-invalid = Kòd koulè pa valab · Egzanp: #0078D4

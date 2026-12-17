@@ -282,7 +282,6 @@ settings-more-selected = { $count } தேர்வு · { $first }
 accent-picker-title = சிறப்பு நிறம்
 accent-picker-heading = சிறப்பு நிறம்
 accent-picker-system = கணினி நிறம்
-accent-picker-presets = தயார் நிறங்கள்
 accent-picker-apply = பயன்படுத்து
 accent-picker-hint = #RRGGBB குறியீட்டை உள்ளிடவும் அல்லது தட்டில் தேர்வு செய்க
 accent-picker-invalid = தவறான நிறக் குறியீடு · எடுத்துக்காட்டு: #0078D4

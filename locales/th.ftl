@@ -282,7 +282,6 @@ settings-more-selected = เลือกแล้ว { $count } · { $first }
 accent-picker-title = สีเน้น
 accent-picker-heading = สีเน้น
 accent-picker-system = สีของระบบ
-accent-picker-presets = สีที่ตั้งไว้
 accent-picker-apply = นำไปใช้
 accent-picker-hint = ป้อนรหัสสี #RRGGBB หรือเลือกจากจานสี
 accent-picker-invalid = รหัสสีไม่ถูกต้อง · ตัวอย่าง: #0078D4

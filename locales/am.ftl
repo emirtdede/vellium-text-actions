@@ -282,7 +282,6 @@ settings-more-selected = { $count } ተመርጧል · { $first }
 accent-picker-title = የማድመቂያ ቀለም
 accent-picker-heading = የማድመቂያ ቀለም
 accent-picker-system = የስርዓት ቀለም
-accent-picker-presets = ዝግጁ ቀለሞች
 accent-picker-apply = ተግብር
 accent-picker-hint = የ #RRGGBB ኮድ ያስገቡ ወይም ከፓሌት ይምረጡ
 accent-picker-invalid = ልክ ያልሆነ የቀለም ኮድ · ምሳሌ: #0078D4

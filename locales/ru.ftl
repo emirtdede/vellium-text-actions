@@ -294,7 +294,6 @@ settings-more-selected = Выбрано { $count } · { $first }
 accent-picker-title = Цвет акцента
 accent-picker-heading = Цвет акцента
 accent-picker-system = Системный цвет
-accent-picker-presets = Готовые цвета
 accent-picker-apply = Применить
 accent-picker-hint = Введите код #RRGGBB или выберите из палитры
 accent-picker-invalid = Неверный код цвета · Пример: #0078D4

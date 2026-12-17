@@ -291,7 +291,6 @@ settings-more-selected = { $count } valitud · { $first }
 accent-picker-title = Rõhuvärv
 accent-picker-heading = Rõhuvärv
 accent-picker-system = Süsteemivärv
-accent-picker-presets = Valmisvärvid
 accent-picker-apply = Rakenda
 accent-picker-hint = Sisesta #RRGGBB kood või vali paletist
 accent-picker-invalid = Vigane värvikood · Näide: #0078D4

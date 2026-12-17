@@ -282,7 +282,6 @@ settings-more-selected = { $count } akllasqa · { $first }
 accent-picker-title = Aksentu llimp'i
 accent-picker-heading = Aksentu llimp'i
 accent-picker-system = Sistema llimp'i
-accent-picker-presets = Wakichisqa llimp'ikuna
 accent-picker-apply = Churay
 accent-picker-hint = #RRGGBB códigota qillqay utaq paletamanta akllay
 accent-picker-invalid = Mana allin llimp'i código · Qallariy: #0078D4

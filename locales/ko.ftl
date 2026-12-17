@@ -282,7 +282,6 @@ settings-more-selected = { $count }개 선택 · { $first }
 accent-picker-title = 강조 색상
 accent-picker-heading = 강조 색상
 accent-picker-system = 시스템 색상
-accent-picker-presets = 기본 색상
 accent-picker-apply = 적용
 accent-picker-hint = #RRGGBB 코드를 입력하거나 팔레트에서 선택하세요
 accent-picker-invalid = 잘못된 색상 코드 · 예: #0078D4

@@ -300,7 +300,6 @@ settings-more-selected = Izbrano { $count } · { $first }
 accent-picker-title = Barva poudarka
 accent-picker-heading = Barva poudarka
 accent-picker-system = Sistemska barva
-accent-picker-presets = Prednastavljene barve
 accent-picker-apply = Uporabi
 accent-picker-hint = Vnesite kodo #RRGGBB ali izberite iz palete
 accent-picker-invalid = Neveljavna koda barve · Primer: #0078D4

@@ -291,7 +291,6 @@ settings-more-selected = { $count } επιλεγμένα · { $first }
 accent-picker-title = Χρώμα έμφασης
 accent-picker-heading = Χρώμα έμφασης
 accent-picker-system = Χρώμα συστήματος
-accent-picker-presets = Έτοιμα χρώματα
 accent-picker-apply = Εφαρμογή
 accent-picker-hint = Εισαγάγετε κωδικό #RRGGBB ή επιλέξτε από την παλέτα
 accent-picker-invalid = Μη έγκυρος κωδικός χρώματος · Παράδειγμα: #0078D4

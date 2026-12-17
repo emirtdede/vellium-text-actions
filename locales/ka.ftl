@@ -282,7 +282,6 @@ settings-more-selected = არჩეულია { $count } · { $first }
 accent-picker-title = აქცენტის ფერი
 accent-picker-heading = აქცენტის ფერი
 accent-picker-system = სისტემის ფერი
-accent-picker-presets = მზა ფერები
 accent-picker-apply = გამოყენება
 accent-picker-hint = შეიყვანეთ #RRGGBB კოდი ან აირჩიეთ პალიტრიდან
 accent-picker-invalid = ფერის კოდი არასწორია · მაგალითი: #0078D4

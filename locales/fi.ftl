@@ -294,7 +294,6 @@ settings-more-selected = { $count } valittu · { $first }
 accent-picker-title = Korostusväri
 accent-picker-heading = Korostusväri
 accent-picker-system = Järjestelmäväri
-accent-picker-presets = Valmiit värit
 accent-picker-apply = Käytä
 accent-picker-hint = Syötä #RRGGBB-koodi tai valitse paletista
 accent-picker-invalid = Virheellinen värikoodi · Esimerkki: #0078D4

@@ -282,7 +282,6 @@ settings-more-selected = Ahọpụtara { $count } · { $first }
 accent-picker-title = Agba njirimara
 accent-picker-heading = Agba njirimara
 accent-picker-system = Agba sistemụ
-accent-picker-presets = Agba dị njikere
 accent-picker-apply = Tinye
 accent-picker-hint = Tinye koodu #RRGGBB ma ọ bụ họrọ na palet
 accent-picker-invalid = Koodu agba adịghị mma · Ọmụmaatụ: #0078D4

@@ -297,7 +297,6 @@ settings-more-selected = Изабрано { $count } · { $first }
 accent-picker-title = Боја истицања
 accent-picker-heading = Боја истицања
 accent-picker-system = Боја система
-accent-picker-presets = Унапред подешене боје
 accent-picker-apply = Примени
 accent-picker-hint = Унесите #RRGGBB кôд или изаберите из палете
 accent-picker-invalid = Неисправан кôд боје · Пример: #0078D4

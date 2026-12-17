@@ -282,7 +282,6 @@ settings-more-selected = Kukhethwe { $count } · { $first }
 accent-picker-title = Umbala wokugqamisa
 accent-picker-heading = Umbala wokugqamisa
 accent-picker-system = Umbala wesistimu
-accent-picker-presets = Imibala esilungisiwe
 accent-picker-apply = Sebenzisa
 accent-picker-hint = Faka ikhodi ye-#RRGGBB noma khetha kuphalethi
 accent-picker-invalid = Ikhodi yombala ayivumelekile · Isibonelo: #0078D4

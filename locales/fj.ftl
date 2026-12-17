@@ -282,7 +282,6 @@ settings-more-selected = { $count } digitaki · { $first }
 accent-picker-title = Roka ni vakabibitaki
 accent-picker-heading = Roka ni vakabibitaki
 accent-picker-system = Roka ni ivakarau
-accent-picker-presets = Roka vakarautaki
 accent-picker-apply = Vakayagataka
 accent-picker-hint = Biuta e dua na kodi #RRGGBB se digitaka mai na peleti
 accent-picker-invalid = Kodi ni roka cala · Ivakaraitaki: #0078D4

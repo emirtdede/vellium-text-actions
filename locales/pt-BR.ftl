@@ -294,7 +294,6 @@ settings-more-selected = { $count } selecionados · { $first }
 accent-picker-title = Cor de destaque
 accent-picker-heading = Cor de destaque
 accent-picker-system = Cor do sistema
-accent-picker-presets = Cores predefinidas
 accent-picker-apply = Aplicar
 accent-picker-hint = Digite um código #RRGGBB ou escolha na paleta
 accent-picker-invalid = Código de cor inválido · Exemplo: #0078D4

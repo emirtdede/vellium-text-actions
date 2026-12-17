@@ -282,7 +282,6 @@ settings-more-selected = { $count } tanlangan · { $first }
 accent-picker-title = Urg'u rangi
 accent-picker-heading = Urg'u rangi
 accent-picker-system = Tizim rangi
-accent-picker-presets = Tayyor ranglar
 accent-picker-apply = Qo'llash
 accent-picker-hint = #RRGGBB kodini kiriting yoki palitradan tanlang
 accent-picker-invalid = Noto'g'ri rang kodi · Misol: #0078D4

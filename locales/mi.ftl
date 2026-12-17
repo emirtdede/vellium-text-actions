@@ -282,7 +282,6 @@ settings-more-selected = { $count } kua tīpako · { $first }
 accent-picker-title = Tae miramira
 accent-picker-heading = Tae miramira
 accent-picker-system = Tae pūnaha
-accent-picker-presets = Ngā tae kua whakaritea
 accent-picker-apply = Hoatu
 accent-picker-hint = Tāuruhia he waehere #RRGGBB, tīpakohia rānei i te papatae
 accent-picker-invalid = Waehere tae muhu · Tauira: #0078D4

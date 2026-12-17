@@ -282,7 +282,6 @@ settings-more-selected = { $count } ఎంచుకోబడింది · { $f
 accent-picker-title = యాక్సెంట్ రంగు
 accent-picker-heading = యాక్సెంట్ రంగు
 accent-picker-system = సిస్టమ్ రంగు
-accent-picker-presets = సిద్ధమైన రంగులు
 accent-picker-apply = వర్తింపజేయి
 accent-picker-hint = #RRGGBB కోడ్ నమోదు చేయండి లేదా ప్యాలెట్ నుండి ఎంచుకోండి
 accent-picker-invalid = చెల్లని రంగు కోడ్ · ఉదాహరణ: #0078D4

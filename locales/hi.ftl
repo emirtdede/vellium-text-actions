@@ -282,7 +282,6 @@ settings-more-selected = { $count } चयनित · { $first }
 accent-picker-title = एक्सेंट रंग
 accent-picker-heading = एक्सेंट रंग
 accent-picker-system = सिस्टम रंग
-accent-picker-presets = प्रीसेट रंग
 accent-picker-apply = लागू करें
 accent-picker-hint = #RRGGBB कोड दर्ज करें या पैलेट से चुनें
 accent-picker-invalid = अमान्य रंग कोड · उदाहरण: #0078D4

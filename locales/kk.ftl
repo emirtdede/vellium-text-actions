@@ -282,7 +282,6 @@ settings-more-selected = { $count } таңдалды · { $first }
 accent-picker-title = Екпін түсі
 accent-picker-heading = Екпін түсі
 accent-picker-system = Жүйе түсі
-accent-picker-presets = Дайын түстер
 accent-picker-apply = Қолдану
 accent-picker-hint = #RRGGBB кодын енгізіңіз немесе палитрадан таңдаңыз
 accent-picker-invalid = Жарамсыз түс коды · Мысалы: #0078D4

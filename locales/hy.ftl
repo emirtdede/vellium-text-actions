@@ -282,7 +282,6 @@ settings-more-selected = Ընտրված է { $count } · { $first }
 accent-picker-title = Շեշտադրման գույն
 accent-picker-heading = Շեշտադրման գույն
 accent-picker-system = Համակարգի գույն
-accent-picker-presets = Պատրաստի գույներ
 accent-picker-apply = Կիրառել
 accent-picker-hint = Մուտքագրեք #RRGGBB կոդ կամ ընտրեք ներկապնակից
 accent-picker-invalid = Անվավեր գույնի կոդ · Օրինակ՝ #0078D4

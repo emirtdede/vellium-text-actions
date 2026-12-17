@@ -282,7 +282,6 @@ settings-more-selected = { $count } dipilih · { $first }
 accent-picker-title = Warna aksen
 accent-picker-heading = Warna aksen
 accent-picker-system = Warna sistem
-accent-picker-presets = Warna preset
 accent-picker-apply = Terapkan
 accent-picker-hint = Masukkan kode #RRGGBB atau pilih dari palet
 accent-picker-invalid = Kode warna tidak valid · Contoh: #0078D4

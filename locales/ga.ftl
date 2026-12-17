@@ -291,7 +291,6 @@ settings-more-selected = { $count } roghnaithe · { $first }
 accent-picker-title = Dath aibhsithe
 accent-picker-heading = Dath aibhsithe
 accent-picker-system = Dath an chórais
-accent-picker-presets = Dathanna réamhshocraithe
 accent-picker-apply = Cuir i bhfeidhm
 accent-picker-hint = Cuir isteach cód #RRGGBB nó roghnaigh ón bpailéad
 accent-picker-invalid = Cód datha neamhbhailí · Sampla: #0078D4

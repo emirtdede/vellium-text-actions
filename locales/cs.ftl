@@ -298,7 +298,6 @@ settings-more-selected = Vybráno { $count } · { $first }
 accent-picker-title = Barva zvýraznění
 accent-picker-heading = Barva zvýraznění
 accent-picker-system = Systémová barva
-accent-picker-presets = Předvolené barvy
 accent-picker-apply = Použít
 accent-picker-hint = Zadejte kód #RRGGBB nebo vyberte z palety
 accent-picker-invalid = Neplatný kód barvy · Příklad: #0078D4

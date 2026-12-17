@@ -282,7 +282,6 @@ settings-more-selected = { $count } 件選択 · { $first }
 accent-picker-title = アクセントカラー
 accent-picker-heading = アクセントカラー
 accent-picker-system = システムカラー
-accent-picker-presets = プリセット色
 accent-picker-apply = 適用
 accent-picker-hint = #RRGGBB コードを入力するかパレットから選択
 accent-picker-invalid = 無効なカラーコード · 例: #0078D4

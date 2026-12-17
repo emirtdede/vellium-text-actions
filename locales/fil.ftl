@@ -282,7 +282,6 @@ settings-more-selected = { $count } napili · { $first }
 accent-picker-title = Kulay ng diin
 accent-picker-heading = Kulay ng diin
 accent-picker-system = Kulay ng sistema
-accent-picker-presets = Mga nakahandang kulay
 accent-picker-apply = Ilapat
 accent-picker-hint = Maglagay ng #RRGGBB hex code o pumili sa paleta
 accent-picker-invalid = Hindi wastong code ng kulay · Halimbawa: #0078D4

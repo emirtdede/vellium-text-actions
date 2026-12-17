@@ -282,7 +282,6 @@ settings-more-selected = Đã chọn { $count } · { $first }
 accent-picker-title = Màu nhấn
 accent-picker-heading = Màu nhấn
 accent-picker-system = Màu hệ thống
-accent-picker-presets = Màu có sẵn
 accent-picker-apply = Áp dụng
 accent-picker-hint = Nhập mã màu #RRGGBB hoặc chọn từ bảng màu
 accent-picker-invalid = Mã màu không hợp lệ · Ví dụ: #0078D4

@@ -30,13 +30,19 @@ pub(super) const TOOL_MENU: u32 = WM_APP + 5;
 pub(super) const REPLACE_FEEDBACK: u32 = WM_APP + 6;
 
 pub(super) static ENABLED: AtomicBool = AtomicBool::new(true);
-const DEFAULTS: u32 = 0xFF;
+// Curated zero-clutter first-run toolbar actions: Cut, Copy, Paste, Search, Translate, More
+// (6 buttons on editable fields, 4 on read-only text; Delete & Transform remain 1 click away).
+const DEFAULTS: u32 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7);
 const DISABLED_BIT: u32 = 1 << 30;
 static PREFERENCES: AtomicU32 = AtomicU32::new(DEFAULTS);
 static LANGUAGE_PREF: RwLock<String> = RwLock::new(String::new());
 pub(super) const TRANSFORM_COUNT: usize = text::TRANSFORMS.len();
 const ALL_TRANSFORMS_MASK: u32 = (1_u32 << TRANSFORM_COUNT) - 1;
-static TRANSFORM_MASK: AtomicU32 = AtomicU32::new(ALL_TRANSFORMS_MASK);
+// Curated everyday transforms (6 items fitting on 1 page without pagination):
+// UPPERCASE, lowercase, Title Case, Sentence case, Trim whitespace, Remove line breaks.
+const DEFAULT_TRANSFORMS_MASK: u32 =
+    (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 12) | (1 << 15);
+static TRANSFORM_MASK: AtomicU32 = AtomicU32::new(DEFAULT_TRANSFORMS_MASK);
 static TRANSFORM_ORDER: Mutex<[u8; TRANSFORM_COUNT]> = Mutex::new(default_transform_order());
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,7 +78,11 @@ pub(super) const MORE_ITEMS: [MoreItem; 12] = [
 
 pub(super) const MORE_COUNT: usize = MORE_ITEMS.len();
 const ALL_MORE_MASK: u32 = (1_u32 << MORE_COUNT) - 1;
-static MORE_MASK: AtomicU32 = AtomicU32::new(ALL_MORE_MASK);
+// Curated More menu: 5 always-visible non-redundant items (PlainCopy, AppendClipboard, Transform,
+// Stats, Settings) + 3 smart contextual items (QuickCalc, OpenLink, SendEmail).
+const DEFAULT_MORE_MASK: u32 =
+    (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 7) | (1 << 10) | (1 << 11);
+static MORE_MASK: AtomicU32 = AtomicU32::new(DEFAULT_MORE_MASK);
 static MORE_ORDER: Mutex<[u8; MORE_COUNT]> = Mutex::new(default_more_order());
 
 const fn default_more_order() -> [u8; MORE_COUNT] {
@@ -112,20 +122,6 @@ pub(super) const PREVIEW_BACKDROP_COUNT: usize = 5;
 const ACCENT_SYSTEM: u32 = 0;
 const ACCENT_CUSTOM_FLAG: u32 = 0x0100_0000;
 static ACCENT_COLOR: AtomicU32 = AtomicU32::new(ACCENT_SYSTEM);
-pub(super) const PRESET_ACCENTS: [(u8, u8, u8); 12] = [
-    (0x00, 0x78, 0xD4), // Windows Blue
-    (0x00, 0x99, 0xBC), // Cyan
-    (0x00, 0xB2, 0x94), // Mint Emerald
-    (0x10, 0x89, 0x3E), // Forest Green
-    (0x7A, 0x75, 0x74), // Graphite
-    (0x87, 0x64, 0xB8), // Violet
-    (0xB1, 0x46, 0xC2), // Orchid
-    (0xE3, 0x00, 0x8C), // Magenta
-    (0xE8, 0x11, 0x23), // Crimson
-    (0xF7, 0x63, 0x0C), // Sunset Orange
-    (0xFF, 0xB9, 0x00), // Amber Gold
-    (0xE5, 0xE7, 0xEB), // Silver
-];
 
 const fn default_transform_order() -> [u8; TRANSFORM_COUNT] {
     let mut order = [0_u8; TRANSFORM_COUNT];
@@ -1297,9 +1293,9 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     let lang_saved = save_language_preference(i18n::SYSTEM_PREF);
     ok &= lang_saved;
     // DEFAULTS already stores legacy Preference::Transform = 0, so skip the redundant registry write.
-    ok &= save_transform_mask_inner(ALL_TRANSFORMS_MASK, false);
+    ok &= save_transform_mask_inner(DEFAULT_TRANSFORMS_MASK, false);
     ok &= save_transform_order(default_transform_order());
-    ok &= save_more_mask(ALL_MORE_MASK);
+    ok &= save_more_mask(DEFAULT_MORE_MASK);
     ok &= save_more_order(default_more_order());
     ok &= set_custom_accent_rgb(None);
     set_preview_backdrop(0);
@@ -1649,7 +1645,7 @@ pub(super) fn load_settings() {
         Some(raw) => raw & ALL_TRANSFORMS_MASK,
         None => match Preference::Transform.get() {
             k if (1..=TRANSFORM_COUNT).contains(&k) => 1_u32 << (k - 1),
-            _ => ALL_TRANSFORMS_MASK,
+            _ => DEFAULT_TRANSFORMS_MASK,
         },
     };
     TRANSFORM_MASK.store(mask, Relaxed);
@@ -1658,8 +1654,8 @@ pub(super) fn load_settings() {
     {
         *slot = order;
     }
-    let more_mask =
-        read_dword(SETTINGS_KEY, w!("MoreMask")).map_or(ALL_MORE_MASK, |raw| raw & ALL_MORE_MASK);
+    let more_mask = read_dword(SETTINGS_KEY, w!("MoreMask"))
+        .map_or(DEFAULT_MORE_MASK, |raw| raw & ALL_MORE_MASK);
     MORE_MASK.store(more_mask, Relaxed);
     if let Some(order) = read_more_order()
         && let Ok(mut slot) = MORE_ORDER.lock()
@@ -2576,13 +2572,23 @@ mod tests {
         );
         assert_eq!(decode_accent(0x0200_1122), None);
 
-        for rgb in PRESET_ACCENTS.into_iter().chain([
+        for rgb in [
+            (0x00, 0x78, 0xD4),
+            (0x00, 0x99, 0xBC),
+            (0x00, 0xB2, 0x94),
+            (0x10, 0x89, 0x3E),
+            (0x87, 0x64, 0xB8),
+            (0xE3, 0x00, 0x8C),
+            (0xE8, 0x11, 0x23),
+            (0xF7, 0x63, 0x0C),
+            (0xFF, 0xB9, 0x00),
+            (0xE5, 0xE7, 0xEB),
             (0, 0, 0),
             (255, 255, 255),
             (255, 255, 0),
             (0, 255, 0),
             (128, 128, 128),
-        ]) {
+        ] {
             let ink = accent_text_rgb(rgb);
             assert!(
                 contrast_ratio_rgb(rgb, ink) >= 4.5,
@@ -2639,5 +2645,30 @@ mod tests {
             url.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![6, 1, 11]
         );
+    }
+
+    #[test]
+    fn curated_first_run_defaults_stay_focused_and_non_redundant() {
+        // Toolbar defaults: 6 clean actions (Cut, Copy, Paste, Search, Translate, More).
+        assert_eq!((DEFAULTS & 0xFF).count_ones(), 6);
+        assert_eq!(DEFAULTS & (1 << 3), 0); // Delete opt-in
+        assert_eq!(DEFAULTS & (1 << 6), 0); // Transform inside More by default
+
+        // Transform defaults: 6 everyday transforms fitting cleanly on 1 page without pagination.
+        assert_eq!(DEFAULT_TRANSFORMS_MASK.count_ones(), 6);
+        assert_eq!(
+            DEFAULT_TRANSFORMS_MASK & ALL_TRANSFORMS_MASK,
+            DEFAULT_TRANSFORMS_MASK
+        );
+
+        // More defaults: 8 items (5 always-visible + 3 smart contextual; Search/Translate not duplicated).
+        assert_eq!(DEFAULT_MORE_MASK.count_ones(), 8);
+        assert_eq!(DEFAULT_MORE_MASK & ALL_MORE_MASK, DEFAULT_MORE_MASK);
+        let default_more: Vec<MoreItem> = (0..MORE_COUNT)
+            .filter(|&i| (DEFAULT_MORE_MASK & (1 << i)) != 0)
+            .map(|i| MORE_ITEMS[i])
+            .collect();
+        let plain_more = build_more_panel_items("Hello world", &default_more, true, false);
+        assert_eq!(plain_more.len(), 5);
     }
 }

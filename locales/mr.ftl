@@ -282,7 +282,6 @@ settings-more-selected = { $count } निवडले · { $first }
 accent-picker-title = अॅक्सेंट रंग
 accent-picker-heading = अॅक्सेंट रंग
 accent-picker-system = सिस्टम रंग
-accent-picker-presets = तयार रंग
 accent-picker-apply = लागू करा
 accent-picker-hint = #RRGGBB कोड टाका किंवा पॅलेटमधून निवडा
 accent-picker-invalid = अवैध रंग कोड · उदाहरण: #0078D4

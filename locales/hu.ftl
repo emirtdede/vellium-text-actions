@@ -282,7 +282,6 @@ settings-more-selected = { $count } kijelölve · { $first }
 accent-picker-title = Kiemelőszín
 accent-picker-heading = Kiemelőszín
 accent-picker-system = Rendszerszín
-accent-picker-presets = Előre beállított színek
 accent-picker-apply = Alkalmaz
 accent-picker-hint = Adjon meg #RRGGBB kódot vagy válasszon a palettáról
 accent-picker-invalid = Érvénytelen színkód · Példa: #0078D4

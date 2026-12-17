@@ -282,7 +282,6 @@ settings-more-selected = Ti yan { $count } · { $first }
 accent-picker-title = Awọ afihan
 accent-picker-heading = Awọ afihan
 accent-picker-system = Awọ eto
-accent-picker-presets = Awọn awọ ti a ṣeto
 accent-picker-apply = Lo
 accent-picker-hint = Tẹ koodu #RRGGBB sii tabi yan lati inu palẹti
 accent-picker-invalid = Koodu awọ ko tọ · Apẹẹrẹ: #0078D4

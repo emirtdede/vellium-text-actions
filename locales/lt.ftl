@@ -294,7 +294,6 @@ settings-more-selected = Pasirinkta { $count } · { $first }
 accent-picker-title = Akcento spalva
 accent-picker-heading = Akcento spalva
 accent-picker-system = Sistemos spalva
-accent-picker-presets = Paruoštos spalvos
 accent-picker-apply = Taikyti
 accent-picker-hint = Įveskite #RRGGBB kodą arba pasirinkite iš paletės
 accent-picker-invalid = Netinkamas spalvos kodas · Pavyzdys: #0078D4

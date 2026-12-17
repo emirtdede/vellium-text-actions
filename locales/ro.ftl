@@ -294,7 +294,6 @@ settings-more-selected = { $count } selectate · { $first }
 accent-picker-title = Culoare de accent
 accent-picker-heading = Culoare de accent
 accent-picker-system = Culoare de sistem
-accent-picker-presets = Culori presetate
 accent-picker-apply = Aplică
 accent-picker-hint = Introdu un cod #RRGGBB sau alege din paletă
 accent-picker-invalid = Cod de culoare invalid · Exemplu: #0078D4

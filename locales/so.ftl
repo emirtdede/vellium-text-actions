@@ -282,7 +282,6 @@ settings-more-selected = { $count } la doortay · { $first }
 accent-picker-title = Midabka muujinta
 accent-picker-heading = Midabka muujinta
 accent-picker-system = Midabka nidaamka
-accent-picker-presets = Midabyada diyaarka ah
 accent-picker-apply = Codso
 accent-picker-hint = Geli koodhka #RRGGBB ama ka dooro saxanka
 accent-picker-invalid = Koodhka midabku waa khalad · Tusaale: #0078D4

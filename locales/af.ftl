@@ -291,7 +291,6 @@ settings-more-selected = { $count } gekies · { $first }
 accent-picker-title = Aksentkleur
 accent-picker-heading = Aksentkleur
 accent-picker-system = Stelselkleur
-accent-picker-presets = Voorafgestelde kleure
 accent-picker-apply = Pas toe
 accent-picker-hint = Voer 'n #RRGGBB-kode in of kies uit die palet
 accent-picker-invalid = Ongeldige kleurkode · Voorbeeld: #0078D4

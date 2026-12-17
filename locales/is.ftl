@@ -288,7 +288,6 @@ settings-more-selected = { $count } valið · { $first }
 accent-picker-title = Áherslulitur
 accent-picker-heading = Áherslulitur
 accent-picker-system = Kerfislitur
-accent-picker-presets = Forstilltir litir
 accent-picker-apply = Virkja
 accent-picker-hint = Sláðu inn #RRGGBB kóða eða veldu úr litaspjaldi
 accent-picker-invalid = Ógildur litakóði · Dæmi: #0078D4

@@ -294,7 +294,6 @@ settings-more-selected = { $count } selected · { $first }
 accent-picker-title = Accent color
 accent-picker-heading = Accent color
 accent-picker-system = System default
-accent-picker-presets = Preset colors
 accent-picker-apply = Apply
 accent-picker-hint = Enter a #RRGGBB hex code or pick from the palette
 accent-picker-invalid = Invalid color code · Example: #0078D4

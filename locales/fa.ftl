@@ -282,7 +282,6 @@ settings-more-selected = { $count } انتخاب شده · { $first }
 accent-picker-title = رنگ تأکید
 accent-picker-heading = رنگ تأکید
 accent-picker-system = رنگ سیستم
-accent-picker-presets = رنگ‌های آماده
 accent-picker-apply = اعمال
 accent-picker-hint = کد #RRGGBB وارد کنید یا از پالت انتخاب کنید
 accent-picker-invalid = کد رنگ نامعتبر است · نمونه: #0078D4

@@ -282,7 +282,6 @@ settings-more-selected = { $count } নির্বাচিত · { $first }
 accent-picker-title = অ্যাকসেন্ট রঙ
 accent-picker-heading = অ্যাকসেন্ট রঙ
 accent-picker-system = সিস্টেম রঙ
-accent-picker-presets = প্রিসেট রঙ
 accent-picker-apply = প্রয়োগ করুন
 accent-picker-hint = #RRGGBB হেক্স কোড লিখুন বা প্যালেট থেকে বেছে নিন
 accent-picker-invalid = অবৈধ রঙের কোড · উদাহরণ: #0078D4

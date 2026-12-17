@@ -291,7 +291,6 @@ settings-more-selected = Atlasīti { $count } · { $first }
 accent-picker-title = Akcenta krāsa
 accent-picker-heading = Akcenta krāsa
 accent-picker-system = Sistēmas krāsa
-accent-picker-presets = Iepriekš iestatītās krāsas
 accent-picker-apply = Lietot
 accent-picker-hint = Ievadiet #RRGGBB kodu vai izvēlieties no paletes
 accent-picker-invalid = Nederīgs krāsas kods · Piemērs: #0078D4

@@ -297,7 +297,6 @@ settings-more-selected = Odabrano { $count } · { $first }
 accent-picker-title = Boja naglaska
 accent-picker-heading = Boja naglaska
 accent-picker-system = Boja sustava
-accent-picker-presets = Unaprijed zadane boje
 accent-picker-apply = Primijeni
 accent-picker-hint = Unesite #RRGGBB kôd ili odaberite iz palete
 accent-picker-invalid = Neispravan kôd boje · Primjer: #0078D4

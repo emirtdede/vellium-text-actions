@@ -1892,13 +1892,23 @@ mod tests {
     fn custom_accent_colors_meet_wcag_aa_contrast_across_all_themes_and_backdrops() {
         let dark_desktop = rgba(0.0, 0.0, 0.0, 1.0);
         let light_desktop = rgba(1.0, 1.0, 1.0, 1.0);
-        let accents = crate::menu::PRESET_ACCENTS.into_iter().chain([
+        let accents = [
+            (0x00, 0x78, 0xD4),
+            (0x00, 0x99, 0xBC),
+            (0x00, 0xB2, 0x94),
+            (0x10, 0x89, 0x3E),
+            (0x87, 0x64, 0xB8),
+            (0xE3, 0x00, 0x8C),
+            (0xE8, 0x11, 0x23),
+            (0xF7, 0x63, 0x0C),
+            (0xFF, 0xB9, 0x00),
+            (0xE5, 0xE7, 0xEB),
             (0, 0, 0),
             (255, 255, 255),
             (255, 255, 0),
             (0, 255, 0),
             (255, 0, 255),
-        ]);
+        ];
         for rgb in accents {
             for theme in 0..=5_usize {
                 for light in [false, true] {
