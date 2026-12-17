@@ -799,6 +799,8 @@ impl Surface {
             self.enabled.clear();
             let has_text = !selection.text.is_empty();
             let has_clipboard_text = IsClipboardFormatAvailable(13).is_ok();
+            let has_searches = menu::enabled_search_count() > 0;
+            let has_translates = menu::effective_translate_count() > 0;
             let has_transforms = menu::selected_transform_count() > 0;
             let candidates = if has_text {
                 &ACTIONS[..]
@@ -811,7 +813,10 @@ impl Surface {
                 {
                     continue;
                 }
-                if action == Action::Transform && !has_transforms {
+                if (action == Action::Search && !has_searches)
+                    || (action == Action::Translate && !has_translates)
+                    || (action == Action::Transform && !has_transforms)
+                {
                     if has_text {
                         self.actions.push(action);
                     }
@@ -1013,10 +1018,21 @@ impl Surface {
                                             LPARAM(0),
                                         );
                                     }
+                                } else if kind == 4 && item_id == 3 {
+                                    if menu::effective_translate_count() > 1 {
+                                        let _ = self.open_panel(hwnd, 2);
+                                    } else if menu::effective_translate_count() == 1 {
+                                        let _ = PostMessageW(
+                                            Some(hwnd),
+                                            PANEL_CHOICE,
+                                            WPARAM(4),
+                                            LPARAM(3),
+                                        );
+                                    }
                                 } else if kind == 4 && item_id == 6 {
-                                    if menu::Preference::Search.get() == 3 {
+                                    if menu::enabled_search_count() > 1 {
                                         let _ = self.open_panel(hwnd, 1);
-                                    } else {
+                                    } else if menu::enabled_search_count() == 1 {
                                         let _ = PostMessageW(
                                             Some(hwnd),
                                             PANEL_CHOICE,

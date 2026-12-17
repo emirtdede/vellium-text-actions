@@ -117,6 +117,219 @@ impl MoreItem {
         matches!(self, Self::QuickCalc | Self::OpenLink | Self::SendEmail)
     }
 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum SearchKind {
+    Builtin(text::BuiltinSearch),
+    Custom { name: String, template: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct SearchEntry {
+    pub(super) kind: SearchKind,
+    pub(super) enabled: bool,
+}
+
+impl SearchEntry {
+    pub(super) fn label(&self) -> &str {
+        match &self.kind {
+            SearchKind::Builtin(b) => b.label(),
+            SearchKind::Custom { name, .. } => name.as_str(),
+        }
+    }
+
+    pub(super) fn is_custom(&self) -> bool {
+        matches!(self.kind, SearchKind::Custom { .. })
+    }
+
+    pub(super) fn build_url(&self, query: &str, active_lang: &str) -> Option<String> {
+        match &self.kind {
+            SearchKind::Builtin(b) => b.url(query, active_lang),
+            SearchKind::Custom { template, .. } => text::build_custom_search_url(template, query),
+        }
+    }
+}
+
+pub(super) const TRANSLATE_AUTO_TAG: &str = "auto";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct ResolvedTranslateTarget {
+    pub(super) tag: &'static str,
+    pub(super) autonym: &'static str,
+}
+
+static SEARCH_ENTRIES: Mutex<Option<Vec<SearchEntry>>> = Mutex::new(None);
+static TRANSLATE_PROVIDER: AtomicU32 = AtomicU32::new(0);
+static TRANSLATE_TARGETS: Mutex<Option<Vec<String>>> = Mutex::new(None);
+
+fn default_search_entries() -> Vec<SearchEntry> {
+    text::BUILTIN_SEARCHES
+        .into_iter()
+        .map(|b| SearchEntry {
+            kind: SearchKind::Builtin(b),
+            enabled: b == text::BuiltinSearch::Google,
+        })
+        .collect()
+}
+
+fn legacy_search_entries(legacy_pref: usize) -> Vec<SearchEntry> {
+    text::BUILTIN_SEARCHES
+        .into_iter()
+        .map(|b| {
+            let enabled = match legacy_pref {
+                1 => b == text::BuiltinSearch::Bing,
+                2 => b == text::BuiltinSearch::DuckDuckGo,
+                3 => matches!(
+                    b,
+                    text::BuiltinSearch::Google
+                        | text::BuiltinSearch::Bing
+                        | text::BuiltinSearch::DuckDuckGo
+                ),
+                _ => b == text::BuiltinSearch::Google,
+            };
+            SearchEntry {
+                kind: SearchKind::Builtin(b),
+                enabled,
+            }
+        })
+        .collect()
+}
+
+fn serialize_search_entries(entries: &[SearchEntry]) -> String {
+    let mut out = String::new();
+    for entry in entries {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        let flag = if entry.enabled { '1' } else { '0' };
+        match &entry.kind {
+            SearchKind::Builtin(b) => {
+                out.push(flag);
+                out.push_str("\tB\t");
+                out.push_str(b.id());
+            }
+            SearchKind::Custom { name, template } => {
+                out.push(flag);
+                out.push_str("\tC\t");
+                out.push_str(name);
+                out.push('\t');
+                out.push_str(template);
+            }
+        }
+    }
+    out
+}
+
+fn parse_search_entries(raw: &str) -> Vec<SearchEntry> {
+    let mut entries = Vec::with_capacity(text::BUILTIN_SEARCHES.len() + text::MAX_CUSTOM_SEARCHES);
+    let mut seen_builtins = [false; text::BUILTIN_SEARCHES.len()];
+    let mut custom_count = 0_usize;
+    for line in raw.lines() {
+        let mut parts = line.split('\t');
+        let Some(flag) = parts.next() else {
+            continue;
+        };
+        let enabled = flag == "1";
+        match parts.next() {
+            Some("B") => {
+                if let Some(id) = parts.next()
+                    && let Some(b) = text::BuiltinSearch::from_id(id)
+                    && let Some(idx) = text::BUILTIN_SEARCHES.iter().position(|&item| item == b)
+                    && !seen_builtins[idx]
+                {
+                    seen_builtins[idx] = true;
+                    entries.push(SearchEntry {
+                        kind: SearchKind::Builtin(b),
+                        enabled,
+                    });
+                }
+            }
+            Some("C") if custom_count < text::MAX_CUSTOM_SEARCHES => {
+                if let (Some(name), Some(tpl), None) = (parts.next(), parts.next(), parts.next())
+                    && let Ok(valid) = text::validate_custom_search(name, tpl)
+                {
+                    custom_count += 1;
+                    entries.push(SearchEntry {
+                        kind: SearchKind::Custom {
+                            name: valid.name,
+                            template: valid.template,
+                        },
+                        enabled,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    for (idx, b) in text::BUILTIN_SEARCHES.into_iter().enumerate() {
+        if !seen_builtins[idx] {
+            entries.push(SearchEntry {
+                kind: SearchKind::Builtin(b),
+                enabled: false,
+            });
+        }
+    }
+    entries
+}
+
+fn default_translate_targets() -> Vec<String> {
+    vec![TRANSLATE_AUTO_TAG.to_owned()]
+}
+
+fn legacy_translate_config(legacy_pref: usize) -> (text::TranslateProvider, Vec<String>) {
+    match legacy_pref {
+        1 => (text::TranslateProvider::Google, vec!["en".to_owned()]),
+        2 => (text::TranslateProvider::DeepL, vec!["tr".to_owned()]),
+        3 => (text::TranslateProvider::DeepL, vec!["en".to_owned()]),
+        _ => (text::TranslateProvider::Google, default_translate_targets()),
+    }
+}
+
+fn sanitize_translate_target(tag: &str) -> Option<&'static str> {
+    let clean = tag.trim();
+    if clean.eq_ignore_ascii_case(TRANSLATE_AUTO_TAG) {
+        return Some(TRANSLATE_AUTO_TAG);
+    }
+    i18n::SUPPORTED_LOCALES
+        .iter()
+        .find(|loc| loc.tag.eq_ignore_ascii_case(clean))
+        .map(|loc| loc.tag)
+}
+
+fn parse_translate_targets(raw: &str) -> Vec<String> {
+    let mut targets = Vec::new();
+    for part in raw.split(',') {
+        if let Some(valid) = sanitize_translate_target(part)
+            && !targets.iter().any(|existing: &String| existing == valid)
+        {
+            targets.push(valid.to_owned());
+        }
+    }
+    targets
+}
+
+fn serialize_translate_targets(targets: &[String]) -> String {
+    targets.join(",")
+}
+
+fn provider_to_u32(provider: text::TranslateProvider) -> u32 {
+    match provider {
+        text::TranslateProvider::Google => 0,
+        text::TranslateProvider::DeepL => 1,
+        text::TranslateProvider::Bing => 2,
+        text::TranslateProvider::Yandex => 3,
+    }
+}
+
+fn u32_to_provider(raw: u32) -> text::TranslateProvider {
+    match raw {
+        1 => text::TranslateProvider::DeepL,
+        2 => text::TranslateProvider::Bing,
+        3 => text::TranslateProvider::Yandex,
+        _ => text::TranslateProvider::Google,
+    }
+}
+
 static PREVIEW_BACKDROP: AtomicU32 = AtomicU32::new(0);
 pub(super) const PREVIEW_BACKDROP_COUNT: usize = 5;
 const ACCENT_SYSTEM: u32 = 0;
@@ -1335,6 +1548,9 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     ok &= save_transform_order(default_transform_order());
     ok &= save_more_mask(DEFAULT_MORE_MASK);
     ok &= save_more_order(default_more_order());
+    ok &= save_search_entries(default_search_entries());
+    ok &= set_translate_provider(text::TranslateProvider::Google);
+    ok &= save_translate_targets(default_translate_targets());
     ok &= set_custom_accent_rgb(None);
     set_preview_backdrop(0);
     if !ok {
@@ -1451,6 +1667,257 @@ pub(super) fn more_selected(more_index: usize) -> bool {
 
 pub(super) fn selected_more_count() -> usize {
     (MORE_MASK.load(Relaxed) & ALL_MORE_MASK).count_ones() as usize
+}
+
+pub(super) fn search_entries() -> Vec<SearchEntry> {
+    SEARCH_ENTRIES
+        .lock()
+        .ok()
+        .and_then(|slot| slot.clone())
+        .unwrap_or_else(default_search_entries)
+}
+
+pub(super) fn enabled_search_entries() -> Vec<SearchEntry> {
+    search_entries()
+        .into_iter()
+        .filter(|entry| entry.enabled)
+        .collect()
+}
+
+pub(super) fn enabled_search_count() -> usize {
+    search_entries().into_iter().filter(|e| e.enabled).count()
+}
+
+pub(super) fn custom_search_count() -> usize {
+    search_entries()
+        .into_iter()
+        .filter(SearchEntry::is_custom)
+        .count()
+}
+
+pub(super) fn all_searches_enabled() -> bool {
+    let entries = search_entries();
+    !entries.is_empty() && entries.iter().all(|e| e.enabled)
+}
+
+pub(super) fn is_default_search_entries() -> bool {
+    let entries = search_entries();
+    let default = default_search_entries();
+    entries.len() == default.len() && entries == default
+}
+
+fn save_search_entries(entries: Vec<SearchEntry>) -> bool {
+    let serialized = serialize_search_entries(&entries);
+    if !write_reg_sz(SETTINGS_KEY, w!("SearchEngines"), &serialized) {
+        return false;
+    }
+    if let Ok(mut slot) = SEARCH_ENTRIES.lock() {
+        *slot = Some(entries);
+    }
+    true
+}
+
+pub(super) fn toggle_search_entry(position: usize) -> bool {
+    let mut entries = search_entries();
+    let Some(entry) = entries.get_mut(position) else {
+        return false;
+    };
+    entry.enabled = !entry.enabled;
+    save_search_entries(entries)
+}
+
+pub(super) fn toggle_all_searches() -> bool {
+    let mut entries = search_entries();
+    let target = !entries.iter().all(|e| e.enabled);
+    for entry in &mut entries {
+        entry.enabled = target;
+    }
+    save_search_entries(entries)
+}
+
+pub(super) fn move_search_entry(position: usize, delta: isize) -> Option<usize> {
+    let mut entries = search_entries();
+    let target = position.checked_add_signed(delta)?;
+    if position >= entries.len() || target >= entries.len() {
+        return None;
+    }
+    entries.swap(position, target);
+    save_search_entries(entries).then_some(target)
+}
+
+pub(super) fn add_custom_search(
+    name: &str,
+    template: &str,
+) -> std::result::Result<usize, text::CustomSearchError> {
+    let valid = text::validate_custom_search(name, template)?;
+    let mut entries = search_entries();
+    let custom_total = entries.iter().filter(|e| e.is_custom()).count();
+    if custom_total >= text::MAX_CUSTOM_SEARCHES {
+        return Err(text::CustomSearchError::InvalidUrl);
+    }
+    entries.push(SearchEntry {
+        kind: SearchKind::Custom {
+            name: valid.name,
+            template: valid.template,
+        },
+        enabled: true,
+    });
+    let new_index = entries.len() - 1;
+    if !save_search_entries(entries) {
+        return Err(text::CustomSearchError::InvalidUrl);
+    }
+    Ok(new_index)
+}
+
+pub(super) fn remove_custom_search(position: usize) -> bool {
+    let mut entries = search_entries();
+    if !entries.get(position).is_some_and(SearchEntry::is_custom) {
+        return false;
+    }
+    entries.remove(position);
+    save_search_entries(entries)
+}
+
+pub(super) fn reset_search_entries() -> bool {
+    // Restore default built-in order and Google-only default while keeping any user custom URLs
+    // intact (unchecked at the end) so users don't lose typed URLs on an accidental reset.
+    let custom: Vec<SearchEntry> = search_entries()
+        .into_iter()
+        .filter(SearchEntry::is_custom)
+        .map(|mut e| {
+            e.enabled = false;
+            e
+        })
+        .collect();
+    let mut next = default_search_entries();
+    next.extend(custom);
+    save_search_entries(next)
+}
+
+pub(super) fn translate_provider() -> text::TranslateProvider {
+    u32_to_provider(TRANSLATE_PROVIDER.load(Relaxed))
+}
+
+pub(super) fn set_translate_provider(provider: text::TranslateProvider) -> bool {
+    if !write_reg_sz(SETTINGS_KEY, w!("TranslateProvider"), provider.id()) {
+        return false;
+    }
+    TRANSLATE_PROVIDER.store(provider_to_u32(provider), Relaxed);
+    true
+}
+
+pub(super) fn translate_targets() -> Vec<String> {
+    TRANSLATE_TARGETS
+        .lock()
+        .ok()
+        .and_then(|slot| slot.clone())
+        .unwrap_or_else(default_translate_targets)
+}
+
+fn save_translate_targets(targets: Vec<String>) -> bool {
+    let serialized = serialize_translate_targets(&targets);
+    if !write_reg_sz(SETTINGS_KEY, w!("TranslateTargets"), &serialized) {
+        return false;
+    }
+    if let Ok(mut slot) = TRANSLATE_TARGETS.lock() {
+        *slot = Some(targets);
+    }
+    true
+}
+
+pub(super) fn translate_target_position(tag: &str) -> Option<usize> {
+    translate_targets()
+        .iter()
+        .position(|existing| existing == tag)
+}
+
+pub(super) fn toggle_translate_target(tag: &str) -> bool {
+    let Some(clean) = sanitize_translate_target(tag) else {
+        return false;
+    };
+    let mut targets = translate_targets();
+    if let Some(pos) = targets.iter().position(|existing| existing == clean) {
+        targets.remove(pos);
+    } else {
+        let resolved = resolve_translate_tag(clean);
+        if !translate_provider().supports(resolved) {
+            return false;
+        }
+        targets.push(clean.to_owned());
+    }
+    save_translate_targets(targets)
+}
+
+pub(super) fn move_translate_target(tag: &str, delta: isize) -> Option<usize> {
+    let mut targets = translate_targets();
+    let pos = targets.iter().position(|existing| existing == tag)?;
+    let target = pos.checked_add_signed(delta)?;
+    if target >= targets.len() {
+        return None;
+    }
+    targets.swap(pos, target);
+    save_translate_targets(targets).then_some(target)
+}
+
+pub(super) fn reset_translate_config() -> bool {
+    let ok_p = set_translate_provider(text::TranslateProvider::Google);
+    let ok_t = save_translate_targets(default_translate_targets());
+    ok_p && ok_t
+}
+
+pub(super) fn is_default_translate_config() -> bool {
+    translate_provider() == text::TranslateProvider::Google
+        && translate_targets() == default_translate_targets()
+}
+
+pub(super) fn resolve_translate_tag(tag: &str) -> &'static str {
+    if tag == TRANSLATE_AUTO_TAG {
+        i18n::active().tag
+    } else {
+        i18n::SUPPORTED_LOCALES
+            .iter()
+            .find(|loc| loc.tag == tag)
+            .map_or("en", |loc| loc.tag)
+    }
+}
+
+pub(super) fn effective_translate_targets() -> Vec<ResolvedTranslateTarget> {
+    let provider = translate_provider();
+    let active = i18n::active();
+    let mut out = Vec::new();
+    for raw in translate_targets() {
+        let loc = if raw == TRANSLATE_AUTO_TAG {
+            active
+        } else if let Some(found) = i18n::SUPPORTED_LOCALES.iter().find(|l| l.tag == raw) {
+            found
+        } else {
+            continue;
+        };
+        if !provider.supports(loc.tag)
+            || out
+                .iter()
+                .any(|t: &ResolvedTranslateTarget| t.tag == loc.tag)
+        {
+            continue;
+        }
+        out.push(ResolvedTranslateTarget {
+            tag: loc.tag,
+            autonym: loc.autonym,
+        });
+    }
+    out
+}
+
+pub(super) fn effective_translate_count() -> usize {
+    effective_translate_targets().len()
+}
+
+pub(super) fn unsupported_selected_translate_count() -> usize {
+    let provider = translate_provider();
+    translate_targets()
+        .into_iter()
+        .filter(|raw| !provider.supports(resolve_translate_tag(raw)))
+        .count()
 }
 
 pub(super) fn selected_more_items() -> Vec<MoreItem> {
@@ -1721,9 +2188,45 @@ pub(super) fn load_settings() {
         *guard = stored_lang.to_owned();
     }
     let _ = i18n::init_for_preference(stored_lang);
+    let loaded_search = read_reg_sz_bounded(SETTINGS_KEY, w!("SearchEngines"), 8192)
+        .map(|raw| parse_search_entries(&raw))
+        .unwrap_or_else(|| legacy_search_entries(Preference::Search.get()));
+    if let Ok(mut slot) = SEARCH_ENTRIES.lock() {
+        *slot = Some(loaded_search);
+    }
+    let (legacy_provider, legacy_targets) = legacy_translate_config(Preference::Translation.get());
+    let loaded_provider = read_reg_sz(SETTINGS_KEY, w!("TranslateProvider"))
+        .and_then(|raw| text::TranslateProvider::from_id(raw.trim()))
+        .unwrap_or(legacy_provider);
+    TRANSLATE_PROVIDER.store(provider_to_u32(loaded_provider), Relaxed);
+    let loaded_targets = read_reg_sz_bounded(SETTINGS_KEY, w!("TranslateTargets"), 4096)
+        .map(|raw| parse_translate_targets(&raw))
+        .unwrap_or(legacy_targets);
+    if let Ok(mut slot) = TRANSLATE_TARGETS.lock() {
+        *slot = Some(loaded_targets);
+    }
+}
+
+fn write_reg_sz(key: PCWSTR, name: PCWSTR, value: &str) -> bool {
+    let encoded = wide(value);
+    // SAFETY: Writes strictly one bounded REG_SZ preference under this app's HKCU settings key.
+    unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            key,
+            name,
+            REG_SZ.0,
+            Some(encoded.as_ptr().cast()),
+            (encoded.len() * size_of::<u16>()) as u32,
+        ) == ERROR_SUCCESS
+    }
 }
 
 fn read_reg_sz(key: PCWSTR, name: PCWSTR) -> Option<String> {
+    read_reg_sz_bounded(key, name, 512)
+}
+
+fn read_reg_sz_bounded(key: PCWSTR, name: PCWSTR, max_bytes: u32) -> Option<String> {
     let mut bytes = 0_u32;
     // SAFETY: Queries size first, then reads one bounded REG_SZ value from HKCU.
     let status = unsafe {
@@ -1737,7 +2240,7 @@ fn read_reg_sz(key: PCWSTR, name: PCWSTR) -> Option<String> {
             Some(&mut bytes),
         )
     };
-    if status != ERROR_SUCCESS || !(2..=512).contains(&bytes) {
+    if status != ERROR_SUCCESS || !(2..=max_bytes).contains(&bytes) {
         return None;
     }
     let mut buf = vec![0_u16; (bytes as usize).div_ceil(2)];
@@ -2144,14 +2647,26 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
     };
     match kind {
         1 => {
-            let engine = Preference::Search.get();
-            let id = selected.unwrap_or(if engine == 3 { 0 } else { engine + 1 });
-            if let Some(url) = text::browser_url(id, &text) {
+            let enabled = enabled_search_entries();
+            let entry = selected
+                .and_then(|id| id.checked_sub(1))
+                .and_then(|idx| enabled.get(idx))
+                .or_else(|| enabled.first());
+            if let Some(entry) = entry
+                && let Some(url) = entry.build_url(&text, i18n::active().tag)
+            {
                 open_browser(hwnd, &url);
             }
         }
         2 => {
-            if let Some(url) = text::browser_url(11 + Preference::Translation.get(), &text) {
+            let targets = effective_translate_targets();
+            let target = selected
+                .and_then(|id| id.checked_sub(1))
+                .and_then(|idx| targets.get(idx))
+                .or_else(|| targets.first());
+            if let Some(target) = target
+                && let Some(url) = translate_provider().url(target.tag, &text)
+            {
                 open_browser(hwnd, &url);
             }
         }
@@ -2181,14 +2696,16 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                 show_tray_toast(hwnd, &i18n::t(key), !copied);
             }
             3 => {
-                if let Some(url) = text::browser_url(11 + Preference::Translation.get(), &text) {
+                if let Some(target) = effective_translate_targets().first()
+                    && let Some(url) = translate_provider().url(target.tag, &text)
+                {
                     open_browser(hwnd, &url);
                 }
             }
             6 => {
-                let engine = Preference::Search.get();
-                let id = if engine == 3 { 1 } else { engine + 1 };
-                if let Some(url) = text::browser_url(id, &text) {
+                if let Some(entry) = enabled_search_entries().first()
+                    && let Some(url) = entry.build_url(&text, i18n::active().tag)
+                {
                     open_browser(hwnd, &url);
                 }
             }
@@ -2250,10 +2767,26 @@ pub(super) fn panel_items(
     selection: &Selection,
     radial: bool,
 ) -> Vec<(usize, String)> {
-    if kind == 1 && Preference::Search.get() == 3 {
-        return [(1, "Google"), (2, "Bing"), (3, "DuckDuckGo")]
+    if kind == 1 {
+        let enabled = enabled_search_entries();
+        if enabled.len() <= 1 {
+            return Vec::new();
+        }
+        return enabled
             .into_iter()
-            .map(|(id, label)| (id, label.into()))
+            .enumerate()
+            .map(|(idx, entry)| (idx + 1, entry.label().to_owned()))
+            .collect();
+    }
+    if kind == 2 {
+        let targets = effective_translate_targets();
+        if targets.len() <= 1 {
+            return Vec::new();
+        }
+        return targets
+            .into_iter()
+            .enumerate()
+            .map(|(idx, target)| (idx + 1, target.autonym.to_owned()))
             .collect();
     }
     if kind == 3 {
@@ -2730,5 +3263,65 @@ mod tests {
             .collect();
         let plain_more = build_more_panel_items("Hello world", &default_more, true, false);
         assert_eq!(plain_more.len(), 5);
+    }
+
+    #[test]
+    fn search_entries_round_trip_and_migrate_legacy_preferences_safely() {
+        let mut entries = default_search_entries();
+        assert_eq!(entries.len(), text::BUILTIN_SEARCHES.len());
+        assert_eq!(entries.iter().filter(|e| e.enabled).count(), 1);
+        assert_eq!(entries[0].label(), "Google");
+
+        entries.push(SearchEntry {
+            kind: SearchKind::Custom {
+                name: "TDK".into(),
+                template: "https://sozluk.gov.tr/?q={query}".into(),
+            },
+            enabled: true,
+        });
+        entries.swap(0, 2);
+        let serialized = serialize_search_entries(&entries);
+        let parsed = parse_search_entries(&serialized);
+        assert_eq!(parsed, entries);
+
+        // Corrupt/unsafe lines (http, javascript, missing placeholder) are dropped on parse.
+        let poisoned = "1\tC\tBad\thttp://evil.example/?q={query}\n1\tB\tgoogle\n1\tC\tJS\tjavascript:alert({query})";
+        let sanitized = parse_search_entries(poisoned);
+        assert_eq!(sanitized.len(), text::BUILTIN_SEARCHES.len());
+        assert!(sanitized.iter().all(|e| !e.is_custom()));
+        assert!(sanitized[0].enabled);
+
+        // Legacy Preference::Search = 3 ("Ask every time") migrates to Google + Bing + DuckDuckGo.
+        let migrated = legacy_search_entries(3);
+        let enabled_labels: Vec<&str> = migrated
+            .iter()
+            .filter(|e| e.enabled)
+            .map(SearchEntry::label)
+            .collect();
+        assert_eq!(enabled_labels, vec!["Google", "Bing", "DuckDuckGo"]);
+    }
+
+    #[test]
+    fn translate_config_round_trips_and_migrates_legacy_preferences() {
+        let targets = parse_translate_targets("auto,en,de,invalid_tag,en,ja");
+        assert_eq!(targets, vec!["auto", "en", "de", "ja"]);
+        assert_eq!(serialize_translate_targets(&targets), "auto,en,de,ja");
+
+        assert_eq!(
+            legacy_translate_config(0),
+            (text::TranslateProvider::Google, vec!["auto".to_owned()])
+        );
+        assert_eq!(
+            legacy_translate_config(1),
+            (text::TranslateProvider::Google, vec!["en".to_owned()])
+        );
+        assert_eq!(
+            legacy_translate_config(2),
+            (text::TranslateProvider::DeepL, vec!["tr".to_owned()])
+        );
+        assert_eq!(
+            legacy_translate_config(3),
+            (text::TranslateProvider::DeepL, vec!["en".to_owned()])
+        );
     }
 }

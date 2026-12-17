@@ -75,10 +75,12 @@ mod installer;
 mod language_picker;
 mod menu;
 mod more_picker;
+mod search_picker;
 mod settings;
 mod text;
 mod toolbar;
 mod transform_picker;
+mod translate_picker;
 mod ui_common;
 
 use toolbar::{Action, Surface};
@@ -1360,7 +1362,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_ENDSESSION if wp.0 != 0 => {
                 DEFERRED.with(|slot| *slot.borrow_mut() = DeferredMessages::default());
                 language_picker::close();
+                search_picker::close();
+                translate_picker::close();
                 transform_picker::close();
+                accent_picker::close();
+                more_picker::close();
                 about::close();
                 settings::close();
                 ACTIVE.with(|active| {
@@ -1376,7 +1382,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             REQUEST_RESTART => {
                 language_picker::close();
+                search_picker::close();
+                translate_picker::close();
                 transform_picker::close();
+                accent_picker::close();
+                more_picker::close();
                 about::close();
                 settings::close();
                 let _ = DestroyWindow(hwnd);
@@ -1405,7 +1415,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     queue.close();
                 }
                 language_picker::close();
+                search_picker::close();
+                translate_picker::close();
                 transform_picker::close();
+                accent_picker::close();
+                more_picker::close();
                 about::close();
                 settings::close();
                 ACTIVE.with(|active| {

@@ -2,9 +2,9 @@
 use super::{
     accent_picker, i18n, language_picker,
     menu::{self, Preference, ToolbarLayout},
-    more_picker, text,
+    more_picker, search_picker, text,
     toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
-    transform_picker,
+    transform_picker, translate_picker,
     ui_common::{
         DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, create_bgra_dc_target,
         create_round_stroke_style, draw_app_emblem, on_circle, release_capture_if_owned,
@@ -50,13 +50,15 @@ const STARTUP_SYNC: u32 = WM_APP + 14;
 const LANGUAGE_SELECTED: u32 = WM_APP + 16;
 const ACCENT_CHANGED: u32 = WM_APP + 18;
 const MORE_CHANGED: u32 = WM_APP + 19;
+const SEARCH_CHANGED: u32 = WM_APP + 20;
+const TRANSLATE_CHANGED: u32 = WM_APP + 21;
 
 const fn is_combo_id(id: usize) -> bool {
-    matches!(id, 100 | 102..=106)
+    matches!(id, 100 | 102..=104)
 }
 
 const fn is_picker_id(id: usize) -> bool {
-    matches!(id, 101 | 107 | 108 | 109)
+    matches!(id, 101 | 105..=109)
 }
 const ID_ACCENT: usize = 108;
 const ID_MORE: usize = 109;
@@ -302,6 +304,44 @@ fn format_accent_summary(custom: Option<(u8, u8, u8)>) -> String {
     }
 }
 
+fn search_summary() -> String {
+    let enabled = menu::enabled_search_entries();
+    if enabled.is_empty() {
+        return i18n::t("settings-search-none");
+    }
+    let first_name = enabled[0].label().to_owned();
+    if enabled.len() == 1 {
+        first_name
+    } else {
+        i18n::t_args(
+            "settings-search-selected",
+            &[
+                ("count", FluentValue::from(enabled.len())),
+                ("first", FluentValue::from(first_name)),
+            ],
+        )
+    }
+}
+
+fn translate_summary() -> String {
+    let provider = menu::translate_provider().label();
+    let targets = menu::effective_translate_targets();
+    if targets.is_empty() {
+        return format!("{provider} · {}", i18n::t("settings-translate-none"));
+    }
+    if targets.len() == 1 {
+        format!("{provider} · {}", targets[0].autonym)
+    } else {
+        i18n::t_args(
+            "settings-translate-selected",
+            &[
+                ("provider", FluentValue::from(provider)),
+                ("count", FluentValue::from(targets.len())),
+            ],
+        )
+    }
+}
+
 fn accent_summary() -> String {
     format_accent_summary(menu::custom_accent_rgb())
 }
@@ -361,32 +401,17 @@ fn size_pref_to_combo(pref_value: usize) -> usize {
         .unwrap_or(2)
 }
 
-#[derive(Clone, Copy)]
-enum ChoiceText {
-    Key(&'static str),
-    Literal(&'static str),
-}
-
-impl ChoiceText {
-    fn resolve(self) -> String {
-        match self {
-            Self::Key(key) => i18n::t(key),
-            Self::Literal(lit) => lit.to_owned(),
-        }
-    }
-}
-
-const FIELDS: &[(Preference, &str, &[ChoiceText])] = &[
+const FIELDS: &[(Preference, &str, &[&str])] = &[
     (
         Preference::Theme,
         "settings-field-theme",
         &[
-            ChoiceText::Key("settings-theme-glass"),
-            ChoiceText::Key("settings-theme-amoled"),
-            ChoiceText::Key("settings-theme-white"),
-            ChoiceText::Key("settings-theme-mica"),
-            ChoiceText::Key("settings-theme-acrylic"),
-            ChoiceText::Key("settings-theme-gray"),
+            "settings-theme-glass",
+            "settings-theme-amoled",
+            "settings-theme-white",
+            "settings-theme-mica",
+            "settings-theme-acrylic",
+            "settings-theme-gray",
         ],
     ),
     (Preference::Language, "settings-field-language", &[]),
@@ -394,52 +419,34 @@ const FIELDS: &[(Preference, &str, &[ChoiceText])] = &[
         Preference::Layout,
         "settings-field-layout",
         &[
-            ChoiceText::Key("settings-layout-horizontal"),
-            ChoiceText::Key("settings-layout-vertical-list"),
-            ChoiceText::Key("settings-layout-vertical-stack"),
-            ChoiceText::Key("settings-layout-radial"),
+            "settings-layout-horizontal",
+            "settings-layout-vertical-list",
+            "settings-layout-vertical-stack",
+            "settings-layout-radial",
         ],
     ),
     (
         Preference::Content,
         "settings-field-content",
         &[
-            ChoiceText::Key("settings-content-both"),
-            ChoiceText::Key("settings-content-icon"),
-            ChoiceText::Key("settings-content-label"),
+            "settings-content-both",
+            "settings-content-icon",
+            "settings-content-label",
         ],
     ),
     (
         Preference::Size,
         "settings-field-size",
         &[
-            ChoiceText::Key("settings-size-xs"),
-            ChoiceText::Key("settings-size-sm"),
-            ChoiceText::Key("settings-size-md"),
-            ChoiceText::Key("settings-size-lg"),
-            ChoiceText::Key("settings-size-xl"),
+            "settings-size-xs",
+            "settings-size-sm",
+            "settings-size-md",
+            "settings-size-lg",
+            "settings-size-xl",
         ],
     ),
-    (
-        Preference::Search,
-        "settings-field-search",
-        &[
-            ChoiceText::Literal("Google"),
-            ChoiceText::Literal("Bing"),
-            ChoiceText::Literal("DuckDuckGo"),
-            ChoiceText::Key("settings-search-ask"),
-        ],
-    ),
-    (
-        Preference::Translation,
-        "settings-field-translation",
-        &[
-            ChoiceText::Key("settings-translate-google-tr"),
-            ChoiceText::Key("settings-translate-google-en"),
-            ChoiceText::Key("settings-translate-deepl-tr"),
-            ChoiceText::Key("settings-translate-deepl-en"),
-        ],
-    ),
+    (Preference::Search, "settings-field-search", &[]),
+    (Preference::Translation, "settings-field-translation", &[]),
     (Preference::Transform, "settings-field-transform", &[]),
 ];
 
@@ -703,10 +710,11 @@ fn populate(hwnd: HWND) -> Result<()> {
             )?;
             let ctrl_id = 100 + index;
             if is_picker_id(ctrl_id) {
-                let summary = if ctrl_id == 101 {
-                    language_summary()
-                } else {
-                    transform_summary()
+                let summary = match ctrl_id {
+                    101 => language_summary(),
+                    105 => search_summary(),
+                    106 => translate_summary(),
+                    _ => transform_summary(),
                 };
                 let picker = control(
                     w!("BUTTON"),
@@ -758,8 +766,8 @@ fn populate(hwnd: HWND) -> Result<()> {
                     combo_height_px = Some(rc.bottom - rc.top);
                 }
             }
-            for &option in choices {
-                let text = menu::wide(&option.resolve());
+            for &option_key in choices {
+                let text = menu::wide(&i18n::t(option_key));
                 SendMessageW(
                     list,
                     CB_ADDSTRING,
@@ -1061,6 +1069,8 @@ fn notify_toolbar_theme() {
 
 fn rebuild(hwnd: HWND) {
     language_picker::close();
+    search_picker::close();
+    translate_picker::close();
     transform_picker::close();
     accent_picker::close();
     more_picker::close();
@@ -1332,7 +1342,7 @@ fn apply_theme(hwnd: HWND) {
             amoled_palette()
         };
         PALETTE.with(|palette| palette.set(Some(colors)));
-        for id in [100, 102, 103, 104, 105, 106] {
+        for id in [100, 102, 103, 104] {
             if let Ok(combo) = GetDlgItem(Some(hwnd), id) {
                 style_combobox_dropdown(combo, high_contrast);
             }
@@ -2293,8 +2303,15 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
         colors,
         backdrop_idx,
     );
+    let has_searches = menu::enabled_search_count() > 0;
+    let has_translates = menu::effective_translate_count() > 0;
     let has_transforms = menu::selected_transform_count() > 0;
-    let action_enabled = |action: Action| action != Action::Transform || has_transforms;
+    let action_enabled = |action: Action| match action {
+        Action::Search => has_searches,
+        Action::Translate => has_translates,
+        Action::Transform => has_transforms,
+        _ => true,
+    };
     let actions: Vec<_> = ACTIONS
         .into_iter()
         .enumerate()
@@ -3789,6 +3806,12 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         101 => {
                             language_picker::open(hwnd, LANGUAGE_SELECTED);
                         }
+                        105 => {
+                            search_picker::open(hwnd, SEARCH_CHANGED);
+                        }
+                        106 => {
+                            translate_picker::open(hwnd, TRANSLATE_CHANGED);
+                        }
                         107 => {
                             transform_picker::open(hwnd, TRANSFORM_CHANGED);
                         }
@@ -3862,6 +3885,28 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
+            SEARCH_CHANGED => {
+                if let Ok(picker) = GetDlgItem(Some(hwnd), 105) {
+                    let summary_text = search_summary();
+                    let summary = menu::wide(&summary_text);
+                    let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
+                    let _ = InvalidateRect(Some(picker), None, false);
+                }
+                invalidate_preview(hwnd);
+                LRESULT(0)
+            }
+            TRANSLATE_CHANGED => {
+                if let Ok(picker) = GetDlgItem(Some(hwnd), 106) {
+                    let summary_text = translate_summary();
+                    let summary = menu::wide(&summary_text);
+                    let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
+                    let _ = InvalidateRect(Some(picker), None, false);
+                }
+                invalidate_preview(hwnd);
+                LRESULT(0)
+            }
             TRANSFORM_CHANGED => {
                 if let Ok(picker) = GetDlgItem(Some(hwnd), 107) {
                     let summary_text = transform_summary();
@@ -3884,6 +3929,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 invalidate_preview(hwnd);
                 super::about::invalidate();
                 language_picker::invalidate();
+                search_picker::invalidate();
+                translate_picker::invalidate();
                 transform_picker::invalidate();
                 more_picker::invalidate();
                 notify_toolbar_theme();
@@ -4120,6 +4167,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_DESTROY => {
                 language_picker::close();
+                search_picker::close();
+                translate_picker::close();
                 transform_picker::close();
                 accent_picker::close();
                 more_picker::close();

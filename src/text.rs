@@ -323,26 +323,597 @@ fn url_decode(text: &str) -> Option<String> {
     String::from_utf8(result).ok()
 }
 
-pub(super) fn browser_url(engine: usize, text: &str) -> Option<String> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BuiltinSearch {
+    Google,
+    Bing,
+    DuckDuckGo,
+    Brave,
+    Yandex,
+    Ecosia,
+    Startpage,
+    Wikipedia,
+    YouTube,
+    GoogleMaps,
+    GitHub,
+}
+
+pub(crate) const BUILTIN_SEARCHES: [BuiltinSearch; 11] = [
+    BuiltinSearch::Google,
+    BuiltinSearch::Bing,
+    BuiltinSearch::DuckDuckGo,
+    BuiltinSearch::Brave,
+    BuiltinSearch::Yandex,
+    BuiltinSearch::Ecosia,
+    BuiltinSearch::Startpage,
+    BuiltinSearch::Wikipedia,
+    BuiltinSearch::YouTube,
+    BuiltinSearch::GoogleMaps,
+    BuiltinSearch::GitHub,
+];
+
+impl BuiltinSearch {
+    pub(crate) const fn id(self) -> &'static str {
+        match self {
+            Self::Google => "google",
+            Self::Bing => "bing",
+            Self::DuckDuckGo => "duckduckgo",
+            Self::Brave => "brave",
+            Self::Yandex => "yandex",
+            Self::Ecosia => "ecosia",
+            Self::Startpage => "startpage",
+            Self::Wikipedia => "wikipedia",
+            Self::YouTube => "youtube",
+            Self::GoogleMaps => "maps",
+            Self::GitHub => "github",
+        }
+    }
+
+    pub(crate) fn from_id(id: &str) -> Option<Self> {
+        BUILTIN_SEARCHES.into_iter().find(|e| e.id() == id)
+    }
+
+    pub(crate) const fn label(self) -> &'static str {
+        match self {
+            Self::Google => "Google",
+            Self::Bing => "Bing",
+            Self::DuckDuckGo => "DuckDuckGo",
+            Self::Brave => "Brave Search",
+            Self::Yandex => "Yandex",
+            Self::Ecosia => "Ecosia",
+            Self::Startpage => "Startpage",
+            Self::Wikipedia => "Wikipedia",
+            Self::YouTube => "YouTube",
+            Self::GoogleMaps => "Google Maps",
+            Self::GitHub => "GitHub",
+        }
+    }
+
+    pub(crate) fn url(self, text: &str, active_lang: &str) -> Option<String> {
+        let text = text.trim();
+        if text.is_empty() || text.len() > 2000 {
+            return None;
+        }
+        let encoded = url_encode(text);
+        let url = match self {
+            Self::Google => format!("https://www.google.com/search?q={encoded}"),
+            Self::Bing => format!("https://www.bing.com/search?q={encoded}"),
+            Self::DuckDuckGo => format!("https://duckduckgo.com/?q={encoded}"),
+            Self::Brave => format!("https://search.brave.com/search?q={encoded}"),
+            Self::Yandex => format!("https://yandex.com/search/?text={encoded}"),
+            Self::Ecosia => format!("https://www.ecosia.org/search?q={encoded}"),
+            Self::Startpage => format!("https://www.startpage.com/do/search?q={encoded}"),
+            Self::Wikipedia => {
+                let sub = wikipedia_subdomain(active_lang);
+                format!("https://{sub}.wikipedia.org/wiki/Special:Search?search={encoded}")
+            }
+            Self::YouTube => format!("https://www.youtube.com/results?search_query={encoded}"),
+            Self::GoogleMaps => {
+                format!("https://www.google.com/maps/search/?api=1&query={encoded}")
+            }
+            Self::GitHub => format!("https://github.com/search?q={encoded}"),
+        };
+        (url.len() <= 2048).then_some(url)
+    }
+}
+
+pub(crate) fn wikipedia_subdomain(bcp47: &str) -> &'static str {
+    match bcp47 {
+        "af" => "af",
+        "am" => "am",
+        "ar" => "ar",
+        "az" => "az",
+        "bg" => "bg",
+        "bn" => "bn",
+        "ca" => "ca",
+        "cs" => "cs",
+        "da" => "da",
+        "de" => "de",
+        "el" => "el",
+        "en" | "en-AU" | "en-CA" => "en",
+        "es" | "es-419" | "es-MX" => "es",
+        "et" => "et",
+        "fa" => "fa",
+        "fi" => "fi",
+        "fil" => "tl",
+        "fj" => "fj",
+        "fr" | "fr-CA" => "fr",
+        "ga" => "ga",
+        "ha" => "ha",
+        "he" => "he",
+        "hi" => "hi",
+        "hr" => "hr",
+        "ht" => "ht",
+        "hu" => "hu",
+        "hy" => "hy",
+        "id" => "id",
+        "ig" => "ig",
+        "is" => "is",
+        "it" => "it",
+        "ja" => "ja",
+        "ka" => "ka",
+        "kk" => "kk",
+        "ko" => "ko",
+        "lt" => "lt",
+        "lv" => "lv",
+        "mi" => "mi",
+        "mr" => "mr",
+        "ms" => "ms",
+        "nb" => "no",
+        "nl" => "nl",
+        "pl" => "pl",
+        "pt" | "pt-BR" => "pt",
+        "qu" => "qu",
+        "ro" => "ro",
+        "ru" => "ru",
+        "sk" => "sk",
+        "sl" => "sl",
+        "sm" => "sm",
+        "so" => "so",
+        "sq" => "sq",
+        "sr" => "sr",
+        "sv" => "sv",
+        "sw" => "sw",
+        "ta" => "ta",
+        "te" => "te",
+        "th" => "th",
+        "tr" => "tr",
+        "uk" => "uk",
+        "ur" => "ur",
+        "uz" => "uz",
+        "vi" => "vi",
+        "yo" => "yo",
+        "zh-Hans" | "zh-Hant" => "zh",
+        "zu" => "zu",
+        _ => "en",
+    }
+}
+
+pub(crate) const MAX_CUSTOM_SEARCHES: usize = 5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CustomSearchError {
+    EmptyName,
+    NameTooLong,
+    MustBeHttps,
+    MissingPlaceholder,
+    InvalidUrl,
+}
+
+impl CustomSearchError {
+    pub(crate) const fn i18n_key(self) -> &'static str {
+        match self {
+            Self::EmptyName | Self::NameTooLong => "search-picker-err-name",
+            Self::MustBeHttps => "search-picker-err-https",
+            Self::MissingPlaceholder => "search-picker-err-placeholder",
+            Self::InvalidUrl => "search-picker-err-url",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct CustomSearch {
+    pub(crate) name: String,
+    pub(crate) template: String,
+}
+
+pub(crate) fn validate_custom_search(
+    name: &str,
+    template: &str,
+) -> Result<CustomSearch, CustomSearchError> {
+    let clean_name = name.trim();
+    if clean_name.is_empty() || clean_name.chars().any(|c| c.is_control() || c == '\t') {
+        return Err(CustomSearchError::EmptyName);
+    }
+    if clean_name.chars().count() > 40 {
+        return Err(CustomSearchError::NameTooLong);
+    }
+    let clean_tpl = template.trim();
+    if !clean_tpl.starts_with("https://") {
+        return Err(CustomSearchError::MustBeHttps);
+    }
+    if !clean_tpl.contains("{query}") {
+        return Err(CustomSearchError::MissingPlaceholder);
+    }
+    if clean_tpl.len() > 300
+        || clean_tpl.chars().any(|c| {
+            c.is_whitespace() || c.is_control() || matches!(c, '\\' | '"' | '\'' | '<' | '>')
+        })
+    {
+        return Err(CustomSearchError::InvalidUrl);
+    }
+    let after_scheme = &clean_tpl["https://".len()..];
+    let authority = after_scheme.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') || authority.contains("{query}") {
+        return Err(CustomSearchError::InvalidUrl);
+    }
+    let host = match authority.split_once(':') {
+        Some((h, port)) => {
+            if port.is_empty() || port.len() > 5 || !port.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(CustomSearchError::InvalidUrl);
+            }
+            h
+        }
+        None => authority,
+    };
+    if host.is_empty()
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || host.contains("..")
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        || host
+            .split('.')
+            .any(|lbl| lbl.is_empty() || lbl.starts_with('-') || lbl.ends_with('-'))
+    {
+        return Err(CustomSearchError::InvalidUrl);
+    }
+    Ok(CustomSearch {
+        name: clean_name.to_owned(),
+        template: clean_tpl.to_owned(),
+    })
+}
+
+pub(crate) fn build_custom_search_url(template: &str, text: &str) -> Option<String> {
+    let valid = validate_custom_search("ok", template).ok()?;
     let text = text.trim();
     if text.is_empty() || text.len() > 2000 {
         return None;
     }
     let encoded = url_encode(text);
-    let url = match engine {
-        1 => format!("https://www.google.com/search?q={encoded}"),
-        2 => format!("https://www.bing.com/search?q={encoded}"),
-        3 => format!("https://duckduckgo.com/?q={encoded}"),
-        11 => format!("https://translate.google.com/?sl=auto&tl=tr&text={encoded}&op=translate"),
-        12 => format!("https://translate.google.com/?sl=auto&tl=en&text={encoded}&op=translate"),
-        13 => format!("https://www.deepl.com/translator#auto/tr/{encoded}"),
-        14 => format!("https://www.deepl.com/translator#auto/en/{encoded}"),
-        _ => return None,
-    };
-    if url.len() > 2048 {
-        return None;
+    let url = valid.template.replace("{query}", &encoded);
+    (url.len() <= 2048).then_some(url)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TranslateProvider {
+    Google,
+    DeepL,
+    Bing,
+    Yandex,
+}
+
+pub(crate) const TRANSLATE_PROVIDERS: [TranslateProvider; 4] = [
+    TranslateProvider::Google,
+    TranslateProvider::DeepL,
+    TranslateProvider::Bing,
+    TranslateProvider::Yandex,
+];
+
+impl TranslateProvider {
+    pub(crate) const fn id(self) -> &'static str {
+        match self {
+            Self::Google => "google",
+            Self::DeepL => "deepl",
+            Self::Bing => "bing",
+            Self::Yandex => "yandex",
+        }
     }
-    Some(url)
+
+    pub(crate) fn from_id(id: &str) -> Option<Self> {
+        TRANSLATE_PROVIDERS.into_iter().find(|p| p.id() == id)
+    }
+
+    pub(crate) const fn label(self) -> &'static str {
+        match self {
+            Self::Google => "Google Translate",
+            Self::DeepL => "DeepL",
+            Self::Bing => "Bing Translator",
+            Self::Yandex => "Yandex Translate",
+        }
+    }
+
+    pub(crate) fn target_code(self, bcp47: &str) -> Option<&'static str> {
+        match self {
+            Self::Google => match bcp47 {
+                "af" => Some("af"),
+                "am" => Some("am"),
+                "ar" => Some("ar"),
+                "az" => Some("az"),
+                "bg" => Some("bg"),
+                "bn" => Some("bn"),
+                "ca" => Some("ca"),
+                "cs" => Some("cs"),
+                "da" => Some("da"),
+                "de" => Some("de"),
+                "el" => Some("el"),
+                "en" | "en-AU" | "en-CA" => Some("en"),
+                "es" | "es-419" | "es-MX" => Some("es"),
+                "et" => Some("et"),
+                "fa" => Some("fa"),
+                "fi" => Some("fi"),
+                "fil" => Some("tl"),
+                "fj" => Some("fj"),
+                "fr" | "fr-CA" => Some("fr"),
+                "ga" => Some("ga"),
+                "ha" => Some("ha"),
+                "he" => Some("he"),
+                "hi" => Some("hi"),
+                "hr" => Some("hr"),
+                "ht" => Some("ht"),
+                "hu" => Some("hu"),
+                "hy" => Some("hy"),
+                "id" => Some("id"),
+                "ig" => Some("ig"),
+                "is" => Some("is"),
+                "it" => Some("it"),
+                "ja" => Some("ja"),
+                "ka" => Some("ka"),
+                "kk" => Some("kk"),
+                "ko" => Some("ko"),
+                "lt" => Some("lt"),
+                "lv" => Some("lv"),
+                "mi" => Some("mi"),
+                "mr" => Some("mr"),
+                "ms" => Some("ms"),
+                "nb" => Some("no"),
+                "nl" => Some("nl"),
+                "pl" => Some("pl"),
+                "pt" | "pt-BR" => Some("pt"),
+                "qu" => Some("qu"),
+                "ro" => Some("ro"),
+                "ru" => Some("ru"),
+                "sk" => Some("sk"),
+                "sl" => Some("sl"),
+                "sm" => Some("sm"),
+                "so" => Some("so"),
+                "sq" => Some("sq"),
+                "sr" => Some("sr"),
+                "sv" => Some("sv"),
+                "sw" => Some("sw"),
+                "ta" => Some("ta"),
+                "te" => Some("te"),
+                "th" => Some("th"),
+                "tr" => Some("tr"),
+                "uk" => Some("uk"),
+                "ur" => Some("ur"),
+                "uz" => Some("uz"),
+                "vi" => Some("vi"),
+                "yo" => Some("yo"),
+                "zh-Hans" => Some("zh-CN"),
+                "zh-Hant" => Some("zh-TW"),
+                "zu" => Some("zu"),
+                _ => None,
+            },
+            Self::DeepL => match bcp47 {
+                "ar" => Some("ar"),
+                "bg" => Some("bg"),
+                "cs" => Some("cs"),
+                "da" => Some("da"),
+                "de" => Some("de"),
+                "el" => Some("el"),
+                "en" | "en-AU" | "en-CA" => Some("en-US"),
+                "es" => Some("es"),
+                "es-419" | "es-MX" => Some("es-419"),
+                "et" => Some("et"),
+                "fi" => Some("fi"),
+                "fr" | "fr-CA" => Some("fr"),
+                "he" => Some("he"),
+                "hu" => Some("hu"),
+                "id" => Some("id"),
+                "it" => Some("it"),
+                "ja" => Some("ja"),
+                "ko" => Some("ko"),
+                "lt" => Some("lt"),
+                "lv" => Some("lv"),
+                "nb" => Some("nb"),
+                "nl" => Some("nl"),
+                "pl" => Some("pl"),
+                "pt" => Some("pt-PT"),
+                "pt-BR" => Some("pt-BR"),
+                "ro" => Some("ro"),
+                "ru" => Some("ru"),
+                "sk" => Some("sk"),
+                "sl" => Some("sl"),
+                "sv" => Some("sv"),
+                "th" => Some("th"),
+                "tr" => Some("tr"),
+                "uk" => Some("uk"),
+                "vi" => Some("vi"),
+                "zh-Hans" => Some("zh-Hans"),
+                "zh-Hant" => Some("zh-Hant"),
+                _ => None,
+            },
+            Self::Bing => match bcp47 {
+                "af" => Some("af"),
+                "am" => Some("am"),
+                "ar" => Some("ar"),
+                "az" => Some("az"),
+                "bg" => Some("bg"),
+                "bn" => Some("bn"),
+                "ca" => Some("ca"),
+                "cs" => Some("cs"),
+                "da" => Some("da"),
+                "de" => Some("de"),
+                "el" => Some("el"),
+                "en" | "en-AU" | "en-CA" => Some("en"),
+                "es" | "es-419" | "es-MX" => Some("es"),
+                "et" => Some("et"),
+                "fa" => Some("fa"),
+                "fi" => Some("fi"),
+                "fil" => Some("fil"),
+                "fj" => Some("fj"),
+                "fr" => Some("fr"),
+                "fr-CA" => Some("fr-ca"),
+                "ga" => Some("ga"),
+                "ha" => Some("ha"),
+                "he" => Some("he"),
+                "hi" => Some("hi"),
+                "hr" => Some("hr"),
+                "ht" => Some("ht"),
+                "hu" => Some("hu"),
+                "hy" => Some("hy"),
+                "id" => Some("id"),
+                "ig" => Some("ig"),
+                "is" => Some("is"),
+                "it" => Some("it"),
+                "ja" => Some("ja"),
+                "ka" => Some("ka"),
+                "kk" => Some("kk"),
+                "ko" => Some("ko"),
+                "lt" => Some("lt"),
+                "lv" => Some("lv"),
+                "mi" => Some("mi"),
+                "mr" => Some("mr"),
+                "ms" => Some("ms"),
+                "nb" => Some("nb"),
+                "nl" => Some("nl"),
+                "pl" => Some("pl"),
+                "pt" => Some("pt-pt"),
+                "pt-BR" => Some("pt"),
+                "ro" => Some("ro"),
+                "ru" => Some("ru"),
+                "sk" => Some("sk"),
+                "sl" => Some("sl"),
+                "sm" => Some("sm"),
+                "so" => Some("so"),
+                "sq" => Some("sq"),
+                "sr" => Some("sr-Cyrl"),
+                "sv" => Some("sv"),
+                "sw" => Some("sw"),
+                "ta" => Some("ta"),
+                "te" => Some("te"),
+                "th" => Some("th"),
+                "tr" => Some("tr"),
+                "uk" => Some("uk"),
+                "ur" => Some("ur"),
+                "uz" => Some("uz"),
+                "vi" => Some("vi"),
+                "yo" => Some("yo"),
+                "zh-Hans" => Some("zh-Hans"),
+                "zh-Hant" => Some("zh-Hant"),
+                "zu" => Some("zu"),
+                _ => None,
+            },
+            Self::Yandex => match bcp47 {
+                "af" => Some("af"),
+                "am" => Some("am"),
+                "ar" => Some("ar"),
+                "az" => Some("az"),
+                "bg" => Some("bg"),
+                "bn" => Some("bn"),
+                "ca" => Some("ca"),
+                "cs" => Some("cs"),
+                "da" => Some("da"),
+                "de" => Some("de"),
+                "el" => Some("el"),
+                "en" | "en-AU" | "en-CA" => Some("en"),
+                "es" | "es-419" | "es-MX" => Some("es"),
+                "et" => Some("et"),
+                "fa" => Some("fa"),
+                "fi" => Some("fi"),
+                "fil" => Some("tl"),
+                "fr" | "fr-CA" => Some("fr"),
+                "ga" => Some("ga"),
+                "he" => Some("he"),
+                "hi" => Some("hi"),
+                "hr" => Some("hr"),
+                "ht" => Some("ht"),
+                "hu" => Some("hu"),
+                "hy" => Some("hy"),
+                "id" => Some("id"),
+                "is" => Some("is"),
+                "it" => Some("it"),
+                "ja" => Some("ja"),
+                "ka" => Some("ka"),
+                "kk" => Some("kk"),
+                "ko" => Some("ko"),
+                "lt" => Some("lt"),
+                "lv" => Some("lv"),
+                "mi" => Some("mi"),
+                "mr" => Some("mr"),
+                "ms" => Some("ms"),
+                "nb" => Some("no"),
+                "nl" => Some("nl"),
+                "pl" => Some("pl"),
+                "pt" | "pt-BR" => Some("pt"),
+                "ro" => Some("ro"),
+                "ru" => Some("ru"),
+                "sk" => Some("sk"),
+                "sl" => Some("sl"),
+                "sq" => Some("sq"),
+                "sr" => Some("sr"),
+                "sv" => Some("sv"),
+                "sw" => Some("sw"),
+                "ta" => Some("ta"),
+                "te" => Some("te"),
+                "th" => Some("th"),
+                "tr" => Some("tr"),
+                "uk" => Some("uk"),
+                "ur" => Some("ur"),
+                "uz" => Some("uz"),
+                "vi" => Some("vi"),
+                "zh-Hans" | "zh-Hant" => Some("zh"),
+                _ => None,
+            },
+        }
+    }
+
+    pub(crate) fn supports(self, bcp47: &str) -> bool {
+        self.target_code(bcp47).is_some()
+    }
+
+    pub(crate) fn url(self, target_bcp47: &str, text: &str) -> Option<String> {
+        let code = self.target_code(target_bcp47)?;
+        let text = text.trim();
+        if text.is_empty() || text.len() > 2000 {
+            return None;
+        }
+        let encoded = url_encode(text);
+        let url = match self {
+            Self::Google => {
+                format!(
+                    "https://translate.google.com/?sl=auto&tl={code}&text={encoded}&op=translate"
+                )
+            }
+            Self::DeepL => format!("https://www.deepl.com/translator#auto/{code}/{encoded}"),
+            Self::Bing => {
+                format!("https://www.bing.com/translator/?from=auto&to={code}&text={encoded}")
+            }
+            Self::Yandex => {
+                format!(
+                    "https://translate.yandex.com/?source_lang=auto&target_lang={code}&text={encoded}"
+                )
+            }
+        };
+        (url.len() <= 2048).then_some(url)
+    }
+}
+
+#[cfg(test)]
+pub(super) fn browser_url(engine: usize, text: &str) -> Option<String> {
+    match engine {
+        1 => BuiltinSearch::Google.url(text, "en"),
+        2 => BuiltinSearch::Bing.url(text, "en"),
+        3 => BuiltinSearch::DuckDuckGo.url(text, "en"),
+        11 => TranslateProvider::Google.url("tr", text),
+        12 => TranslateProvider::Google.url("en", text),
+        13 => TranslateProvider::DeepL.url("tr", text),
+        14 => TranslateProvider::DeepL.url("en", text),
+        _ => None,
+    }
 }
 
 /// Evaluates a simple bounded arithmetic expression (e.g. `1250 * 1.18`, `(40 + 2) / 3`).
@@ -754,5 +1325,77 @@ mod tests {
         assert_eq!(wrap_in_code("let x = 1;"), "`let x = 1;`");
         assert_eq!(wrap_in_code("a\nb"), "```\na\nb\n```");
         assert_eq!(wrap_in_code("```rust```"), "````\n```rust```\n````");
+    }
+
+    #[test]
+    fn custom_search_validation_enforces_strict_https_and_query_safety() {
+        let ok = validate_custom_search("TDK", "https://sozluk.gov.tr/?q={query}").unwrap();
+        assert_eq!(ok.name, "TDK");
+        assert_eq!(
+            build_custom_search_url(&ok.template, "merhaba & dünya").as_deref(),
+            Some("https://sozluk.gov.tr/?q=merhaba%20%26%20d%C3%BCnya")
+        );
+        assert_eq!(
+            validate_custom_search("", "https://example.com/?q={query}"),
+            Err(CustomSearchError::EmptyName)
+        );
+        assert_eq!(
+            validate_custom_search("HTTP", "http://example.com/?q={query}"),
+            Err(CustomSearchError::MustBeHttps)
+        );
+        assert_eq!(
+            validate_custom_search("JS", "javascript:alert({query})"),
+            Err(CustomSearchError::MustBeHttps)
+        );
+        assert_eq!(
+            validate_custom_search("NoQ", "https://example.com/search"),
+            Err(CustomSearchError::MissingPlaceholder)
+        );
+        assert_eq!(
+            validate_custom_search("HostInject", "https://{query}.example.com/"),
+            Err(CustomSearchError::InvalidUrl)
+        );
+        assert_eq!(
+            validate_custom_search("Creds", "https://user:pass@example.com/?q={query}"),
+            Err(CustomSearchError::InvalidUrl)
+        );
+        assert_eq!(
+            validate_custom_search("Local", "https://localhost/?q={query}"),
+            Err(CustomSearchError::InvalidUrl)
+        );
+    }
+
+    #[test]
+    fn translation_providers_cover_all_73_locales_on_google_and_guard_unsupported() {
+        for loc in crate::i18n::SUPPORTED_LOCALES {
+            assert!(
+                TranslateProvider::Google.supports(loc.tag),
+                "Google Translate must cover every supported locale: {}",
+                loc.tag
+            );
+            assert!(
+                TranslateProvider::Google.url(loc.tag, "hello").is_some(),
+                "Google URL build failed for {}",
+                loc.tag
+            );
+            assert!(
+                BuiltinSearch::Wikipedia.url("rust", loc.tag).is_some(),
+                "Wikipedia URL failed for {}",
+                loc.tag
+            );
+        }
+        assert!(TranslateProvider::DeepL.supports("tr"));
+        assert!(TranslateProvider::DeepL.supports("ja"));
+        assert!(TranslateProvider::DeepL.supports("de"));
+        assert!(!TranslateProvider::DeepL.supports("am"));
+        assert!(TranslateProvider::DeepL.url("am", "hello").is_none());
+        assert_eq!(
+            TranslateProvider::Bing.url("tr", "hello").as_deref(),
+            Some("https://www.bing.com/translator/?from=auto&to=tr&text=hello")
+        );
+        assert_eq!(
+            TranslateProvider::Yandex.url("de", "hello").as_deref(),
+            Some("https://translate.yandex.com/?source_lang=auto&target_lang=de&text=hello")
+        );
     }
 }
