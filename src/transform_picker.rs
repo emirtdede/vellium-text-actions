@@ -873,6 +873,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     SWP_NOZORDER | SWP_NOACTIVATE,
                 );
                 STATE.with(|s| s.borrow_mut().scale = scale);
+                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }

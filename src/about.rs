@@ -1422,6 +1422,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     st.viewport_h = ((client.bottom - client.top) as f32 / st.scale).max(320.0);
                     st.scroll = clamp_scroll(st.scroll, st.viewport_h);
                 });
+                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }

@@ -11,6 +11,7 @@ use windows::{
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+            HiDpi::GetDpiForWindow,
             Input::KeyboardAndMouse::{GetCapture, ReleaseCapture},
             WindowsAndMessaging::*,
         },
@@ -52,6 +53,8 @@ pub(crate) struct ThemeSurface {
     pub emblem_ink: D2D1_COLOR_F,
     pub pager_fill: D2D1_COLOR_F,
     pub pager_border: D2D1_COLOR_F,
+    pub pager_disabled_fill: D2D1_COLOR_F,
+    pub pager_disabled_border: D2D1_COLOR_F,
 }
 
 pub(crate) const LIGHT_INK: D2D1_COLOR_F = rgba_u8(16, 20, 28, 1.0);
@@ -229,16 +232,7 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         )
     };
 
-    let (
-        ink,
-        active_ink,
-        disabled_ink,
-        confirmed_ink,
-        info_ink,
-        emblem_ink,
-        pager_fill,
-        pager_border,
-    ) = if light_mode {
+    let (ink, active_ink, disabled_ink, confirmed_ink, info_ink, emblem_ink) = if light_mode {
         (
             LIGHT_INK,
             rgba_u8(12, 16, 24, 1.0),
@@ -246,8 +240,6 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
             LIGHT_CONFIRMED_INK,
             rgba_u8(26, 34, 48, 1.0),
             rgba_u8(16, 20, 28, 0.68),
-            rgba_u8(255, 255, 255, 0.24),
-            rgba_u8(15, 23, 42, 0.22),
         )
     } else {
         (
@@ -257,8 +249,53 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
             DARK_CONFIRMED_INK,
             rgba_u8(240, 244, 252, 1.0),
             rgba_u8(255, 255, 255, 0.76),
-            rgba_u8(0, 0, 0, 0.16),
-            rgba_u8(255, 255, 255, 0.24),
+        )
+    };
+
+    let (pager_fill, pager_border, pager_disabled_fill, pager_disabled_border) = if glass_active {
+        if light_mode {
+            (
+                rgba_u8(255, 255, 255, 0.38),
+                rgba_u8(15, 23, 42, 0.24),
+                rgba_u8(0, 0, 0, 0.0),
+                rgba_u8(15, 23, 42, 0.09),
+            )
+        } else {
+            (
+                rgba_u8(10, 16, 28, 0.34),
+                rgba_u8(255, 255, 255, 0.28),
+                rgba_u8(0, 0, 0, 0.0),
+                rgba_u8(255, 255, 255, 0.10),
+            )
+        }
+    } else if light_mode {
+        (
+            rgba_u8(236, 240, 247, 1.0),
+            rgba_u8(176, 186, 202, 1.0),
+            rgba_u8(0, 0, 0, 0.0),
+            rgba_u8(216, 222, 232, 1.0),
+        )
+    } else if theme == 5 {
+        (
+            rgba_u8(54, 56, 64, 1.0),
+            rgba_u8(100, 102, 114, 1.0),
+            rgba_u8(0, 0, 0, 0.0),
+            rgba_u8(62, 64, 72, 1.0),
+        )
+    } else if theme == 1 {
+        (
+            rgba_u8(24, 26, 34, 1.0),
+            rgba_u8(74, 76, 90, 1.0),
+            rgba_u8(0, 0, 0, 0.0),
+            rgba_u8(38, 40, 48, 1.0),
+        )
+    } else {
+        // Opaque dark glass fallbacks (Windows 10 / Transparency-Off).
+        (
+            rgba_u8(42, 48, 60, 1.0),
+            rgba_u8(88, 96, 114, 1.0),
+            rgba_u8(0, 0, 0, 0.0),
+            rgba_u8(54, 60, 72, 1.0),
         )
     };
 
@@ -283,6 +320,8 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         emblem_ink,
         pager_fill,
         pager_border,
+        pager_disabled_fill,
+        pager_disabled_border,
     }
 }
 
@@ -383,7 +422,8 @@ pub(crate) unsafe fn apply_amoled_chrome(hwnd: HWND, border_dark: COLORREF) -> b
     let dark = i32::from(!hc);
     // SAFETY: Applies DWM dark/AMOLED caption attributes strictly to our owned dialog HWND.
     unsafe {
-        let small_icon = menu::titlebar_icon().unwrap_or_default();
+        let dpi = GetDpiForWindow(hwnd).max(96);
+        let small_icon = menu::titlebar_icon_for_dpi(dpi).unwrap_or_default();
         SendMessageW(
             hwnd,
             WM_SETICON,

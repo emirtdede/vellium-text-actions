@@ -859,9 +859,7 @@ impl Glass {
             let wheel_label_w = if wheel_mode {
                 let (inner_r, _) = toolbar.wheel_radii();
                 let outer_r = (logical_w.min(logical_h) * 0.5).max(1.0);
-                let label_r = inner_r + (outer_r - inner_r) * 0.54;
-                let count = toolbar.actions.len().max(2) as f32;
-                (2.0 * label_r * (std::f32::consts::PI / count).sin() - 10.0).clamp(52.0, 92.0)
+                main_wheel_label_width(inner_r, outer_r, toolbar.actions.len(), toolbar.content)
             } else {
                 0.0
             };
@@ -984,10 +982,10 @@ impl Glass {
                 }
                 brush.SetColor(&if high_contrast && row_hovered {
                     hc_highlight_text
-                } else if enabled {
+                } else if enabled || high_contrast {
                     ink_enabled
                 } else {
-                    ink_disabled
+                    ts.info_ink
                 });
                 let label: Vec<_> = label.encode_utf16().collect();
                 let (pad_l, pad_r) = if crate::i18n::is_rtl() {
@@ -1014,7 +1012,6 @@ impl Glass {
                     &pager,
                     hovered_hit,
                     &ts,
-                    light,
                     high_contrast,
                 );
             }
@@ -1224,6 +1221,23 @@ fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
     }
 }
 
+fn main_wheel_label_width(inner_r: f32, outer_r: f32, count: usize, content: usize) -> f32 {
+    let label_r = inner_r + (outer_r - inner_r) * 0.54;
+    let half_radial = if content == 0 { 22.0 } else { 7.0 };
+    let inner_text_r = (label_r - half_radial).max(inner_r + 4.0);
+    (2.0 * inner_text_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 6.0)
+        .clamp(36.0, 92.0)
+}
+
+fn subwheel_label_box(inner_r: f32, outer_r: f32, count: usize) -> (f32, f32) {
+    let label_r = inner_r + (outer_r - inner_r) * 0.54;
+    let box_h = ((outer_r - inner_r) * 0.54).clamp(30.0, 48.0);
+    let inner_text_r = (label_r - box_h * 0.5).max(inner_r + 4.0);
+    let chord = (2.0 * inner_text_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 6.0)
+        .clamp(36.0, 92.0);
+    (chord, box_h)
+}
+
 #[allow(clippy::too_many_arguments)]
 unsafe fn draw_pagination(
     target: &ID2D1RenderTarget,
@@ -1233,7 +1247,6 @@ unsafe fn draw_pagination(
     pager: &super::PanelPagination,
     hovered: Option<super::PanelHit>,
     ts: &ThemeSurface,
-    light: bool,
     high_contrast: bool,
 ) {
     // SAFETY: Called only inside BeginDraw..EndDraw on a live render target.
@@ -1279,11 +1292,7 @@ unsafe fn draw_pagination(
                     colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0)
                 }
             } else if !button.enabled {
-                if light {
-                    rgba(0.0, 0.0, 0.0, 0.025)
-                } else {
-                    rgba(1.0, 1.0, 1.0, 0.03)
-                }
+                ts.pager_disabled_fill
             } else if is_hover {
                 ts.hover
             } else {
@@ -1299,11 +1308,7 @@ unsafe fn draw_pagination(
                     1.0,
                 )
             } else if !button.enabled {
-                if light {
-                    rgba(0.0, 0.0, 0.0, 0.07)
-                } else {
-                    rgba(1.0, 1.0, 1.0, 0.09)
-                }
+                ts.pager_disabled_border
             } else if is_hover {
                 ts.rim_hover
             } else {
@@ -1515,9 +1520,7 @@ unsafe fn draw_subwheel(
     let wedge_outer = (outer_r - 1.5).max(inner_r + 4.0);
     let wedge_inner = inner_r + 2.0;
     let label_r = inner_r + (outer_r - inner_r) * 0.54;
-    let chord = (2.0 * label_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 10.0)
-        .clamp(52.0, 96.0);
-    let box_h = ((outer_r - inner_r) * 0.58).clamp(32.0, 52.0);
+    let (chord, box_h) = subwheel_label_box(inner_r, outer_r, count);
     let ts = resolve_theme_surface(theme, light, use_backdrop);
     let ink_enabled = if high_contrast {
         // SAFETY: Reads standard Windows High Contrast text color.
@@ -1552,6 +1555,7 @@ unsafe fn draw_subwheel(
         for (index, slot) in slots.iter().enumerate() {
             let hovered = slot.enabled && hovered_hit == Some(slot.hit);
             let is_empty = slot.label.is_empty();
+            let is_pager = matches!(slot.hit, super::PanelHit::Previous | super::PanelHit::Next);
             let cached_wedge = wheel_cache.and_then(|cache| cache.wedges.get(index));
             let fallback_wedge = if cached_wedge.is_none() {
                 create_wedge(factory, center, wedge_inner, wedge_outer, index, count, gap).ok()
@@ -1561,7 +1565,7 @@ unsafe fn draw_subwheel(
             if let Some(wedge) = cached_wedge.or(fallback_wedge.as_ref()) {
                 let fill = if hovered {
                     wp.hover_wedge
-                } else if is_empty {
+                } else if is_empty || (is_pager && !slot.enabled) {
                     wp.empty_wedge
                 } else {
                     wp.base_wedge
@@ -1589,8 +1593,6 @@ unsafe fn draw_subwheel(
                 let (sin, cos) = angle.sin_cos();
                 let x = center.X + sin as f32 * label_r;
                 let y = center.Y - cos as f32 * label_r;
-                let is_pager =
-                    matches!(slot.hit, super::PanelHit::Previous | super::PanelHit::Next);
                 let text_color = if high_contrast && hovered {
                     colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0)
                 } else if slot.enabled {
@@ -1800,6 +1802,17 @@ mod tests {
                             contrast_ratio(emblem_fg, hub)
                         );
                     }
+                    // On solid themes, enabled pagination pills must stand out from the panel
+                    // background while disabled pills stay transparent (never inverted).
+                    if !use_backdrop || matches!(theme, 1 | 2 | 5) {
+                        assert!(
+                            (relative_luminance(ts.pager_fill) - relative_luminance(ts.surface))
+                                .abs()
+                                > 0.004,
+                            "enabled pager fill collapsed into surface for theme={theme} light={light}"
+                        );
+                        assert_eq!(ts.pager_disabled_fill.a, 0.0);
+                    }
                     // Confirmed outer arc must remain visible in Light mode too (>= 4.5:1 on white).
                     if theme == 2 || (matches!(theme, 0 | 3 | 4) && light) {
                         let arc = blend_over(ts.arc_confirmed, light_desktop);
@@ -1837,6 +1850,34 @@ mod tests {
             assert_ne!(amoled.surface.r, gray.surface.r);
             assert_ne!(amoled.surface.b, fallback_clear.surface.b);
             assert_ne!(fallback_clear.surface.r, fallback_mica.surface.r);
+        }
+    }
+
+    #[test]
+    fn radial_wheel_and_subwheel_label_boxes_fit_inside_inner_wedge_chord() {
+        for count in 2..=8 {
+            let angle = std::f32::consts::PI / count as f32;
+            for content in [0_usize, 2] {
+                let (inner_r, outer_r) = super::super::wheel_radii_for_content(count, content);
+                let label_r = inner_r + (outer_r - inner_r) * 0.54;
+                let inner_text_r =
+                    (label_r - if content == 0 { 22.0 } else { 7.0 }).max(inner_r + 4.0);
+                let avail_chord = 2.0 * inner_text_r * angle.sin() - 4.5;
+                let w = main_wheel_label_width(inner_r, outer_r, count, content);
+                assert!(
+                    w <= avail_chord,
+                    "main wheel label box {w:.1} exceeded inner chord {avail_chord:.1} for count={count} content={content}"
+                );
+            }
+            let (inner_r, outer_r) = super::super::wheel_radii_for(count);
+            let label_r = inner_r + (outer_r - inner_r) * 0.54;
+            let (chord, box_h) = subwheel_label_box(inner_r, outer_r, count);
+            let inner_text_r = (label_r - box_h * 0.5).max(inner_r + 4.0);
+            let avail_chord = 2.0 * inner_text_r * angle.sin() - 4.5;
+            assert!(
+                chord <= avail_chord,
+                "subwheel label box {chord:.1} exceeded inner chord {avail_chord:.1} for count={count}"
+            );
         }
     }
 

@@ -456,8 +456,13 @@ fn populate(hwnd: HWND) -> Result<()> {
                 let title = menu::wide(label);
                 let (raw_x, y, w, h) = rect;
                 let x = if rtl { WIDTH - raw_x - w } else { raw_x };
+                let ex_style = if rtl && is_combo_id(id) {
+                    WS_EX_RTLREADING | WS_EX_LEFTSCROLLBAR
+                } else {
+                    WINDOW_EX_STYLE(0)
+                };
                 let child = CreateWindowExW(
-                    WINDOW_EX_STYLE(0),
+                    ex_style,
                     class,
                     PCWSTR(title.as_ptr()),
                     WS_CHILD | WS_VISIBLE | style,
@@ -569,6 +574,19 @@ fn populate(hwnd: HWND) -> Result<()> {
                     | WINDOW_STYLE((CBS_DROPDOWNLIST | CBS_HASSTRINGS | CBS_OWNERDRAWFIXED) as u32),
                 (x, y + 19, 286, 290),
             )?;
+            let (closed_h, dropdown_h) = current_combo_item_heights(hwnd);
+            SendMessageW(
+                list,
+                CB_SETITEMHEIGHT,
+                Some(WPARAM(usize::MAX)),
+                Some(LPARAM(closed_h as isize)),
+            );
+            SendMessageW(
+                list,
+                CB_SETITEMHEIGHT,
+                Some(WPARAM(0)),
+                Some(LPARAM(dropdown_h as isize)),
+            );
             if combo_height_px.is_none() {
                 let mut rc = RECT::default();
                 if GetWindowRect(list, &mut rc).is_ok() && rc.bottom > rc.top {
@@ -601,14 +619,14 @@ fn populate(hwnd: HWND) -> Result<()> {
         )?;
         let check = WS_TABSTOP | WINDOW_STYLE(BS_AUTOCHECKBOX as u32);
         for (index, action) in ACTIONS.into_iter().enumerate() {
-            let x = 32 + 157 * (index % 4) as i32;
+            let x = 32 + 156 * (index % 4) as i32;
             let y = 362 + 28 * (index / 4) as i32;
             let item = control(
                 w!("BUTTON"),
                 &action.label(false),
                 200 + index,
                 check,
-                (x, y, 151, 24),
+                (x, y, 148, 24),
             )?;
             set_check(item, menu::visible(index));
         }
@@ -1142,6 +1160,38 @@ fn window_scale() -> f32 {
     } else {
         1.0
     }
+}
+
+fn combo_item_heights(scale: f32, edge_px: i32) -> (i32, i32) {
+    let scale = scale.max(0.5);
+    let row_pitch = (50.0 * scale).floor() as i32;
+    let combo_top = (19.0 * scale).round() as i32;
+    let min_gap = (3.0 * scale).round().max(2.0) as i32;
+    let border_overhead = (edge_px.max(1) * 2 + 2).max(4);
+    let max_closed_item = (row_pitch - combo_top - min_gap - border_overhead).max(12);
+    let desired_closed = (22.0 * scale).round().max(12.0) as i32;
+    let closed_h = desired_closed.min(max_closed_item);
+    let dropdown_h = (24.0 * scale).round().max(20.0) as i32;
+    (closed_h, dropdown_h)
+}
+
+fn current_combo_item_heights(hwnd: HWND) -> (i32, i32) {
+    let scale = window_scale();
+    // SAFETY: Read-only DPI and standard edge metric queries for our settings HWND.
+    let edge_px = unsafe {
+        let dpi = if hwnd.is_invalid() {
+            96
+        } else {
+            GetDpiForWindow(hwnd).max(96)
+        };
+        let e = GetSystemMetricsForDpi(SM_CYEDGE, dpi);
+        if e > 0 {
+            e
+        } else {
+            GetSystemMetrics(SM_CYEDGE).max(2)
+        }
+    };
+    combo_item_heights(scale, edge_px)
 }
 
 struct TextFormats {
@@ -3019,7 +3069,15 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         if pref.set(stored) {
                             let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
                             invalidate_preview(hwnd);
-                            notify_toolbar_theme();
+                            if matches!(
+                                pref,
+                                Preference::Theme
+                                    | Preference::Layout
+                                    | Preference::Content
+                                    | Preference::Size
+                            ) {
+                                notify_toolbar_theme();
+                            }
                         } else {
                             let current = if matches!(pref, Preference::Size) {
                                 size_pref_to_combo(pref.get())
@@ -3223,7 +3281,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_MEASUREITEM if is_combo_id(wp.0) => {
                 let measure = &mut *(lp.0 as *mut MEASUREITEMSTRUCT);
-                measure.itemHeight = (23.0 * window_scale()).round().max(18.0) as u32;
+                let (closed_h, _) = current_combo_item_heights(hwnd);
+                measure.itemHeight = closed_h as u32;
                 LRESULT(1)
             }
             WM_DRAWITEM if is_combo_id(wp.0) => {
@@ -3556,5 +3615,39 @@ mod tests {
             ),
             Some(PREVIEW_BACKDROPS.len() - 1)
         );
+    }
+
+    #[test]
+    fn combobox_closed_height_never_overlaps_next_row_across_laptop_resolutions_and_dpis() {
+        for (work_w, work_h, dpi) in [
+            (1920, 1040, 96_u32),
+            (1920, 1032, 120),
+            (1920, 1020, 144),
+            (1366, 728, 96),
+            (1366, 720, 120),
+            (1280, 680, 96),
+            (1280, 672, 120),
+            (1024, 708, 144),
+        ] {
+            let chrome_w = (16.0 * dpi as f32 / 96.0).round() as i32;
+            let chrome_h = (39.0 * dpi as f32 / 96.0).round() as i32;
+            let (_, _, scale) = compute_settings_size(work_w, work_h, chrome_w, chrome_h, dpi);
+            let edge_px = (2.0 * dpi as f32 / 96.0).round().max(2.0) as i32;
+            let (closed_item_h, dropdown_item_h) = combo_item_heights(scale as f32, edge_px);
+            let border_overhead = edge_px * 2 + 2;
+            let row_pitch = (50.0 * scale).floor() as i32;
+            let combo_end = (19.0 * scale).round() as i32 + closed_item_h + border_overhead;
+            assert!(
+                row_pitch - combo_end >= 2,
+                "ComboBox overlapped next row label at {work_w}x{work_h}@{dpi}dpi (scale={scale:.3}, gap={})",
+                row_pitch - combo_end
+            );
+            assert!(
+                dropdown_item_h >= 20,
+                "dropdown list must stay readable for tall scripts"
+            );
+        }
+        // Visible actions 4-column grid aligns symmetrically with 32..648 section content bounds.
+        assert_eq!(32 + 156 * 3 + 148, 648);
     }
 }

@@ -1556,11 +1556,12 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         toolbar.reset_graphics(hwnd);
                         true
                     } else {
-                        defer_flag(DEFER_DISPLAY);
+                        defer_flag(DEFER_DISPLAY | DEFER_TRAY_ICON);
                         false
                     }
                 });
                 if ran {
+                    menu::refresh_tray_icon(hwnd);
                     drain_deferred(hwnd);
                 }
                 LRESULT(0)

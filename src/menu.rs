@@ -17,7 +17,7 @@ use windows::{
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::{DRAWITEMSTRUCT, MEASUREITEMSTRUCT, ODS_SELECTED, ODT_MENU},
-            HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI},
+            HiDpi::{GetDpiForMonitor, GetDpiForWindow, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI},
             Shell::*,
             WindowsAndMessaging::*,
         },
@@ -249,12 +249,13 @@ const TRAY_DARK_ICO: &[u8] = include_bytes!("../assets/tray-dark.ico");
 const APP_ICO: &[u8] = include_bytes!("../assets/app.ico");
 
 thread_local! {
-    static TRAY_ICON_WHITE: Cell<Option<HICON>> = const { Cell::new(None) };
-    static TRAY_ICON_DARK: Cell<Option<HICON>> = const { Cell::new(None) };
-    static TITLEBAR_ICON_WHITE: Cell<Option<HICON>> = const { Cell::new(None) };
-    static TITLEBAR_ICON_DARK: Cell<Option<HICON>> = const { Cell::new(None) };
-    static APP_ICON: Cell<Option<HICON>> = const { Cell::new(None) };
-    static APP_ICON_SMALL: Cell<Option<HICON>> = const { Cell::new(None) };
+    static TRAY_ICON_WHITE: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
+    static TRAY_ICON_DARK: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
+    static TITLEBAR_ICON_WHITE: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
+    static TITLEBAR_ICON_DARK: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
+    static APP_ICON: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
+    static APP_ICON_SMALL: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
+    static RETIRED_ICONS: RefCell<Vec<HICON>> = const { RefCell::new(Vec::new()) };
 }
 
 enum MsixStartupOp {
@@ -373,6 +374,73 @@ fn load_ico_frame(ico: &[u8], width: i32, height: i32) -> Option<HICON> {
         .ok()
 }
 
+fn primary_monitor_dpi() -> u32 {
+    // SAFETY: Read-only query of the primary monitor's effective DPI.
+    unsafe {
+        let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY);
+        let mut dpi_x = 0_u32;
+        let mut dpi_y = 0_u32;
+        if !monitor.is_invalid()
+            && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok()
+            && dpi_x >= 96
+        {
+            return dpi_x;
+        }
+        96
+    }
+}
+
+fn small_icon_metrics_for_dpi(dpi: u32) -> (i32, i32) {
+    let eff = dpi.max(96);
+    // SAFETY: Standard Win32 DPI-aware system metric query.
+    unsafe {
+        let w = GetSystemMetricsForDpi(SM_CXSMICON, eff);
+        let h = GetSystemMetricsForDpi(SM_CYSMICON, eff);
+        if w > 0 && h > 0 {
+            (w, h)
+        } else {
+            (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON))
+        }
+    }
+}
+
+fn large_icon_metrics_for_dpi(dpi: u32) -> (i32, i32) {
+    let eff = dpi.max(96);
+    // SAFETY: Standard Win32 DPI-aware system metric query.
+    unsafe {
+        let w = GetSystemMetricsForDpi(SM_CXICON, eff);
+        let h = GetSystemMetricsForDpi(SM_CYICON, eff);
+        if w > 0 && h > 0 {
+            (w, h)
+        } else {
+            (GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON))
+        }
+    }
+}
+
+fn cached_dpi_icon(
+    slot_ref: &'static std::thread::LocalKey<Cell<Option<(i32, HICON)>>>,
+    ico: &[u8],
+    w: i32,
+    h: i32,
+) -> Option<HICON> {
+    let target = w.max(h).max(16);
+    slot_ref.with(|slot| {
+        if let Some((cached_dim, icon)) = slot.get()
+            && cached_dim == target
+        {
+            return Some(icon);
+        }
+        let icon = load_ico_frame(ico, w, h)?;
+        // Keep previously issued HICONs alive until process shutdown so live windows or Shell
+        // never hold a destroyed handle during a mid-session DPI change.
+        if let Some((_, old)) = slot.replace(Some((target, icon))) {
+            RETIRED_ICONS.with(|pool| pool.borrow_mut().push(old));
+        }
+        Some(icon)
+    })
+}
+
 pub(super) fn tray_icon() -> Option<HICON> {
     let light = light_taskbar();
     let slot_ref = if light {
@@ -380,68 +448,39 @@ pub(super) fn tray_icon() -> Option<HICON> {
     } else {
         &TRAY_ICON_WHITE
     };
-    slot_ref.with(|slot| {
-        if let Some(icon) = slot.get() {
-            return Some(icon);
-        }
-        // SAFETY: Read standard small icon dimensions for the current DPI.
-        let (w, h) = unsafe { (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON)) };
-        let ico = if light { TRAY_DARK_ICO } else { TRAY_WHITE_ICO };
-        let icon = load_ico_frame(ico, w, h)?;
-        slot.set(Some(icon));
-        Some(icon)
-    })
+    let (w, h) = small_icon_metrics_for_dpi(primary_monitor_dpi());
+    let ico = if light { TRAY_DARK_ICO } else { TRAY_WHITE_ICO };
+    cached_dpi_icon(slot_ref, ico, w, h)
 }
 
-pub(super) fn titlebar_icon() -> Option<HICON> {
+pub(super) fn titlebar_icon_for_dpi(dpi: u32) -> Option<HICON> {
     let light_hc = high_contrast_light_caption();
     let slot_ref = if light_hc {
         &TITLEBAR_ICON_DARK
     } else {
         &TITLEBAR_ICON_WHITE
     };
-    slot_ref.with(|slot| {
-        if let Some(icon) = slot.get() {
-            return Some(icon);
-        }
-        // SAFETY: Read standard small icon dimensions for the window caption bar.
-        // Light and dark variants stay alive until process shutdown so live windows/classes never hold a destroyed HICON.
-        let (w, h) = unsafe { (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON)) };
-        let ico = if light_hc {
-            TRAY_DARK_ICO
-        } else {
-            TRAY_WHITE_ICO
-        };
-        let icon = load_ico_frame(ico, w, h)?;
-        slot.set(Some(icon));
-        Some(icon)
-    })
+    let (w, h) = small_icon_metrics_for_dpi(dpi);
+    let ico = if light_hc {
+        TRAY_DARK_ICO
+    } else {
+        TRAY_WHITE_ICO
+    };
+    cached_dpi_icon(slot_ref, ico, w, h)
+}
+
+pub(super) fn titlebar_icon() -> Option<HICON> {
+    titlebar_icon_for_dpi(primary_monitor_dpi())
 }
 
 pub(super) fn app_icon_small() -> Option<HICON> {
-    APP_ICON_SMALL.with(|slot| {
-        if let Some(icon) = slot.get() {
-            return Some(icon);
-        }
-        // SAFETY: Read standard small icon dimensions for Task Manager and Shell views.
-        let (w, h) = unsafe { (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON)) };
-        let icon = load_ico_frame(APP_ICO, w, h)?;
-        slot.set(Some(icon));
-        Some(icon)
-    })
+    let (w, h) = small_icon_metrics_for_dpi(primary_monitor_dpi());
+    cached_dpi_icon(&APP_ICON_SMALL, APP_ICO, w, h)
 }
 
 pub(super) fn app_icon_large() -> Option<HICON> {
-    APP_ICON.with(|slot| {
-        if let Some(icon) = slot.get() {
-            return Some(icon);
-        }
-        // SAFETY: Read standard large icon dimensions for taskbar and Alt+Tab.
-        let (w, h) = unsafe { (GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON)) };
-        let icon = load_ico_frame(APP_ICO, w, h)?;
-        slot.set(Some(icon));
-        Some(icon)
-    })
+    let (w, h) = large_icon_metrics_for_dpi(primary_monitor_dpi());
+    cached_dpi_icon(&APP_ICON, APP_ICO, w, h)
 }
 
 pub(super) fn release_icon() {
@@ -453,11 +492,17 @@ pub(super) fn release_icon() {
         &APP_ICON,
         &APP_ICON_SMALL,
     ] {
-        if let Some(icon) = slot_ref.with(Cell::take) {
+        if let Some((_, icon)) = slot_ref.with(Cell::take) {
             // SAFETY: All windows and the shell icon have been removed before shutdown cleanup.
             let _ = unsafe { DestroyIcon(icon) };
         }
     }
+    RETIRED_ICONS.with(|pool| {
+        for icon in pool.borrow_mut().drain(..) {
+            // SAFETY: Process shutdown; no live window or shell icon references these handles.
+            let _ = unsafe { DestroyIcon(icon) };
+        }
+    });
 }
 
 fn build_tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
@@ -585,6 +630,46 @@ pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRU
     })
 }
 
+#[derive(Debug, PartialEq, Eq)]
+struct TrayItemLayout {
+    check_x: i32,
+    check_flip_x: bool,
+    text_left: i32,
+    text_right: i32,
+    align_right: bool,
+}
+
+fn tray_item_layout(
+    rc_left: i32,
+    rc_right: i32,
+    gutter: i32,
+    trail: i32,
+    rtl: bool,
+    dc_rtl: bool,
+) -> TrayItemLayout {
+    // When TrackPopupMenuEx uses TPM_LAYOUTRTL, Windows sets LAYOUT_RTL on item.hDC so rc_left
+    // is already the screen-right leading edge and DT_LEFT aligns to screen-right. Never flip
+    // coordinates a second time when dc_rtl is already active.
+    let manual_flip = rtl && !dc_rtl;
+    if manual_flip {
+        TrayItemLayout {
+            check_x: rc_right - gutter / 2,
+            check_flip_x: false,
+            text_left: rc_left + trail,
+            text_right: (rc_right - gutter).max(rc_left + trail),
+            align_right: true,
+        }
+    } else {
+        TrayItemLayout {
+            check_x: rc_left + gutter / 2,
+            check_flip_x: dc_rtl,
+            text_left: rc_left + gutter,
+            text_right: (rc_right - trail).max(rc_left + gutter),
+            align_right: false,
+        }
+    }
+}
+
 pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
     if item.CtlType != ODT_MENU {
         return false;
@@ -602,6 +687,15 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
         let rtl = i18n::is_rtl();
         // SAFETY: Paints strictly into Win32's WM_DRAWITEM DC and cleans up every GDI object.
         unsafe {
+            let dc_rtl = (GetLayout(dc) & LAYOUT_RTL.0) != 0;
+            let layout = tray_item_layout(
+                rc.left,
+                rc.right,
+                (28.0 * scale).round() as i32,
+                (14.0 * scale).round() as i32,
+                rtl,
+                dc_rtl,
+            );
             let bg_color = if selected && !entry.separator {
                 COLORREF(0x0046_2C18) // RGB(24, 44, 70)
             } else {
@@ -628,15 +722,14 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                 }
                 return true;
             }
-            let gutter = (28.0 * scale).round() as i32;
-            let trail = (14.0 * scale).round() as i32;
             if entry.checked {
-                let cx = if rtl {
-                    rc.right - gutter / 2
-                } else {
-                    rc.left + gutter / 2
-                };
+                let cx = layout.check_x;
                 let cy = (rc.top + rc.bottom) / 2;
+                let dir = if layout.check_flip_x {
+                    -1.0_f32
+                } else {
+                    1.0_f32
+                };
                 let pen = CreatePen(
                     PS_SOLID,
                     (1.7 * scale).round().max(1.0) as i32,
@@ -644,17 +737,17 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                 );
                 if !pen.is_invalid() {
                     let old_pen = SelectObject(dc, pen.into());
-                    let s = scale;
+                    let s = scale * dir;
                     let _ = MoveToEx(dc, cx - (4.0 * s).round() as i32, cy, None);
                     let _ = LineTo(
                         dc,
                         cx - (1.0 * s).round() as i32,
-                        cy + (3.2 * s).round() as i32,
+                        cy + (3.2 * scale).round() as i32,
                     );
                     let _ = LineTo(
                         dc,
                         cx + (4.5 * s).round() as i32,
-                        cy - (3.2 * s).round() as i32,
+                        cy - (3.2 * scale).round() as i32,
                     );
                     let _ = SelectObject(dc, old_pen);
                     let _ = DeleteObject(pen.into());
@@ -668,31 +761,23 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
             };
             SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, COLORREF(0x00F7_F5F5)); // RGB(245, 245, 247)
-            let mut text_rc = if rtl {
-                RECT {
-                    left: rc.left + trail,
-                    top: rc.top,
-                    right: (rc.right - gutter).max(rc.left + trail),
-                    bottom: rc.bottom,
-                }
-            } else {
-                RECT {
-                    left: rc.left + gutter,
-                    top: rc.top,
-                    right: (rc.right - trail).max(rc.left + gutter),
-                    bottom: rc.bottom,
-                }
+            let mut text_rc = RECT {
+                left: layout.text_left,
+                top: rc.top,
+                right: layout.text_right,
+                bottom: rc.bottom,
             };
             let mut label = entry.label.clone();
             let text_len = label.len().saturating_sub(1);
-            let flags = DT_SINGLELINE
-                | DT_VCENTER
-                | DT_END_ELLIPSIS
-                | if rtl {
-                    DT_RIGHT | DT_RTLREADING
-                } else {
-                    DT_LEFT
-                };
+            let mut flags = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
+            if layout.align_right {
+                flags |= DT_RIGHT;
+            } else {
+                flags |= DT_LEFT;
+            }
+            if rtl {
+                flags |= DT_RTLREADING;
+            }
             let _ = DrawTextW(dc, &mut label[..text_len], &mut text_rc, flags);
             if !old_font.is_invalid() {
                 let _ = SelectObject(dc, old_font);
@@ -1667,6 +1752,7 @@ mod tests {
     fn windows_loads_all_embedded_multi_dpi_icons() {
         assert!(tray_icon().is_some());
         assert!(titlebar_icon().is_some());
+        assert!(titlebar_icon_for_dpi(192).is_some());
         assert!(app_icon_small().is_some());
         assert!(app_icon_large().is_some());
         for size in [16, 20, 24, 32, 48, 64] {
@@ -1785,5 +1871,31 @@ mod tests {
                 .expect("lock startup queue")
                 .running
         );
+    }
+
+    #[test]
+    fn tray_menu_layout_avoids_double_mirroring_on_layout_rtl_dc() {
+        let ltr = tray_item_layout(0, 160, 28, 14, false, false);
+        assert_eq!(ltr.check_x, 14);
+        assert!(!ltr.check_flip_x);
+        assert_eq!((ltr.text_left, ltr.text_right), (28, 146));
+        assert!(!ltr.align_right);
+
+        // TPM_LAYOUTRTL supplies a LAYOUT_RTL mirrored DC: leading edge is rc.left (0).
+        let rtl_mirrored = tray_item_layout(0, 160, 28, 14, true, true);
+        assert_eq!(rtl_mirrored.check_x, 14);
+        assert!(rtl_mirrored.check_flip_x);
+        assert_eq!((rtl_mirrored.text_left, rtl_mirrored.text_right), (28, 146));
+        assert!(!rtl_mirrored.align_right);
+
+        // Fallback unmirrored DC flips manually.
+        let rtl_unmirrored = tray_item_layout(0, 160, 28, 14, true, false);
+        assert_eq!(rtl_unmirrored.check_x, 146);
+        assert!(!rtl_unmirrored.check_flip_x);
+        assert_eq!(
+            (rtl_unmirrored.text_left, rtl_unmirrored.text_right),
+            (14, 132)
+        );
+        assert!(rtl_unmirrored.align_right);
     }
 }
