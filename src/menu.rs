@@ -17,12 +17,12 @@ use windows::{
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::{DRAWITEMSTRUCT, MEASUREITEMSTRUCT, ODS_SELECTED, ODT_MENU},
-            HiDpi::GetDpiForWindow,
+            HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI},
             Shell::*,
             WindowsAndMessaging::*,
         },
     },
-    core::{PCWSTR, h, w},
+    core::{PCWSTR, PWSTR, h, w},
 };
 
 pub(super) const TRAY_EVENT: u32 = WM_APP + 4;
@@ -491,12 +491,28 @@ struct TrayMenuItem {
 
 thread_local! {
     static TRAY_MENU_ITEMS: RefCell<Vec<TrayMenuItem>> = const { RefCell::new(Vec::new()) };
+    static TRAY_MENU_SCALE: Cell<f32> = const { Cell::new(1.0) };
 }
 
-fn tray_menu_dpi_scale(hwnd: HWND) -> f32 {
-    // SAFETY: Read-only DPI query for our own application window.
-    let dpi = unsafe { GetDpiForWindow(hwnd) };
-    (if dpi == 0 { 96 } else { dpi } as f32 / 96.0).max(1.0)
+fn dpi_scale_at_point(hwnd: HWND, pt: POINT) -> f32 {
+    // SAFETY: Queries effective DPI of the monitor where TrackPopupMenuEx opens.
+    unsafe {
+        let monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+        let mut dpi_x = 0_u32;
+        let mut dpi_y = 0_u32;
+        if !monitor.is_invalid()
+            && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok()
+            && dpi_x >= 96
+        {
+            return (dpi_x as f32 / 96.0).max(1.0);
+        }
+        let dpi = GetDpiForWindow(hwnd);
+        (if dpi == 0 { 96 } else { dpi } as f32 / 96.0).max(1.0)
+    }
+}
+
+fn tray_menu_dpi_scale() -> f32 {
+    TRAY_MENU_SCALE.with(Cell::get).max(1.0)
 }
 
 unsafe fn create_tray_menu_font(scale: f32, bold: bool) -> HFONT {
@@ -531,7 +547,7 @@ pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRU
         let Some(item) = items.get(idx) else {
             return false;
         };
-        let scale = tray_menu_dpi_scale(hwnd);
+        let scale = tray_menu_dpi_scale();
         if item.separator {
             measure.itemWidth = (140.0 * scale).round() as u32;
             measure.itemHeight = (9.0 * scale).round().max(5.0) as u32;
@@ -569,7 +585,7 @@ pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRU
     })
 }
 
-pub(super) unsafe fn draw_tray_item(hwnd: HWND, item: &DRAWITEMSTRUCT) -> bool {
+pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
     if item.CtlType != ODT_MENU {
         return false;
     }
@@ -579,7 +595,7 @@ pub(super) unsafe fn draw_tray_item(hwnd: HWND, item: &DRAWITEMSTRUCT) -> bool {
         let Some(entry) = items.get(idx) else {
             return false;
         };
-        let scale = tray_menu_dpi_scale(hwnd);
+        let scale = tray_menu_dpi_scale();
         let rc = item.rcItem;
         let dc = item.hDC;
         let selected = (item.itemState.0 & ODS_SELECTED.0) != 0;
@@ -707,6 +723,9 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
             let _ = super::settings::open(hwnd);
             return;
         };
+        let mut pt = POINT::default();
+        let _ = GetCursorPos(&mut pt);
+        TRAY_MENU_SCALE.with(|slot| slot.set(dpi_scale_at_point(hwnd, pt)));
         let mut bg_brush = HBRUSH::default();
         if high_contrast {
             let _ = AppendMenuW(menu, MF_STRING, CMD_SETTINGS, PCWSTR(settings_lbl.as_ptr()));
@@ -720,6 +739,14 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
             let _ = AppendMenuW(menu, MF_STRING, CMD_ABOUT, PCWSTR(about_lbl.as_ptr()));
             let _ = AppendMenuW(menu, MF_STRING, CMD_EXIT, PCWSTR(exit_lbl.as_ptr()));
         } else {
+            let enabled_now = is_enabled();
+            let mut string_labels = [
+                settings_lbl.clone(),
+                enabled_lbl.clone(),
+                Vec::new(),
+                about_lbl.clone(),
+                exit_lbl.clone(),
+            ];
             TRAY_MENU_ITEMS.with(|slot| {
                 let mut items = slot.borrow_mut();
                 items.clear();
@@ -731,7 +758,7 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
                 });
                 items.push(TrayMenuItem {
                     label: enabled_lbl,
-                    checked: is_enabled(),
+                    checked: enabled_now,
                     separator: false,
                     bold: false,
                 });
@@ -765,41 +792,52 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
                 };
                 let _ = SetMenuInfo(menu, &info);
             }
-            for (idx, (cmd_id, is_sep)) in [
-                (CMD_SETTINGS, false),
-                (CMD_TOGGLE, false),
-                (0, true),
-                (CMD_ABOUT, false),
-                (CMD_EXIT, false),
+            for (idx, (cmd_id, is_sep, checked)) in [
+                (CMD_SETTINGS, false, false),
+                (CMD_TOGGLE, false, enabled_now),
+                (0, true, false),
+                (CMD_ABOUT, false, false),
+                (CMD_EXIT, false, false),
             ]
             .into_iter()
             .enumerate()
             {
-                let item_info = MENUITEMINFOW {
-                    cbSize: size_of::<MENUITEMINFOW>() as u32,
-                    fMask: MIIM_ID | MIIM_FTYPE | MIIM_DATA | MIIM_STATE,
-                    fType: MFT_OWNERDRAW,
-                    fState: if is_sep { MFS_DISABLED } else { MFS_ENABLED },
-                    wID: cmd_id as u32,
-                    dwItemData: idx,
-                    ..Default::default()
+                let item_info = if is_sep {
+                    MENUITEMINFOW {
+                        cbSize: size_of::<MENUITEMINFOW>() as u32,
+                        fMask: MIIM_FTYPE | MIIM_DATA | MIIM_STATE,
+                        fType: MFT_OWNERDRAW | MFT_SEPARATOR,
+                        fState: MFS_DISABLED,
+                        dwItemData: idx,
+                        ..Default::default()
+                    }
+                } else {
+                    MENUITEMINFOW {
+                        cbSize: size_of::<MENUITEMINFOW>() as u32,
+                        fMask: MIIM_ID | MIIM_FTYPE | MIIM_STRING | MIIM_DATA | MIIM_STATE,
+                        fType: MFT_OWNERDRAW,
+                        fState: if checked {
+                            MFS_ENABLED | MFS_CHECKED
+                        } else {
+                            MFS_ENABLED | MFS_UNCHECKED
+                        },
+                        wID: cmd_id as u32,
+                        dwItemData: idx,
+                        dwTypeData: PWSTR(string_labels[idx].as_mut_ptr()),
+                        ..Default::default()
+                    }
                 };
                 let _ = InsertMenuItemW(menu, idx as u32, true, &item_info);
             }
         }
         let _ = SetMenuDefaultItem(menu, CMD_SETTINGS as u32, 0);
 
-        let mut pt = POINT::default();
-        let _ = GetCursorPos(&mut pt);
         let _ = SetForegroundWindow(hwnd);
-        let selected = TrackPopupMenuEx(
-            menu,
-            (TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY).0,
-            pt.x,
-            pt.y,
-            hwnd,
-            None,
-        );
+        let mut flags = TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY;
+        if i18n::is_rtl() {
+            flags |= TPM_LAYOUTRTL;
+        }
+        let selected = TrackPopupMenuEx(menu, flags.0, pt.x, pt.y, hwnd, None);
         let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(menu);
         if !bg_brush.is_invalid() {

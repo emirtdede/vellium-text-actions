@@ -294,7 +294,7 @@ impl Surface {
             let below = original.top + pixel_height <= work.bottom;
             let toolbar_y = if below { 0 } else { list_height };
             let list_y = if below { h } else { 0 };
-            let x = original.left.clamp(work.left, work.right - pixel_width);
+            let x = panel_anchor_x(original, pixel_width, work, i18n::is_rtl());
             let y = (original.top - self.px(toolbar_y)).clamp(work.top, work.bottom - pixel_height);
             self.panel = Some(Panel {
                 kind,
@@ -1330,17 +1330,28 @@ impl Surface {
     }
 }
 
+fn panel_anchor_x(original: RECT, pixel_width: i32, work: RECT, rtl: bool) -> i32 {
+    let preferred = if rtl {
+        original.right - pixel_width
+    } else {
+        original.left
+    };
+    preferred.clamp(work.left, work.right - pixel_width)
+}
+
 fn wheel_radii_for_content(count: usize, content: usize) -> (f32, f32) {
     let count = count.max(2) as f64;
     let angle = std::f64::consts::PI / count;
     let (min_arc_w, min_mid_r) = match content {
-        1 => (32.0, 56.0_f32),
+        1 => (32.0, 62.0_f32),
         2 => (40.0, 66.0_f32),
         _ => (42.0, 74.0_f32),
     };
     let mid_r = ((min_arc_w / angle.sin()).ceil() as f32).max(min_mid_r);
     let outer_r = (mid_r / 0.68).round();
-    let inner_r = (outer_r * 0.33).round();
+    // Keep the center hub wide enough (>= 55 DIP text box) to display hovered action labels
+    // clearly even in compact 2-4 slice icon-only wheels.
+    let inner_r = (outer_r * 0.33).round().max(35.0);
     (inner_r, outer_r)
 }
 
@@ -1751,13 +1762,38 @@ mod tests {
         surface.content = 1;
         let (left, top, cell_w, cell_h) = surface.cell_rect_dir(1, false);
         assert!(surface.hit_dir(left + cell_w / 2, top + cell_h / 2, false) == Some(Action::Copy));
-        // Radial wheel also compacts cleanly for icon-only mode.
+        // Radial wheel compacts for icon-only mode while preserving a readable center hub (>= 55 DIP).
         surface.radial = true;
         surface.content = 0;
         let (r_both, _) = surface.logical_size();
         surface.content = 1;
         let (r_icon, _) = surface.logical_size();
+        let (icon_inner, _) = surface.wheel_radii();
         assert!(r_icon < r_both);
+        assert!(
+            2.0 * (icon_inner - 2.5 - 5.0) >= 55.0,
+            "icon-only wheel hub text box must stay readable"
+        );
+    }
+
+    #[test]
+    fn rtl_attached_panel_pins_right_edge_to_keep_buttons_under_cursor() {
+        let original = RECT {
+            left: 500,
+            top: 200,
+            right: 708,
+            bottom: 248,
+        };
+        let work = RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1040,
+        };
+        let ltr_x = panel_anchor_x(original, 296, work, false);
+        let rtl_x = panel_anchor_x(original, 296, work, true);
+        assert_eq!(ltr_x, original.left);
+        assert_eq!(rtl_x + 296, original.right);
     }
 
     #[test]

@@ -1575,7 +1575,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_DRAWITEM if wp.0 == 0 && lp.0 != 0 => {
                 let item = &*(lp.0 as *const windows::Win32::UI::Controls::DRAWITEMSTRUCT);
-                if menu::draw_tray_item(hwnd, item) {
+                if menu::draw_tray_item(item) {
                     LRESULT(1)
                 } else {
                     DefWindowProcW(hwnd, message, wp, lp)

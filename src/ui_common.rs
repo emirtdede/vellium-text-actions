@@ -49,6 +49,9 @@ pub(crate) struct ThemeSurface {
     pub disabled_ink: D2D1_COLOR_F,
     pub confirmed_ink: D2D1_COLOR_F,
     pub info_ink: D2D1_COLOR_F,
+    pub emblem_ink: D2D1_COLOR_F,
+    pub pager_fill: D2D1_COLOR_F,
+    pub pager_border: D2D1_COLOR_F,
 }
 
 pub(crate) const LIGHT_INK: D2D1_COLOR_F = rgba_u8(16, 20, 28, 1.0);
@@ -71,14 +74,14 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         // Every alpha is calibrated to meet WCAG AA (>= 4.5:1) even over pure #FFFFFF or #000000.
         match (theme, light_mode) {
             (0, false) => (
-                rgba_u8(16, 22, 34, 0.60),
-                rgba_u8(14, 20, 32, 0.66),
+                rgba_u8(16, 22, 34, 0.62),
+                rgba_u8(14, 20, 32, 0.68),
                 rgba_u8(16, 22, 34, 0.38),
                 rgba_u8(255, 255, 255, 0.30),
             ),
             (4, false) => (
-                rgba_u8(24, 30, 42, 0.70),
-                rgba_u8(20, 26, 38, 0.76),
+                rgba_u8(24, 30, 42, 0.72),
+                rgba_u8(20, 26, 38, 0.78),
                 rgba_u8(24, 30, 42, 0.44),
                 rgba_u8(255, 255, 255, 0.36),
             ),
@@ -226,13 +229,25 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         )
     };
 
-    let (ink, active_ink, disabled_ink, confirmed_ink, info_ink) = if light_mode {
+    let (
+        ink,
+        active_ink,
+        disabled_ink,
+        confirmed_ink,
+        info_ink,
+        emblem_ink,
+        pager_fill,
+        pager_border,
+    ) = if light_mode {
         (
             LIGHT_INK,
             rgba_u8(12, 16, 24, 1.0),
             rgba_u8(20, 26, 36, 0.44),
             LIGHT_CONFIRMED_INK,
-            rgba_u8(24, 30, 42, 0.72),
+            rgba_u8(26, 34, 48, 1.0),
+            rgba_u8(16, 20, 28, 0.68),
+            rgba_u8(255, 255, 255, 0.24),
+            rgba_u8(15, 23, 42, 0.22),
         )
     } else {
         (
@@ -240,7 +255,10 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
             rgba_u8(255, 255, 255, 1.0),
             rgba_u8(250, 252, 255, 0.46),
             DARK_CONFIRMED_INK,
-            rgba_u8(235, 240, 250, 0.78),
+            rgba_u8(240, 244, 252, 1.0),
+            rgba_u8(255, 255, 255, 0.76),
+            rgba_u8(0, 0, 0, 0.16),
+            rgba_u8(255, 255, 255, 0.24),
         )
     };
 
@@ -262,6 +280,9 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         disabled_ink,
         confirmed_ink,
         info_ink,
+        emblem_ink,
+        pager_fill,
+        pager_border,
     }
 }
 

@@ -557,6 +557,7 @@ fn populate(hwnd: HWND) -> Result<()> {
                         SWP_NOZORDER | SWP_NOACTIVATE,
                     );
                 }
+                register_tooltip_tool(hwnd, picker, &summary);
                 continue;
             }
             let list = control(
@@ -636,7 +637,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             SS_NOTIFY_STYLE | WS_TABSTOP,
             (508, 446, 140, 24),
         )?;
-        attach_swatch_tooltip(hwnd, swatch_ctrl, &swatch_label);
+        register_tooltip_tool(hwnd, swatch_ctrl, &swatch_label);
         control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 474, 616, 188))?;
         let enabled = control(
             w!("BUTTON"),
@@ -710,14 +711,36 @@ unsafe fn destroy_swatch_tooltip() {
     }
 }
 
-unsafe fn attach_swatch_tooltip(parent: HWND, swatch_hwnd: HWND, text: &str) {
-    // SAFETY: Creates one standard Win32 tooltip bound to our owned swatch control.
+unsafe fn style_tooltip_window(tip: HWND, high_contrast: bool) {
+    if tip.is_invalid() {
+        return;
+    }
+    let dark = i32::from(!high_contrast);
+    // SAFETY: Applies dark/High-Contrast visual theme strictly to our owned tooltip HWND.
     unsafe {
-        destroy_swatch_tooltip();
-        let Ok(module) = GetModuleHandleW(None) else {
-            return;
-        };
-        let Ok(tip) = CreateWindowExW(
+        if high_contrast {
+            let _ = SetWindowTheme(tip, w!(""), None);
+        } else {
+            let _ = SetWindowTheme(tip, w!("DarkMode_Explorer"), None);
+        }
+        let _ = DwmSetWindowAttribute(
+            tip,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&dark as *const i32).cast(),
+            size_of::<i32>() as u32,
+        );
+    }
+}
+
+unsafe fn ensure_settings_tooltip(parent: HWND) -> Option<HWND> {
+    let existing = SWATCH_TIP.with(Cell::get);
+    if !existing.is_invalid() {
+        return Some(existing);
+    }
+    // SAFETY: Creates one owned standard Win32 tooltip window for Settings controls.
+    unsafe {
+        let module = GetModuleHandleW(None).ok()?;
+        let tip = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             TOOLTIPS_CLASSW,
             PCWSTR::null(),
@@ -730,7 +753,18 @@ unsafe fn attach_swatch_tooltip(parent: HWND, swatch_hwnd: HWND, text: &str) {
             None,
             Some(HINSTANCE(module.0)),
             None,
-        ) else {
+        )
+        .ok()?;
+        style_tooltip_window(tip, crate::ui_common::high_contrast_enabled());
+        SWATCH_TIP.with(|slot| slot.set(tip));
+        Some(tip)
+    }
+}
+
+unsafe fn register_tooltip_tool(parent: HWND, target_hwnd: HWND, text: &str) {
+    // SAFETY: Registers one owned child control with our owned settings tooltip window.
+    unsafe {
+        let Some(tip) = ensure_settings_tooltip(parent) else {
             return;
         };
         let mut wide = menu::wide(text);
@@ -738,7 +772,7 @@ unsafe fn attach_swatch_tooltip(parent: HWND, swatch_hwnd: HWND, text: &str) {
             cbSize: size_of::<TTTOOLINFOW>() as u32,
             uFlags: TTF_IDISHWND | TTF_SUBCLASS,
             hwnd: parent,
-            uId: swatch_hwnd.0 as usize,
+            uId: target_hwnd.0 as usize,
             lpszText: PWSTR(wide.as_mut_ptr()),
             ..Default::default()
         };
@@ -748,7 +782,31 @@ unsafe fn attach_swatch_tooltip(parent: HWND, swatch_hwnd: HWND, text: &str) {
             None,
             Some(LPARAM((&info as *const TTTOOLINFOW) as isize)),
         );
-        SWATCH_TIP.with(|slot| slot.set(tip));
+    }
+}
+
+unsafe fn update_tooltip_text(parent: HWND, target_hwnd: HWND, text: &str) {
+    let tip = SWATCH_TIP.with(Cell::get);
+    if tip.is_invalid() {
+        return;
+    }
+    let mut wide = menu::wide(text);
+    // SAFETY: Updates tooltip copy for an already registered owned child control.
+    unsafe {
+        let info = TTTOOLINFOW {
+            cbSize: size_of::<TTTOOLINFOW>() as u32,
+            uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+            hwnd: parent,
+            uId: target_hwnd.0 as usize,
+            lpszText: PWSTR(wide.as_mut_ptr()),
+            ..Default::default()
+        };
+        SendMessageW(
+            tip,
+            TTM_UPDATETIPTEXTW,
+            None,
+            Some(LPARAM((&info as *const TTTOOLINFOW) as isize)),
+        );
     }
 }
 
@@ -757,7 +815,7 @@ unsafe fn select_preview_backdrop(swatch_hwnd: HWND, chosen: usize) {
     PREVIEW_BG.with(|slot| slot.set(clamped));
     menu::set_preview_backdrop(clamped);
     let label = swatch_accessible_label(clamped);
-    let mut wide = menu::wide(&label);
+    let wide = menu::wide(&label);
     // SAFETY: Updates accessible caption and tooltip on our owned swatch control.
     unsafe {
         let _ = DefWindowProcW(
@@ -766,29 +824,11 @@ unsafe fn select_preview_backdrop(swatch_hwnd: HWND, chosen: usize) {
             WPARAM(0),
             LPARAM(wide.as_ptr() as isize),
         );
-        let tip = SWATCH_TIP.with(Cell::get);
-        if !tip.is_invalid()
-            && let Ok(parent) = GetParent(swatch_hwnd)
-        {
-            let info = TTTOOLINFOW {
-                cbSize: size_of::<TTTOOLINFOW>() as u32,
-                uFlags: TTF_IDISHWND | TTF_SUBCLASS,
-                hwnd: parent,
-                uId: swatch_hwnd.0 as usize,
-                lpszText: PWSTR(wide.as_mut_ptr()),
-                ..Default::default()
-            };
-            SendMessageW(
-                tip,
-                TTM_UPDATETIPTEXTW,
-                None,
-                Some(LPARAM((&info as *const TTTOOLINFOW) as isize)),
-            );
-        }
-        let _ = InvalidateRect(Some(swatch_hwnd), None, false);
         if let Ok(parent) = GetParent(swatch_hwnd) {
+            update_tooltip_text(parent, swatch_hwnd, &label);
             invalidate_preview(parent);
         }
+        let _ = InvalidateRect(Some(swatch_hwnd), None, false);
     }
 }
 
@@ -902,6 +942,7 @@ struct Palette {
     text: D2D1_COLOR_F,
     button_text: D2D1_COLOR_F,
     muted: D2D1_COLOR_F,
+    disabled: D2D1_COLOR_F,
     accent: D2D1_COLOR_F,
     accent_text: D2D1_COLOR_F,
     popup_bg: D2D1_COLOR_F,
@@ -937,12 +978,14 @@ fn system_palette() -> Palette {
         let btn_text_ref = COLORREF(GetSysColor(COLOR_BTNTEXT));
         let accent_ref = COLORREF(GetSysColor(COLOR_HIGHLIGHT));
         let accent_text_ref = COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT));
+        let disabled_ref = COLORREF(GetSysColor(COLOR_GRAYTEXT));
         let window = from_colorref(window_ref, 1.0);
         let face = from_colorref(face_ref, 1.0);
         let text = from_colorref(text_ref, 1.0);
         let button_text = from_colorref(btn_text_ref, 1.0);
         let accent = from_colorref(accent_ref, 1.0);
         let accent_text = from_colorref(accent_text_ref, 1.0);
+        let disabled = from_colorref(disabled_ref, 1.0);
         Palette {
             background: window,
             section: window,
@@ -954,6 +997,7 @@ fn system_palette() -> Palette {
             text,
             button_text,
             muted: text,
+            disabled,
             accent,
             accent_text,
             popup_bg: window,
@@ -990,6 +1034,7 @@ fn amoled_palette() -> Palette {
         text: rgba(245, 245, 247, 1.0),
         button_text: rgba(245, 245, 247, 1.0),
         muted: rgba(148, 148, 160, 1.0),
+        disabled: rgba(148, 148, 160, 1.0),
         accent: from_colorref(accent_ref, 1.0),
         accent_text: from_colorref(accent_text_ref, 1.0),
         popup_bg: rgba(16, 16, 20, 1.0),
@@ -1067,6 +1112,7 @@ fn apply_theme(hwnd: HWND) {
                 style_combobox_dropdown(combo, high_contrast);
             }
         }
+        style_tooltip_window(SWATCH_TIP.with(Cell::get), high_contrast);
         let _ = RedrawWindow(
             Some(hwnd),
             None,
@@ -1916,11 +1962,18 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
             if let Some(&active_action) = active_index.and_then(|idx| actions.get(idx)) {
-                let hub_pad = 4.0 * scale;
+                let hub_pad = 3.0 * scale;
+                let hub_fmt = if size_preset == 4 || (size_preset == 1 && mode == 1) {
+                    &renderer.formats.preview_tiny
+                } else if size_preset == 1 || mode == 1 {
+                    &renderer.formats.preview_compact
+                } else {
+                    &renderer.formats.preview_hub
+                };
                 i18n::with_wide(active_action.label_key(false), |hub_label| {
                     renderer.draw_text(
                         hub_label,
-                        &renderer.formats.preview_hub,
+                        hub_fmt,
                         d2d_rect(
                             center.X - hub_r + hub_pad,
                             center.Y - hub_r + hub_pad,
@@ -2051,12 +2104,20 @@ fn preview_layout(
     let center_y = (area.top + area.bottom) as f32 * 0.5;
     if radial && count > 1 {
         // Ascending radial diameters mapped to storage IDs [Normal, Small, Large, XL, XS]:
-        // 114 -> 130 -> 148 -> 164 -> 180 (+16..18 DIP per step, zero clamping at 100%).
-        let desired_d = [148.0_f32, 130.0, 164.0, 180.0, 114.0][size_preset.min(4)] * scale;
+        // 114 -> 130 -> 148 -> 164 -> 180 (+16..18 DIP per step, zero clamping at 100%),
+        // compacted smoothly for Icon-only (0.86x) and Label-only (0.94x) to mirror live wheels.
+        let mode_factor = match mode {
+            1 => 0.86_f32,
+            2 => 0.94_f32,
+            _ => 1.0,
+        };
+        let desired_d =
+            [148.0_f32, 130.0, 164.0, 180.0, 114.0][size_preset.min(4)] * mode_factor * scale;
         let max_d = (area_h - 8.0 * scale).min(area_w - 16.0 * scale).max(32.0);
         let diameter = desired_d.min(max_d);
         let outer_r = diameter * 0.5;
-        let inner_r = (outer_r * 0.34).max(16.0 * scale);
+        let inner_ratio = if mode == 1 { 0.36 } else { 0.34 };
+        let inner_r = (outer_r * inner_ratio).max(16.0 * scale);
         let mid_r = (inner_r + outer_r) * 0.5;
         let band = (outer_r - inner_r).max(10.0);
         let compact = count >= 6 || size_preset == 4 || size_preset == 1;
@@ -2658,7 +2719,14 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     colors.control
                 };
                 let (border, box_stroke) = if !enabled {
-                    (colors.outline, 1.0)
+                    (
+                        if colors.high_contrast {
+                            colors.disabled
+                        } else {
+                            colors.outline
+                        },
+                        1.0,
+                    )
                 } else if colors.high_contrast {
                     if selected {
                         (colors.text, 1.5)
@@ -2692,7 +2760,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     let mark_color = if enabled {
                         colors.accent_text
                     } else {
-                        colors.muted
+                        colors.disabled
                     };
                     renderer.draw_line(p0, p1, mark_color, mark_w);
                     renderer.draw_line(p1, p2, mark_color, mark_w);
@@ -2707,7 +2775,11 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                 } else {
                     d2d_rect(left + edge + 8.0 * scale, 0.0, width - 4.0 * scale, height)
                 };
-                let label_color = if enabled { colors.text } else { colors.muted };
+                let label_color = if enabled {
+                    colors.text
+                } else {
+                    colors.disabled
+                };
                 renderer.draw_text(&label, &renderer.formats.body, text_bounds, label_color);
             } else {
                 let fill = if pressed {
@@ -2788,9 +2860,9 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else if is_picker {
                     let cx = if rtl {
-                        13.0 * scale
+                        11.5 * scale
                     } else {
-                        width - 13.0 * scale
+                        width - 11.5 * scale
                     };
                     let cy = height * 0.5;
                     let dx = if rtl { -2.2 * scale } else { 2.2 * scale };
@@ -2815,9 +2887,9 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         pen_w,
                     );
                     let text_bounds = if rtl {
-                        d2d_rect(26.0 * scale, 0.0, width - 10.0 * scale, height)
+                        d2d_rect(22.0 * scale, 0.0, width - 8.0 * scale, height)
                     } else {
-                        d2d_rect(10.0 * scale, 0.0, width - 26.0 * scale, height)
+                        d2d_rect(8.0 * scale, 0.0, width - 22.0 * scale, height)
                     };
                     renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else {
@@ -3067,9 +3139,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 if !new_pref.eq_ignore_ascii_case(&prev_pref) {
                                     if menu::save_language_preference(new_pref) {
                                         if let Ok(picker) = GetDlgItem(Some(hwnd), 101) {
-                                            let summary = menu::wide(&language_summary());
+                                            let summary_text = language_summary();
+                                            let summary = menu::wide(&summary_text);
                                             let _ =
                                                 SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                                            update_tooltip_text(hwnd, picker, &summary_text);
                                             let _ = InvalidateRect(Some(picker), None, false);
                                         }
                                     } else {
@@ -3099,8 +3173,10 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             TRANSFORM_CHANGED => {
                 if let Ok(picker) = GetDlgItem(Some(hwnd), 107) {
-                    let summary = menu::wide(&transform_summary());
+                    let summary_text = transform_summary();
+                    let summary = menu::wide(&summary_text);
                     let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
                     let _ = InvalidateRect(Some(picker), None, false);
                 }
                 invalidate_preview(hwnd);
@@ -3387,6 +3463,12 @@ mod tests {
         let rtl = preview_layout(area, 5, 0, 0, false, true, 1.0);
         assert!(ltr.cells[0].left < ltr.cells[4].left);
         assert!(rtl.cells[0].left > rtl.cells[4].left);
+        // Radial preview also compacts for Icon-only and Label-only modes to match live wheels.
+        let r_both = preview_layout(area, 6, 0, 0, true, false, 1.0);
+        let r_label = preview_layout(area, 6, 0, 2, true, false, 1.0);
+        let r_icon = preview_layout(area, 6, 0, 1, true, false, 1.0);
+        assert!(r_icon.outer_radius < r_label.outer_radius);
+        assert!(r_label.outer_radius < r_both.outer_radius);
     }
 
     #[test]

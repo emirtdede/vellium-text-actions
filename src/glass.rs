@@ -1,7 +1,7 @@
 //! Windows Composition host backdrop and a transparent Direct2D foreground.
 use super::{Action, Surface, icon_paths};
 use crate::ui_common::{
-    colorref_to_d2d, draw_app_emblem, on_circle, resolve_theme_surface, sector_angles,
+    ThemeSurface, colorref_to_d2d, draw_app_emblem, on_circle, resolve_theme_surface, sector_angles,
 };
 use std::cell::OnceCell;
 use std::sync::{
@@ -797,15 +797,25 @@ impl Glass {
                     radiusX: hub_r,
                     radiusY: hub_r,
                 };
-                brush.SetColor(&wp.hub_fill);
-                dc.FillEllipse(&hub, &brush);
-                brush.SetColor(&wp.hub_rim);
-                dc.DrawEllipse(&hub, &brush, 1.0, None);
-                if let Some(active) = toolbar
+                let hub_active = toolbar
                     .hover
                     .or_else(|| toolbar.copied_until.is_some().then_some(Action::Copy))
-                    .or(opened_action)
-                {
+                    .or(opened_action);
+                let hub_confirmed =
+                    hub_active == Some(Action::Copy) && toolbar.copied_until.is_some();
+                brush.SetColor(&if !high_contrast && hub_confirmed {
+                    wp.confirmed_wedge
+                } else {
+                    wp.hub_fill
+                });
+                dc.FillEllipse(&hub, &brush);
+                brush.SetColor(&if !high_contrast && hub_confirmed {
+                    wp.arc_confirmed
+                } else {
+                    wp.hub_rim
+                });
+                dc.DrawEllipse(&hub, &brush, 1.0, None);
+                if let Some(active) = hub_active {
                     let confirmed = active == Action::Copy && toolbar.copied_until.is_some();
                     brush.SetColor(&if confirmed {
                         confirmed_ink
@@ -830,10 +840,8 @@ impl Glass {
                 } else {
                     let emblem = if high_contrast {
                         ink_enabled
-                    } else if light {
-                        rgba(0.08, 0.10, 0.14, 0.44)
                     } else {
-                        rgba(1.0, 1.0, 1.0, 0.50)
+                        ts.emblem_ink
                     };
                     let k = 20.0 / 19.0;
                     draw_app_emblem(
@@ -873,9 +881,13 @@ impl Glass {
                     } else {
                         item_highlight
                     };
-                if !wheel_mode && item_highlight {
+                if !wheel_mode && (item_highlight || (!high_contrast && confirmed)) {
                     let inset = if cell_h >= 60.0 { 5.0 } else { 4.0 };
-                    brush.SetColor(&hover_fill);
+                    brush.SetColor(&if !high_contrast && confirmed {
+                        ts.confirmed
+                    } else {
+                        hover_fill
+                    });
                     dc.FillRoundedRectangle(
                         &D2D1_ROUNDED_RECT {
                             rect: rect(
@@ -1001,6 +1013,7 @@ impl Glass {
                     &self.pager_format,
                     &pager,
                     hovered_hit,
+                    &ts,
                     light,
                     high_contrast,
                 );
@@ -1219,6 +1232,7 @@ unsafe fn draw_pagination(
     center_format: &IDWriteTextFormat,
     pager: &super::PanelPagination,
     hovered: Option<super::PanelHit>,
+    ts: &ThemeSurface,
     light: bool,
     high_contrast: bool,
 ) {
@@ -1226,10 +1240,8 @@ unsafe fn draw_pagination(
     unsafe {
         let count_color = if high_contrast {
             colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0)
-        } else if light {
-            rgba(0.10, 0.12, 0.16, 0.56)
         } else {
-            rgba(0.95, 0.97, 1.0, 0.54)
+            ts.info_ink
         };
         brush.SetColor(&count_color);
         let page_text: Vec<u16> = pager.page_text.encode_utf16().collect();
@@ -1273,15 +1285,9 @@ unsafe fn draw_pagination(
                     rgba(1.0, 1.0, 1.0, 0.03)
                 }
             } else if is_hover {
-                if light {
-                    rgba(0.0, 0.0, 0.0, 0.11)
-                } else {
-                    rgba(1.0, 1.0, 1.0, 0.18)
-                }
-            } else if light {
-                rgba(0.0, 0.0, 0.0, 0.045)
+                ts.hover
             } else {
-                rgba(1.0, 1.0, 1.0, 0.07)
+                ts.pager_fill
             };
             let border = if high_contrast {
                 colorref_to_d2d(
@@ -1299,15 +1305,9 @@ unsafe fn draw_pagination(
                     rgba(1.0, 1.0, 1.0, 0.09)
                 }
             } else if is_hover {
-                if light {
-                    rgba(0.0, 0.0, 0.0, 0.22)
-                } else {
-                    rgba(1.0, 1.0, 1.0, 0.28)
-                }
-            } else if light {
-                rgba(0.0, 0.0, 0.0, 0.13)
+                ts.rim_hover
             } else {
-                rgba(1.0, 1.0, 1.0, 0.17)
+                ts.pager_border
             };
             let text_color = if high_contrast {
                 if is_hover {
@@ -1323,15 +1323,11 @@ unsafe fn draw_pagination(
                     )
                 }
             } else if !button.enabled {
-                if light {
-                    rgba(0.10, 0.12, 0.16, 0.34)
-                } else {
-                    rgba(0.96, 0.98, 1.0, 0.34)
-                }
-            } else if light {
-                rgba(0.08, 0.10, 0.14, 0.96)
+                ts.disabled_ink
+            } else if is_hover {
+                ts.active_ink
             } else {
-                rgba(0.98, 0.99, 1.0, 0.96)
+                ts.ink
             };
             brush.SetColor(&fill);
             target.FillRoundedRectangle(&rounded, brush);
@@ -1784,6 +1780,24 @@ mod tests {
                             contrast_ratio(ts.confirmed_ink, confirmed) >= 4.5,
                             "confirmed contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
                             contrast_ratio(ts.confirmed_ink, confirmed)
+                        );
+                        let info_fg = blend_over(ts.info_ink, base);
+                        assert!(
+                            contrast_ratio(info_fg, base) >= 4.5,
+                            "info/pager-count contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(info_fg, base)
+                        );
+                        let pager_idle = blend_over(ts.pager_fill, base);
+                        assert!(
+                            contrast_ratio(ts.ink, pager_idle) >= 4.5,
+                            "pager idle contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.ink, pager_idle)
+                        );
+                        let emblem_fg = blend_over(ts.emblem_ink, hub);
+                        assert!(
+                            contrast_ratio(emblem_fg, hub) >= 3.0,
+                            "hub idle emblem non-text contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(emblem_fg, hub)
                         );
                     }
                     // Confirmed outer arc must remain visible in Light mode too (>= 4.5:1 on white).
