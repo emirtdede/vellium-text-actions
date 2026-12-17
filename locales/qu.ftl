@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Wakichiykuna
-settings-section-toolbar = Llamk'ana chaka
 settings-section-appearance = Rikch'aynin
 settings-section-behavior = Ruwaynin
 settings-section-visible = Rikukuq ruwaykuna
@@ -101,7 +100,6 @@ lang-picker-restart-note = Simita tikrayqa ruwanata kikinmanta musuqmanta qallar
 lang-picker-system = Llikacha (Kikinmanta)
 lang-picker-system-detected = Llikacha · { $name }
 lang-picker-close = Wichq'ay
-lang-picker-active-badge = Llamk'aq
 lang-picker-rtl-badge = RTL
 continent-all = Tukuy
 continent-europe = Iwrupa
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Hukkunap Kichasqa Qillqa Lisinsiyankuna
 about-licenses-subtitle = Kay ruwanapi llamk'achisqa chiqaq Rust yanapaykuna hinaspa lisinsiya willakuykuna
+about-third-party-notice = Kimsa kaqpa willakuynin
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions Churay

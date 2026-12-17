@@ -1697,12 +1697,45 @@ mod tests {
         }
     }
 
+    fn parse_raw_ftl_messages(source: &str) -> std::collections::BTreeMap<String, String> {
+        let mut msgs = std::collections::BTreeMap::new();
+        let mut cur_key: Option<String> = None;
+        let mut cur_lines: Vec<&str> = Vec::new();
+        for line in source.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                if let Some(k) = cur_key.take() {
+                    msgs.insert(k, cur_lines.join("\n").trim().to_owned());
+                    cur_lines.clear();
+                }
+                continue;
+            }
+            if !line.starts_with(char::is_whitespace)
+                && let Some((k, v)) = line.split_once('=')
+            {
+                if let Some(prev) = cur_key.take() {
+                    msgs.insert(prev, cur_lines.join("\n").trim().to_owned());
+                    cur_lines.clear();
+                }
+                cur_key = Some(k.trim().to_owned());
+                cur_lines.push(v.trim());
+            } else if cur_key.is_some() {
+                cur_lines.push(trimmed);
+            }
+        }
+        if let Some(k) = cur_key {
+            msgs.insert(k, cur_lines.join("\n").trim().to_owned());
+        }
+        msgs
+    }
+
     #[test]
     fn non_english_locales_have_no_unintended_english_leaks() {
         let dir = locales_dir().expect("locales directory must exist in repository");
         let en_src = fs::read_to_string(dir.join("en.ftl")).expect("en.ftl readable");
         let en_bundle = build_bundle("en", en_src.clone()).expect("en bundle");
         let en_static = build_static_cache(&en_bundle, &en_src);
+        let en_all = parse_raw_ftl_messages(&en_src);
 
         // Only genuine international cognates, technical proper names, or identical orthographies
         // across specific languages are permitted to match English verbatim.
@@ -1740,15 +1773,17 @@ mod tests {
                 ) | (
                     "ca" | "fil" | "ha" | "it" | "ms" | "pl" | "pt-BR" | "ro" | "sw",
                     "continent-oceania",
-                ) | (
-                    "fr" | "fr-CA",
-                    "continent-europe" | "lang-picker-active-badge" | "installer-options-btn",
-                ) | ("it" | "ro", "continent-africa")
+                ) | ("fr" | "fr-CA", "continent-europe" | "installer-options-btn",)
+                    | ("it" | "ro", "continent-africa")
                     | (
                         "de" | "es" | "es-419" | "es-MX" | "id" | "pt" | "pt-BR",
                         "settings-layout-horizontal",
                     )
                     | ("da" | "de" | "it" | "pt-BR" | "sv", "settings-field-layout")
+                    | (
+                        "da" | "de" | "nb" | "pl" | "sv",
+                        "lang-picker-system-detected"
+                    )
                     | ("fr" | "nl" | "ro", "about-legal-14")
                     | ("ro", "settings-layout-radial")
                     | ("de" | "nl", "installer-err-details-prefix")
@@ -1770,6 +1805,18 @@ mod tests {
                     && !is_allowed_cognate(loc.tag, key)
                 {
                     unexpected.push(format!("{}:{}='{}'", loc.tag, key, val.utf8));
+                }
+            }
+            // Also scan ALL parameterized FTL messages (e.g. `{ $count }`, `{ $ver }`) so
+            // parameterized templates can never silently leak untranslated English either.
+            let loc_all = parse_raw_ftl_messages(&src);
+            for (key, en_raw) in &en_all {
+                if !en_static.contains_key(key.as_str())
+                    && let Some(loc_raw) = loc_all.get(key)
+                    && loc_raw == en_raw
+                    && !is_allowed_cognate(loc.tag, key)
+                {
+                    unexpected.push(format!("{}:{}='{}'", loc.tag, key, loc_raw));
                 }
             }
         }

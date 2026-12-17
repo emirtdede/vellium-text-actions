@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · సెట్టింగ్‌లు
-settings-section-toolbar = టూల్‌బార్
 settings-section-appearance = రూపం
 settings-section-behavior = ప్రవర్తన
 settings-section-visible = కనిపించే చర్యలు
@@ -101,7 +100,6 @@ lang-picker-restart-note = భాష మార్చితే యాప్ స�
 lang-picker-system = సిస్టమ్ (స్వయంచాలకం)
 lang-picker-system-detected = సిస్టమ్ · { $name }
 lang-picker-close = మూసివేయి
-lang-picker-active-badge = సక్రియం
 lang-picker-rtl-badge = RTL
 continent-all = అన్నీ
 continent-europe = యూరప్
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = మూడవ పక్ష ఓపెన్ సోర్స్ లైసెన్స్‌లు
 about-licenses-subtitle = ఈ యాప్‌లో ఉపయోగించిన వాస్తవ Rust డిపెండెన్సీలు మరియు లైసెన్స్ నోటీసులు
+about-third-party-notice = మూడవ పక్ష నోటీసు
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions సెటప్
@@ -206,7 +205,7 @@ installer-language-label = భాష
 installer-dir-label = ఇన్‌స్టాల్ ఫోల్డర్
 installer-browse-btn = మార్చు...
 installer-opt-desktop = డెస్క్‌టాప్ షార్ట్‌కట్ సృష్టించు
-installer-opt-start-menu = Start మెను షార్ట్‌కట్ సృష్టించు
+installer-opt-start-menu = ప్రారంభ మెను షార్ట్‌కట్ సృష్టించు
 installer-opt-autostart = సైన్ ఇన్ చేసినప్పుడు Vellium Text Actions ప్రారంభించు
 installer-options-hint = ఈ ప్రాధాన్యతలను తర్వాత యాప్ సెట్టింగ్‌లలో మార్చవచ్చు.
 installer-disk-space = Vellium Text Actions కు సుమారు { $mb } MB డిస్క్ స్థలం అవసరం.
@@ -225,7 +224,7 @@ installer-done-desc = ఇన్‌స్టాలేషన్ పూర్తయ
 installer-close-btn = మూసివేయి
 installer-launch-btn = Vellium Text Actions ప్రారంభించు
 installer-uninstall-heading = Vellium Text Actions అన్‌ఇన్‌స్టాల్
-installer-uninstall-desc = ఇది Vellium Text Actions { $ver } మరియు డెస్క్‌టాప్, Start మెను షార్ట్‌కట్‌లను తొలగిస్తుంది.
+installer-uninstall-desc = ఇది Vellium Text Actions { $ver } మరియు డెస్క్‌టాప్, ప్రారంభ మెను షార్ట్‌కట్‌లను తొలగిస్తుంది.
 installer-uninstall-data-label = నా సేవ్ చేసిన ప్రాధాన్యతలు మరియు యాప్ సెట్టింగ్‌లను కూడా తొలగించు
 installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions లో నిల్వ చేయబడింది. మళ్లీ ఇన్‌స్టాల్ చేయాలంటే ఉంచండి.
 installer-cancel-btn = రద్దు చేయి

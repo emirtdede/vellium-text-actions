@@ -61,7 +61,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Nustatymai
-settings-section-toolbar = Įrankių juosta
 settings-section-appearance = Išvaizda
 settings-section-behavior = Elgsena
 settings-section-visible = Matomi veiksmai
@@ -113,7 +112,6 @@ lang-picker-restart-note = Pakeitus kalbą programa automatiškai paleidžiama i
 lang-picker-system = Sistema (Automatinė)
 lang-picker-system-detected = Sistema · { $name }
 lang-picker-close = Uždaryti
-lang-picker-active-badge = Aktyvi
 lang-picker-rtl-badge = RTL
 continent-all = Visos
 continent-europe = Europa
@@ -203,6 +201,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Trečiųjų šalių atvirojo kodo licencijos
 about-licenses-subtitle = Tikrosios Rust priklausomybės ir licencijų pranešimai šioje programoje
+about-third-party-notice = Trečiosios šalies pranešimas
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions diegimas

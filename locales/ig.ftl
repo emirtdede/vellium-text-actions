@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Ntọala
-settings-section-toolbar = Ogwe ngwaọrụ
 settings-section-appearance = Ọdịdị
 settings-section-behavior = Omume
 settings-section-visible = Omume a na-ahụ anya
@@ -101,7 +100,6 @@ lang-picker-restart-note = Ịgbanwe asụsụ na-amalitegharị ngwa ahụ na a
 lang-picker-system = Sistemụ (Akpaghị aka)
 lang-picker-system-detected = Sistemụ · { $name }
 lang-picker-close = Mechie
-lang-picker-active-badge = Na-arụ ọrụ
 lang-picker-rtl-badge = RTL
 continent-all = Niile
 continent-europe = Yuroopu
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Ikikere Isi Iyi Mepee nke Ndị Ọzọ
 about-licenses-subtitle = Ndabere Rust n'ezie na ọkwa ikikere ejiri na ngwa a
+about-third-party-notice = Ọkwa nke Ndị Ọzọ
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Nwụnye Vellium Text Actions

@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Dejinta
-settings-section-toolbar = Baarka qalabka
 settings-section-appearance = Muuqaalka
 settings-section-behavior = Dhaqanka
 settings-section-visible = Hawlaha muuqda
@@ -101,7 +100,6 @@ lang-picker-restart-note = Beddelidda luqaddu waxay barnaamijka si toos ah dib u
 lang-picker-system = Nidaamka (Toos)
 lang-picker-system-detected = Nidaamka · { $name }
 lang-picker-close = Xir
-lang-picker-active-badge = Firfircoon
 lang-picker-rtl-badge = RTL
 continent-all = Dhammaan
 continent-europe = Yurub
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Shatiyada Isha Furan ee Qolo Saddexaad
 about-licenses-subtitle = Ku-tiirsanaanta dhabta ah ee Rust iyo ogeysiisyada shatiyada ee barnaamijkan
+about-third-party-notice = Ogeysiis dhinac saddexaad
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Rakibidda Vellium Text Actions
@@ -256,11 +255,11 @@ installer-val-subfolder = Dooro gal hoosaad u gaar ah barnaamijka halkii aad ka 
 installer-val-reparse = Meesha rakibiddu ma mari karto xiriiriye astaan ah ama isku-xirka galka.
 
 # Accent Color & Customizable More Menu
-toast-appended-copied = Qoraalka la doortay waxaa lagu daray clipboard-ka.
-panel-append-clipboard = Ku dar clipboard-ka
+toast-appended-copied = Qoraalka la doortay waxaa lagu daray boodhka koobiga.
+panel-append-clipboard = Ku dar boodhka koobiga
 panel-append-clipboard-radial =
     Ku dar
-    clipboard
+    boodhka
 panel-send-email = Dir iimayl
 panel-send-email-radial =
     Dir

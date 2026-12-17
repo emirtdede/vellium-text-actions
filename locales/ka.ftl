@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · პარამეტრები
-settings-section-toolbar = ხელსაწყოთა ზოლი
 settings-section-appearance = გარეგნობა
 settings-section-behavior = ქცევა
 settings-section-visible = ხილული მოქმედებები
@@ -101,7 +100,6 @@ lang-picker-restart-note = ენის შეცვლა აპლიკაც
 lang-picker-system = სისტემური (ავტომატური)
 lang-picker-system-detected = სისტემა · { $name }
 lang-picker-close = დახურვა
-lang-picker-active-badge = აქტიური
 lang-picker-rtl-badge = RTL
 continent-all = ყველა
 continent-europe = ევროპა
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = მესამე მხარის ღია კოდის ლიცენზიები
 about-licenses-subtitle = ამ აპლიკაციაში გამოყენებული რეალური Rust დამოკიდებულებები და ლიცენზიები
+about-third-party-notice = მესამე მხარის შეტყობინება
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions ინსტალაცია
@@ -206,7 +205,7 @@ installer-language-label = ენა
 installer-dir-label = ინსტალაციის საქაღალდე
 installer-browse-btn = შეცვლა...
 installer-opt-desktop = შექმენი მალსახმობი სამუშაო მაგიდაზე
-installer-opt-start-menu = შექმენი მალსახმობი Start მენიუში
+installer-opt-start-menu = შექმენი მალსახმობი დაწყების მენიუში
 installer-opt-autostart = გაუშვი Vellium Text Actions სისტემაში შესვლისას
 installer-options-hint = ამ პარამეტრების შეცვლა მოგვიანებით აპლიკაციის პარამეტრებში შეგიძლიათ.
 installer-disk-space = Vellium Text Actions-ს დაახლოებით { $mb } მბ დისკის ადგილი სჭირდება.
@@ -225,7 +224,7 @@ installer-done-desc = ინსტალაცია დასრულდა. �
 installer-close-btn = დახურვა
 installer-launch-btn = Vellium Text Actions-ის გაშვება
 installer-uninstall-heading = Vellium Text Actions წაშლა
-installer-uninstall-desc = ეს წაშლის Vellium Text Actions { $ver }-ს და სამუშაო მაგიდისა და Start მენიუს მალსახმობებს.
+installer-uninstall-desc = ეს წაშლის Vellium Text Actions { $ver }-ს და სამუშაო მაგიდისა და დაწყების მენიუს მალსახმობებს.
 installer-uninstall-data-label = წაიშალოს შენახული პარამეტრებიც
 installer-uninstall-data-hint = ინახება HKCU\Software\Vellium\Vellium Text Actions-ში. დატოვეთ ხელახალი ინსტალაციისთვის.
 installer-cancel-btn = გაუქმება

@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · அமைப்புகள்
-settings-section-toolbar = கருவிப்பட்டி
 settings-section-appearance = தோற்றம்
 settings-section-behavior = நடத்தை
 settings-section-visible = தெரியும் செயல்கள்
@@ -101,7 +100,6 @@ lang-picker-restart-note = மொழியை மாற்றினால் ச
 lang-picker-system = கணினி (தானியங்கி)
 lang-picker-system-detected = கணினி · { $name }
 lang-picker-close = மூடு
-lang-picker-active-badge = செயலில்
 lang-picker-rtl-badge = RTL
 continent-all = அனைத்தும்
 continent-europe = ஐரோப்பா
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = மூன்றாம் தரப்பு திறந்த மூல உரிமங்கள்
 about-licenses-subtitle = இந்த செயலியில் பயன்படுத்தப்படும் உண்மையான Rust சார்புகள் மற்றும் உரிம அறிவிப்புகள்
+about-third-party-notice = மூன்றாம் தரப்பு அறிவிப்பு
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions அமைப்பு
@@ -206,7 +205,7 @@ installer-language-label = மொழி
 installer-dir-label = நிறுவல் கோப்புறை
 installer-browse-btn = மாற்று...
 installer-opt-desktop = டெஸ்க்டாப் குறுக்குவழி உருவாக்கு
-installer-opt-start-menu = Start பட்டியல் குறுக்குவழி உருவாக்கு
+installer-opt-start-menu = தொடக்கப் பட்டியல் குறுக்குவழி உருவாக்கு
 installer-opt-autostart = உள்நுழையும்போது Vellium Text Actions தொடங்கு
 installer-options-hint = இந்த விருப்பங்களைப் பின்னர் செயலியின் அமைப்புகளில் மாற்றலாம்.
 installer-disk-space = Vellium Text Actions-க்கு சுமார் { $mb } MB வட்டு இடம் தேவை.
@@ -225,7 +224,7 @@ installer-done-desc = நிறுவல் முடிந்தது. மி�
 installer-close-btn = மூடு
 installer-launch-btn = Vellium Text Actions திற
 installer-uninstall-heading = Vellium Text Actions நீக்குதல்
-installer-uninstall-desc = இது Vellium Text Actions { $ver } மற்றும் டெஸ்க்டாப், Start பட்டியல் குறுக்குவழிகளை அகற்றும்.
+installer-uninstall-desc = இது Vellium Text Actions { $ver } மற்றும் டெஸ்க்டாப், தொடக்கப் பட்டியல் குறுக்குவழிகளை அகற்றும்.
 installer-uninstall-data-label = சேமித்த விருப்பங்கள் மற்றும் செயலி அமைப்புகளையும் நீக்கு
 installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions-இல் சேமிக்கப்பட்டது. மீண்டும் நிறுவ வேண்டுமானால் வைத்திருக்கவும்.
 installer-cancel-btn = ரத்து செய்

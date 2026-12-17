@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Tuvatuva
-settings-section-toolbar = Pa ni iyaya
 settings-section-appearance = Iriki
 settings-section-behavior = Ivakarau
 settings-section-visible = Cakacaka e laurai
@@ -101,7 +100,6 @@ lang-picker-restart-note = Na veisautaki ni vosa ena tekivutaka tale vakai koya 
 lang-picker-system = Ivakarau (Vakai koya)
 lang-picker-system-detected = Ivakarau · { $name }
 lang-picker-close = Sogota
-lang-picker-active-badge = Cakacaka tiko
 lang-picker-rtl-badge = RTL
 continent-all = Kece
 continent-europe = Iurope
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Laiseni Open Source ni Tolu ni Veiwase
 about-licenses-subtitle = Veika e vakayagataki ena Rust kei na laiseni ena polokalamu oqo
+about-third-party-notice = Itukutuku ni Ikadua ni Tabana
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vakacurumi Vellium Text Actions

@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · सेटिंग्ज
-settings-section-toolbar = टूलबार
 settings-section-appearance = स्वरूप
 settings-section-behavior = वर्तन
 settings-section-visible = दिसणाऱ्या कृती
@@ -101,7 +100,6 @@ lang-picker-restart-note = भाषा बदलल्यावर अ‍ॅप
 lang-picker-system = सिस्टम (स्वयंचलित)
 lang-picker-system-detected = सिस्टम · { $name }
 lang-picker-close = बंद करा
-lang-picker-active-badge = सक्रिय
 lang-picker-rtl-badge = RTL
 continent-all = सर्व
 continent-europe = युरोप
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = तृतीय-पक्ष मुक्त स्रोत परवाने
 about-licenses-subtitle = या अ‍ॅपमध्ये वापरलेल्या वास्तविक Rust अवलंबित्वे आणि परवाना सूचना
+about-third-party-notice = तृतीय-पक्ष सूचना
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions सेटअप
@@ -206,7 +205,7 @@ installer-language-label = भाषा
 installer-dir-label = इंस्टॉल फोल्डर
 installer-browse-btn = बदला...
 installer-opt-desktop = डेस्कटॉप शॉर्टकट तयार करा
-installer-opt-start-menu = Start मेनू शॉर्टकट तयार करा
+installer-opt-start-menu = स्टार्ट मेनू शॉर्टकट तयार करा
 installer-opt-autostart = साइन इन करताना Vellium Text Actions सुरू करा
 installer-options-hint = तुम्ही हे प्राधान्य नंतर अ‍ॅपच्या सेटिंग्जमध्ये बदलू शकता.
 installer-disk-space = Vellium Text Actions साठी सुमारे { $mb } MB डिस्क जागा आवश्यक आहे.
@@ -225,7 +224,7 @@ installer-done-desc = इंस्टॉलेशन पूर्ण झाल�
 installer-close-btn = बंद करा
 installer-launch-btn = Vellium Text Actions उघडा
 installer-uninstall-heading = Vellium Text Actions अनइंस्टॉल
-installer-uninstall-desc = हे Vellium Text Actions { $ver } तसेच डेस्कटॉप आणि Start मेनू शॉर्टकट काढून टाकेल.
+installer-uninstall-desc = हे Vellium Text Actions { $ver } तसेच डेस्कटॉप आणि स्टार्ट मेनू शॉर्टकट काढून टाकेल.
 installer-uninstall-data-label = जतन केलेले प्राधान्य आणि अ‍ॅप सेटिंग्ज देखील हटवा
 installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions मध्ये जतन केलेले. पुन्हा इंस्टॉल करायचे असल्यास ठेवा.
 installer-cancel-btn = रद्द करा

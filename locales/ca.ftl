@@ -58,7 +58,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Configuració
-settings-section-toolbar = Barra d'eines
 settings-section-appearance = Aparença
 settings-section-behavior = Comportament
 settings-section-visible = Accions visibles
@@ -110,7 +109,6 @@ lang-picker-restart-note = Canviar l'idioma reinicia l'aplicació automàticamen
 lang-picker-system = Sistema (Automàtic)
 lang-picker-system-detected = Sistema · { $name }
 lang-picker-close = Tanca
-lang-picker-active-badge = Actiu
 lang-picker-rtl-badge = RTL
 continent-all = Tots
 continent-europe = Europa
@@ -200,6 +198,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Llicències de codi obert de tercers
 about-licenses-subtitle = Dependències Rust reals i avisos de llicència utilitzats en aquesta aplicació
+about-third-party-notice = Avís de tercers
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Instal·lació de Vellium Text Actions

@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Àwọn ètò
-settings-section-toolbar = Pẹpẹ irinṣẹ́
 settings-section-appearance = Ìrísí
 settings-section-behavior = Ìṣe
 settings-section-visible = Àwọn ìṣe tó hàn
@@ -101,7 +100,6 @@ lang-picker-restart-note = Yíyí èdè padà máa ń tún ìṣàfilọ́lẹ̀
 lang-picker-system = Ètò (Láìfọwọ́ṣe)
 lang-picker-system-detected = Ètò · { $name }
 lang-picker-close = Tì
-lang-picker-active-badge = Ń ṣiṣẹ́
 lang-picker-rtl-badge = RTL
 continent-all = Gbogbo
 continent-europe = Yúróòpù
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Àwọn Ìwé-àṣẹ Orísun Ṣíṣí Kẹta
 about-licenses-subtitle = Àwọn ìgbẹ́kẹ̀lé Rust gidi àti àwọn ìwé-àṣẹ tí a lò nínú ìṣàfilọ́lẹ̀ yìí
+about-third-party-notice = Ifitonileti Ẹgbẹ Kẹta
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Ìfisórí Vellium Text Actions

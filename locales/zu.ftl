@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Izilungiselelo
-settings-section-toolbar = Ibha yamathuluzi
 settings-section-appearance = Ukubukeka
 settings-section-behavior = Ukuziphatha
 settings-section-visible = Izenzo ezibonakalayo
@@ -101,7 +100,6 @@ lang-picker-restart-note = Ukushintsha ulimi kuqala kabusha uhlelo ngokuzenzakal
 lang-picker-system = Uhlelo (Okuzenzakalelayo)
 lang-picker-system-detected = Uhlelo · { $name }
 lang-picker-close = Vala
-lang-picker-active-badge = Kusebenza
 lang-picker-rtl-badge = RTL
 continent-all = Konke
 continent-europe = IYurophu
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Amalayisense Omthombo Ovulekile Wabangaphandle
 about-licenses-subtitle = Okuncike kwangempela kwe-Rust nezaziso zamalayisense ezisetshenziswe kulolu hlelo
+about-third-party-notice = Isaziso somunye umuntu
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Ukufakwa kwe-Vellium Text Actions

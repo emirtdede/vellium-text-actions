@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Ngā Tautuhinga
-settings-section-toolbar = Pae utauta
 settings-section-appearance = Āhua
 settings-section-behavior = Whanonga
 settings-section-visible = Ngā mahi ka kitea
@@ -101,7 +100,6 @@ lang-picker-restart-note = Mā te huri i te reo ka tīmata anō aunoa te taupān
 lang-picker-system = Pūnaha (Aunoa)
 lang-picker-system-detected = Pūnaha · { $name }
 lang-picker-close = Kati
-lang-picker-active-badge = Hohe
 lang-picker-rtl-badge = RTL
 continent-all = Katoa
 continent-europe = Ūropi
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API mō Rust (windows-rs)
 about-licenses-title = Ngā Raihana Pūtake Tuwhera Tuatoru
 about-licenses-subtitle = Ngā pūmanawa Rust tūturu me ngā pānui raihana i roto i tēnei taupānga
+about-third-party-notice = Pānui Rōpū Tuatoru
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Tāuta Vellium Text Actions

@@ -64,7 +64,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Postavke
-settings-section-toolbar = Alatna traka
 settings-section-appearance = Izgled
 settings-section-behavior = Ponašanje
 settings-section-visible = Vidljive radnje
@@ -116,7 +115,6 @@ lang-picker-restart-note = Promjena jezika automatski ponovno pokreće aplikacij
 lang-picker-system = Sustav (Automatski)
 lang-picker-system-detected = Sustav · { $name }
 lang-picker-close = Zatvori
-lang-picker-active-badge = Aktivan
 lang-picker-rtl-badge = RTL
 continent-all = Sve
 continent-europe = Europa
@@ -206,6 +204,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Licence otvorenog koda trećih strana
 about-licenses-subtitle = Stvarne Rust ovisnosti i obavijesti o licencama korištene u ovoj aplikaciji
+about-third-party-notice = Obavijest treće strane
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Instalacija Vellium Text Actions

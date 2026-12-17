@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Tetapan
-settings-section-toolbar = Bar alat
 settings-section-appearance = Penampilan
 settings-section-behavior = Kelakuan
 settings-section-visible = Tindakan kelihatan
@@ -101,7 +100,6 @@ lang-picker-restart-note = Menukar bahasa akan memulakan semula aplikasi secara 
 lang-picker-system = Sistem (Automatik)
 lang-picker-system-detected = Sistem · { $name }
 lang-picker-close = Tutup
-lang-picker-active-badge = Aktif
 lang-picker-rtl-badge = RTL
 continent-all = Semua
 continent-europe = Eropah
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Lesen Sumber Terbuka Pihak Ketiga
 about-licenses-subtitle = Kebergantungan Rust sebenar dan notis lesen yang digunakan dalam aplikasi ini
+about-third-party-notice = Notis Pihak Ketiga
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Persediaan Vellium Text Actions

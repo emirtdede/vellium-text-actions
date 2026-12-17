@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Fa'atonuga
-settings-section-toolbar = Pa meafaigaluega
 settings-section-appearance = Foliga vaaia
 settings-section-behavior = Amioga
 settings-section-visible = Gaoioiga e va'aia
@@ -101,7 +100,6 @@ lang-picker-restart-note = O le suia o le gagana e toe amata otometi ai le polok
 lang-picker-system = Faiga (Otometi)
 lang-picker-system-detected = Faiga · { $name }
 lang-picker-close = Tapuni
-lang-picker-active-badge = Gaoioi
 lang-picker-rtl-badge = RTL
 continent-all = Uma
 continent-europe = Europa
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Laisene Open Source a Isi Vaega
 about-licenses-subtitle = Fa'alagolago Rust moni ma fa'asilasilaga o laisene i lenei polokalame
+about-third-party-notice = Fa'aaliga a Isi Vaega
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Fa'apipi'i Vellium Text Actions

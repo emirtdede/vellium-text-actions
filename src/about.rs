@@ -268,6 +268,7 @@ const MICROSOFT_REFS: [RefEntry; 5] = [
 
 struct LicenseEntry {
     name: &'static str,
+    name_key: Option<&'static str>,
     version: &'static str,
     license: &'static str,
     author: &'static str,
@@ -277,6 +278,7 @@ struct LicenseEntry {
 const LICENSES: [LicenseEntry; 11] = [
     LicenseEntry {
         name: "windows",
+        name_key: None,
         version: "v0.62.2",
         license: "MIT / Apache-2.0",
         author: "© Microsoft Corporation",
@@ -284,6 +286,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "windows-core",
+        name_key: None,
         version: "v0.62.2",
         license: "MIT / Apache-2.0",
         author: "© Microsoft Corporation",
@@ -291,6 +294,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "windows-numerics",
+        name_key: None,
         version: "v0.3.1",
         license: "MIT / Apache-2.0",
         author: "© Microsoft Corporation",
@@ -298,6 +302,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "fluent-bundle",
+        name_key: None,
         version: "v0.16.0",
         license: "MIT / Apache-2.0",
         author: "© Project Fluent Contributors",
@@ -305,6 +310,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "unic-langid",
+        name_key: None,
         version: "v0.9.6",
         license: "MIT / Apache-2.0",
         author: "© UNIC Contributors",
@@ -312,6 +318,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "miniz_oxide",
+        name_key: None,
         version: "v0.9.1",
         license: "MIT / Apache-2.0",
         author: "© miniz_oxide Contributors",
@@ -319,6 +326,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "base64",
+        name_key: None,
         version: "v0.22.1",
         license: "MIT / Apache-2.0",
         author: "© Marshall Pierce",
@@ -326,6 +334,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "html-escape",
+        name_key: None,
         version: "v0.2.13",
         license: "MIT",
         author: "© Magic Len",
@@ -333,6 +342,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "unicode-normalization",
+        name_key: None,
         version: "v0.1.26",
         license: "MIT / Unicode-3.0",
         author: "© Rust Unicode Contributors",
@@ -340,6 +350,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "unicode-segmentation",
+        name_key: None,
         version: "v1.13.3",
         license: "MIT / Apache-2.0",
         author: "© Rust Unicode Contributors",
@@ -347,6 +358,7 @@ const LICENSES: [LicenseEntry; 11] = [
     },
     LicenseEntry {
         name: "Third-Party Notice",
+        name_key: Some("about-third-party-notice"),
         version: "v1.0.0",
         license: "MIT",
         author: "© 2026 Rover1218",
@@ -2599,13 +2611,15 @@ impl AboutPainter {
                     if hovered { p.tile_hover } else { p.tile },
                     if hovered { p.border_hover } else { p.border },
                 );
-                // Crate name gets the full card width so long names never truncate.
-                self.text(
-                    lic.name,
-                    &self.small_bold_fmt,
-                    inline_rect(card, 11.0, 11.0, card.top + 8.0, card.top + 26.0, rtl),
-                    if hovered { p.hover_text } else { p.text },
-                );
+                // Crate name (or localized third-party notice heading) gets the full card width.
+                let name_bounds =
+                    inline_rect(card, 11.0, 11.0, card.top + 8.0, card.top + 26.0, rtl);
+                let name_color = if hovered { p.hover_text } else { p.text };
+                if let Some(key) = lic.name_key {
+                    self.text_key(key, &self.small_bold_fmt, name_bounds, name_color);
+                } else {
+                    self.text(lic.name, &self.small_bold_fmt, name_bounds, name_color);
+                }
                 // Version start + license badge pill end on row 2 (mirrored in RTL).
                 let badge_w = if lic.license.len() > 8 { 92.0 } else { 40.0 };
                 let badge_rect = if rtl {

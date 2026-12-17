@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Sozlamalar
-settings-section-toolbar = Asboblar paneli
 settings-section-appearance = Koʻrinish
 settings-section-behavior = Xulq-atvor
 settings-section-visible = Koʻrinadigan amallar
@@ -101,7 +100,6 @@ lang-picker-restart-note = Tilni almashtirish ilovani avtomatik qayta ishga tush
 lang-picker-system = Tizim (Avtomatik)
 lang-picker-system-detected = Tizim · { $name }
 lang-picker-close = Yopish
-lang-picker-active-badge = Faol
 lang-picker-rtl-badge = RTL
 continent-all = Barchasi
 continent-europe = Yevropa
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Uchinchi tomon ochiq kodli litsenziyalari
 about-licenses-subtitle = Ushbu ilovada ishlatilgan haqiqiy Rust bogʻliqliklari va litsenziya bildirishnomalari
+about-third-party-notice = Uchinchi tomon bildirishnomasi
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions oʻrnatish

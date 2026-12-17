@@ -40,7 +40,7 @@ panel-open-link = Άνοιγμα συνδέσμου
 panel-open-link-radial =
     Άνοιγμα
     συνδέσμου
-panel-translate-online = Μετάφραση (online)
+panel-translate-online = Μετάφραση (διαδικτυακά)
 panel-settings = Ρυθμίσεις
 panel-stats = { $words } { $words ->
     [one] λέξη
@@ -58,7 +58,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Ρυθμίσεις
-settings-section-toolbar = Γραμμή εργαλείων
 settings-section-appearance = Εμφάνιση
 settings-section-behavior = Συμπεριφορά
 settings-section-visible = Ορατές ενέργειες
@@ -110,7 +109,6 @@ lang-picker-restart-note = Η αλλαγή γλώσσας επανεκκινεί
 lang-picker-system = Σύστημα (Αυτόματα)
 lang-picker-system-detected = Σύστημα · { $name }
 lang-picker-close = Κλείσιμο
-lang-picker-active-badge = Ενεργή
 lang-picker-rtl-badge = RTL
 continent-all = Όλες
 continent-europe = Ευρώπη
@@ -200,6 +198,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API για Rust (windows-rs)
 about-licenses-title = Άδειες ανοιχτού κώδικα τρίτων
 about-licenses-subtitle = Πραγματικές εξαρτήσεις Rust και ειδοποιήσεις αδειών αυτής της εφαρμογής
+about-third-party-notice = Ειδοποίηση τρίτων
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Εγκατάσταση Vellium Text Actions

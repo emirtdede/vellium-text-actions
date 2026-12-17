@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · ቅንብሮች
-settings-section-toolbar = የመሳሪያ አሞሌ
 settings-section-appearance = መልክ
 settings-section-behavior = ባህሪ
 settings-section-visible = የሚታዩ ተግባራት
@@ -101,7 +100,6 @@ lang-picker-restart-note = ቋንቋ መቀየር መተግበሪያውን በ�
 lang-picker-system = ስርዓት (ራስ-ሰር)
 lang-picker-system-detected = ስርዓት · { $name }
 lang-picker-close = ዝጋ
-lang-picker-active-badge = ንቁ
 lang-picker-rtl-badge = RTL
 continent-all = ሁሉም
 continent-europe = አውሮፓ
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = የሶስተኛ ወገን ክፍት ምንጭ ፈቃዶች
 about-licenses-subtitle = በዚህ መተግበሪያ ውስጥ ጥቅም ላይ የዋሉ ትክክለኛ የRust ጥገኛዎች እና የፈቃድ ማስታወቂያዎች
+about-third-party-notice = የሶስተኛ ወገን ማስታወቂያ
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions ጭነት
@@ -206,7 +205,7 @@ installer-language-label = ቋንቋ
 installer-dir-label = የመጫኛ አቃፊ
 installer-browse-btn = ቀይር...
 installer-opt-desktop = በዴስክቶፕ ላይ አቋራጭ ፍጠር
-installer-opt-start-menu = በStart ምናሌ ውስጥ አቋራጭ ፍጠር
+installer-opt-start-menu = በመነሻ ምናሌ ውስጥ አቋራጭ ፍጠር
 installer-opt-autostart = ስገባ Vellium Text Actions ጀምር
 installer-options-hint = እነዚህን ምርጫዎች በኋላ በመተግበሪያው ቅንብሮች ውስጥ መቀየር ይችላሉ።
 installer-disk-space = Vellium Text Actions ወደ { $mb } MB የዲስክ ቦታ ይፈልጋል።
@@ -225,7 +224,7 @@ installer-done-desc = ጭነት ተጠናቋል። ተንሳፋፊውን አሞ�
 installer-close-btn = ዝጋ
 installer-launch-btn = Vellium Text Actions ክፈት
 installer-uninstall-heading = Vellium Text Actions ማራገፍ
-installer-uninstall-desc = ይህ Vellium Text Actions { $ver } እንዲሁም የዴስክቶፕ እና Start ምናሌ አቋራጮችን ያስወግዳል።
+installer-uninstall-desc = ይህ Vellium Text Actions { $ver } እንዲሁም የዴስክቶፕ እና የመነሻ ምናሌ አቋራጮችን ያስወግዳል።
 installer-uninstall-data-label = የተቀመጡ ምርጫዎቼን እና የመተግበሪያ ቅንብሮችንም ሰርዝ
 installer-uninstall-data-hint = በHKCU\Software\Vellium\Vellium Text Actions ተቀምጧል። እንደገና ለመጫን ካሰቡ ያቆዩት።
 installer-cancel-btn = ሰርዝ

@@ -58,7 +58,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Socruithe
-settings-section-toolbar = Barra uirlisí
 settings-section-appearance = Cuma
 settings-section-behavior = Iompar
 settings-section-visible = Gníomhartha infheicthe
@@ -110,7 +109,6 @@ lang-picker-restart-note = Atosaíonn athrú teanga an aip go huathoibríoch agu
 lang-picker-system = Córas (Uathoibríoch)
 lang-picker-system-detected = Córas · { $name }
 lang-picker-close = Dún
-lang-picker-active-badge = Gníomhach
 lang-picker-rtl-badge = RTL
 continent-all = Uile
 continent-europe = An Eoraip
@@ -200,6 +198,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Ceadúnais Foinse Oscailte Tríú Páirtí
 about-licenses-subtitle = Spleáchais iarbhír Rust agus fógraí ceadúnais a úsáidtear san aip seo
+about-third-party-notice = Fógra Tríú Páirtí
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Socrú Vellium Text Actions

@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Paramèt
-settings-section-toolbar = Ba zouti
 settings-section-appearance = Aparans
 settings-section-behavior = Konpòtman
 settings-section-visible = Aksyon vizib
@@ -101,7 +100,6 @@ lang-picker-restart-note = Chanje lang redemare aplikasyon an otomatikman epi ch
 lang-picker-system = Sistèm (Otomatik)
 lang-picker-system-detected = Sistèm · { $name }
 lang-picker-close = Fèmen
-lang-picker-active-badge = Aktif
 lang-picker-rtl-badge = RTL
 continent-all = Tout
 continent-europe = Ewòp
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Lisans Kòd Ouvè Twazyèm Pati
 about-licenses-subtitle = Depandans reyèl Rust ak avi lisans yo itilize nan aplikasyon sa a
+about-third-party-notice = Avi twazyèm pati
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Enstalasyon Vellium Text Actions

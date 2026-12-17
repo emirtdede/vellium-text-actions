@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · 설정
-settings-section-toolbar = 도구 모음
 settings-section-appearance = 모양
 settings-section-behavior = 동작
 settings-section-visible = 표시할 작업
@@ -101,7 +100,6 @@ lang-picker-restart-note = 언어를 변경하면 앱이 자동으로 다시 시
 lang-picker-system = 시스템 (자동)
 lang-picker-system-detected = 시스템 · { $name }
 lang-picker-close = 닫기
-lang-picker-active-badge = 활성
 lang-picker-rtl-badge = RTL
 continent-all = 전체
 continent-europe = 유럽
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Rust용 Windows API (windows-rs)
 about-licenses-title = 타사 오픈소스 라이선스
 about-licenses-subtitle = 이 앱에 사용된 실제 Rust 종속성 및 라이선스 고지
+about-third-party-notice = 서드파티 고지
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions 설치

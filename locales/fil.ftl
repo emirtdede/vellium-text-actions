@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Mga Setting
-settings-section-toolbar = Bar ng mga tool
 settings-section-appearance = Hitsura
 settings-section-behavior = Gawi
 settings-section-visible = Mga nakikitang aksyon
@@ -101,7 +100,6 @@ lang-picker-restart-note = Awtomatikong magre-restart ang app kapag nagpalit ng 
 lang-picker-system = Sistema (Awtomatiko)
 lang-picker-system-detected = Sistema · { $name }
 lang-picker-close = Isara
-lang-picker-active-badge = Aktibo
 lang-picker-rtl-badge = RTL
 continent-all = Lahat
 continent-europe = Europa
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API para sa Rust (windows-rs)
 about-licenses-title = Mga Open Source License ng Third-Party
 about-licenses-subtitle = Mga aktwal na dependency sa Rust at paunawa sa lisensya ng app na ito
+about-third-party-notice = Paunawa ng Third-Party
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Pag-install ng Vellium Text Actions
@@ -283,8 +282,8 @@ accent-picker-title = Kulay ng diin
 accent-picker-heading = Kulay ng diin
 accent-picker-system = Kulay ng sistema
 accent-picker-apply = Ilapat
-accent-picker-hint = Maglagay ng #RRGGBB hex code o pumili sa paleta
-accent-picker-invalid = Hindi wastong code ng kulay · Halimbawa: #0078D4
+accent-picker-hint = Maglagay ng kodigong #RRGGBB o pumili sa paleta
+accent-picker-invalid = Hindi wastong kodigo ng kulay · Halimbawa: #0078D4
 accent-picker-status-system = Gumagamit ng kulay ng sistemang Windows
 more-picker-title = Mga opsyon sa Higit pa
 more-picker-heading = Higit pa ({ $count }/{ $total })

@@ -58,7 +58,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Seaded
-settings-section-toolbar = Tööriistariba
 settings-section-appearance = Välimus
 settings-section-behavior = Käitumine
 settings-section-visible = Nähtavad toimingud
@@ -110,7 +109,6 @@ lang-picker-restart-note = Keele muutmine taaskäivitab rakenduse automaatselt j
 lang-picker-system = Süsteem (Automaatne)
 lang-picker-system-detected = Süsteem · { $name }
 lang-picker-close = Sulge
-lang-picker-active-badge = Aktiivne
 lang-picker-rtl-badge = RTL
 continent-all = Kõik
 continent-europe = Euroopa
@@ -200,6 +198,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Kolmandate osapoolte avatud lähtekoodi litsentsid
 about-licenses-subtitle = Selles rakenduses kasutatavad tegelikud Rusti sõltuvused ja litsentsiteated
+about-third-party-notice = Kolmanda osapoole teade
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions paigaldus

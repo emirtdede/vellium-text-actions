@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Կարգավորումներ
-settings-section-toolbar = Գործիքագոտի
 settings-section-appearance = Արտաքին տեսք
 settings-section-behavior = Վարքագիծ
 settings-section-visible = Տեսանելի գործողություններ
@@ -101,7 +100,6 @@ lang-picker-restart-note = Լեզվի փոփոխումն ավտոմատ վերա
 lang-picker-system = Համակարգ (Ավտոմատ)
 lang-picker-system-detected = Համակարգ · { $name }
 lang-picker-close = Փակել
-lang-picker-active-badge = Ակտիվ
 lang-picker-rtl-badge = RTL
 continent-all = Բոլորը
 continent-europe = Եվրոպա
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Երրորդ կողմի բաց կոդով լիցենզիաներ
 about-licenses-subtitle = Այս ծրագրում օգտագործված իրական Rust կախվածությունները և լիցենզիաները
+about-third-party-notice = Երրորդ կողմի ծանուցում
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions-ի տեղադրում
@@ -206,7 +205,7 @@ installer-language-label = Լեզու
 installer-dir-label = Տեղադրման պանակ
 installer-browse-btn = Փոխել...
 installer-opt-desktop = Ստեղծել աշխատասեղանի դյուրանցում
-installer-opt-start-menu = Ստեղծել Start ընտրացանկի դյուրանցում
+installer-opt-start-menu = Ստեղծել Մեկնարկ ընտրացանկի դյուրանցում
 installer-opt-autostart = Գործարկել Vellium Text Actions-ը մուտք գործելիս
 installer-options-hint = Այս նախապատվությունները կարող եք փոխել ավելի ուշ ծրագրի Կարգավորումներում։
 installer-disk-space = Vellium Text Actions-ին անհրաժեշտ է մոտ { $mb } ՄԲ ազատ տարածք։
@@ -225,7 +224,7 @@ installer-done-desc = Տեղադրումն ավարտվեց։ Նշեք ցանկ�
 installer-close-btn = Փակել
 installer-launch-btn = Բացել Vellium Text Actions-ը
 installer-uninstall-heading = Հեռացնել Vellium Text Actions-ը
-installer-uninstall-desc = Սա կհեռացնի Vellium Text Actions { $ver }-ը և աշխատասեղանի ու Start ընտրացանկի դյուրանցումները։
+installer-uninstall-desc = Սա կհեռացնի Vellium Text Actions { $ver }-ը և աշխատասեղանի ու Մեկնարկ ընտրացանկի դյուրանցումները։
 installer-uninstall-data-label = Ջնջել նաև պահպանված կարգավորումներն ու նախապատվությունները
 installer-uninstall-data-hint = Պահվում է HKCU\Software\Vellium\Vellium Text Actions-ում։ Պահեք կրկին տեղադրելու դեպքում։
 installer-cancel-btn = Չեղարկել

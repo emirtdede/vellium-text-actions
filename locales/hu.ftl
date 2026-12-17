@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Beállítások
-settings-section-toolbar = Eszköztár
 settings-section-appearance = Megjelenés
 settings-section-behavior = Viselkedés
 settings-section-visible = Látható műveletek
@@ -101,7 +100,6 @@ lang-picker-restart-note = A nyelvváltás automatikusan újraindítja az alkalm
 lang-picker-system = Rendszer (Automatikus)
 lang-picker-system-detected = Rendszer · { $name }
 lang-picker-close = Bezárás
-lang-picker-active-badge = Aktív
 lang-picker-rtl-badge = RTL
 continent-all = Mind
 continent-europe = Európa
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
 about-licenses-title = Harmadik féltől származó nyílt forráskódú licencek
 about-licenses-subtitle = Az alkalmazásban használt tényleges Rust-függőségek és licencértesítések
+about-third-party-notice = Harmadik fél közleménye
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions telepítő

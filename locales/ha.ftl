@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · Saituna
-settings-section-toolbar = Kayan aiki
 settings-section-appearance = Siffa
 settings-section-behavior = Hali
 settings-section-visible = Ayyukan da ke bayyana
@@ -101,7 +100,6 @@ lang-picker-restart-note = Sauya harshe zai sake kunna manhajar ta atomatik ya k
 lang-picker-system = Tsari (Atomatik)
 lang-picker-system-detected = Tsari · { $name }
 lang-picker-close = Rufe
-lang-picker-active-badge = Mai aiki
 lang-picker-rtl-badge = RTL
 continent-all = Duka
 continent-europe = Turai
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Windows API don Rust (windows-rs)
 about-licenses-title = Lasisin Buɗaɗɗen Tushe na Wasu
 about-licenses-subtitle = Ainihin ɗakunan karatu na Rust da sanarwar lasisi a wannan manhaja
+about-third-party-notice = Sanarwar ɓangare na uku
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Saita Vellium Text Actions

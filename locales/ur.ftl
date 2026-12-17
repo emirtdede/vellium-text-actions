@@ -49,7 +49,6 @@ panel-stats-radial =
 
 # Settings Window
 settings-window-title = Vellium Text Actions · ترتیبات
-settings-section-toolbar = ٹول بار
 settings-section-appearance = ظاہری شکل
 settings-section-behavior = طرز عمل
 settings-section-visible = نظر آنے والے اعمال
@@ -101,7 +100,6 @@ lang-picker-restart-note = زبان تبدیل کرنے پر ایپ خودکار
 lang-picker-system = سسٹم (خودکار)
 lang-picker-system-detected = سسٹم · { $name }
 lang-picker-close = بند کریں
-lang-picker-active-badge = فعال
 lang-picker-rtl-badge = دائیں سے بائیں
 continent-all = تمام
 continent-europe = یورپ
@@ -191,6 +189,7 @@ about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
 about-msref-4 = Microsoft Learn · Rust کے لیے Windows API (windows-rs)
 about-licenses-title = فریق ثالث اوپن سورس لائسنس
 about-licenses-subtitle = اس ایپ میں استعمال ہونے والی اصل Rust لائبریریاں اور لائسنس نوٹس
+about-third-party-notice = تیسرے فریق کا نوٹس
 
 # Setup & Uninstall (640x420)
 installer-setup-title = Vellium Text Actions انسٹالیشن
