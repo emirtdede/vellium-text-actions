@@ -1,2 +1,6 @@
 /target/
 /dist/
+/tests/fixtures/wallpapers/*.png
+/tests/fixtures/wallpapers/*.jpg
+/tests/fixtures/wallpapers/*.jpeg
+/tests/fixtures/wallpapers/*.webp
