@@ -31,12 +31,25 @@ thread_local! {
     static PANEL_OWNER: std::cell::Cell<Option<HWND>> = const { std::cell::Cell::new(None) };
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum PanelHit {
     Item(usize),
     Previous,
     Next,
     Back,
+}
+
+#[derive(Clone, Copy)]
+struct PaginationGeometry {
+    top: i32,
+    btn_h: i32,
+    btn_w: i32,
+    prev_left: i32,
+    prev_enabled: bool,
+    next_left: i32,
+    next_enabled: bool,
+    label_left: i32,
+    label_right: i32,
 }
 
 struct SubWheelSlot {
@@ -150,6 +163,7 @@ pub(super) struct Surface {
     radial: bool,
     content: usize,
     light: bool,
+    tracking_mouse: bool,
     panel: Option<Panel>,
 }
 
@@ -171,6 +185,7 @@ impl Surface {
             radial: false,
             content: 0,
             light: false,
+            tracking_mouse: false,
             panel: None,
         }
     }
@@ -367,45 +382,114 @@ impl Surface {
             })
     }
 
-    fn panel_pagination(&self) -> Option<PanelPagination> {
+    fn panel_pagination_geometry(&self, rtl: bool) -> Option<PaginationGeometry> {
         let panel = self.panel.as_ref()?;
         if panel.radial_subwheel || panel.items.len() <= panel.page_size {
             return None;
         }
-        let btn_w = 88;
+        let btn_w = 96.min((panel.width - 118) / 2).max(76);
         let btn_h = 24;
         let gap = 6;
-        let right_pad = 10;
+        let pad = 10;
         let top = panel.list_y + 8 + panel.page_size as i32 * ROW_HEIGHT + 3;
-        let next_left = (panel.width - right_pad - btn_w).max(8);
-        let prev_left = (next_left - gap - btn_w).max(8);
-        let total_pages = panel.items.len().div_ceil(panel.page_size);
+        let prev_enabled = panel.page > 0;
         let next_enabled = (panel.page + 1) * panel.page_size < panel.items.len();
+        let (prev_left, next_left, label_left, label_right) = if rtl {
+            let next_l = pad;
+            let prev_l = next_l + btn_w + gap;
+            let lbl_l = prev_l + btn_w + 8;
+            let lbl_r = (panel.width - 14).max(lbl_l);
+            (prev_l, next_l, lbl_l, lbl_r)
+        } else {
+            let next_l = (panel.width - pad - btn_w).max(8);
+            let prev_l = (next_l - gap - btn_w).max(8);
+            (prev_l, next_l, 14, (prev_l - 8).max(14))
+        };
+        Some(PaginationGeometry {
+            top,
+            btn_h,
+            btn_w,
+            prev_left,
+            prev_enabled,
+            next_left,
+            next_enabled,
+            label_left,
+            label_right,
+        })
+    }
+
+    fn panel_pagination_dir(&self, rtl: bool) -> Option<PanelPagination> {
+        let panel = self.panel.as_ref()?;
+        let geom = self.panel_pagination_geometry(rtl)?;
+        let total_pages = panel.items.len().div_ceil(panel.page_size);
         Some(PanelPagination {
             page_text: format!("{} / {total_pages}", panel.page + 1),
-            label_left: 14,
-            label_top: top,
-            label_right: (prev_left - 8).max(14),
-            label_height: btn_h,
+            label_left: geom.label_left,
+            label_top: geom.top,
+            label_right: geom.label_right,
+            label_height: geom.btn_h,
             previous: PaginationButton {
                 hit: PanelHit::Previous,
                 label: i18n::t("panel-prev"),
-                left: prev_left,
-                top,
-                width: btn_w,
-                height: btn_h,
-                enabled: panel.page > 0,
+                left: geom.prev_left,
+                top: geom.top,
+                width: geom.btn_w,
+                height: geom.btn_h,
+                enabled: geom.prev_enabled,
             },
             next: PaginationButton {
                 hit: PanelHit::Next,
                 label: i18n::t("panel-next"),
-                left: next_left,
-                top,
-                width: btn_w,
-                height: btn_h,
-                enabled: next_enabled,
+                left: geom.next_left,
+                top: geom.top,
+                width: geom.btn_w,
+                height: geom.btn_h,
+                enabled: geom.next_enabled,
             },
         })
+    }
+
+    fn panel_pagination(&self) -> Option<PanelPagination> {
+        self.panel_pagination_dir(i18n::is_rtl())
+    }
+
+    fn subwheel_slot_count(&self) -> usize {
+        let Some(panel) = self.panel.as_ref().filter(|p| p.radial_subwheel) else {
+            return 0;
+        };
+        if panel.items.len() <= 8 {
+            panel.items.len()
+        } else {
+            7
+        }
+    }
+
+    fn subwheel_slot_hit(&self, slot_index: usize) -> Option<PanelHit> {
+        let panel = self.panel.as_ref().filter(|p| p.radial_subwheel)?;
+        if panel.items.len() <= 8 {
+            let (id, _) = panel.items.get(slot_index)?;
+            return (*id != 0).then_some(PanelHit::Item(slot_index));
+        }
+        let start = panel.page * panel.page_size;
+        match slot_index {
+            0..=2 => {
+                let idx = start + slot_index;
+                panel
+                    .items
+                    .get(idx)
+                    .and_then(|(id, _)| (*id != 0).then_some(PanelHit::Item(idx)))
+            }
+            3 => ((panel.page + 1) * panel.page_size < panel.items.len()).then_some(PanelHit::Next),
+            4 => (panel.page > 0).then_some(PanelHit::Previous),
+            5 | 6 => {
+                let idx = start + (slot_index - 2);
+                panel
+                    .items
+                    .get(idx)
+                    .and_then(|(id, _)| (*id != 0).then_some(PanelHit::Item(idx)))
+            }
+            _ => None,
+        }
     }
 
     fn subwheel_slots(&self) -> Vec<SubWheelSlot> {
@@ -472,10 +556,10 @@ impl Surface {
         Some(format!("{} / {total}", panel.page + 1))
     }
 
-    fn panel_hit(&self, x: i32, y: i32) -> Option<PanelHit> {
+    fn panel_hit_dir(&self, x: i32, y: i32, rtl: bool) -> Option<PanelHit> {
         if self.is_radial_subwheel() {
-            let slots = self.subwheel_slots();
-            if slots.is_empty() {
+            let count = self.subwheel_slot_count();
+            if count == 0 {
                 return None;
             }
             let (inner_r, outer_r) = self.active_wheel_radii();
@@ -493,23 +577,25 @@ impl Surface {
             if dist > outer_px {
                 return None;
             }
-            let count = slots.len();
             let step = std::f64::consts::TAU / count as f64;
             let angle = dx.atan2(-dy).rem_euclid(std::f64::consts::TAU);
             let index = (((angle + step * 0.5).rem_euclid(std::f64::consts::TAU)) / step).floor()
                 as usize
                 % count;
-            let slot = slots.get(index)?;
-            return slot.enabled.then_some(slot.hit);
+            return self.subwheel_slot_hit(index);
         }
-        if let Some(pager) = self.panel_pagination() {
-            for button in [pager.previous, pager.next] {
-                if button.enabled
-                    && (self.px(button.left)..self.px(button.left + button.width)).contains(&x)
-                    && (self.px(button.top)..self.px(button.top + button.height)).contains(&y)
-                {
-                    return Some(button.hit);
-                }
+        if let Some(geom) = self.panel_pagination_geometry(rtl)
+            && (self.px(geom.top)..self.px(geom.top + geom.btn_h)).contains(&y)
+        {
+            if geom.prev_enabled
+                && (self.px(geom.prev_left)..self.px(geom.prev_left + geom.btn_w)).contains(&x)
+            {
+                return Some(PanelHit::Previous);
+            }
+            if geom.next_enabled
+                && (self.px(geom.next_left)..self.px(geom.next_left + geom.btn_w)).contains(&x)
+            {
+                return Some(PanelHit::Next);
             }
         }
         self.panel_rows()
@@ -519,6 +605,10 @@ impl Surface {
                     && (self.px(top)..self.px(top + ROW_HEIGHT)).contains(&y))
                 .then_some(hit)
             })
+    }
+
+    fn panel_hit(&self, x: i32, y: i32) -> Option<PanelHit> {
+        self.panel_hit_dir(x, y, i18n::is_rtl())
     }
 
     pub(super) fn nchit(&self, hwnd: HWND, lp: LPARAM) -> Option<LRESULT> {
@@ -738,15 +828,18 @@ impl Surface {
                         self.hover = hit;
                         self.redraw(hwnd);
                     }
-                    let mut track = TRACKMOUSEEVENT {
-                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                        dwFlags: TME_LEAVE,
-                        hwndTrack: hwnd,
-                        dwHoverTime: 0,
-                    };
-                    let _ = TrackMouseEvent(&mut track);
+                    if !self.tracking_mouse {
+                        let mut track = TRACKMOUSEEVENT {
+                            cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                            dwFlags: TME_LEAVE,
+                            hwndTrack: hwnd,
+                            dwHoverTime: 0,
+                        };
+                        self.tracking_mouse = TrackMouseEvent(&mut track).is_ok();
+                    }
                 }
                 WM_MOUSELEAVE => {
+                    self.tracking_mouse = false;
                     self.hover = None;
                     self.pressed = None;
                     if let Some(panel) = self.panel.as_mut() {
@@ -1177,6 +1270,7 @@ impl Surface {
     fn hide(&mut self, hwnd: HWND) {
         self.selection = None;
         self.panel = None;
+        self.tracking_mouse = false;
         PANEL_OWNER.with(|owner| owner.set(None));
         self.deadline = None;
         self.copied_until = None;
@@ -1388,6 +1482,9 @@ mod tests {
 
     #[test]
     fn attached_panel_preserves_toolbar_hit_targets_and_pages_choices() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut surface = Surface::new();
         surface.actions = vec![Action::Copy, Action::Transform];
         surface.enabled = surface.actions.clone();
@@ -1553,5 +1650,42 @@ mod tests {
         surface.enabled = vec![Action::Copy];
         assert!(surface.hit(45, 50).is_none());
         assert!(surface.hit(180, 50) == Some(Action::Copy));
+    }
+
+    #[test]
+    fn panel_pagination_mirrors_controls_in_rtl_and_matches_zero_alloc_hit_test() {
+        let mut surface = Surface::new();
+        surface.dpi = 96;
+        surface.panel = Some(Panel {
+            kind: 3,
+            items: (1..=20).map(|i| (i, format!("T{i}"))).collect(),
+            page: 1,
+            page_size: 8,
+            hover: None,
+            pressed: None,
+            original: RECT::default(),
+            toolbar_y: 0,
+            list_y: 64,
+            width: 340,
+            radial_subwheel: false,
+        });
+        let ltr = surface
+            .panel_pagination_dir(false)
+            .expect("LTR pagination present");
+        let rtl = surface
+            .panel_pagination_dir(true)
+            .expect("RTL pagination present");
+        assert!(ltr.label_right <= ltr.previous.left);
+        assert!(ltr.previous.left < ltr.next.left);
+        assert!(rtl.next.left < rtl.previous.left);
+        assert!(rtl.previous.left + rtl.previous.width <= rtl.label_left);
+        assert_eq!(
+            surface.panel_hit_dir(rtl.next.left + 10, rtl.next.top + 8, true),
+            Some(PanelHit::Next)
+        );
+        assert_eq!(
+            surface.panel_hit_dir(rtl.previous.left + 10, rtl.previous.top + 8, true),
+            Some(PanelHit::Previous)
+        );
     }
 }

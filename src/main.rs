@@ -708,6 +708,7 @@ fn main() -> windows::core::Result<()> {
             queue.close();
         }
         let _ = worker_handle.join();
+        menu::wait_msix_startup_idle(Duration::from_secs(2));
     }
     // Explicitly release the single-instance session mutex BEFORE spawning the restarted instance
     // so the new process acquires single-instance ownership cleanly without forced termination.
@@ -2006,8 +2007,6 @@ unsafe fn copy_with_privacy(
     // so Windows's synthesized CF_LOCALE / CF_TEXT / CF_OEMTEXT increments are included, guarded
     // by GetClipboardOwner() == owner while `owner` is still live.
     unsafe {
-        CLIPBOARD_WRITE_GEN.fetch_add(1, Ordering::AcqRel);
-        clear_delayed_paste();
         let Ok(block) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (text.len() + 1) * 2) else {
             return ClipboardWrite {
                 copied: false,
@@ -2031,10 +2030,16 @@ unsafe fn copy_with_privacy(
             if OpenClipboard(Some(owner)).is_ok() {
                 copied =
                     EmptyClipboard().is_ok() && SetClipboardData(13, Some(HANDLE(block.0))).is_ok();
-                if copied && exclude_from_history {
-                    set_clipboard_dword(w!("ExcludeClipboardContentFromMonitorProcessing"), 0);
-                    set_clipboard_dword(w!("CanIncludeInClipboardHistory"), 0);
-                    set_clipboard_dword(w!("CanUploadToCloudClipboard"), 0);
+                if copied {
+                    // Advance generation strictly after clipboard write succeeds so a failed fallback
+                    // copy never breaks restore_clipboard_for_generation() for a prior staged paste.
+                    CLIPBOARD_WRITE_GEN.fetch_add(1, Ordering::AcqRel);
+                    clear_delayed_paste();
+                    if exclude_from_history {
+                        set_clipboard_dword(w!("ExcludeClipboardContentFromMonitorProcessing"), 0);
+                        set_clipboard_dword(w!("CanIncludeInClipboardHistory"), 0);
+                        set_clipboard_dword(w!("CanUploadToCloudClipboard"), 0);
+                    }
                 }
                 let _ = CloseClipboard();
             }

@@ -476,11 +476,15 @@ pub(super) fn run_install(
     let prev_uninstall = snapshot_uninstall_entry();
     let prev_autostart_cmd = read_reg_sz(RUN_KEY, RUN_VALUE);
     let mut created_files: Vec<PathBuf> = Vec::new();
+    let dst_pak = target_dir.join(crate::i18n::LOCALES_PAK_NAME);
+    let backup_pak = target_dir.join("locales.pak.bak");
+    let mut had_existing_pak = false;
+    let mut replaced_pak = false;
     let mut touched_autostart = false;
     let mut touched_uninstall_reg = false;
 
-    // Keep backup_exe until shortcuts, autostart, and Apps & Features registration all succeed
-    // so any failure rolls back cleanly and DisplayVersion is only updated once every step passes.
+    // Keep backup_exe and backup_pak until shortcuts, autostart, and Apps & Features registration
+    // all succeed so any failure rolls back cleanly without version skew or missing locales.
     let post_steps = (|| -> std::result::Result<(), String> {
         if let Some(src_dir) = source_exe.parent() {
             for doc in DOC_FILES {
@@ -498,31 +502,57 @@ pub(super) fn run_install(
         // when packaged; fall back to loose `locales/*.ftl` only if launched from a raw dev build.
         let mut copied_pak = false;
         if let Some(src_pak) = crate::i18n::locales_pak_path() {
-            let dst_pak = target_dir.join(crate::i18n::LOCALES_PAK_NAME);
             if !same_path(&src_pak, &dst_pak) {
-                let existed = dst_pak.exists();
                 let tmp_pak = target_dir.join("locales.pak.tmp");
-                if fs::copy(&src_pak, &tmp_pak).is_ok() && fs::rename(&tmp_pak, &dst_pak).is_ok() {
-                    if !existed {
-                        created_files.push(dst_pak);
-                    }
-                    copied_pak = true;
-                } else {
+                let copied_bytes = fs::copy(&src_pak, &tmp_pak).map_err(|e| {
                     let _ = fs::remove_file(&tmp_pak);
+                    format!("Failed to stage locales.pak: {e}")
+                })?;
+                let expected_bytes = fs::metadata(&src_pak)
+                    .map_err(|e| {
+                        let _ = fs::remove_file(&tmp_pak);
+                        format!("Failed to read locales.pak metadata: {e}")
+                    })?
+                    .len();
+                if copied_bytes != expected_bytes {
+                    let _ = fs::remove_file(&tmp_pak);
+                    return Err("Staged locales.pak size verification failed.".to_owned());
                 }
-            } else {
-                copied_pak = true;
+                had_existing_pak = dst_pak.exists();
+                if had_existing_pak {
+                    let _ = fs::remove_file(&backup_pak);
+                    fs::rename(&dst_pak, &backup_pak).map_err(|e| {
+                        let _ = fs::remove_file(&tmp_pak);
+                        format!("Existing locales.pak is locked and cannot be replaced: {e}")
+                    })?;
+                }
+                if let Err(err) = fs::rename(&tmp_pak, &dst_pak) {
+                    let _ = fs::remove_file(&tmp_pak);
+                    if had_existing_pak {
+                        let _ = fs::rename(&backup_pak, &dst_pak);
+                    }
+                    return Err(format!("Atomic locales.pak replacement failed: {err}"));
+                }
+                replaced_pak = true;
+                if !had_existing_pak {
+                    created_files.push(dst_pak.clone());
+                }
             }
+            copied_pak = true;
         } else if let Some(src_locales) = crate::i18n::locales_dir() {
             let dst_locales = target_dir.join("locales");
-            if !same_path(&src_locales, &dst_locales) && fs::create_dir_all(&dst_locales).is_ok() {
+            if !same_path(&src_locales, &dst_locales) {
+                fs::create_dir_all(&dst_locales)
+                    .map_err(|e| format!("Failed to create locales folder: {e}"))?;
                 for loc in crate::i18n::SUPPORTED_LOCALES {
                     let file_name = format!("{}.ftl", loc.tag);
                     let src_ftl = src_locales.join(&file_name);
                     let dst_ftl = dst_locales.join(&file_name);
                     if src_ftl.is_file() {
                         let existed = dst_ftl.exists();
-                        if fs::copy(&src_ftl, &dst_ftl).is_ok() && !existed {
+                        fs::copy(&src_ftl, &dst_ftl)
+                            .map_err(|e| format!("Failed to copy locale file {file_name}: {e}"))?;
+                        if !existed {
                             created_files.push(dst_ftl);
                         }
                     }
@@ -565,10 +595,21 @@ pub(super) fn run_install(
     if let Err(err) = post_steps {
         rollback_failed_install_files(
             &target_dir,
-            &target_exe,
-            &backup_exe,
-            replaced_binary,
-            had_existing,
+            &[
+                ReplacedArtifact {
+                    target: &target_exe,
+                    backup: &backup_exe,
+                    replaced: replaced_binary,
+                    had_existing,
+                },
+                ReplacedArtifact {
+                    target: &dst_pak,
+                    backup: &backup_pak,
+                    replaced: replaced_pak,
+                    had_existing: had_existing_pak,
+                },
+            ],
+            had_existing || had_existing_pak,
             dir_existed,
             &created_files,
         );
@@ -596,6 +637,9 @@ pub(super) fn run_install(
     if had_existing {
         let _ = fs::remove_file(&backup_exe);
     }
+    if had_existing_pak {
+        let _ = fs::remove_file(&backup_pak);
+    }
 
     if cfg.write_language_pref {
         menu::load_settings();
@@ -607,26 +651,33 @@ pub(super) fn run_install(
     Ok(target_exe)
 }
 
+pub(super) struct ReplacedArtifact<'a> {
+    pub(super) target: &'a Path,
+    pub(super) backup: &'a Path,
+    pub(super) replaced: bool,
+    pub(super) had_existing: bool,
+}
+
 pub(super) fn rollback_failed_install_files(
     target_dir: &Path,
-    target_exe: &Path,
-    backup_exe: &Path,
-    replaced_binary: bool,
-    had_existing: bool,
+    artifacts: &[ReplacedArtifact<'_>],
+    had_existing_install: bool,
     dir_existed: bool,
     created_files: &[PathBuf],
 ) {
-    if replaced_binary {
-        let _ = fs::remove_file(target_exe);
-        if had_existing {
-            let _ = fs::rename(backup_exe, target_exe);
+    for item in artifacts {
+        if item.replaced {
+            let _ = fs::remove_file(item.target);
+            if item.had_existing {
+                let _ = fs::rename(item.backup, item.target);
+            }
         }
     }
     for path in created_files {
         let _ = fs::remove_file(path);
     }
     let _ = fs::remove_dir(target_dir.join("locales"));
-    if !had_existing && !dir_existed {
+    if !had_existing_install && !dir_existed {
         let _ = fs::remove_dir(target_dir);
     }
 }
@@ -664,6 +715,8 @@ pub(super) fn run_uninstall(
                 let _ = fs::remove_file(validated_dir.join(doc));
             }
             let _ = fs::remove_file(validated_dir.join(crate::i18n::LOCALES_PAK_NAME));
+            let _ = fs::remove_file(validated_dir.join("locales.pak.bak"));
+            let _ = fs::remove_file(validated_dir.join("locales.pak.tmp"));
             let _ = fs::remove_dir_all(validated_dir.join("locales"));
             deferred_self_dir = Some(validated_dir);
         } else {
@@ -682,6 +735,8 @@ pub(super) fn run_uninstall(
                 let _ = fs::remove_file(validated_dir.join(doc));
             }
             let _ = fs::remove_file(validated_dir.join(crate::i18n::LOCALES_PAK_NAME));
+            let _ = fs::remove_file(validated_dir.join("locales.pak.bak"));
+            let _ = fs::remove_file(validated_dir.join("locales.pak.tmp"));
             let _ = fs::remove_dir_all(validated_dir.join("locales"));
             let _ = fs::remove_dir(&validated_dir);
         }

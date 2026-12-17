@@ -679,7 +679,6 @@ unsafe fn set_check(hwnd: HWND, checked: bool) {
 fn rebuild(hwnd: HWND) {
     language_picker::close();
     transform_picker::close();
-    super::about::refresh_language();
     // SAFETY: Enumerate and destroy only this owned window's controls, replacing their font.
     unsafe {
         HOVERED.with(|slot| slot.set(HWND::default()));
@@ -3016,6 +3015,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_DESTROY => {
+                language_picker::close();
                 transform_picker::close();
                 super::about::close();
                 HOVERED.with(|slot| slot.set(HWND::default()));

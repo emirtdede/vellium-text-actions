@@ -992,7 +992,6 @@ fn handle_click(hwnd: HWND, hit: Hit) {
                 } else {
                     st.error_detail.clone()
                 });
-                st.error_copied = true;
             }
             Hit::TitleDrag => {}
         }
@@ -1010,9 +1009,16 @@ fn handle_click(hwnd: HWND, hit: Hit) {
     if let Some(err_text) = copy_err {
         let wide: Vec<u16> = err_text.encode_utf16().collect();
         // SAFETY: hwnd is our live UI-thread window and wide is valid UTF-16.
-        unsafe {
-            let _ = crate::copy(hwnd, &wide);
-            let _ = SetTimer(Some(hwnd), COPIED_TIMER, 1600, None);
+        if unsafe { crate::copy(hwnd, &wide) } {
+            STATE.with(|cell| {
+                if let Some(st) = cell.borrow_mut().as_mut() {
+                    st.error_copied = true;
+                }
+            });
+            // SAFETY: Starts feedback reset timer on our owned installer HWND after copy succeeds.
+            unsafe {
+                let _ = SetTimer(Some(hwnd), COPIED_TIMER, 1600, None);
+            }
         }
     }
     if let Some(exe) = launch_exe {
@@ -2017,6 +2023,8 @@ struct InstallerPainter {
     write: IDWriteFactory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
+    backdrop_brushes: [Option<ID2D1RadialGradientBrush>; 3],
+    shimmer_brush: Option<ID2D1LinearGradientBrush>,
     stroke_round: ID2D1StrokeStyle,
     clip_geo: Option<ID2D1RoundedRectangleGeometry>,
     layer: Option<ID2D1Layer>,
@@ -2061,6 +2069,8 @@ impl InstallerPainter {
             };
             let target = factory.CreateDCRenderTarget(&props)?;
             let brush = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)?;
+            let backdrop_brushes = Self::create_backdrop_brushes(&target);
+            let shimmer_brush = Self::create_shimmer_brush(&target);
             let stroke_round = factory.CreateStrokeStyle(
                 &D2D1_STROKE_STYLE_PROPERTIES {
                     startCap: D2D1_CAP_STYLE_ROUND,
@@ -2090,6 +2100,8 @@ impl InstallerPainter {
                 write,
                 target,
                 brush,
+                backdrop_brushes,
+                shimmer_brush,
                 stroke_round,
                 clip_geo,
                 layer,
@@ -2251,30 +2263,17 @@ impl InstallerPainter {
         }
     }
 
-    fn draw_soft_backdrop(&self, t: f32) {
-        let blobs = [
-            (
-                CARD_W * (0.18 + 0.06 * (t * 0.21).sin()),
-                CARD_H * (0.22 + 0.08 * (t * 0.17).cos()),
-                CARD_W * 0.42,
-                0.095_f32,
-            ),
-            (
-                CARD_W * (0.86 + 0.05 * (t * 0.19 + 1.3).cos()),
-                CARD_H * (0.80 + 0.07 * (t * 0.23).sin()),
-                CARD_W * 0.36,
-                0.075_f32,
-            ),
-            (
-                CARD_W * (0.70 + 0.07 * (t * 0.13 + 2.1).sin()),
-                CARD_H * (0.12 + 0.06 * (t * 0.29 + 0.7).cos()),
-                CARD_W * 0.28,
-                0.060_f32,
-            ),
+    fn create_backdrop_brushes(
+        target: &ID2D1DCRenderTarget,
+    ) -> [Option<ID2D1RadialGradientBrush>; 3] {
+        const SPECS: [(f32, f32); 3] = [
+            (CARD_W * 0.42, 0.095),
+            (CARD_W * 0.36, 0.075),
+            (CARD_W * 0.28, 0.060),
         ];
-        // SAFETY: All Direct2D gradient resources stay strictly inside BeginDraw..EndDraw.
+        // SAFETY: Target is a live single-threaded Direct2D render target on the UI thread.
         unsafe {
-            for (cx, cy, rad, alpha) in blobs {
+            SPECS.map(|(rad, alpha)| {
                 let stops = [
                     D2D1_GRADIENT_STOP {
                         position: 0.0,
@@ -2289,34 +2288,90 @@ impl InstallerPainter {
                         color: rgba(255, 255, 255, 0.0),
                     },
                 ];
-                if let Ok(collection) = self.target.CreateGradientStopCollection(
-                    &stops,
-                    D2D1_GAMMA_2_2,
-                    D2D1_EXTEND_MODE_CLAMP,
-                ) {
+                let collection = target
+                    .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+                    .ok()?;
+                let props = D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES {
+                    center: Vector2::default(),
+                    gradientOriginOffset: Vector2::default(),
+                    radiusX: rad,
+                    radiusY: rad,
+                };
+                target
+                    .CreateRadialGradientBrush(&props, None, &collection)
+                    .ok()
+            })
+        }
+    }
+
+    fn create_shimmer_brush(target: &ID2D1DCRenderTarget) -> Option<ID2D1LinearGradientBrush> {
+        let stops = [
+            D2D1_GRADIENT_STOP {
+                position: 0.0,
+                color: rgba(212, 212, 216, 1.0),
+            },
+            D2D1_GRADIENT_STOP {
+                position: 0.5,
+                color: rgba(255, 255, 255, 1.0),
+            },
+            D2D1_GRADIENT_STOP {
+                position: 1.0,
+                color: rgba(212, 212, 216, 1.0),
+            },
+        ];
+        // SAFETY: Target is a live single-threaded Direct2D render target on the UI thread.
+        unsafe {
+            let collection = target
+                .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_WRAP)
+                .ok()?;
+            target
+                .CreateLinearGradientBrush(
+                    &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+                        startPoint: Vector2::default(),
+                        endPoint: Vector2 { X: 100.0, Y: 0.0 },
+                    },
+                    None,
+                    &collection,
+                )
+                .ok()
+        }
+    }
+
+    fn draw_soft_backdrop(&self, t: f32) {
+        let blobs = [
+            (
+                CARD_W * (0.18 + 0.06 * (t * 0.21).sin()),
+                CARD_H * (0.22 + 0.08 * (t * 0.17).cos()),
+                CARD_W * 0.42,
+            ),
+            (
+                CARD_W * (0.86 + 0.05 * (t * 0.19 + 1.3).cos()),
+                CARD_H * (0.80 + 0.07 * (t * 0.23).sin()),
+                CARD_W * 0.36,
+            ),
+            (
+                CARD_W * (0.70 + 0.07 * (t * 0.13 + 2.1).sin()),
+                CARD_H * (0.12 + 0.06 * (t * 0.29 + 0.7).cos()),
+                CARD_W * 0.28,
+            ),
+        ];
+        // SAFETY: Reuses pre-allocated device-bound radial brushes inside BeginDraw..EndDraw.
+        unsafe {
+            for ((cx, cy, rad), brush_opt) in blobs.into_iter().zip(&self.backdrop_brushes) {
+                if let Some(radial) = brush_opt {
                     let center = Vector2 {
                         X: SHADOW_PAD + cx,
                         Y: SHADOW_PAD + cy,
                     };
-                    let props = D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES {
-                        center,
-                        gradientOriginOffset: Vector2::default(),
-                        radiusX: rad,
-                        radiusY: rad,
-                    };
-                    if let Ok(radial) =
-                        self.target
-                            .CreateRadialGradientBrush(&props, None, &collection)
-                    {
-                        self.target.FillEllipse(
-                            &D2D1_ELLIPSE {
-                                point: center,
-                                radiusX: rad,
-                                radiusY: rad,
-                            },
-                            &radial,
-                        );
-                    }
+                    radial.SetCenter(center);
+                    self.target.FillEllipse(
+                        &D2D1_ELLIPSE {
+                            point: center,
+                            radiusX: rad,
+                            radiusY: rad,
+                        },
+                        radial,
+                    );
                 }
             }
         }
@@ -3217,53 +3272,28 @@ impl InstallerPainter {
                         };
                         if pal.hc {
                             self.fill_rr(fill_r, 3.5, pal.progress_fill);
-                        } else {
+                        } else if let Some(ref lin) = self.shimmer_brush {
                             let phase = (t / 1.4).fract();
                             let span = track.right - track.left;
                             let start_x = track.left - span + phase * span * 2.0;
-                            let stops = [
-                                D2D1_GRADIENT_STOP {
-                                    position: 0.0,
-                                    color: rgba(212, 212, 216, 1.0),
+                            lin.SetStartPoint(Vector2 {
+                                X: start_x,
+                                Y: fill_r.top,
+                            });
+                            lin.SetEndPoint(Vector2 {
+                                X: start_x + span,
+                                Y: fill_r.top,
+                            });
+                            self.target.FillRoundedRectangle(
+                                &D2D1_ROUNDED_RECT {
+                                    rect: fill_r,
+                                    radiusX: 3.5,
+                                    radiusY: 3.5,
                                 },
-                                D2D1_GRADIENT_STOP {
-                                    position: 0.5,
-                                    color: rgba(255, 255, 255, 1.0),
-                                },
-                                D2D1_GRADIENT_STOP {
-                                    position: 1.0,
-                                    color: rgba(212, 212, 216, 1.0),
-                                },
-                            ];
-                            if let Ok(coll) = self.target.CreateGradientStopCollection(
-                                &stops,
-                                D2D1_GAMMA_2_2,
-                                D2D1_EXTEND_MODE_WRAP,
-                            ) && let Ok(lin) = self.target.CreateLinearGradientBrush(
-                                &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
-                                    startPoint: Vector2 {
-                                        X: start_x,
-                                        Y: fill_r.top,
-                                    },
-                                    endPoint: Vector2 {
-                                        X: start_x + span,
-                                        Y: fill_r.top,
-                                    },
-                                },
-                                None,
-                                &coll,
-                            ) {
-                                self.target.FillRoundedRectangle(
-                                    &D2D1_ROUNDED_RECT {
-                                        rect: fill_r,
-                                        radiusX: 3.5,
-                                        radiusY: 3.5,
-                                    },
-                                    &lin,
-                                );
-                            } else {
-                                self.fill_rr(fill_r, 3.5, pal.progress_fill);
-                            }
+                                lin,
+                            );
+                        } else {
+                            self.fill_rr(fill_r, 3.5, pal.progress_fill);
                         }
                     }
                     Screen::Done => {
@@ -3618,6 +3648,8 @@ impl InstallerPainter {
                                 target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
                         {
                             self.layer = target.CreateLayer(None).ok();
+                            self.backdrop_brushes = Self::create_backdrop_brushes(&target);
+                            self.shimmer_brush = Self::create_shimmer_brush(&target);
                             self.target = target;
                             self.brush = brush;
                             if attempt == 0 {
@@ -4294,52 +4326,90 @@ mod tests {
         let base = std::env::temp_dir().join(format!("VelliumRollbackTest_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
 
-        // Fresh install rollback removes new exe, newly copied docs, newly created shortcut, and empty dir.
+        // Fresh install rollback removes new exe, locales.pak, newly copied docs, shortcut, and empty dir.
         let fresh_dir = base.join("fresh_app");
         let shortcut_dir = base.join("shortcuts");
         std::fs::create_dir_all(&fresh_dir).expect("create fresh dir");
         std::fs::create_dir_all(&shortcut_dir).expect("create shortcut dir");
         let fresh_exe = fresh_dir.join(ops::EXE_NAME);
+        let fresh_pak = fresh_dir.join(crate::i18n::LOCALES_PAK_NAME);
+        let fresh_pak_bak = fresh_dir.join("locales.pak.bak");
         let fresh_doc = fresh_dir.join("README.md");
         let fresh_lnk = shortcut_dir.join("Context Actions.lnk");
         let fresh_bak = fresh_dir.join("Context Actions.exe.bak");
         std::fs::write(&fresh_exe, b"new-exe").expect("write exe");
+        std::fs::write(&fresh_pak, b"new-pak").expect("write pak");
         std::fs::write(&fresh_doc, b"readme").expect("write doc");
         std::fs::write(&fresh_lnk, b"lnk").expect("write lnk");
         ops::rollback_failed_install_files(
             &fresh_dir,
-            &fresh_exe,
-            &fresh_bak,
-            true,
+            &[
+                ops::ReplacedArtifact {
+                    target: &fresh_exe,
+                    backup: &fresh_bak,
+                    replaced: true,
+                    had_existing: false,
+                },
+                ops::ReplacedArtifact {
+                    target: &fresh_pak,
+                    backup: &fresh_pak_bak,
+                    replaced: true,
+                    had_existing: false,
+                },
+            ],
             false,
             false,
             &[fresh_doc.clone(), fresh_lnk.clone()],
         );
         assert!(!fresh_exe.exists());
+        assert!(!fresh_pak.exists());
         assert!(!fresh_doc.exists());
         assert!(!fresh_lnk.exists());
         assert!(!fresh_dir.exists());
 
-        // Upgrade rollback restores previous binary from backup and preserves existing dir.
+        // Upgrade rollback restores BOTH previous binary and previous locales.pak from backups.
         let up_dir = base.join("upgrade_app");
         std::fs::create_dir_all(&up_dir).expect("create upgrade dir");
         let up_exe = up_dir.join(ops::EXE_NAME);
         let up_bak = up_dir.join("Context Actions.exe.bak");
+        let up_pak = up_dir.join(crate::i18n::LOCALES_PAK_NAME);
+        let up_pak_bak = up_dir.join("locales.pak.bak");
         let new_lnk = shortcut_dir.join("NewShortcut.lnk");
         std::fs::write(&up_exe, b"new-v2").expect("write new exe");
         std::fs::write(&up_bak, b"old-v1").expect("write backup exe");
+        std::fs::write(&up_pak, b"new-pak-v2").expect("write new pak");
+        std::fs::write(&up_pak_bak, b"old-pak-v1").expect("write backup pak");
         std::fs::write(&new_lnk, b"lnk").expect("write new lnk");
         ops::rollback_failed_install_files(
             &up_dir,
-            &up_exe,
-            &up_bak,
-            true,
+            &[
+                ops::ReplacedArtifact {
+                    target: &up_exe,
+                    backup: &up_bak,
+                    replaced: true,
+                    had_existing: true,
+                },
+                ops::ReplacedArtifact {
+                    target: &up_pak,
+                    backup: &up_pak_bak,
+                    replaced: true,
+                    had_existing: true,
+                },
+            ],
             true,
             true,
             std::slice::from_ref(&new_lnk),
         );
-        assert_eq!(std::fs::read(&up_exe).expect("read restored"), b"old-v1");
+        assert_eq!(
+            std::fs::read(&up_exe).expect("read restored exe"),
+            b"old-v1"
+        );
+        assert_eq!(
+            std::fs::read(&up_pak).expect("read restored pak"),
+            b"old-pak-v1"
+        );
         assert!(!up_bak.exists());
+        assert!(!up_pak_bak.exists());
         assert!(!new_lnk.exists());
         assert!(up_dir.exists());
 

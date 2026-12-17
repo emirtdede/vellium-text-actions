@@ -813,18 +813,6 @@ pub(super) fn open(owner: HWND) {
     }
 }
 
-pub(super) fn refresh_language() {
-    let hwnd = DIALOG.with(Cell::get);
-    if !hwnd.is_invalid() {
-        let title = menu::wide(&i18n::t("about-window-title"));
-        // SAFETY: Updates only our owned About HWND on the UI thread.
-        unsafe {
-            let _ = SetWindowTextW(hwnd, PCWSTR(title.as_ptr()));
-            let _ = InvalidateRect(Some(hwnd), None, false);
-        }
-    }
-}
-
 pub(super) fn close() {
     let hwnd = DIALOG.with(Cell::get);
     if !hwnd.is_invalid() {
@@ -2403,6 +2391,9 @@ impl AboutPainter {
             );
             for (i, item) in CONTACTS.iter().enumerate() {
                 let card = l.contact_cards[i].to_d2d(scroll);
+                if card.bottom < 0.0 || card.top > viewport_h {
+                    continue;
+                }
                 let email_hovered = hover == Some(Hit::ContactEmail(i));
                 let copy_hovered = hover == Some(Hit::ContactCopy(i));
                 self.round_box(
@@ -2463,6 +2454,9 @@ impl AboutPainter {
             );
             for (i, item) in LEGAL_LINKS.iter().enumerate() {
                 let card = l.legal_cards[i].to_d2d(scroll);
+                if card.bottom < 0.0 || card.top > viewport_h {
+                    continue;
+                }
                 let hovered = hover == Some(Hit::Legal(i));
                 self.round_box(
                     card,
@@ -2502,6 +2496,9 @@ impl AboutPainter {
             );
             for (i, item) in SOCIAL_LINKS.iter().enumerate() {
                 let card = l.social_cards[i].to_d2d(scroll);
+                if card.bottom < 0.0 || card.top > viewport_h {
+                    continue;
+                }
                 let hovered = hover == Some(Hit::Social(i));
                 self.round_box(
                     card,
@@ -2534,40 +2531,45 @@ impl AboutPainter {
                 p.text,
             );
             let msp = l.ms_panel.to_d2d(scroll);
-            self.round_box(msp, 10.0, p.card, p.border);
-            for (i, item) in MICROSOFT_REFS.iter().enumerate() {
-                let row = l.ms_rows[i].to_d2d(scroll);
-                let hovered = hover == Some(Hit::MicrosoftRef(i));
-                if hovered {
-                    self.round_box(row, 7.0, p.tile_hover, p.border_hover);
-                }
-                if i > 0 && !hovered {
-                    self.brush.SetColor(&p.divider);
-                    self.target.DrawLine(
-                        Vector2 {
-                            X: row.left + 10.0,
-                            Y: row.top,
-                        },
-                        Vector2 {
-                            X: row.right - 10.0,
-                            Y: row.top,
-                        },
-                        &self.brush,
-                        1.0,
-                        None,
+            if msp.bottom >= 0.0 && msp.top <= viewport_h {
+                self.round_box(msp, 10.0, p.card, p.border);
+                for (i, item) in MICROSOFT_REFS.iter().enumerate() {
+                    let row = l.ms_rows[i].to_d2d(scroll);
+                    if row.bottom < 0.0 || row.top > viewport_h {
+                        continue;
+                    }
+                    let hovered = hover == Some(Hit::MicrosoftRef(i));
+                    if hovered {
+                        self.round_box(row, 7.0, p.tile_hover, p.border_hover);
+                    }
+                    if i > 0 && !hovered {
+                        self.brush.SetColor(&p.divider);
+                        self.target.DrawLine(
+                            Vector2 {
+                                X: row.left + 10.0,
+                                Y: row.top,
+                            },
+                            Vector2 {
+                                X: row.right - 10.0,
+                                Y: row.top,
+                            },
+                            &self.brush,
+                            1.0,
+                            None,
+                        );
+                    }
+                    self.text_key(
+                        item.label_key,
+                        &self.small_fmt,
+                        inline_rect(row, 10.0, 26.0, row.top, row.bottom, rtl),
+                        if hovered { p.hover_text } else { p.muted },
+                    );
+                    self.draw_external_icon(
+                        inline_end_center_x(row, 14.0, rtl),
+                        (row.top + row.bottom) * 0.5,
+                        if hovered { p.hover_icon } else { p.subtle },
                     );
                 }
-                self.text_key(
-                    item.label_key,
-                    &self.small_fmt,
-                    inline_rect(row, 10.0, 26.0, row.top, row.bottom, rtl),
-                    if hovered { p.hover_text } else { p.muted },
-                );
-                self.draw_external_icon(
-                    inline_end_center_x(row, 14.0, rtl),
-                    (row.top + row.bottom) * 0.5,
-                    if hovered { p.hover_icon } else { p.subtle },
-                );
             }
 
             // Section 5: Third-Party Open Source Licenses (real Rust dependencies + upstream notice)
@@ -2595,6 +2597,9 @@ impl AboutPainter {
             );
             for (i, lic) in LICENSES.iter().enumerate() {
                 let card = l.license_cards[i].to_d2d(scroll);
+                if card.bottom < 0.0 || card.top > viewport_h {
+                    continue;
+                }
                 let hovered = lic.url.is_some() && hover == Some(Hit::License(i));
                 self.round_box(
                     card,
@@ -3047,5 +3052,39 @@ mod tests {
             hit_test_dir(scrollbar_x(true) + 4.0, 24.0, 0.0, LOGICAL_H, true)
                 == Some(Hit::ScrollThumb)
         );
+    }
+
+    #[test]
+    fn third_party_license_versions_stay_in_sync_with_cargo_lock() {
+        let lock_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.lock");
+        let lock = std::fs::read_to_string(&lock_path).expect("read Cargo.lock");
+        let mut locked: Vec<(String, String)> = Vec::new();
+        let mut cur_name: Option<String> = None;
+        for line in lock.lines() {
+            let trimmed = line.trim();
+            if trimmed == "[[package]]" {
+                cur_name = None;
+            } else if let Some(val) = trimmed
+                .strip_prefix("name = \"")
+                .and_then(|s| s.strip_suffix('"'))
+            {
+                cur_name = Some(val.to_owned());
+            } else if let Some(ver) = trimmed
+                .strip_prefix("version = \"")
+                .and_then(|s| s.strip_suffix('"'))
+                && let Some(ref name) = cur_name
+            {
+                locked.push((name.clone(), ver.to_owned()));
+            }
+        }
+        for entry in LICENSES.iter().filter(|e| e.url.is_some()) {
+            let ver = entry.version.trim_start_matches('v');
+            assert!(
+                locked.iter().any(|(n, v)| n == entry.name && v == ver),
+                "LICENSES entry {} {} does not match Cargo.lock",
+                entry.name,
+                entry.version
+            );
+        }
     }
 }

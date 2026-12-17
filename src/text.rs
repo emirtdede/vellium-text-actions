@@ -320,6 +320,9 @@ pub(super) fn browser_url(engine: usize, text: &str) -> Option<String> {
         14 => format!("https://www.deepl.com/translator#auto/en/{encoded}"),
         _ => return None,
     };
+    if url.len() > 2048 {
+        return None;
+    }
     Some(url)
 }
 
@@ -363,5 +366,11 @@ mod tests {
         assert_eq!(url_decode("%C4%B0%20%26").as_deref(), Some("İ &"));
         assert!(url_decode("%FF").is_none());
         assert!(url_decode("%0").is_none());
+
+        // 400 Turkish multi-byte chars = 800 raw UTF-8 bytes (< 2000), but expands to 2400 encoded chars (> 2048).
+        let expanded_unicode = "ğ".repeat(400);
+        assert!(expanded_unicode.len() < 2000);
+        assert!(browser_url(1, &expanded_unicode).is_none());
+        assert!(browser_url(11, &"ğ".repeat(200)).is_some());
     }
 }

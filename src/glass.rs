@@ -357,8 +357,8 @@ impl Glass {
                     let _ =
                         pager_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
                 }
-                let subwheel_format = create_subwheel_format(&write)?;
-                let subhub_sub_format = create_subhub_sub_format(&write)?;
+                let subwheel_format = create_subwheel_format(&write, &locale_w, rtl)?;
+                let subhub_sub_format = create_subhub_sub_format(&write, &locale_w, rtl)?;
                 Ok(TextFormats {
                     format,
                     hub_format,
@@ -487,7 +487,7 @@ impl Glass {
         let logical_w = width as f32 / scale;
         let logical_h = height as f32 / scale;
         let desired_wheel = if toolbar.is_radial_subwheel() {
-            let count = toolbar.subwheel_slots().len();
+            let count = toolbar.subwheel_slot_count();
             let outer_r = (logical_w.min(logical_h) * 0.5).max(1.0);
             let inner_r = (outer_r * 0.33).round();
             (count >= 2).then_some((inner_r, count))
@@ -704,24 +704,15 @@ impl Glass {
                 let wedge_outer = (outer_r - 1.5).max(inner_r + 4.0);
                 let wedge_inner = inner_r + 2.0;
                 let opened_action = toolbar.panel_action();
-                let base_wedge = if high_contrast {
-                    hc_window
-                } else if use_backdrop {
-                    match (theme, light) {
-                        (4, false) => rgba(1.0, 1.0, 1.0, 0.21),
-                        (3, false) => rgba(0.92, 0.95, 1.0, 0.15),
-                        (_, false) => rgba(1.0, 1.0, 1.0, 0.16),
-                        (4, true) => rgba(1.0, 1.0, 1.0, 0.62),
-                        (3, true) => rgba(0.97, 0.98, 1.0, 0.68),
-                        (_, true) => rgba(1.0, 1.0, 1.0, 0.50),
-                    }
-                } else if light {
-                    rgba(1.0, 1.0, 1.0, 1.0)
-                } else if theme == 5 {
-                    rgba(0.15, 0.155, 0.175, 1.0)
-                } else {
-                    rgba(0.02, 0.02, 0.03, 1.0)
-                };
+                let wp = WheelPalette::resolve(
+                    theme,
+                    light,
+                    use_backdrop,
+                    high_contrast,
+                    hc_window,
+                    hover_fill,
+                    ink_enabled,
+                );
                 for (index, action) in toolbar.actions.iter().copied().enumerate() {
                     let enabled = toolbar.enabled.contains(&action);
                     let confirmed = action == Action::Copy && toolbar.copied_until.is_some();
@@ -748,57 +739,21 @@ impl Glass {
                     };
                     if let Some(wedge) = cached_wedge.or(fallback_wedge.as_ref()) {
                         let fill = if high_contrast {
-                            if highlighted { hover_fill } else { base_wedge }
+                            if highlighted {
+                                wp.hover_wedge
+                            } else {
+                                wp.base_wedge
+                            }
                         } else if confirmed {
-                            if use_backdrop {
-                                if light {
-                                    LIGHT_GLASS_CONFIRMED_WEDGE
-                                } else {
-                                    rgba(0.24, 0.86, 0.56, 0.34)
-                                }
-                            } else if light {
-                                rgba(0.84, 0.97, 0.90, 1.0)
-                            } else {
-                                rgba(0.10, 0.28, 0.20, 1.0)
-                            }
+                            wp.confirmed_wedge
                         } else if highlighted {
-                            if use_backdrop {
-                                if light {
-                                    LIGHT_GLASS_HOVER_WEDGE
-                                } else {
-                                    rgba(0.24, 0.72, 1.0, 0.34)
-                                }
-                            } else if light {
-                                rgba(0.87, 0.94, 1.0, 1.0)
-                            } else {
-                                rgba(0.11, 0.23, 0.37, 1.0)
-                            }
+                            wp.hover_wedge
                         } else {
-                            base_wedge
+                            wp.base_wedge
                         };
                         brush.SetColor(&fill);
                         dc.FillGeometry(wedge, &brush, None);
-                        brush.SetColor(&if high_contrast {
-                            ink_enabled
-                        } else if use_backdrop {
-                            if light {
-                                if highlighted {
-                                    rgba(0.0, 0.42, 0.78, 0.48)
-                                } else {
-                                    rgba(1.0, 1.0, 1.0, 0.78)
-                                }
-                            } else if highlighted {
-                                rgba(1.0, 1.0, 1.0, 0.50)
-                            } else {
-                                rgba(1.0, 1.0, 1.0, 0.26)
-                            }
-                        } else if light {
-                            rgba(0.76, 0.79, 0.85, 1.0)
-                        } else if theme == 5 {
-                            rgba(0.30, 0.32, 0.38, 1.0)
-                        } else {
-                            rgba(0.22, 0.23, 0.29, 1.0)
-                        });
+                        brush.SetColor(&if highlighted { wp.rim_hover } else { wp.rim });
                         dc.DrawGeometry(wedge, &brush, 1.0, None);
                     }
                     if highlighted || confirmed {
@@ -820,14 +775,10 @@ impl Glass {
                             None
                         };
                         if let Some(arc) = cached_arc.or(fallback_arc.as_ref()) {
-                            brush.SetColor(&if high_contrast {
-                                hover_fill
-                            } else if confirmed {
-                                rgba(0.38, 0.96, 0.66, 0.98)
-                            } else if light {
-                                rgba(0.0, 0.42, 0.78, 0.98)
+                            brush.SetColor(&if confirmed {
+                                wp.arc_confirmed
                             } else {
-                                rgba(0.36, 0.80, 1.0, 0.98)
+                                wp.arc_hover
                             });
                             dc.DrawGeometry(arc, &brush, 2.8, Some(&self.stroke_round));
                         }
@@ -839,37 +790,9 @@ impl Glass {
                     radiusX: hub_r,
                     radiusY: hub_r,
                 };
-                brush.SetColor(&if high_contrast {
-                    hc_window
-                } else if use_backdrop {
-                    if light {
-                        rgba(1.0, 1.0, 1.0, 0.56)
-                    } else {
-                        rgba(1.0, 1.0, 1.0, 0.13)
-                    }
-                } else if light {
-                    rgba(0.96, 0.97, 0.99, 1.0)
-                } else if theme == 5 {
-                    rgba(0.12, 0.125, 0.145, 1.0)
-                } else {
-                    rgba(0.03, 0.03, 0.045, 1.0)
-                });
+                brush.SetColor(&wp.hub_fill);
                 dc.FillEllipse(&hub, &brush);
-                brush.SetColor(&if high_contrast {
-                    ink_enabled
-                } else if use_backdrop {
-                    if light {
-                        rgba(1.0, 1.0, 1.0, 0.76)
-                    } else {
-                        rgba(1.0, 1.0, 1.0, 0.28)
-                    }
-                } else if light {
-                    rgba(0.76, 0.79, 0.85, 1.0)
-                } else if theme == 5 {
-                    rgba(0.30, 0.32, 0.38, 1.0)
-                } else {
-                    rgba(0.22, 0.23, 0.29, 1.0)
-                });
+                brush.SetColor(&wp.hub_rim);
                 dc.DrawEllipse(&hub, &brush, 1.0, None);
                 if let Some(active) = toolbar
                     .hover
@@ -1402,8 +1325,185 @@ unsafe fn draw_pagination(
     }
 }
 
-unsafe fn create_subwheel_format(write: &IDWriteFactory) -> Result<IDWriteTextFormat> {
-    // SAFETY: DirectWrite factory and static strings stay valid across format setup.
+struct WheelPalette {
+    base_wedge: D2D1_COLOR_F,
+    hover_wedge: D2D1_COLOR_F,
+    confirmed_wedge: D2D1_COLOR_F,
+    empty_wedge: D2D1_COLOR_F,
+    rim: D2D1_COLOR_F,
+    rim_hover: D2D1_COLOR_F,
+    arc_hover: D2D1_COLOR_F,
+    arc_confirmed: D2D1_COLOR_F,
+    hub_fill: D2D1_COLOR_F,
+    hub_fill_hover: D2D1_COLOR_F,
+    hub_rim: D2D1_COLOR_F,
+    hub_rim_hover: D2D1_COLOR_F,
+}
+
+impl WheelPalette {
+    fn resolve(
+        theme: usize,
+        light: bool,
+        use_backdrop: bool,
+        high_contrast: bool,
+        hc_window: D2D1_COLOR_F,
+        hc_highlight: D2D1_COLOR_F,
+        ink_enabled: D2D1_COLOR_F,
+    ) -> Self {
+        if high_contrast {
+            return Self {
+                base_wedge: hc_window,
+                hover_wedge: hc_highlight,
+                confirmed_wedge: hc_highlight,
+                empty_wedge: hc_window,
+                rim: ink_enabled,
+                rim_hover: ink_enabled,
+                arc_hover: hc_highlight,
+                arc_confirmed: hc_highlight,
+                hub_fill: hc_window,
+                hub_fill_hover: hc_highlight,
+                hub_rim: ink_enabled,
+                hub_rim_hover: ink_enabled,
+            };
+        }
+        let base_wedge = if use_backdrop {
+            match (theme, light) {
+                (4, false) => rgba(1.0, 1.0, 1.0, 0.21),
+                (3, false) => rgba(0.92, 0.95, 1.0, 0.15),
+                (_, false) => rgba(1.0, 1.0, 1.0, 0.16),
+                (4, true) => rgba(1.0, 1.0, 1.0, 0.62),
+                (3, true) => rgba(0.97, 0.98, 1.0, 0.68),
+                (_, true) => rgba(1.0, 1.0, 1.0, 0.50),
+            }
+        } else if light {
+            rgba(1.0, 1.0, 1.0, 1.0)
+        } else if theme == 5 {
+            rgba(0.15, 0.155, 0.175, 1.0)
+        } else {
+            rgba(0.02, 0.02, 0.03, 1.0)
+        };
+        let hover_wedge = if use_backdrop {
+            if light {
+                LIGHT_GLASS_HOVER_WEDGE
+            } else {
+                rgba(0.24, 0.72, 1.0, 0.34)
+            }
+        } else if light {
+            rgba(0.87, 0.94, 1.0, 1.0)
+        } else {
+            rgba(0.11, 0.23, 0.37, 1.0)
+        };
+        let confirmed_wedge = if use_backdrop {
+            if light {
+                LIGHT_GLASS_CONFIRMED_WEDGE
+            } else {
+                rgba(0.24, 0.86, 0.56, 0.34)
+            }
+        } else if light {
+            rgba(0.84, 0.97, 0.90, 1.0)
+        } else {
+            rgba(0.10, 0.28, 0.20, 1.0)
+        };
+        let empty_wedge = if use_backdrop {
+            if light {
+                rgba(1.0, 1.0, 1.0, 0.26)
+            } else {
+                rgba(1.0, 1.0, 1.0, 0.06)
+            }
+        } else if light {
+            rgba(0.95, 0.96, 0.98, 0.72)
+        } else if theme == 5 {
+            rgba(0.11, 0.115, 0.13, 0.82)
+        } else {
+            rgba(0.02, 0.02, 0.03, 0.78)
+        };
+        let (rim, rim_hover) = if use_backdrop {
+            if light {
+                (rgba(1.0, 1.0, 1.0, 0.78), rgba(0.0, 0.42, 0.78, 0.48))
+            } else {
+                (rgba(1.0, 1.0, 1.0, 0.26), rgba(1.0, 1.0, 1.0, 0.50))
+            }
+        } else if light {
+            let c = rgba(0.76, 0.79, 0.85, 1.0);
+            (c, c)
+        } else if theme == 5 {
+            let c = rgba(0.30, 0.32, 0.38, 1.0);
+            (c, c)
+        } else {
+            let c = rgba(0.22, 0.23, 0.29, 1.0);
+            (c, c)
+        };
+        let arc_hover = if light {
+            rgba(0.0, 0.42, 0.78, 0.98)
+        } else {
+            rgba(0.36, 0.80, 1.0, 0.98)
+        };
+        let arc_confirmed = rgba(0.38, 0.96, 0.66, 0.98);
+        let hub_fill = if use_backdrop {
+            if light {
+                rgba(1.0, 1.0, 1.0, 0.56)
+            } else {
+                rgba(1.0, 1.0, 1.0, 0.13)
+            }
+        } else if light {
+            rgba(0.96, 0.97, 0.99, 1.0)
+        } else if theme == 5 {
+            rgba(0.12, 0.125, 0.145, 1.0)
+        } else {
+            rgba(0.03, 0.03, 0.045, 1.0)
+        };
+        let hub_fill_hover = if use_backdrop {
+            if light {
+                LIGHT_GLASS_HOVER_HUB
+            } else {
+                rgba(0.24, 0.72, 1.0, 0.36)
+            }
+        } else if light {
+            rgba(0.87, 0.94, 1.0, 1.0)
+        } else {
+            rgba(0.11, 0.23, 0.37, 1.0)
+        };
+        let hub_rim = if use_backdrop {
+            if light {
+                rgba(1.0, 1.0, 1.0, 0.76)
+            } else {
+                rgba(1.0, 1.0, 1.0, 0.28)
+            }
+        } else if light {
+            rgba(0.76, 0.79, 0.85, 1.0)
+        } else if theme == 5 {
+            rgba(0.30, 0.32, 0.38, 1.0)
+        } else {
+            rgba(0.22, 0.23, 0.29, 1.0)
+        };
+        let hub_rim_hover = if light {
+            rgba(0.0, 0.42, 0.78, 0.95)
+        } else {
+            rgba(0.36, 0.80, 1.0, 0.95)
+        };
+        Self {
+            base_wedge,
+            hover_wedge,
+            confirmed_wedge,
+            empty_wedge,
+            rim,
+            rim_hover,
+            arc_hover,
+            arc_confirmed,
+            hub_fill,
+            hub_fill_hover,
+            hub_rim,
+            hub_rim_hover,
+        }
+    }
+}
+
+unsafe fn create_subwheel_format(
+    write: &IDWriteFactory,
+    locale_w: &[u16],
+    rtl: bool,
+) -> Result<IDWriteTextFormat> {
+    // SAFETY: DirectWrite factory and static/owned wide strings stay valid across format setup.
     unsafe {
         let fmt = write.CreateTextFormat(
             w!("Segoe UI Variable"),
@@ -1412,10 +1512,13 @@ unsafe fn create_subwheel_format(write: &IDWriteFactory) -> Result<IDWriteTextFo
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             11.0,
-            w!(""),
+            windows::core::PCWSTR(locale_w.as_ptr()),
         )?;
         fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
         fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+        if rtl {
+            let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+        }
         fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)?;
         let ellipsis = write.CreateEllipsisTrimmingSign(&fmt)?;
         fmt.SetTrimming(
@@ -1430,8 +1533,12 @@ unsafe fn create_subwheel_format(write: &IDWriteFactory) -> Result<IDWriteTextFo
     }
 }
 
-unsafe fn create_subhub_sub_format(write: &IDWriteFactory) -> Result<IDWriteTextFormat> {
-    // SAFETY: DirectWrite factory and static strings stay valid across format setup.
+unsafe fn create_subhub_sub_format(
+    write: &IDWriteFactory,
+    locale_w: &[u16],
+    rtl: bool,
+) -> Result<IDWriteTextFormat> {
+    // SAFETY: DirectWrite factory and static/owned wide strings stay valid across format setup.
     unsafe {
         let fmt = write.CreateTextFormat(
             w!("Segoe UI Variable"),
@@ -1440,10 +1547,13 @@ unsafe fn create_subhub_sub_format(write: &IDWriteFactory) -> Result<IDWriteText
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             9.5,
-            w!(""),
+            windows::core::PCWSTR(locale_w.as_ptr()),
         )?;
         fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
         fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+        if rtl {
+            let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+        }
         fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
         Ok(fmt)
     }
@@ -1486,25 +1596,6 @@ unsafe fn draw_subwheel(
     let chord = (2.0 * label_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 10.0)
         .clamp(52.0, 96.0);
     let box_h = ((outer_r - inner_r) * 0.58).clamp(32.0, 52.0);
-    let base_wedge = if high_contrast {
-        // SAFETY: Reads standard Windows High Contrast window background color.
-        colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOW) }), 1.0)
-    } else if use_backdrop {
-        match (theme, light) {
-            (4, false) => rgba(1.0, 1.0, 1.0, 0.21),
-            (3, false) => rgba(0.92, 0.95, 1.0, 0.15),
-            (_, false) => rgba(1.0, 1.0, 1.0, 0.16),
-            (4, true) => rgba(1.0, 1.0, 1.0, 0.62),
-            (3, true) => rgba(0.97, 0.98, 1.0, 0.68),
-            (_, true) => rgba(1.0, 1.0, 1.0, 0.50),
-        }
-    } else if light {
-        rgba(1.0, 1.0, 1.0, 1.0)
-    } else if theme == 5 {
-        rgba(0.15, 0.155, 0.175, 1.0)
-    } else {
-        rgba(0.02, 0.02, 0.03, 1.0)
-    };
     let ink_enabled = if high_contrast {
         // SAFETY: Reads standard Windows High Contrast text color.
         colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOWTEXT) }), 1.0)
@@ -1530,6 +1621,17 @@ unsafe fn draw_subwheel(
     };
     // SAFETY: Called only inside BeginDraw..EndDraw on a live Direct2D render target.
     unsafe {
+        let hc_window = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0);
+        let hc_highlight = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0);
+        let wp = WheelPalette::resolve(
+            theme,
+            light,
+            use_backdrop,
+            high_contrast,
+            hc_window,
+            hc_highlight,
+            ink_enabled,
+        );
         for (index, slot) in slots.iter().enumerate() {
             let hovered = slot.enabled && hovered_hit == Some(slot.hit);
             let is_empty = slot.label.is_empty();
@@ -1540,62 +1642,14 @@ unsafe fn draw_subwheel(
                 None
             };
             if let Some(wedge) = cached_wedge.or(fallback_wedge.as_ref()) {
-                let fill = if high_contrast {
-                    if hovered {
-                        colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
-                    } else {
-                        base_wedge
-                    }
-                } else if hovered {
-                    if use_backdrop {
-                        if light {
-                            LIGHT_GLASS_HOVER_WEDGE
-                        } else {
-                            rgba(0.24, 0.72, 1.0, 0.34)
-                        }
-                    } else if light {
-                        rgba(0.87, 0.94, 1.0, 1.0)
-                    } else {
-                        rgba(0.11, 0.23, 0.37, 1.0)
-                    }
+                let fill = if hovered {
+                    wp.hover_wedge
                 } else if is_empty {
-                    if use_backdrop {
-                        if light {
-                            rgba(1.0, 1.0, 1.0, 0.26)
-                        } else {
-                            rgba(1.0, 1.0, 1.0, 0.06)
-                        }
-                    } else if light {
-                        rgba(0.95, 0.96, 0.98, 0.72)
-                    } else if theme == 5 {
-                        rgba(0.11, 0.115, 0.13, 0.82)
-                    } else {
-                        rgba(0.02, 0.02, 0.03, 0.78)
-                    }
+                    wp.empty_wedge
                 } else {
-                    base_wedge
+                    wp.base_wedge
                 };
-                let rim = if high_contrast {
-                    ink_enabled
-                } else if use_backdrop {
-                    if light {
-                        if hovered {
-                            rgba(0.0, 0.42, 0.78, 0.48)
-                        } else {
-                            rgba(1.0, 1.0, 1.0, 0.78)
-                        }
-                    } else if hovered {
-                        rgba(1.0, 1.0, 1.0, 0.50)
-                    } else {
-                        rgba(1.0, 1.0, 1.0, 0.26)
-                    }
-                } else if light {
-                    rgba(0.76, 0.79, 0.85, 1.0)
-                } else if theme == 5 {
-                    rgba(0.30, 0.32, 0.38, 1.0)
-                } else {
-                    rgba(0.22, 0.23, 0.29, 1.0)
-                };
+                let rim = if hovered { wp.rim_hover } else { wp.rim };
                 brush.SetColor(&fill);
                 target.FillGeometry(wedge, brush, None);
                 brush.SetColor(&rim);
@@ -1609,14 +1663,7 @@ unsafe fn draw_subwheel(
                     None
                 };
                 if let Some(arc) = cached_arc.or(fallback_arc.as_ref()) {
-                    let arc_color = if high_contrast {
-                        colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
-                    } else if light {
-                        rgba(0.0, 0.42, 0.78, 0.98)
-                    } else {
-                        rgba(0.36, 0.80, 1.0, 0.98)
-                    };
-                    brush.SetColor(&arc_color);
+                    brush.SetColor(&wp.arc_hover);
                     target.DrawGeometry(arc, brush, 2.8, Some(stroke_round));
                 }
             }
@@ -1661,64 +1708,21 @@ unsafe fn draw_subwheel(
             radiusX: hub_r,
             radiusY: hub_r,
         };
-        let hub_fill = if high_contrast {
-            if back_hovered {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
-            } else {
-                base_wedge
-            }
-        } else if back_hovered {
-            if use_backdrop {
-                if light {
-                    LIGHT_GLASS_HOVER_HUB
-                } else {
-                    rgba(0.24, 0.72, 1.0, 0.36)
-                }
-            } else if light {
-                rgba(0.87, 0.94, 1.0, 1.0)
-            } else {
-                rgba(0.11, 0.23, 0.37, 1.0)
-            }
-        } else if use_backdrop {
-            if light {
-                rgba(1.0, 1.0, 1.0, 0.56)
-            } else {
-                rgba(1.0, 1.0, 1.0, 0.13)
-            }
-        } else if light {
-            rgba(0.96, 0.97, 0.99, 1.0)
-        } else if theme == 5 {
-            rgba(0.12, 0.125, 0.145, 1.0)
+        let hub_fill = if back_hovered {
+            wp.hub_fill_hover
         } else {
-            rgba(0.03, 0.03, 0.045, 1.0)
+            wp.hub_fill
         };
-        let hub_rim = if high_contrast {
-            ink_enabled
-        } else if back_hovered {
-            if light {
-                rgba(0.0, 0.42, 0.78, 0.95)
-            } else {
-                rgba(0.36, 0.80, 1.0, 0.95)
-            }
-        } else if use_backdrop {
-            if light {
-                rgba(1.0, 1.0, 1.0, 0.76)
-            } else {
-                rgba(1.0, 1.0, 1.0, 0.28)
-            }
-        } else if light {
-            rgba(0.76, 0.79, 0.85, 1.0)
-        } else if theme == 5 {
-            rgba(0.30, 0.32, 0.38, 1.0)
+        let hub_rim = if back_hovered {
+            wp.hub_rim_hover
         } else {
-            rgba(0.22, 0.23, 0.29, 1.0)
+            wp.hub_rim
         };
         brush.SetColor(&hub_fill);
         target.FillEllipse(&hub, brush);
         brush.SetColor(&hub_rim);
         target.DrawEllipse(&hub, brush, if back_hovered { 1.6 } else { 1.0 }, None);
 
-        let back_label: Vec<u16> = crate::i18n::t("panel-back").encode_utf16().collect();
         let back_color = if high_contrast && back_hovered {
             colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0)
         } else {
@@ -1726,19 +1730,21 @@ unsafe fn draw_subwheel(
         };
         if let Some(page_text) = toolbar.subwheel_page_text() {
             brush.SetColor(&back_color);
-            target.DrawText(
-                &back_label,
-                hub_format,
-                &rect(
-                    center.X - hub_r + 5.0,
-                    center.Y - hub_r + 6.0,
-                    center.X + hub_r - 5.0,
-                    center.Y + 4.0,
-                ),
-                brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
+            crate::i18n::with_wide("panel-back", |back_label| {
+                target.DrawText(
+                    back_label,
+                    hub_format,
+                    &rect(
+                        center.X - hub_r + 5.0,
+                        center.Y - hub_r + 6.0,
+                        center.X + hub_r - 5.0,
+                        center.Y + 4.0,
+                    ),
+                    brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                    DWRITE_MEASURING_MODE_NATURAL,
+                );
+            });
             brush.SetColor(&if high_contrast && back_hovered {
                 back_color
             } else {
@@ -1760,19 +1766,21 @@ unsafe fn draw_subwheel(
             );
         } else {
             brush.SetColor(&back_color);
-            target.DrawText(
-                &back_label,
-                hub_format,
-                &rect(
-                    center.X - hub_r + 5.0,
-                    center.Y - hub_r + 4.0,
-                    center.X + hub_r - 5.0,
-                    center.Y + hub_r - 4.0,
-                ),
-                brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
+            crate::i18n::with_wide("panel-back", |back_label| {
+                target.DrawText(
+                    back_label,
+                    hub_format,
+                    &rect(
+                        center.X - hub_r + 5.0,
+                        center.Y - hub_r + 4.0,
+                        center.X + hub_r - 5.0,
+                        center.Y + hub_r - 4.0,
+                    ),
+                    brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                    DWRITE_MEASURING_MODE_NATURAL,
+                );
+            });
         }
     }
 }

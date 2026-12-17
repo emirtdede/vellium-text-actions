@@ -1040,6 +1040,34 @@ fn read_single_locale_source_from_pak(
     String::from_utf8(raw).map_err(|_| PreflightError::InvalidSyntax)
 }
 
+fn read_single_locale_source_from_dir(dir: &Path, tag: &str) -> Result<String, PreflightError> {
+    // Allowlisted static tag guarantees zero path traversal.
+    let path = dir.join(format!("{tag}.ftl"));
+    fs::read_to_string(&path).map_err(|_| PreflightError::MissingPack)
+}
+
+fn read_single_locale_source(
+    pak: Option<&Path>,
+    dir: Option<&Path>,
+    tag: &str,
+) -> Result<String, PreflightError> {
+    if let Some(pak_path) = pak {
+        match read_single_locale_source_from_pak(pak_path, tag) {
+            Ok(src) => return Ok(src),
+            Err(err) => {
+                if let Some(locales) = dir {
+                    return read_single_locale_source_from_dir(locales, tag);
+                }
+                return Err(err);
+            }
+        }
+    }
+    if let Some(locales) = dir {
+        return read_single_locale_source_from_dir(locales, tag);
+    }
+    Err(PreflightError::MissingPack)
+}
+
 fn load_single_locale_from_pak(
     pak_path: &Path,
     locale: &'static LocaleInfo,
@@ -1059,9 +1087,7 @@ fn load_single_locale_from_dir(
     dir: &Path,
     locale: &'static LocaleInfo,
 ) -> Result<ActiveCatalog, PreflightError> {
-    // Allowlisted static tag guarantees zero path traversal.
-    let path = dir.join(format!("{}.ftl", locale.tag));
-    let content = fs::read_to_string(&path).map_err(|_| PreflightError::MissingPack)?;
+    let content = read_single_locale_source_from_dir(dir, locale.tag)?;
     build_catalog(
         locale,
         content,
@@ -1218,9 +1244,10 @@ fn preflight_locale_in_sources(
             Err(PreflightError::MissingPack)
         };
     }
-    let temp = load_single_locale_from_sources(pak, dir, target)?;
-    drop(temp);
-    Ok(())
+    // Validate ONLY the single target Fluent bundle without building the full UTF-8/UTF-16 static cache.
+    let source = read_single_locale_source(pak, dir, target.tag)?;
+    let bundle = build_bundle(target.tag, source)?;
+    verify_critical_keys(&bundle)
 }
 
 pub(crate) fn is_loaded(tag: &str) -> bool {
@@ -1280,27 +1307,6 @@ fn format_from_bundle(
     } else {
         None
     }
-}
-
-/// Zero-lock, zero-allocation borrow of a parameterless message in UTF-8.
-#[allow(dead_code)]
-pub(crate) fn with_t<R>(id: &str, f: impl FnOnce(&str) -> R) -> R {
-    let mut cb = Some(f);
-    let cached = with_active_catalog(|cat| {
-        cat.and_then(|c| {
-            c.static_cache
-                .get(id)
-                .map(|m| cb.take().expect("callback unused")(&m.utf8))
-        })
-    });
-    if let Some(result) = cached {
-        return result;
-    }
-    let fallback =
-        with_active_catalog(|cat| cat.and_then(|c| format_from_bundle(&c.bundle, id, None)))
-            .or_else(|| format_from_bundle(emergency_en_bundle(), id, None))
-            .unwrap_or_else(|| id.to_owned());
-    cb.take().expect("callback unused")(&fallback)
 }
 
 /// Zero-lock, zero-allocation borrow of a pre-encoded UTF-16 slice (without trailing NUL)

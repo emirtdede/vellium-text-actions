@@ -3,10 +3,10 @@ use super::{REQUESTS, Request, Selection, copy, i18n, text};
 use fluent_bundle::FluentValue;
 use std::cell::Cell;
 use std::sync::{
-    Mutex, OnceLock, RwLock,
+    Condvar, Mutex, OnceLock, RwLock,
     atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
 };
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use windows::{
     ApplicationModel::{StartupTask, StartupTaskState},
     Win32::{
@@ -256,6 +256,7 @@ static MSIX_STARTUP_QUEUE: Mutex<MsixStartupQueue> = Mutex::new(MsixStartupQueue
     running: false,
     pending: None,
 });
+static MSIX_STARTUP_IDLE: Condvar = Condvar::new();
 
 pub(super) fn is_msix_packaged() -> bool {
     *MSIX_PACKAGED.get_or_init(|| {
@@ -548,7 +549,8 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     if ok {
         ENABLED.store(true, Relaxed);
     }
-    ok &= save_language_preference(i18n::SYSTEM_PREF);
+    let lang_saved = save_language_preference(i18n::SYSTEM_PREF);
+    ok &= lang_saved;
     // DEFAULTS already stores legacy Preference::Transform = 0, so skip the redundant registry write.
     ok &= save_transform_mask_inner(ALL_TRANSFORMS_MASK, false);
     ok &= save_transform_order(default_transform_order());
@@ -565,7 +567,7 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     } else if has_startup_entry() {
         toggle_startup(hwnd, true);
     }
-    ok && i18n::resolve_preference(i18n::SYSTEM_PREF).tag != prev_active
+    lang_saved && i18n::resolve_preference(i18n::SYSTEM_PREF).tag != prev_active
 }
 
 pub(super) fn toggle_visibility(hwnd: HWND, index: usize) -> bool {
@@ -927,6 +929,7 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
                     Some(op) => op,
                     None => {
                         q.running = false;
+                        MSIX_STARTUP_IDLE.notify_all();
                         break;
                     }
                 }
@@ -984,7 +987,30 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
             // SAFETY: Matches CoInitializeEx on this background thread.
             unsafe { CoUninitialize() };
         }
+        if let Ok(mut q) = MSIX_STARTUP_QUEUE.lock()
+            && q.running
+        {
+            q.running = false;
+            MSIX_STARTUP_IDLE.notify_all();
+        }
     });
+}
+
+pub(super) fn wait_msix_startup_idle(timeout: Duration) {
+    let Ok(mut guard) = MSIX_STARTUP_QUEUE.lock() else {
+        return;
+    };
+    let deadline = Instant::now() + timeout;
+    while guard.running {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+        let Ok((next, _)) = MSIX_STARTUP_IDLE.wait_timeout(guard, remaining) else {
+            break;
+        };
+        guard = next;
+    }
 }
 
 fn post_msix_startup_sync(target: isize, notify_msg: u32, open_settings_uri: usize) {
@@ -1382,5 +1408,30 @@ mod tests {
         assert!(safe_link("file:///C:/example.txt").is_none());
         assert!(safe_link("https://user@example.org/").is_none());
         assert!(safe_link("https://example.org/\r\ntest").is_none());
+    }
+
+    #[test]
+    fn msix_startup_idle_barrier_returns_immediately_when_idle_and_wakes_on_completion() {
+        wait_msix_startup_idle(Duration::from_millis(20));
+        {
+            let mut q = MSIX_STARTUP_QUEUE.lock().expect("lock startup queue");
+            q.running = true;
+        }
+        let releaser = std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_millis(25));
+            let mut q = MSIX_STARTUP_QUEUE.lock().expect("lock startup queue");
+            q.running = false;
+            MSIX_STARTUP_IDLE.notify_all();
+        });
+        let started = Instant::now();
+        wait_msix_startup_idle(Duration::from_secs(2));
+        releaser.join().expect("join releaser");
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(
+            !MSIX_STARTUP_QUEUE
+                .lock()
+                .expect("lock startup queue")
+                .running
+        );
     }
 }
