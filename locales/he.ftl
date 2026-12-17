@@ -242,6 +242,7 @@ installer-err-copy-files = לא ניתן להעתיק את קובצי היישו
 installer-err-shortcuts = לא ניתן לעדכן קיצורי דרך או רישום Windows. השינויים בוטלו.
 installer-err-remove-files = לא ניתן להסיר את קובצי היישום. ייתכן שקובץ בשימוש או שהגישה נדחתה.
 installer-err-generic-install = ההתקנה לא הושלמה עקב שגיאת מערכת.
+installer-err-details-prefix = פרטים:
 installer-val-empty = תיקיית ההתקנה לא יכולה להיות ריקה.
 installer-val-control = נתיב ההתקנה לא יכול להכיל תווי בקרה.
 installer-val-absolute = תיקיית ההתקנה חייבת להיות נתיב מוחלט.

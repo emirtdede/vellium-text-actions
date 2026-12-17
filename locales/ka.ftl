@@ -242,6 +242,7 @@ installer-err-copy-files = ფაილების კოპირება ვ
 installer-err-shortcuts = მალსახმობების ან Windows რეგისტრაციის განახლება ვერ მოხერხდა. ცვლილებები გაუქმდა.
 installer-err-remove-files = ფაილების წაშლა ვერ მოხერხდა. ფაილი შეიძლება გამოყენებაში იყოს ან წვდომა აკრძალულია.
 installer-err-generic-install = სისტემური შეცდომის გამო ინსტალაცია ვერ დასრულდა.
+installer-err-details-prefix = დეტალები:
 installer-val-empty = ინსტალაციის საქაღალდე ცარიელი ვერ იქნება.
 installer-val-control = ინსტალაციის საქაღალდე ვერ შეიცავს საკონტროლო სიმბოლოებს.
 installer-val-absolute = ინსტალაციის საქაღალდე აბსოლუტური გზა უნდა იყოს.

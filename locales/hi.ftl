@@ -242,6 +242,7 @@ installer-err-copy-files = ऐप फ़ाइलें कॉपी नही�
 installer-err-shortcuts = शॉर्टकट या Windows पंजीकरण अपडेट नहीं हो सका। परिवर्तन वापस ले लिए गए।
 installer-err-remove-files = ऐप फ़ाइलें हटाई नहीं जा सकीं। कोई फ़ाइल उपयोग में हो सकती है या अनुमति अस्वीकृत है।
 installer-err-generic-install = सिस्टम त्रुटि के कारण इंस्टॉलेशन पूरा नहीं हो सका।
+installer-err-details-prefix = विवरण:
 installer-val-empty = इंस्टॉल फ़ोल्डर खाली नहीं हो सकता।
 installer-val-control = इंस्टॉल पथ में नियंत्रण वर्ण नहीं हो सकते।
 installer-val-absolute = इंस्टॉल फ़ोल्डर एक पूर्ण पथ होना चाहिए।

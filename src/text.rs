@@ -128,10 +128,16 @@ pub(super) const TRANSFORMS: &[(Transform, Option<&str>, &str)] = &[
     ),
 ];
 
+pub(super) fn transform_label_key(index: usize) -> Option<(Option<&'static str>, &'static str)> {
+    TRANSFORMS
+        .get(index)
+        .map(|&(_, key, literal)| (key, literal))
+}
+
 pub(super) fn transform_label(index: usize) -> String {
-    match TRANSFORMS.get(index) {
-        Some(&(_, Some(key), _)) => crate::i18n::t(key),
-        Some(&(_, None, literal)) => literal.to_owned(),
+    match transform_label_key(index) {
+        Some((Some(key), _)) => crate::i18n::t(key),
+        Some((None, literal)) => literal.to_owned(),
         None => String::new(),
     }
 }

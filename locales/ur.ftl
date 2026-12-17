@@ -242,6 +242,7 @@ installer-err-copy-files = ایپ کی فائلیں کاپی نہیں ہو سک�
 installer-err-shortcuts = شارٹ کٹس یا ونڈوز رجسٹریشن اپ ڈیٹ نہیں ہو سکی۔ تبدیلیاں واپس لے لی گئیں۔
 installer-err-remove-files = فائلیں ہٹائی نہیں جا سکیں۔ کوئی فائل استعمال میں ہو سکتی ہے یا اجازت نہیں ہے۔
 installer-err-generic-install = سسٹم خرابی کی وجہ سے انسٹالیشن مکمل نہیں ہو سکی۔
+installer-err-details-prefix = تفصیلات:
 installer-val-empty = انسٹال فولڈر خالی نہیں ہو سکتا۔
 installer-val-control = انسٹال پاتھ میں کنٹرول حروف شامل نہیں ہو سکتے۔
 installer-val-absolute = انسٹال فولڈر ایک مکمل پاتھ ہونا چاہیے۔

@@ -242,6 +242,7 @@ installer-err-copy-files = የመተግበሪያ ፋይሎችን መቅዳት �
 installer-err-shortcuts = አቋራጮችን ወይም የWindows ምዝገባን ማዘመን አልተቻለም። ለውጦች ተመልሰዋል።
 installer-err-remove-files = የመተግበሪያ ፋይሎችን ማስወገድ አልተቻለም። ፋይል ጥቅም ላይ ሊሆን ወይም ፈቃድ ሊከለከል ይችላል።
 installer-err-generic-install = በስርዓት ስህተት ምክንያት ጭነቱ አልተጠናቀቀም።
+installer-err-details-prefix = ዝርዝሮች:
 installer-val-empty = የመጫኛ አቃፊ ባዶ መሆን አይችልም።
 installer-val-control = የመጫኛ አቃፊ የመቆጣጠሪያ ቁምፊዎችን መያዝ አይችልም።
 installer-val-absolute = የመጫኛ አቃፊ ሙሉ መንገድ መሆን አለበት።

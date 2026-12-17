@@ -245,6 +245,7 @@ installer-err-copy-files = Kunde inte kopiera programfiler. Stäng Context Actio
 installer-err-shortcuts = Kunde inte uppdatera genvägar eller Windows-registrering. Ändringar återställdes.
 installer-err-remove-files = Kunde inte ta bort programfiler. En fil kan användas eller sakna behörighet.
 installer-err-generic-install = Installationen kunde inte slutföras på grund av ett systemfel.
+installer-err-details-prefix = Detaljer:
 installer-val-empty = Installationsmappen får inte vara tom.
 installer-val-control = Installationssökvägen får inte innehålla kontrolltecken.
 installer-val-absolute = Installationsmappen måste vara en absolut sökväg.

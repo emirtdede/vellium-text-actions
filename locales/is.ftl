@@ -248,6 +248,7 @@ installer-err-copy-files = Ekki tókst að afrita skrár forritsins. Lokaðu Con
 installer-err-shortcuts = Ekki tókst að uppfæra flýtileiðir eða Windows-skráningu. Breytingar voru afturkallaðar.
 installer-err-remove-files = Ekki tókst að fjarlægja skrár forritsins. Skrá gæti verið í notkun eða aðgangi hafnað.
 installer-err-generic-install = Ekki tókst að ljúka uppsetningu vegna kerfisvillu.
+installer-err-details-prefix = Nánar:
 installer-val-empty = Uppsetningarmappa má ekki vera tóm.
 installer-val-control = Uppsetningarmappa má ekki innihalda stýritákn.
 installer-val-absolute = Uppsetningarmappa verður að vera full slóð.

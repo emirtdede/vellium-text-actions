@@ -251,6 +251,7 @@ installer-err-copy-files = Níorbh fhéidir comhaid na haipe a chóipeáil. Dún
 installer-err-shortcuts = Níorbh fhéidir aicearraí ná clárú Windows a nuashonrú. Cuireadh na hathruithe ar ceal.
 installer-err-remove-files = Níorbh fhéidir comhaid na haipe a bhaint. B'fhéidir go bhfuil comhad in úsáid nó rochtain diúltaithe.
 installer-err-generic-install = Níorbh fhéidir an tsuiteáil a chríochnú mar gheall ar earráid chórais.
+installer-err-details-prefix = Sonraí:
 installer-val-empty = Ní féidir leis an bhfillteán suiteála a bheith folamh.
 installer-val-control = Ní féidir carachtair rialaithe a bheith san fhillteán suiteála.
 installer-val-absolute = Ní mór don fhillteán suiteála a bheith ina chonair dhearfach.

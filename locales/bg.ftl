@@ -254,6 +254,7 @@ installer-err-copy-files = Неуспешно копиране на файлов
 installer-err-shortcuts = Неуспешно обновяване на преките пътища или регистрацията в Windows. Промените са отменени.
 installer-err-remove-files = Неуспешно премахване на файловете. Файл може да се използва или достъпът е отказан.
 installer-err-generic-install = Инсталацията не можа да завърши поради системна грешка.
+installer-err-details-prefix = Подробности:
 installer-val-empty = Папката за инсталиране не може да бъде празна.
 installer-val-control = Папката за инсталиране не може да съдържа контролни знаци.
 installer-val-absolute = Папката за инсталиране трябва да бъде абсолютен път.

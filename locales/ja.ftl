@@ -242,6 +242,7 @@ installer-err-copy-files = ファイルをコピーできませんでした。Co
 installer-err-shortcuts = ショートカットまたは Windows 登録を更新できませんでした。変更を元に戻しました。
 installer-err-remove-files = ファイルを削除できませんでした。使用中かアクセスが拒否されました。
 installer-err-generic-install = システムエラーによりインストールを完了できませんでした。
+installer-err-details-prefix = 詳細:
 installer-val-empty = インストール先フォルダーを空にすることはできません。
 installer-val-control = インストールパスに制御文字を含めることはできません。
 installer-val-absolute = インストール先フォルダーは絶対パスである必要があります。

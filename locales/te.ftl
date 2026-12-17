@@ -242,6 +242,7 @@ installer-err-copy-files = యాప్ ఫైల్‌లను కాపీ �
 installer-err-shortcuts = షార్ట్‌కట్‌లు లేదా Windows రిజిస్ట్రేషన్ నవీకరించలేకపోయాము. మార్పులు వెనక్కి తీసుకోబడ్డాయి.
 installer-err-remove-files = యాప్ ఫైల్‌లను తొలగించలేకపోయాము. ఫైల్ వాడుకలో ఉండవచ్చు లేదా అనుమతి నిరాకరించబడింది.
 installer-err-generic-install = సిస్టమ్ లోపం కారణంగా ఇన్‌స్టాలేషన్ పూర్తి కాలేదు.
+installer-err-details-prefix = వివరాలు:
 installer-val-empty = ఇన్‌స్టాల్ ఫోల్డర్ ఖాళీగా ఉండకూడదు.
 installer-val-control = ఇన్‌స్టాల్ ఫోల్డర్‌లో కంట్రోల్ అక్షరాలు ఉండకూడదు.
 installer-val-absolute = ఇన్‌స్టాల్ ఫోల్డర్ పూర్తి మార్గమై ఉండాలి.

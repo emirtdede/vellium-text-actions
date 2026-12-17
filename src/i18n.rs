@@ -2,29 +2,47 @@
 //!
 //! Architecture guarantees (V-04 / V-09 / LANG-01..LANG-04):
 //! - Global locale registry spanning Europe, Americas, Asia, Africa, and Oceania (73 locales).
-//! - At startup, ONLY the single resolved active locale `.ftl` file is read from disk and parsed
-//!   into a single `FluentBundle`. Zero other locale bundles are opened, read, or parsed into RAM.
+//! - Supports both the single indexed compressed `locales.pak` archive (`VLPK` v1, O(1) seek +
+//!   CRC-32 + bounded RFC 1951 inflate) and loose `locales/<tag>.ftl` files in development/tests.
+//! - At startup, ONLY the single resolved active locale is read from disk, decompressed (when
+//!   packaged), and parsed into a single `FluentBundle`. Zero other locale payloads are read,
+//!   inflated, or parsed into RAM.
+//! - Parameterless messages of the single active locale are pre-resolved once into UTF-8 + UTF-16
+//!   lookup slices behind a generation-tracked thread-local `Arc<ActiveCatalog>`, giving zero-lock,
+//!   zero-allocation UI rendering in hot Direct2D paint loops.
 //! - Emergency compiled-in `en.ftl` fallback is parsed lazily ONLY if disk resources are missing
 //!   or an unexpected runtime lookup fails.
-//! - Changing language preflights ONLY the target `.ftl` file in a temporary bundle (immediately
+//! - Changing language preflights ONLY the target locale in a temporary bundle (immediately
 //!   dropped after validation) before persisting the preference atomically and restarting cleanly.
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue, concurrent::FluentBundle};
 use std::{
-    fs,
+    cell::RefCell,
+    collections::HashMap,
+    fs::{self, File},
+    io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::{
-        OnceLock, RwLock,
-        atomic::{AtomicUsize, Ordering},
+        Arc, OnceLock, RwLock,
+        atomic::{AtomicU64, AtomicUsize, Ordering},
     },
 };
 use unic_langid::LanguageIdentifier;
 use windows::Win32::Globalization::{GetUserDefaultLocaleName, GetUserDefaultUILanguage};
 
-/// Emergency English dictionary used ONLY if the on-disk `locales/` directory is deleted or a
-/// message lookup unexpectedly fails. Never parsed during normal startup.
+/// Emergency English dictionary used ONLY if the on-disk `locales.pak` and `locales/` directory
+/// are deleted or a message lookup unexpectedly fails. Never parsed during normal startup.
 const EMERGENCY_EN_FTL: &str = include_str!("../locales/en.ftl");
 
 pub(crate) const SYSTEM_PREF: &str = "system";
+pub(crate) const LOCALES_PAK_NAME: &str = "locales.pak";
+
+const PAK_MAGIC: [u8; 4] = *b"VLPK";
+const PAK_VERSION: u16 = 1;
+const PAK_HEADER_LEN: usize = 12;
+const PAK_ENTRY_LEN: usize = 32;
+const PAK_MAX_COUNT: usize = 256;
+const PAK_MAX_COMP_BYTES: usize = 128 * 1024;
+const PAK_MAX_RAW_BYTES: usize = 256 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
 pub(crate) enum Continent {
@@ -532,18 +550,35 @@ const CRITICAL_PREFLIGHT_KEYS: [&str; 12] = [
 
 type ConcurrentBundle = FluentBundle<FluentResource>;
 
+struct CachedMessage {
+    utf8: Box<str>,
+    utf16: Box<[u16]>,
+}
+
 struct ActiveCatalog {
     locale: &'static LocaleInfo,
     bundle: ConcurrentBundle,
+    /// Pre-resolved static messages (both UTF-8 and non-null-terminated UTF-16 for Direct2D)
+    /// for the SINGLE active locale. Eliminates Fluent AST walks and heap allocs in paint loops.
+    static_cache: HashMap<Box<str>, CachedMessage>,
+    /// Null-terminated BCP-47 tag cached once for DirectWrite `CreateTextFormat`.
+    bcp47_wide: Box<[u16]>,
     #[cfg(test)]
     from_disk: bool,
+    #[cfg(test)]
+    from_pak: bool,
 }
 
-static ACTIVE: RwLock<Option<ActiveCatalog>> = RwLock::new(None);
+static ACTIVE: RwLock<Option<Arc<ActiveCatalog>>> = RwLock::new(None);
+static CATALOG_GEN: AtomicU64 = AtomicU64::new(0);
 static EMERGENCY_EN: OnceLock<ConcurrentBundle> = OnceLock::new();
 static DISK_LOAD_COUNT: AtomicUsize = AtomicUsize::new(0);
 #[cfg(test)]
 static EMERGENCY_HIT_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+thread_local! {
+    static TL_CATALOG: RefCell<(u64, Option<Arc<ActiveCatalog>>)> = const { RefCell::new((0, None)) };
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PreflightError {
@@ -764,7 +799,18 @@ pub(crate) fn resolve_preference(pref: &str) -> &'static LocaleInfo {
     }
 }
 
-/// Resolves the `locales/` directory containing individual `<tag>.ftl` bundles.
+/// Resolves the single indexed compressed `locales.pak` archive beside the executable (if packaged).
+pub(crate) fn locales_pak_path() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let beside_exe = dir.join(LOCALES_PAK_NAME);
+    if beside_exe.is_file() {
+        return Some(beside_exe);
+    }
+    None
+}
+
+/// Resolves the `locales/` directory containing individual `<tag>.ftl` bundles (dev/test fallback).
 pub(crate) fn locales_dir() -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
@@ -796,6 +842,61 @@ pub(crate) fn locales_dir() -> Option<PathBuf> {
     None
 }
 
+/// Standard IEEE 802.3 CRC-32 (polynomial `0xEDB88320`) matching `scripts/build-locales-pak.ps1`.
+fn crc32_ieee(bytes: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFF_u32;
+    for &b in bytes {
+        crc ^= u32::from(b);
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+        }
+    }
+    !crc
+}
+
+fn parse_message_id_line(line: &str) -> Option<&str> {
+    let first = line.as_bytes().first().copied()?;
+    if !first.is_ascii_alphabetic() {
+        return None;
+    }
+    let (lhs, _) = line.split_once('=')?;
+    let key = lhs.trim();
+    if !key.is_empty()
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        Some(key)
+    } else {
+        None
+    }
+}
+
+fn build_static_cache(bundle: &ConcurrentBundle, source: &str) -> HashMap<Box<str>, CachedMessage> {
+    let mut cache = HashMap::with_capacity(224);
+    let mut errors = Vec::new();
+    for line in source.lines() {
+        let Some(key) = parse_message_id_line(line) else {
+            continue;
+        };
+        let Some(msg) = bundle.get_message(key) else {
+            continue;
+        };
+        let Some(pattern) = msg.value() else {
+            continue;
+        };
+        errors.clear();
+        let formatted = bundle.format_pattern(pattern, None, &mut errors);
+        if errors.is_empty() {
+            let utf8: Box<str> = formatted.into_owned().into_boxed_str();
+            let utf16: Box<[u16]> = utf8.encode_utf16().collect::<Vec<u16>>().into_boxed_slice();
+            cache.insert(key.into(), CachedMessage { utf8, utf16 });
+        }
+    }
+    cache
+}
+
 fn build_bundle(tag: &str, source: String) -> Result<ConcurrentBundle, PreflightError> {
     let resource = FluentResource::try_new(source).map_err(|_| PreflightError::InvalidSyntax)?;
     let lang_id: LanguageIdentifier = tag
@@ -811,6 +912,33 @@ fn build_bundle(tag: &str, source: String) -> Result<ConcurrentBundle, Preflight
     Ok(bundle)
 }
 
+fn build_catalog(
+    locale: &'static LocaleInfo,
+    source: String,
+    #[cfg(test)] from_disk: bool,
+    #[cfg(test)] from_pak: bool,
+) -> Result<ActiveCatalog, PreflightError> {
+    let bundle = build_bundle(locale.tag, source.clone())?;
+    verify_critical_keys(&bundle)?;
+    let static_cache = build_static_cache(&bundle, &source);
+    let bcp47_wide = locale
+        .tag
+        .encode_utf16()
+        .chain([0])
+        .collect::<Vec<u16>>()
+        .into_boxed_slice();
+    Ok(ActiveCatalog {
+        locale,
+        bundle,
+        static_cache,
+        bcp47_wide,
+        #[cfg(test)]
+        from_disk,
+        #[cfg(test)]
+        from_pak,
+    })
+}
+
 fn verify_critical_keys(bundle: &ConcurrentBundle) -> Result<(), PreflightError> {
     for key in CRITICAL_PREFLIGHT_KEYS {
         if !bundle.has_message(key) {
@@ -820,16 +948,150 @@ fn verify_critical_keys(bundle: &ConcurrentBundle) -> Result<(), PreflightError>
     Ok(())
 }
 
+/// Reads ONLY the header (~12 B), fixed index table (~2.3 KB), and the SINGLE selected locale's
+/// compressed slice (~4.5 KB) from `locales.pak`, verifying bounds + CRC-32 before inflating.
+fn read_single_locale_source_from_pak(
+    pak_path: &Path,
+    target_tag: &str,
+) -> Result<String, PreflightError> {
+    let mut file = File::open(pak_path).map_err(|_| PreflightError::MissingPack)?;
+    let file_len = file
+        .metadata()
+        .map_err(|_| PreflightError::MissingPack)?
+        .len();
+    if file_len < PAK_HEADER_LEN as u64 {
+        return Err(PreflightError::InvalidSyntax);
+    }
+
+    let mut header = [0_u8; PAK_HEADER_LEN];
+    file.read_exact(&mut header)
+        .map_err(|_| PreflightError::InvalidSyntax)?;
+    if header[0..4] != PAK_MAGIC {
+        return Err(PreflightError::InvalidSyntax);
+    }
+    let version = u16::from_le_bytes([header[4], header[5]]);
+    let count = usize::from(u16::from_le_bytes([header[6], header[7]]));
+    if version != PAK_VERSION || count == 0 || count > PAK_MAX_COUNT {
+        return Err(PreflightError::InvalidSyntax);
+    }
+
+    let index_len = count
+        .checked_mul(PAK_ENTRY_LEN)
+        .ok_or(PreflightError::InvalidSyntax)?;
+    let data_start = PAK_HEADER_LEN
+        .checked_add(index_len)
+        .ok_or(PreflightError::InvalidSyntax)?;
+    if (data_start as u64) > file_len {
+        return Err(PreflightError::InvalidSyntax);
+    }
+
+    let mut index_buf = vec![0_u8; index_len];
+    file.read_exact(&mut index_buf)
+        .map_err(|_| PreflightError::InvalidSyntax)?;
+
+    let mut found: Option<(u32, u32, u32, u32)> = None;
+    for chunk in index_buf.as_chunks::<PAK_ENTRY_LEN>().0 {
+        let tag_len = usize::from(chunk[0]);
+        if tag_len == 0 || tag_len > 15 {
+            return Err(PreflightError::InvalidSyntax);
+        }
+        let Ok(entry_tag) = std::str::from_utf8(&chunk[1..1 + tag_len]) else {
+            return Err(PreflightError::InvalidSyntax);
+        };
+        if entry_tag.eq_ignore_ascii_case(target_tag) {
+            let offset = u32::from_le_bytes([chunk[16], chunk[17], chunk[18], chunk[19]]);
+            let comp_len = u32::from_le_bytes([chunk[20], chunk[21], chunk[22], chunk[23]]);
+            let raw_len = u32::from_le_bytes([chunk[24], chunk[25], chunk[26], chunk[27]]);
+            let expected_crc = u32::from_le_bytes([chunk[28], chunk[29], chunk[30], chunk[31]]);
+            found = Some((offset, comp_len, raw_len, expected_crc));
+            break;
+        }
+    }
+
+    let (offset, comp_len, raw_len, expected_crc) = found.ok_or(PreflightError::MissingPack)?;
+    let comp_usize = comp_len as usize;
+    let raw_usize = raw_len as usize;
+    if (offset as usize) < data_start
+        || comp_usize == 0
+        || comp_usize > PAK_MAX_COMP_BYTES
+        || raw_usize == 0
+        || raw_usize > PAK_MAX_RAW_BYTES
+    {
+        return Err(PreflightError::InvalidSyntax);
+    }
+    let end_offset = u64::from(offset)
+        .checked_add(u64::from(comp_len))
+        .ok_or(PreflightError::InvalidSyntax)?;
+    if end_offset > file_len {
+        return Err(PreflightError::InvalidSyntax);
+    }
+
+    file.seek(SeekFrom::Start(u64::from(offset)))
+        .map_err(|_| PreflightError::InvalidSyntax)?;
+    let mut comp_buf = vec![0_u8; comp_usize];
+    file.read_exact(&mut comp_buf)
+        .map_err(|_| PreflightError::InvalidSyntax)?;
+
+    let raw = miniz_oxide::inflate::decompress_to_vec_with_limit(&comp_buf, raw_usize)
+        .map_err(|_| PreflightError::InvalidSyntax)?;
+    if raw.len() != raw_usize || crc32_ieee(&raw) != expected_crc {
+        return Err(PreflightError::InvalidSyntax);
+    }
+    String::from_utf8(raw).map_err(|_| PreflightError::InvalidSyntax)
+}
+
+fn load_single_locale_from_pak(
+    pak_path: &Path,
+    locale: &'static LocaleInfo,
+) -> Result<ActiveCatalog, PreflightError> {
+    let source = read_single_locale_source_from_pak(pak_path, locale.tag)?;
+    build_catalog(
+        locale,
+        source,
+        #[cfg(test)]
+        true,
+        #[cfg(test)]
+        true,
+    )
+}
+
 fn load_single_locale_from_dir(
     dir: &Path,
     locale: &'static LocaleInfo,
-) -> Result<ConcurrentBundle, PreflightError> {
+) -> Result<ActiveCatalog, PreflightError> {
     // Allowlisted static tag guarantees zero path traversal.
     let path = dir.join(format!("{}.ftl", locale.tag));
     let content = fs::read_to_string(&path).map_err(|_| PreflightError::MissingPack)?;
-    let bundle = build_bundle(locale.tag, content)?;
-    verify_critical_keys(&bundle)?;
-    Ok(bundle)
+    build_catalog(
+        locale,
+        content,
+        #[cfg(test)]
+        true,
+        #[cfg(test)]
+        false,
+    )
+}
+
+fn load_single_locale_from_sources(
+    pak: Option<&Path>,
+    dir: Option<&Path>,
+    locale: &'static LocaleInfo,
+) -> Result<ActiveCatalog, PreflightError> {
+    if let Some(pak_path) = pak {
+        match load_single_locale_from_pak(pak_path, locale) {
+            Ok(cat) => return Ok(cat),
+            Err(err) => {
+                if let Some(locales) = dir {
+                    return load_single_locale_from_dir(locales, locale);
+                }
+                return Err(err);
+            }
+        }
+    }
+    if let Some(locales) = dir {
+        return load_single_locale_from_dir(locales, locale);
+    }
+    Err(PreflightError::MissingPack)
 }
 
 fn emergency_en_bundle() -> &'static ConcurrentBundle {
@@ -841,8 +1103,20 @@ fn emergency_en_bundle() -> &'static ConcurrentBundle {
     })
 }
 
+fn build_emergency_en_catalog() -> ActiveCatalog {
+    build_catalog(
+        english_locale(),
+        EMERGENCY_EN_FTL.to_owned(),
+        #[cfg(test)]
+        false,
+        #[cfg(test)]
+        false,
+    )
+    .expect("compiled-in emergency en.ftl must parse cleanly")
+}
+
 /// Initializes (or replaces, for the pre-install Setup wizard) the single active locale bundle.
-/// Reads and parses STRICTLY ONE `.ftl` file matching `pref`. Zero other languages are loaded.
+/// Reads and parses STRICTLY ONE locale matching `pref`. Zero other languages are loaded.
 pub(crate) fn init_for_preference(pref: &str) -> &'static LocaleInfo {
     let target = resolve_preference(pref);
     load_active_locale(target)
@@ -850,63 +1124,72 @@ pub(crate) fn init_for_preference(pref: &str) -> &'static LocaleInfo {
 
 /// Loads STRICTLY ONE explicit `LocaleInfo` into the active engine, dropping any previous bundle.
 pub(crate) fn load_active_locale(locale: &'static LocaleInfo) -> &'static LocaleInfo {
-    let catalog = if let Some(dir) = locales_dir() {
-        match load_single_locale_from_dir(&dir, locale) {
-            Ok(bundle) => {
-                DISK_LOAD_COUNT.fetch_add(1, Ordering::Relaxed);
-                ActiveCatalog {
-                    locale,
-                    bundle,
-                    #[cfg(test)]
-                    from_disk: true,
-                }
-            }
-            Err(_) if locale.tag != "en" => {
-                // Disk pack missing/corrupted for target: try disk en.ftl first, then emergency EN.
-                if let Ok(en_bundle) = load_single_locale_from_dir(&dir, english_locale()) {
-                    DISK_LOAD_COUNT.fetch_add(1, Ordering::Relaxed);
-                    ActiveCatalog {
-                        locale: english_locale(),
-                        bundle: en_bundle,
-                        #[cfg(test)]
-                        from_disk: true,
-                    }
-                } else {
-                    ActiveCatalog {
-                        locale: english_locale(),
-                        bundle: build_bundle("en", EMERGENCY_EN_FTL.to_owned())
-                            .expect("emergency en.ftl"),
-                        #[cfg(test)]
-                        from_disk: false,
-                    }
-                }
-            }
-            Err(_) => ActiveCatalog {
-                locale: english_locale(),
-                bundle: build_bundle("en", EMERGENCY_EN_FTL.to_owned()).expect("emergency en.ftl"),
-                #[cfg(test)]
-                from_disk: false,
-            },
-        }
-    } else {
-        // Standalone executable launched without `locales/` folder: safe English fallback.
-        ActiveCatalog {
-            locale: english_locale(),
-            bundle: build_bundle("en", EMERGENCY_EN_FTL.to_owned()).expect("emergency en.ftl"),
-            #[cfg(test)]
-            from_disk: false,
-        }
-    };
+    let pak = locales_pak_path();
+    let dir = locales_dir();
+    let catalog = load_active_locale_from_sources(pak.as_deref(), dir.as_deref(), locale);
+    install_active_catalog(catalog)
+}
 
-    let resolved = catalog.locale;
-    if let Ok(mut guard) = ACTIVE.write() {
-        *guard = Some(catalog);
+fn load_active_locale_from_sources(
+    pak: Option<&Path>,
+    dir: Option<&Path>,
+    locale: &'static LocaleInfo,
+) -> ActiveCatalog {
+    match load_single_locale_from_sources(pak, dir, locale) {
+        Ok(cat) => {
+            DISK_LOAD_COUNT.fetch_add(1, Ordering::Relaxed);
+            cat
+        }
+        Err(_) if locale.tag != "en" => {
+            if let Ok(en_cat) = load_single_locale_from_sources(pak, dir, english_locale()) {
+                DISK_LOAD_COUNT.fetch_add(1, Ordering::Relaxed);
+                en_cat
+            } else {
+                build_emergency_en_catalog()
+            }
+        }
+        Err(_) => build_emergency_en_catalog(),
     }
+}
+
+fn install_active_catalog(catalog: ActiveCatalog) -> &'static LocaleInfo {
+    let resolved = catalog.locale;
+    let arc = Arc::new(catalog);
+    if let Ok(mut guard) = ACTIVE.write() {
+        *guard = Some(Arc::clone(&arc));
+    }
+    let next_gen = CATALOG_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+    TL_CATALOG.with(|cell| {
+        if let Ok(mut slot) = cell.try_borrow_mut() {
+            *slot = (next_gen, Some(arc));
+        }
+    });
     resolved
 }
 
+fn with_active_catalog<R>(f: impl FnOnce(Option<&ActiveCatalog>) -> R) -> R {
+    let generation = CATALOG_GEN.load(Ordering::Acquire);
+    TL_CATALOG.with(|cell| {
+        let needs_refresh = cell.borrow().0 != generation;
+        if needs_refresh {
+            let fresh = ACTIVE.read().ok().and_then(|g| g.clone());
+            if let Ok(mut slot) = cell.try_borrow_mut() {
+                *slot = (generation, fresh);
+            }
+        }
+        let guard = cell.borrow();
+        f(guard.1.as_deref())
+    })
+}
+
+/// Monotonic generation counter incremented ONLY when the active locale catalog is replaced.
+/// UI components can key derived view caches on this value for O(1) zero-lock invalidation.
+pub(crate) fn catalog_generation() -> u64 {
+    CATALOG_GEN.load(Ordering::Acquire)
+}
+
 /// Preflights a candidate language preference BEFORE saving or restarting.
-/// Validates ONLY the target `.ftl` file in a temporary bundle and drops it immediately so
+/// Validates ONLY the target locale in a temporary bundle and drops it immediately so
 /// multiple languages never remain resident in memory.
 pub(crate) fn preflight_preference(pref: &str) -> Result<&'static LocaleInfo, PreflightError> {
     let trimmed = pref.trim();
@@ -915,40 +1198,37 @@ pub(crate) fn preflight_preference(pref: &str) -> Result<&'static LocaleInfo, Pr
     } else {
         find_exact(trimmed).ok_or(PreflightError::UnsupportedLocale)?
     };
-    preflight_locale_in_dir(locales_dir().as_deref(), target)?;
+    preflight_locale_in_sources(
+        locales_pak_path().as_deref(),
+        locales_dir().as_deref(),
+        target,
+    )?;
     Ok(target)
 }
 
-fn preflight_locale_in_dir(
+fn preflight_locale_in_sources(
+    pak: Option<&Path>,
     dir: Option<&Path>,
     target: &'static LocaleInfo,
 ) -> Result<(), PreflightError> {
-    match dir {
-        Some(locales) => {
-            let temp_bundle = load_single_locale_from_dir(locales, target)?;
-            drop(temp_bundle);
+    if pak.is_none() && dir.is_none() {
+        return if target.tag == "en" {
             Ok(())
-        }
-        None if target.tag == "en" => Ok(()),
-        None => Err(PreflightError::MissingPack),
+        } else {
+            Err(PreflightError::MissingPack)
+        };
     }
+    let temp = load_single_locale_from_sources(pak, dir, target)?;
+    drop(temp);
+    Ok(())
 }
 
 pub(crate) fn is_loaded(tag: &str) -> bool {
-    ACTIVE
-        .read()
-        .ok()
-        .and_then(|g| g.as_ref().map(|c| c.locale.tag == tag))
-        .unwrap_or(false)
+    with_active_catalog(|cat| cat.is_some_and(|c| c.locale.tag == tag))
 }
 
 pub(crate) fn active() -> &'static LocaleInfo {
-    if let Ok(guard) = ACTIVE.read()
-        && let Some(cat) = guard.as_ref()
-    {
-        return cat.locale;
-    }
-    english_locale()
+    with_active_catalog(|cat| cat.map_or_else(english_locale, |c| c.locale))
 }
 
 pub(crate) fn is_rtl() -> bool {
@@ -964,7 +1244,13 @@ pub(crate) fn uses_turkish_legal_urls() -> bool {
 }
 
 pub(crate) fn bcp47_wide() -> Vec<u16> {
-    active().tag.encode_utf16().chain([0]).collect()
+    with_active_catalog(|cat| {
+        if let Some(c) = cat {
+            c.bcp47_wide.to_vec()
+        } else {
+            english_locale().tag.encode_utf16().chain([0]).collect()
+        }
+    })
 }
 
 #[cfg(test)]
@@ -996,12 +1282,61 @@ fn format_from_bundle(
     }
 }
 
-/// Formats a message ID without arguments from the single active Fluent bundle.
+/// Zero-lock, zero-allocation borrow of a parameterless message in UTF-8.
+#[allow(dead_code)]
+pub(crate) fn with_t<R>(id: &str, f: impl FnOnce(&str) -> R) -> R {
+    let mut cb = Some(f);
+    let cached = with_active_catalog(|cat| {
+        cat.and_then(|c| {
+            c.static_cache
+                .get(id)
+                .map(|m| cb.take().expect("callback unused")(&m.utf8))
+        })
+    });
+    if let Some(result) = cached {
+        return result;
+    }
+    let fallback =
+        with_active_catalog(|cat| cat.and_then(|c| format_from_bundle(&c.bundle, id, None)))
+            .or_else(|| format_from_bundle(emergency_en_bundle(), id, None))
+            .unwrap_or_else(|| id.to_owned());
+    cb.take().expect("callback unused")(&fallback)
+}
+
+/// Zero-lock, zero-allocation borrow of a pre-encoded UTF-16 slice (without trailing NUL)
+/// ready to pass directly into Direct2D `DrawText` on hot paint frames.
+pub(crate) fn with_wide<R>(id: &str, f: impl FnOnce(&[u16]) -> R) -> R {
+    let mut cb = Some(f);
+    let cached = with_active_catalog(|cat| {
+        cat.and_then(|c| {
+            c.static_cache
+                .get(id)
+                .map(|m| cb.take().expect("callback unused")(&m.utf16))
+        })
+    });
+    if let Some(result) = cached {
+        return result;
+    }
+    let fallback =
+        with_active_catalog(|cat| cat.and_then(|c| format_from_bundle(&c.bundle, id, None)))
+            .or_else(|| format_from_bundle(emergency_en_bundle(), id, None))
+            .unwrap_or_else(|| id.to_owned());
+    let wide: Vec<u16> = fallback.encode_utf16().collect();
+    cb.take().expect("callback unused")(&wide)
+}
+
+/// Formats a message ID without arguments from the single active locale's pre-resolved cache.
 pub(crate) fn t(id: &str) -> String {
-    if let Ok(guard) = ACTIVE.read()
-        && let Some(cat) = guard.as_ref()
-        && let Some(rendered) = format_from_bundle(&cat.bundle, id, None)
-    {
+    let cached = with_active_catalog(|cat| {
+        cat.and_then(|c| {
+            if let Some(m) = c.static_cache.get(id) {
+                Some(m.utf8.to_string())
+            } else {
+                format_from_bundle(&c.bundle, id, None)
+            }
+        })
+    });
+    if let Some(rendered) = cached {
         return rendered;
     }
     format_from_bundle(emergency_en_bundle(), id, None).unwrap_or_else(|| id.to_owned())
@@ -1013,10 +1348,9 @@ pub(crate) fn t_args<'a>(id: &str, pairs: &[(&'a str, FluentValue<'a>)]) -> Stri
     for (k, v) in pairs {
         args.set(*k, v.clone());
     }
-    if let Ok(guard) = ACTIVE.read()
-        && let Some(cat) = guard.as_ref()
-        && let Some(rendered) = format_from_bundle(&cat.bundle, id, Some(&args))
-    {
+    let formatted =
+        with_active_catalog(|cat| cat.and_then(|c| format_from_bundle(&c.bundle, id, Some(&args))));
+    if let Some(rendered) = formatted {
         return rendered;
     }
     format_from_bundle(emergency_en_bundle(), id, Some(&args)).unwrap_or_else(|| id.to_owned())
@@ -1043,11 +1377,12 @@ pub(crate) fn current_language_button_label(pref: &str) -> String {
 
 #[cfg(test)]
 pub(crate) fn loaded_from_disk() -> bool {
-    ACTIVE
-        .read()
-        .ok()
-        .and_then(|g| g.as_ref().map(|c| c.from_disk))
-        .unwrap_or(false)
+    with_active_catalog(|cat| cat.is_some_and(|c| c.from_disk))
+}
+
+#[cfg(test)]
+pub(crate) fn loaded_from_pak() -> bool {
+    with_active_catalog(|cat| cat.is_some_and(|c| c.from_pak))
 }
 
 #[cfg(test)]
@@ -1224,12 +1559,12 @@ mod tests {
         let _ = fs::write(&corrupt, "broken = { $missing\n");
         let de = find_exact("de").expect("de");
         assert_eq!(
-            preflight_locale_in_dir(Some(&temp), de),
+            preflight_locale_in_sources(None, Some(&temp), de),
             Err(PreflightError::InvalidSyntax)
         );
         let _ = fs::remove_file(&corrupt);
         assert_eq!(
-            preflight_locale_in_dir(Some(&temp), de),
+            preflight_locale_in_sources(None, Some(&temp), de),
             Err(PreflightError::MissingPack)
         );
         let _ = fs::remove_dir(&temp);
@@ -1309,5 +1644,209 @@ mod tests {
                 .unwrap_or_else(|| panic!("panel-stats failed formatting in {}", loc.tag));
             assert!(rendered_stats.contains('3') && rendered_stats.contains("14"));
         }
+    }
+
+    #[test]
+    fn non_english_locales_have_no_unintended_english_leaks() {
+        let dir = locales_dir().expect("locales directory must exist in repository");
+        let en_src = fs::read_to_string(dir.join("en.ftl")).expect("en.ftl readable");
+        let en_bundle = build_bundle("en", en_src.clone()).expect("en bundle");
+        let en_static = build_static_cache(&en_bundle, &en_src);
+
+        // Only genuine international cognates, technical proper names, or identical orthographies
+        // across specific languages are permitted to match English verbatim.
+        let is_allowed_cognate = |tag: &str, key: &str| -> bool {
+            matches!(
+                key,
+                "about-msref-0"
+                    | "about-msref-1"
+                    | "about-msref-2"
+                    | "about-msref-3"
+                    | "about-msref-4"
+                    | "lang-picker-rtl-badge"
+            ) || matches!(
+                (tag, key),
+                (
+                    "az" | "ca"
+                        | "da"
+                        | "de"
+                        | "es"
+                        | "es-419"
+                        | "es-MX"
+                        | "fil"
+                        | "id"
+                        | "nb"
+                        | "pt"
+                        | "pt-BR"
+                        | "ro"
+                        | "sq"
+                        | "sv"
+                        | "tr",
+                    "settings-size-md",
+                ) | (
+                    "es" | "es-419" | "es-MX" | "id" | "it" | "ms" | "nb" | "ro" | "sm" | "sw",
+                    "continent-asia",
+                ) | (
+                    "ca" | "fil" | "ha" | "it" | "ms" | "pl" | "pt-BR" | "ro" | "sw",
+                    "continent-oceania",
+                ) | (
+                    "fr" | "fr-CA",
+                    "continent-europe" | "lang-picker-active-badge" | "installer-options-btn",
+                ) | ("it" | "ro", "continent-africa")
+                    | (
+                        "de" | "es" | "es-419" | "es-MX" | "id" | "pt" | "pt-BR",
+                        "settings-layout-horizontal",
+                    )
+                    | ("da" | "de" | "it" | "pt-BR" | "sv", "settings-field-layout")
+                    | ("fr" | "nl" | "ro", "about-legal-14")
+                    | ("ro", "settings-layout-radial")
+                    | ("de" | "nl", "installer-err-details-prefix")
+            )
+        };
+
+        let mut unexpected = Vec::new();
+        for loc in SUPPORTED_LOCALES {
+            if matches!(loc.tag, "en" | "en-CA" | "en-AU") {
+                continue;
+            }
+            let src = fs::read_to_string(dir.join(format!("{}.ftl", loc.tag)))
+                .unwrap_or_else(|e| panic!("failed reading {}.ftl: {e}", loc.tag));
+            let bundle = build_bundle(loc.tag, src.clone()).expect("locale bundle");
+            let cache = build_static_cache(&bundle, &src);
+            for (key, en_val) in &en_static {
+                if let Some(val) = cache.get(key)
+                    && val.utf8 == en_val.utf8
+                    && !is_allowed_cognate(loc.tag, key)
+                {
+                    unexpected.push(format!("{}:{}='{}'", loc.tag, key, val.utf8));
+                }
+            }
+        }
+        assert!(
+            unexpected.is_empty(),
+            "unexpected English leaks detected in non-English locales: {unexpected:?}"
+        );
+    }
+
+    fn build_test_pak(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let count = entries.len();
+        let data_start = PAK_HEADER_LEN + count * PAK_ENTRY_LEN;
+        let mut compressed = Vec::with_capacity(count);
+        for &(_, raw) in entries {
+            compressed.push(miniz_oxide::deflate::compress_to_vec(raw, 8));
+        }
+        let mut out =
+            Vec::with_capacity(data_start + compressed.iter().map(Vec::len).sum::<usize>());
+        out.extend_from_slice(&PAK_MAGIC);
+        out.extend_from_slice(&PAK_VERSION.to_le_bytes());
+        out.extend_from_slice(&(count as u16).to_le_bytes());
+        out.extend_from_slice(&0_u32.to_le_bytes());
+        let mut cursor = data_start as u32;
+        for (&(tag, raw), comp) in entries.iter().zip(compressed.iter()) {
+            let tag_bytes = tag.as_bytes();
+            assert!(tag_bytes.len() <= 15);
+            out.push(tag_bytes.len() as u8);
+            let mut padded = [0_u8; 15];
+            padded[..tag_bytes.len()].copy_from_slice(tag_bytes);
+            out.extend_from_slice(&padded);
+            out.extend_from_slice(&cursor.to_le_bytes());
+            out.extend_from_slice(&(comp.len() as u32).to_le_bytes());
+            out.extend_from_slice(&(raw.len() as u32).to_le_bytes());
+            out.extend_from_slice(&crc32_ieee(raw).to_le_bytes());
+            cursor += comp.len() as u32;
+        }
+        for comp in &compressed {
+            out.extend_from_slice(comp);
+        }
+        out
+    }
+
+    #[test]
+    fn locales_pak_round_trips_all_73_locales_lazily_and_rejects_tampering() {
+        let _guard = I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let dir = locales_dir().expect("locales directory must exist");
+        let mut raw_files: Vec<(&'static str, Vec<u8>)> =
+            Vec::with_capacity(SUPPORTED_LOCALES.len());
+        for loc in SUPPORTED_LOCALES {
+            let bytes = fs::read(dir.join(format!("{}.ftl", loc.tag))).expect("read ftl");
+            raw_files.push((loc.tag, bytes));
+        }
+        let refs: Vec<(&str, &[u8])> = raw_files.iter().map(|(t, b)| (*t, b.as_slice())).collect();
+        let pak_bytes = build_test_pak(&refs);
+        let raw_sum: usize = raw_files.iter().map(|(_, b)| b.len()).sum();
+        assert!(
+            pak_bytes.len() < raw_sum / 2,
+            "expected >50% compression ratio for locales.pak (raw={raw_sum}, pak={})",
+            pak_bytes.len()
+        );
+
+        let pak_path = std::env::temp_dir().join(format!(
+            "vellium-locales-pak-test-{}.pak",
+            std::process::id()
+        ));
+        fs::write(&pak_path, &pak_bytes).expect("write test pak");
+
+        // Verify byte-for-byte recovery and CRC-32 for EVERY ONE of the 73 locales.
+        for (tag, expected_bytes) in &raw_files {
+            let decoded = read_single_locale_source_from_pak(&pak_path, tag)
+                .unwrap_or_else(|e| panic!("pak decode failed for {tag}: {e:?}"));
+            assert_eq!(decoded.as_bytes(), expected_bytes.as_slice());
+        }
+
+        // Verify lazy single-locale load + static UTF-8/UTF-16 cache from locales.pak.
+        let before_loads = disk_load_count();
+        let gen_before = catalog_generation();
+        let ja = find_exact("ja").expect("ja");
+        let cat = load_active_locale_from_sources(Some(&pak_path), None, ja);
+        let resolved = install_active_catalog(cat);
+        assert_eq!(resolved.tag, "ja");
+        assert_eq!(disk_load_count(), before_loads + 1);
+        assert!(catalog_generation() > gen_before);
+        assert!(loaded_from_disk());
+        assert!(loaded_from_pak());
+        let emergency_before = emergency_hit_count();
+        let cut_str = t("action-cut");
+        assert!(!cut_str.is_empty());
+        with_wide("action-cut", |wide| {
+            assert_eq!(String::from_utf16_lossy(wide), cut_str);
+        });
+        assert_eq!(emergency_hit_count(), emergency_before);
+
+        // Missing locale tag inside valid pak returns MissingPack.
+        assert_eq!(
+            read_single_locale_source_from_pak(&pak_path, "zz"),
+            Err(PreflightError::MissingPack)
+        );
+
+        // Tampered payload byte is rejected by CRC-32 / inflate.
+        let mut tampered = pak_bytes.clone();
+        let last = tampered.len() - 1;
+        tampered[last] ^= 0xFF;
+        let tampered_path = std::env::temp_dir().join(format!(
+            "vellium-locales-pak-tampered-{}.pak",
+            std::process::id()
+        ));
+        fs::write(&tampered_path, &tampered).expect("write tampered pak");
+        let last_tag = raw_files.last().expect("non-empty").0;
+        assert_eq!(
+            read_single_locale_source_from_pak(&tampered_path, last_tag),
+            Err(PreflightError::InvalidSyntax)
+        );
+
+        // Zip-bomb oversized raw_len header (> PAK_MAX_RAW_BYTES) is rejected before inflate.
+        let mut bomb = pak_bytes;
+        let raw_len_pos = PAK_HEADER_LEN + 24;
+        bomb[raw_len_pos..raw_len_pos + 4].copy_from_slice(&(10_000_000_u32).to_le_bytes());
+        fs::write(&tampered_path, &bomb).expect("write bomb pak");
+        let first_tag = raw_files[0].0;
+        assert_eq!(
+            read_single_locale_source_from_pak(&tampered_path, first_tag),
+            Err(PreflightError::InvalidSyntax)
+        );
+
+        let _ = fs::remove_file(&pak_path);
+        let _ = fs::remove_file(&tampered_path);
     }
 }

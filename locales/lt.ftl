@@ -254,6 +254,7 @@ installer-err-copy-files = Nepavyko nukopijuoti programos failų. Uždarykite ve
 installer-err-shortcuts = Nepavyko atnaujinti nuorodų ar Windows registracijos. Pakeitimai buvo atšaukti.
 installer-err-remove-files = Nepavyko pašalinti programos failų. Failas gali būti naudojamas arba prieiga uždrausta.
 installer-err-generic-install = Diegimo nepavyko užbaigti dėl sistemos klaidos.
+installer-err-details-prefix = Informacija:
 installer-val-empty = Diegimo aplankas negali būti tuščias.
 installer-val-control = Diegimo aplanke negali būti valdymo simbolių.
 installer-val-absolute = Diegimo aplankas turi būti absoliutus kelias.

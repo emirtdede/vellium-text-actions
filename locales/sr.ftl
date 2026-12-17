@@ -257,6 +257,7 @@ installer-err-copy-files = Датотеке апликације не могу �
 installer-err-shortcuts = Пречице или Windows регистрација не могу да се ажурирају. Измене су поништене.
 installer-err-remove-files = Датотеке апликације не могу да се уклоне. Датотека је можда у употреби или је приступ одбијен.
 installer-err-generic-install = Инсталација није могла да се доврши због системске грешке.
+installer-err-details-prefix = Детаљи:
 installer-val-empty = Фасцикла инсталације не може бити празна.
 installer-val-control = Фасцикла инсталације не може садржати контролне знакове.
 installer-val-absolute = Фасцикла инсталације мора бити апсолутна путања.

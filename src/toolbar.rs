@@ -115,8 +115,8 @@ pub(super) enum Action {
 }
 
 impl Action {
-    pub(super) fn label(self, copied: bool) -> String {
-        let key = match (self, copied) {
+    pub(super) const fn label_key(self, copied: bool) -> &'static str {
+        match (self, copied) {
             (Self::Cut, _) => "action-cut",
             (Self::Copy, true) => "action-copied",
             (Self::Copy, false) => "action-copy",
@@ -126,8 +126,11 @@ impl Action {
             (Self::Translate, _) => "action-translate",
             (Self::Transform, _) => "action-transform",
             (Self::More, _) => "action-more",
-        };
-        i18n::t(key)
+        }
+    }
+
+    pub(super) fn label(self, copied: bool) -> String {
+        i18n::t(self.label_key(copied))
     }
 }
 

@@ -108,7 +108,7 @@ continent-europe = Ūropi
 continent-americas = Amerika
 continent-asia = Āhia
 continent-africa = Āwherika
-continent-oceania = Te Moananui-a-Kiwa
+continent-oceania = Ōkiania
 
 # Transform Picker Dialog
 picker-title = Ngā kōwhiringa huri
@@ -242,6 +242,7 @@ installer-err-copy-files = Kāore i taea te tārua i ngā kōnae. Katia a Contex
 installer-err-shortcuts = Kāore i taea te whakahōu i ngā pokatata, te rēhita Windows rānei. Kua whakahokia ngā huringa.
 installer-err-remove-files = Kāore i taea te tango i ngā kōnae. Kei te whakamahia pea tētahi kōnae, kāore rānei he whakaaetanga.
 installer-err-generic-install = Kāore i taea te whakaoti i te tāutanga nā te hapa pūnaha.
+installer-err-details-prefix = Taipitopito:
 installer-val-empty = Kāore e taea te waiho kia wātea te kōpaki tāuta.
 installer-val-control = Kāore e taea e te ara tāuta ngā pūāhua whakahaere.
 installer-val-absolute = Me ara tūturu te kōpaki tāuta.

@@ -254,6 +254,7 @@ installer-err-copy-files = Nu s-au putut copia fișierele aplicației. Închide�
 installer-err-shortcuts = Nu s-au putut actualiza comenzile rapide sau înregistrarea Windows. Modificările au fost anulate.
 installer-err-remove-files = Nu s-au putut elimina fișierele aplicației. Un fișier poate fi utilizat sau accesul a fost refuzat.
 installer-err-generic-install = Instalarea nu a putut fi finalizată din cauza unei erori de sistem.
+installer-err-details-prefix = Detalii:
 installer-val-empty = Folderul de instalare nu poate fi gol.
 installer-val-control = Folderul de instalare nu poate conține caractere de control.
 installer-val-absolute = Folderul de instalare trebuie să fie o cale absolută.

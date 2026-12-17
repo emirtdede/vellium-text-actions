@@ -242,6 +242,7 @@ installer-err-copy-files = Ba a iya kwafi fayiloli ba. Rufe Context Actions idan
 installer-err-shortcuts = Ba a iya sabunta gajerun hanyoyi ko rajistar Windows ba. An mayar da sauye-sauye baya.
 installer-err-remove-files = Ba a iya cire fayiloli ba. Wani fayil na iya zama yana aiki ko an hana izini.
 installer-err-generic-install = Ba a iya kammala girkawa ba saboda kuskuren tsari.
+installer-err-details-prefix = Bayanai:
 installer-val-empty = Jaka ta girkawa ba za ta zama fanko ba.
 installer-val-control = Hanyar girkawa ba za ta ƙunshi haruffan sarrafawa ba.
 installer-val-absolute = Jaka ta girkawa dole ta zama cikakkiyar hanya.

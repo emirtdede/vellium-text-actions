@@ -245,6 +245,7 @@ installer-err-copy-files = Kunne ikke kopiere app-filerne. Luk Context Actions h
 installer-err-shortcuts = Kunne ikke opdatere genveje eller Windows-registrering. Ændringer blev rullet tilbage.
 installer-err-remove-files = Kunne ikke fjerne app-filerne. En fil kan være i brug eller adgang nægtet.
 installer-err-generic-install = Installationen kunne ikke fuldføres på grund af en systemfejl.
+installer-err-details-prefix = Detaljer:
 installer-val-empty = Installationsmappen må ikke være tom.
 installer-val-control = Installationsmappen må ikke indeholde kontroltegn.
 installer-val-absolute = Installationsmappen skal være en absolut sti.

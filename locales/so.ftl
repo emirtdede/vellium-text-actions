@@ -242,6 +242,7 @@ installer-err-copy-files = Lama koobiyeyn karin faylasha barnaamijka. Xir Contex
 installer-err-shortcuts = Lama cusboonaysiin karin gaabiyeyaasha ama diiwaangelinta Windows. Isbeddellada waa la noqday.
 installer-err-remove-files = Lama saari karin faylasha barnaamijka. Fayl ayaa laga yaabaa inuu furan yahay ama oggolaansho la diiday.
 installer-err-generic-install = Rakibidda lama dhammaystiri karin cilad nidaam awgeed.
+installer-err-details-prefix = Faahfaahin:
 installer-val-empty = Galka rakibiddu ma bannaanaan karo.
 installer-val-control = Galka rakibiddu ma yeelan karo xarfo xakameyn ah.
 installer-val-absolute = Galka rakibiddu waa inuu noqdaa waddo dhammaystiran.

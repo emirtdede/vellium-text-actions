@@ -242,6 +242,7 @@ installer-err-copy-files = Az alkalmazásfájlok másolása nem sikerült. Zárj
 installer-err-shortcuts = A parancsikonok vagy a Windows-regisztráció frissítése nem sikerült. A módosítások visszavonva.
 installer-err-remove-files = Az alkalmazásfájlok eltávolítása nem sikerült. Egy fájl használatban lehet vagy a hozzáférés megtagadva.
 installer-err-generic-install = A telepítés rendszerhiba miatt nem fejeződhetett be.
+installer-err-details-prefix = Részletek:
 installer-val-empty = A telepítési mappa nem lehet üres.
 installer-val-control = A telepítési mappa nem tartalmazhat vezérlőkaraktereket.
 installer-val-absolute = A telepítési mappának abszolút elérési útnak kell lennie.

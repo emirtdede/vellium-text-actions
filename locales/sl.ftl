@@ -260,6 +260,7 @@ installer-err-copy-files = Datotek aplikacije ni bilo mogoče kopirati. Zaprite 
 installer-err-shortcuts = Bližnjic ali registracije Windows ni bilo mogoče posodobiti. Spremembe so bile razveljavljene.
 installer-err-remove-files = Datotek aplikacije ni bilo mogoče odstraniti. Datoteka je morda v uporabi ali je dostop zavrnjen.
 installer-err-generic-install = Namestitve ni bilo mogoče dokončati zaradi sistemske napake.
+installer-err-details-prefix = Podrobnosti:
 installer-val-empty = Namestitvena mapa ne sme biti prazna.
 installer-val-control = Namestitvena mapa ne sme vsebovati nadzornih znakov.
 installer-val-absolute = Namestitvena mapa mora biti absolutna pot.

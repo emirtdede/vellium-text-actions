@@ -242,6 +242,7 @@ installer-err-copy-files = Tidak dapat menyalin fail aplikasi. Tutup Context Act
 installer-err-shortcuts = Tidak dapat mengemas kini pintasan atau pendaftaran Windows. Perubahan dibatalkan.
 installer-err-remove-files = Tidak dapat membuang fail aplikasi. Fail mungkin sedang digunakan atau akses ditolak.
 installer-err-generic-install = Pemasangan tidak dapat diselesaikan kerana ralat sistem.
+installer-err-details-prefix = Butiran:
 installer-val-empty = Folder pemasangan tidak boleh kosong.
 installer-val-control = Folder pemasangan tidak boleh mengandungi aksara kawalan.
 installer-val-absolute = Folder pemasangan mestilah laluan mutlak.

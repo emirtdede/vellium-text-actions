@@ -258,6 +258,7 @@ installer-err-copy-files = Soubory aplikace nelze zkopírovat. Zavřete běžíc
 installer-err-shortcuts = Nelze aktualizovat zástupce nebo registraci Windows. Změny byly vráceny zpět.
 installer-err-remove-files = Soubory aplikace nelze odstranit. Soubor může být používán nebo byl přístup odepřen.
 installer-err-generic-install = Instalaci nelze dokončit kvůli systémové chybě.
+installer-err-details-prefix = Podrobnosti:
 installer-val-empty = Instalační složka nesmí být prázdná.
 installer-val-control = Instalační složka nesmí obsahovat řídicí znaky.
 installer-val-absolute = Instalační složka musí být absolutní cesta.

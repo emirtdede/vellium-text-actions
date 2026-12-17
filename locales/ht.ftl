@@ -242,6 +242,7 @@ installer-err-copy-files = Pa t kapab kopye fichye aplikasyon yo. Fèmen Context
 installer-err-shortcuts = Pa t kapab mete ajou rakousi oswa anrejistreman Windows. Chanjman yo anile.
 installer-err-remove-files = Pa t kapab retire fichye yo. Yon fichye ka an itilizasyon oswa aksè refize.
 installer-err-generic-install = Enstalasyon an pa t kapab fini akoz yon erè sistèm.
+installer-err-details-prefix = Detay:
 installer-val-empty = Dosye enstalasyon an pa ka vid.
 installer-val-control = Dosye enstalasyon an pa ka gen karaktè kontwòl.
 installer-val-absolute = Dosye enstalasyon an dwe yon chemen absoli.

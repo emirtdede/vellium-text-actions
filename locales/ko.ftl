@@ -242,6 +242,7 @@ installer-err-copy-files = 앱 파일을 복사할 수 없습니다. Context Act
 installer-err-shortcuts = 바로 가기 또는 Windows 등록을 업데이트할 수 없습니다. 변경 사항을 되돌렸습니다.
 installer-err-remove-files = 앱 파일을 제거할 수 없습니다. 파일이 사용 중이거나 권한이 없습니다.
 installer-err-generic-install = 시스템 오류로 인해 설치를 완료하지 못했습니다.
+installer-err-details-prefix = 세부 정보:
 installer-val-empty = 설치 폴더는 비워 둘 수 없습니다.
 installer-val-control = 설치 경로에 제어 문자를 포함할 수 없습니다.
 installer-val-absolute = 설치 폴더는 절대 경로여야 합니다.

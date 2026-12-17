@@ -254,6 +254,7 @@ installer-err-copy-files = Sovellustiedostoja ei voitu kopioida. Sulje käynniss
 installer-err-shortcuts = Pikakuvakkeita tai Windows-rekisteröintiä ei voitu päivittää. Muutokset peruttiin.
 installer-err-remove-files = Sovellustiedostoja ei voitu poistaa. Tiedosto voi olla käytössä tai pääsy estetty.
 installer-err-generic-install = Asennusta ei voitu suorittaa järjestelmävirheen vuoksi.
+installer-err-details-prefix = Tiedot:
 installer-val-empty = Asennuskansio ei voi olla tyhjä.
 installer-val-control = Asennuskansio ei voi sisältää ohjausmerkkejä.
 installer-val-absolute = Asennuskansion on oltava absoluuttinen polku.

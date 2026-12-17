@@ -242,6 +242,7 @@ installer-err-copy-files = تعذّر نسخ ملفات التطبيق. أغلق
 installer-err-shortcuts = تعذّر تحديث الاختصارات أو تسجيل Windows. تم التراجع عن التغييرات.
 installer-err-remove-files = تعذّر إزالة ملفات التطبيق. قد يكون أحد الملفات قيد الاستخدام أو رُفض الوصول.
 installer-err-generic-install = تعذّر إكمال التثبيت بسبب خطأ في النظام.
+installer-err-details-prefix = التفاصيل:
 installer-val-empty = لا يمكن ترك مجلد التثبيت فارغًا.
 installer-val-control = لا يمكن أن يحتوي مسار التثبيت على أحرف تحكم.
 installer-val-absolute = يجب أن يكون مجلد التثبيت مسارًا مطلقًا.

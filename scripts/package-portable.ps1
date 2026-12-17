@@ -28,13 +28,13 @@ foreach ($name in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../$name") -Destination $folder -Force
 }
 $localesSrc = Join-Path $PSScriptRoot "../locales"
-$localesDst = Join-Path $folder "locales"
+$pakScript = Join-Path $PSScriptRoot "build-locales-pak.ps1"
 if (-not (Test-Path -LiteralPath $localesSrc)) { throw "Missing locales directory: $localesSrc" }
-New-Item -ItemType Directory -Path $localesDst -Force | Out-Null
-$ftlFiles = @(Get-ChildItem -LiteralPath $localesSrc -Filter "*.ftl" -File)
-if ($ftlFiles.Count -lt 73) { throw "Expected at least 73 FTL locale bundles in $localesSrc, found $($ftlFiles.Count)." }
-foreach ($ftl in $ftlFiles) {
-    Copy-Item -LiteralPath $ftl.FullName -Destination (Join-Path $localesDst $ftl.Name) -Force
+if (-not (Test-Path -LiteralPath $pakScript)) { throw "Missing locale packer script: $pakScript" }
+$pakDst = Join-Path $folder "locales.pak"
+& $pakScript -LocalesDir $localesSrc -OutputPath $pakDst | Out-Null
+if (-not (Test-Path -LiteralPath $pakDst) -or (Get-Item -LiteralPath $pakDst).Length -lt 1024) {
+    throw "Failed to build indexed locales.pak bundle."
 }
 
 Push-Location (Join-Path $PSScriptRoot "..")
@@ -72,7 +72,11 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $sbomJson = $sbom | ConvertTo-Json -Depth 8
 [IO.File]::WriteAllText((Join-Path $folder "sbom.cdx.json"), $sbomJson, $utf8NoBom)
 $binaryHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-"$binaryHash  Context Actions.exe" | Set-Content -LiteralPath (Join-Path $folder "SHA256SUMS.txt") -Encoding ascii
+$pakHash = (Get-FileHash -LiteralPath $pakDst -Algorithm SHA256).Hash.ToLowerInvariant()
+@(
+    "$binaryHash  Context Actions.exe"
+    "$pakHash  locales.pak"
+) | Set-Content -LiteralPath (Join-Path $folder "SHA256SUMS.txt") -Encoding ascii
 $zip = Join-Path $destDir "Context Actions $Architecture.zip"
 Compress-Archive -LiteralPath $folder -DestinationPath $zip -Force
 $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()

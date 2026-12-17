@@ -242,6 +242,7 @@ installer-err-copy-files = E le'i mafai ona kopi faila. Tapuni Context Actions p
 installer-err-shortcuts = E le'i mafai ona fa'afou auala pupuu po'o le resitala Windows. Ua toe fa'afo'i suiga.
 installer-err-remove-files = E le'i mafai ona aveese faila. Atonu o lo'o fa'aaogaina se faila pe leai se fa'atagaga.
 installer-err-generic-install = E le'i mafai ona mae'a le fa'apipi'iina ona o se mea sese o le faiga.
+installer-err-details-prefix = Fa'amatalaga:
 installer-val-empty = E le mafai ona gaogao le pusa fa'apipi'i.
 installer-val-control = E le mafai ona iai ni mata'itusi fa'atonutonu i le pusa fa'apipi'i.
 installer-val-absolute = E tatau ona avea le pusa fa'apipi'i ma auala atoatoa.

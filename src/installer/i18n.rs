@@ -97,6 +97,7 @@ impl Locale {
             err_shortcuts: i18n::t("installer-err-shortcuts"),
             err_remove_files: i18n::t("installer-err-remove-files"),
             err_generic_install: i18n::t("installer-err-generic-install"),
+            err_details_prefix: i18n::t("installer-err-details-prefix"),
         }
     }
 
@@ -194,4 +195,5 @@ pub(super) struct Strings {
     pub(super) err_shortcuts: String,
     pub(super) err_remove_files: String,
     pub(super) err_generic_install: String,
+    pub(super) err_details_prefix: String,
 }

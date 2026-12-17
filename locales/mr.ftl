@@ -242,6 +242,7 @@ installer-err-copy-files = अ‍ॅप फायली कॉपी करत�
 installer-err-shortcuts = शॉर्टकट किंवा Windows नोंदणी अपडेट करता आली नाही. बदल मागे घेतले गेले.
 installer-err-remove-files = अ‍ॅप फायली काढता आल्या नाहीत. एखादी फाइल वापरात असू शकते किंवा परवानगी नाकारली आहे.
 installer-err-generic-install = सिस्टम त्रुटीमुळे इंस्टॉलेशन पूर्ण करता आले नाही.
+installer-err-details-prefix = तपशील:
 installer-val-empty = इंस्टॉल फोल्डर रिकामा असू शकत नाही.
 installer-val-control = इंस्टॉल फोल्डरमध्ये नियंत्रण वर्ण असू शकत नाहीत.
 installer-val-absolute = इंस्टॉल फोल्डर पूर्ण मार्ग असणे आवश्यक आहे.

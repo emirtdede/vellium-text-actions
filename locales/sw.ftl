@@ -251,6 +251,7 @@ installer-err-copy-files = Haikuweza kunakili faili za programu. Funga Context A
 installer-err-shortcuts = Haikuweza kusasisha njia za mkato au usajili wa Windows. Mabadiliko yamerudishwa.
 installer-err-remove-files = Haikuweza kuondoa faili za programu. Faili inaweza kuwa inatumika au ruhusa imekataliwa.
 installer-err-generic-install = Usakinishaji haukukamilika kutokana na hitilafu ya mfumo.
+installer-err-details-prefix = Maelezo:
 installer-val-empty = Folda ya usakinishaji haiwezi kuwa tupu.
 installer-val-control = Njia ya usakinishaji haiwezi kuwa na vibambo vya udhibiti.
 installer-val-absolute = Folda ya usakinishaji lazima iwe njia kamili.

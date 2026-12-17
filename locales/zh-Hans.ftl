@@ -242,6 +242,7 @@ installer-err-copy-files = 无法复制应用文件，请先关闭运行中的 C
 installer-err-shortcuts = 无法更新快捷方式或 Windows 注册项，已回滚更改。
 installer-err-remove-files = 无法移除应用文件，文件可能正在使用或缺少权限。
 installer-err-generic-install = 由于系统错误，无法完成安装。
+installer-err-details-prefix = 详情：
 installer-val-empty = 安装文件夹不能为空。
 installer-val-control = 安装路径不能包含控制字符。
 installer-val-absolute = 安装文件夹必须为绝对路径。

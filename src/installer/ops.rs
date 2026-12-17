@@ -101,11 +101,15 @@ impl OpError {
         }
     }
 
-    pub(super) fn system(user_message: &str, technical: impl Into<String>) -> Self {
+    pub(super) fn system(
+        user_message: &str,
+        details_prefix: &str,
+        technical: impl Into<String>,
+    ) -> Self {
         let tech = technical.into();
         Self {
             user_message: user_message.to_owned(),
-            technical_detail: format!("{user_message}\n\nDetails: {tech}"),
+            technical_detail: format!("{user_message}\n\n{details_prefix} {tech}"),
         }
     }
 }
@@ -158,8 +162,20 @@ pub(super) fn estimated_size_mb() -> u32 {
         let exe_bytes = std::env::current_exe()
             .ok()
             .and_then(|p| fs::metadata(p).ok())
-            .map_or(1_500_000, |m| m.len());
-        ((exe_bytes + 512 * 1024) / (1024 * 1024)).max(2) as u32
+            .map_or(1_950_000, |m| m.len());
+        let locale_bytes = if let Some(pak) = crate::i18n::locales_pak_path() {
+            fs::metadata(pak).map_or(0, |m| m.len())
+        } else if let Some(dir) = crate::i18n::locales_dir() {
+            crate::i18n::SUPPORTED_LOCALES
+                .iter()
+                .filter_map(|loc| fs::metadata(dir.join(format!("{}.ftl", loc.tag))).ok())
+                .map(|m| m.len())
+                .sum()
+        } else {
+            0
+        };
+        let total_bytes = exe_bytes.saturating_add(locale_bytes);
+        ((total_bytes + 512 * 1024) / (1024 * 1024)).max(2) as u32
     })
 }
 
@@ -348,6 +364,7 @@ pub(super) fn run_install(
     let source_exe = std::env::current_exe().map_err(|e| {
         OpError::system(
             &strings.err_generic_install,
+            &strings.err_details_prefix,
             format!("Could not resolve current executable: {e}"),
         )
     })?;
@@ -355,6 +372,7 @@ pub(super) fn run_install(
     fs::create_dir_all(&target_dir).map_err(|e| {
         OpError::system(
             &strings.err_dir_access,
+            &strings.err_details_prefix,
             format!("Could not create destination folder: {e}"),
         )
     })?;
@@ -371,6 +389,7 @@ pub(super) fn run_install(
         cleanup_new_dir();
         return Err(OpError::system(
             &strings.err_dir_access,
+            &strings.err_details_prefix,
             format!("Destination folder is not writable: {e}"),
         ));
     }
@@ -394,6 +413,7 @@ pub(super) fn run_install(
                 cleanup_new_dir();
                 return Err(OpError::system(
                     &strings.err_copy_files,
+                    &strings.err_details_prefix,
                     format!("Failed to stage executable: {e}"),
                 ));
             }
@@ -405,6 +425,7 @@ pub(super) fn run_install(
                 cleanup_new_dir();
                 return Err(OpError::system(
                     &strings.err_copy_files,
+                    &strings.err_details_prefix,
                     format!("Failed to read source executable metadata: {e}"),
                 ));
             }
@@ -414,6 +435,7 @@ pub(super) fn run_install(
             cleanup_new_dir();
             return Err(OpError::system(
                 &strings.err_copy_files,
+                &strings.err_details_prefix,
                 "Staged executable size verification failed.",
             ));
         }
@@ -424,6 +446,7 @@ pub(super) fn run_install(
                 let _ = fs::remove_file(&tmp_exe);
                 return Err(OpError::system(
                     &strings.err_copy_files,
+                    &strings.err_details_prefix,
                     format!("Existing binary is locked and cannot be replaced: {e}"),
                 ));
             }
@@ -437,6 +460,7 @@ pub(super) fn run_install(
             }
             return Err(OpError::system(
                 &strings.err_copy_files,
+                &strings.err_details_prefix,
                 format!("Atomic binary replacement failed: {err}"),
             ));
         }
@@ -470,9 +494,26 @@ pub(super) fn run_install(
                 }
             }
         }
-        // Copy bundled global `locales/*.ftl` files alongside the installed executable so
-        // every supported continent language pack loads lazily from disk after install.
-        if let Some(src_locales) = crate::i18n::locales_dir() {
+        // Copy single indexed compressed `locales.pak` (1 file, O(1) lazy seek for all 73 locales)
+        // when packaged; fall back to loose `locales/*.ftl` only if launched from a raw dev build.
+        let mut copied_pak = false;
+        if let Some(src_pak) = crate::i18n::locales_pak_path() {
+            let dst_pak = target_dir.join(crate::i18n::LOCALES_PAK_NAME);
+            if !same_path(&src_pak, &dst_pak) {
+                let existed = dst_pak.exists();
+                let tmp_pak = target_dir.join("locales.pak.tmp");
+                if fs::copy(&src_pak, &tmp_pak).is_ok() && fs::rename(&tmp_pak, &dst_pak).is_ok() {
+                    if !existed {
+                        created_files.push(dst_pak);
+                    }
+                    copied_pak = true;
+                } else {
+                    let _ = fs::remove_file(&tmp_pak);
+                }
+            } else {
+                copied_pak = true;
+            }
+        } else if let Some(src_locales) = crate::i18n::locales_dir() {
             let dst_locales = target_dir.join("locales");
             if !same_path(&src_locales, &dst_locales) && fs::create_dir_all(&dst_locales).is_ok() {
                 for loc in crate::i18n::SUPPORTED_LOCALES {
@@ -510,6 +551,14 @@ pub(super) fn run_install(
         set_autostart_entry(&target_exe, cfg.autostart)?;
         touched_uninstall_reg = true;
         register_uninstall_entry(&target_dir, &target_exe)?;
+        // After upgrading from an older loose-FTL installation to `locales.pak`, prune the
+        // redundant loose `locales/` directory once every install step has succeeded.
+        if copied_pak {
+            let legacy_locales = target_dir.join("locales");
+            if legacy_locales.is_dir() {
+                let _ = fs::remove_dir_all(&legacy_locales);
+            }
+        }
         Ok(())
     })();
 
@@ -537,7 +586,11 @@ pub(super) fn run_install(
                 delete_reg_tree(UNINSTALL_REG_KEY);
             }
         }
-        return Err(OpError::system(&strings.err_shortcuts, err));
+        return Err(OpError::system(
+            &strings.err_shortcuts,
+            &strings.err_details_prefix,
+            err,
+        ));
     }
 
     if had_existing {
@@ -610,6 +663,7 @@ pub(super) fn run_uninstall(
             for doc in DOC_FILES {
                 let _ = fs::remove_file(validated_dir.join(doc));
             }
+            let _ = fs::remove_file(validated_dir.join(crate::i18n::LOCALES_PAK_NAME));
             let _ = fs::remove_dir_all(validated_dir.join("locales"));
             deferred_self_dir = Some(validated_dir);
         } else {
@@ -617,6 +671,7 @@ pub(super) fn run_uninstall(
                 fs::remove_file(&installed_exe).map_err(|e| {
                     OpError::system(
                         &strings.err_remove_files,
+                        &strings.err_details_prefix,
                         format!("Could not remove installed executable: {e}"),
                     )
                 })?;
@@ -626,6 +681,7 @@ pub(super) fn run_uninstall(
             for doc in DOC_FILES {
                 let _ = fs::remove_file(validated_dir.join(doc));
             }
+            let _ = fs::remove_file(validated_dir.join(crate::i18n::LOCALES_PAK_NAME));
             let _ = fs::remove_dir_all(validated_dir.join("locales"));
             let _ = fs::remove_dir(&validated_dir);
         }

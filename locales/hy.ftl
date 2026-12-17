@@ -242,6 +242,7 @@ installer-err-copy-files = Ծրագրի ֆայլերը չհաջողվեց պատ
 installer-err-shortcuts = Դյուրանցումները կամ Windows գրանցումը չհաջողվեց թարմացնել։ Փոփոխությունները չեղարկվեցին։
 installer-err-remove-files = Ծրագրի ֆայլերը չհաջողվեց հեռացնել։ Ֆայլը կարող է օգտագործվել կամ մուտքն արգելված է։
 installer-err-generic-install = Համակարգային սխալի պատճառով տեղադրումը չավարտվեց։
+installer-err-details-prefix = Մանրամասներ:
 installer-val-empty = Տեղադրման պանակը չի կարող դատարկ լինել։
 installer-val-control = Տեղադրման պանակը չի կարող պարունակել կառավարման նիշեր։
 installer-val-absolute = Տեղադրման պանակը պետք է լինի բացարձակ ուղի։

@@ -242,6 +242,7 @@ installer-err-copy-files = Kò ṣeé ṣe láti da àwọn fáìlì. Ti Context
 installer-err-shortcuts = Kò ṣeé ṣe láti ṣàtúnṣe àwọn ọ̀nà àbújá tàbí ìforúkọsílẹ̀ Windows. A dá àwọn àyípadà padà.
 installer-err-remove-files = Kò ṣeé ṣe láti yọ àwọn fáìlì kúrò. Fáìlì lè wà ní lílò tàbí àṣẹ kò sí.
 installer-err-generic-install = Kò ṣeé ṣe láti parí ìfisórí nítorí àṣìṣe ètò.
+installer-err-details-prefix = Àlàyé:
 installer-val-empty = Fóldà ìfisórí kò lè ṣófo.
 installer-val-control = Fóldà ìfisórí kò lè ní àwọn lẹ́tà ìṣàkóso.
 installer-val-absolute = Fóldà ìfisórí gbọ́dọ̀ jẹ́ ọ̀nà pípé.

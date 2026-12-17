@@ -254,6 +254,7 @@ installer-err-copy-files = No se pudieron copiar los archivos. Cierra Context Ac
 installer-err-shortcuts = No se pudieron actualizar los accesos directos o el registro. Se revirtieron los cambios.
 installer-err-remove-files = No se pudieron quitar los archivos. Puede que estén en uso o sin permisos.
 installer-err-generic-install = La instalación no pudo completarse debido a un error del sistema.
+installer-err-details-prefix = Detalles:
 installer-val-empty = La carpeta de instalación no puede estar vacía.
 installer-val-control = La ruta de instalación no puede incluir caracteres de control.
 installer-val-absolute = La carpeta de instalación debe ser una ruta absoluta.

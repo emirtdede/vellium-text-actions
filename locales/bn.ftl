@@ -242,6 +242,7 @@ installer-err-copy-files = অ্যাপ ফাইল কপি করা য�
 installer-err-shortcuts = শর্টকাট বা Windows নিবন্ধন আপডেট করা যায়নি। পরিবর্তনগুলো বাতিল করা হয়েছে।
 installer-err-remove-files = অ্যাপ ফাইল সরানো যায়নি। কোনো ফাইল ব্যবহৃত হতে পারে বা অনুমতি নেই।
 installer-err-generic-install = সিস্টেম ত্রুটির কারণে ইনস্টলেশন সম্পন্ন করা যায়নি।
+installer-err-details-prefix = বিবরণ:
 installer-val-empty = ইনস্টল ফোল্ডার খালি হতে পারে না।
 installer-val-control = ইনস্টল ফোল্ডারে নিয়ন্ত্রণ অক্ষর থাকতে পারে না।
 installer-val-absolute = ইনস্টল ফোল্ডার অবশ্যই সম্পূর্ণ পথ হতে হবে।

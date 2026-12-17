@@ -242,6 +242,7 @@ installer-err-copy-files = Ruwana willañiqikunaqa mana kupyakuyta atikurqanchu.
 installer-err-shortcuts = Utqaylla ñankuna Windows qillqaypas mana musuqyachikurqanchu. Tikraykunaqa kutichisqam.
 installer-err-remove-files = Ruwana willañiqikunaqa mana qichukuyta atikurqanchu. Huk willañiqi llamk'achkanman utaq yaykuy hark'asqa.
 installer-err-generic-install = Llikacha pantayrayku churayqa mana tukukuyta atirqanchu.
+installer-err-details-prefix = Willakuykuna:
 installer-val-empty = Churana q'ipiqa mana ch'usaq kayta atinchu.
 installer-val-control = Churana q'ipiqa mana kamachiq sanampakunayuq kayta atinchu.
 installer-val-absolute = Churana q'ipiqa hunt'a ñan kananmi.

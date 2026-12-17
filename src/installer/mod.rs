@@ -6,7 +6,7 @@ mod ops;
 use crate::ui_common::{
     DibBuffer, colorref_to_d2d, draw_app_emblem, high_contrast_enabled, rgba_u8 as rgba,
 };
-use i18n::{LOCALES, Locale};
+use i18n::{LOCALES, Locale, Strings};
 use ops::{
     APP_NAME, APP_VERSION, ExistingInstall, InstallConfig, ProgressStage, UninstallConfig,
     default_install_dir, detect_existing_install, estimated_size_mb, launch_installed,
@@ -163,6 +163,10 @@ struct UiState {
     high_contrast: bool,
     scale: f32,
     locale: Locale,
+    strings: Strings,
+    welcome_desc: String,
+    uninstall_desc: String,
+    disk_space_note: String,
     existing: Option<ExistingInstall>,
     install_dir: String,
     desktop_shortcut: bool,
@@ -214,6 +218,14 @@ impl UiState {
             .or_else(|| existing.as_ref().map(|e| e.install_dir.clone()))
             .unwrap_or_else(default_install_dir);
         let locale = Locale::detect_system();
+        let strings = locale.strings();
+        let welcome_desc = if let Some(ref old) = existing {
+            locale.welcome_upgrade_desc(&old.version, APP_VERSION)
+        } else {
+            locale.welcome_install_desc(APP_VERSION)
+        };
+        let uninstall_desc = locale.uninstall_desc(APP_VERSION);
+        let disk_space_note = locale.disk_space_note(estimated_size_mb());
         let lang_focus_idx = LOCALES
             .iter()
             .position(|l| l.tag == locale.tag())
@@ -231,6 +243,10 @@ impl UiState {
             high_contrast: high_contrast_enabled(),
             scale: 1.0,
             locale,
+            strings,
+            welcome_desc,
+            uninstall_desc,
+            disk_space_note,
             existing,
             install_dir: dir.to_string_lossy().into_owned(),
             desktop_shortcut: true,
@@ -263,6 +279,17 @@ impl UiState {
             worker_busy: false,
             fast_timer: false,
         }
+    }
+
+    fn refresh_strings(&mut self) {
+        self.strings = self.locale.strings();
+        self.welcome_desc = if let Some(ref old) = self.existing {
+            self.locale.welcome_upgrade_desc(&old.version, APP_VERSION)
+        } else {
+            self.locale.welcome_install_desc(APP_VERSION)
+        };
+        self.uninstall_desc = self.locale.uninstall_desc(APP_VERSION);
+        self.disk_space_note = self.locale.disk_space_note(estimated_size_mb());
     }
 
     fn backdrop_visible(&self) -> bool {
@@ -404,10 +431,10 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
 
         let initial_state = UiState::new(mode, initial_dir);
         let title_str = match mode {
-            Mode::Setup => initial_state.locale.strings().setup_window_title,
-            Mode::Uninstall => initial_state.locale.strings().uninstall_window_title,
+            Mode::Setup => initial_state.strings.setup_window_title.as_str(),
+            Mode::Uninstall => initial_state.strings.uninstall_window_title.as_str(),
         };
-        let title_w = crate::menu::wide(&title_str);
+        let title_w = crate::menu::wide(title_str);
 
         // Center on the monitor containing the cursor.
         let mut cursor = POINT::default();
@@ -875,10 +902,10 @@ fn start_uninstall_worker(hwnd: HWND, st: &mut UiState) {
 
 fn update_window_title(hwnd: HWND, st: &UiState) {
     let title = match st.mode {
-        Mode::Setup => st.locale.strings().setup_window_title,
-        Mode::Uninstall => st.locale.strings().uninstall_window_title,
+        Mode::Setup => st.strings.setup_window_title.as_str(),
+        Mode::Uninstall => st.strings.uninstall_window_title.as_str(),
     };
-    let wide = crate::menu::wide(&title);
+    let wide = crate::menu::wide(title);
     // SAFETY: Updates window title on our owned HWND.
     let _ = unsafe { SetWindowTextW(hwnd, PCWSTR(wide.as_ptr())) };
 }
@@ -926,6 +953,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
                     let loc = Locale(info);
                     loc.activate();
                     st.locale = loc;
+                    st.refresh_strings();
                     st.locale_changed = true;
                     st.lang_focus_idx = idx;
                     st.lang_scroll = clamp_lang_scroll(st.lang_scroll, idx);
@@ -1813,6 +1841,177 @@ fn installer_palette(hc: bool) -> InstallerPalette {
     }
 }
 
+struct InstallerTextFormats {
+    titlebar_fmt: IDWriteTextFormat,
+    h1_fmt: IDWriteTextFormat,
+    h2_fmt: IDWriteTextFormat,
+    h3_fmt: IDWriteTextFormat,
+    sheet_title_fmt: IDWriteTextFormat,
+    desc_fmt: IDWriteTextFormat,
+    cta_primary_fmt: IDWriteTextFormat,
+    cta_compact_fmt: IDWriteTextFormat,
+    cta_soft_fmt: IDWriteTextFormat,
+    link_fmt: IDWriteTextFormat,
+    footer_fmt: IDWriteTextFormat,
+    label_bold_fmt: IDWriteTextFormat,
+    label_small_fmt: IDWriteTextFormat,
+    input_fmt: IDWriteTextFormat,
+    check_fmt: IDWriteTextFormat,
+    hint_fmt: IDWriteTextFormat,
+    error_bang_fmt: IDWriteTextFormat,
+}
+
+impl InstallerTextFormats {
+    fn build(write: &IDWriteFactory, locale_tag: &str) -> Result<Self> {
+        let locale_w: Vec<u16> = locale_tag.encode_utf16().chain([0]).collect();
+        // SAFETY: Creates DirectWrite text formats bound to the active BCP-47 locale on UI thread.
+        unsafe {
+            let make = |size: f32,
+                        weight: DWRITE_FONT_WEIGHT,
+                        align: DWRITE_TEXT_ALIGNMENT,
+                        wrap: bool|
+             -> Result<IDWriteTextFormat> {
+                let fmt = write.CreateTextFormat(
+                    w!("Segoe UI Variable"),
+                    None,
+                    weight,
+                    DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    size,
+                    PCWSTR(locale_w.as_ptr()),
+                )?;
+                fmt.SetTextAlignment(align)?;
+                fmt.SetParagraphAlignment(if wrap {
+                    DWRITE_PARAGRAPH_ALIGNMENT_NEAR
+                } else {
+                    DWRITE_PARAGRAPH_ALIGNMENT_CENTER
+                })?;
+                fmt.SetWordWrapping(if wrap {
+                    DWRITE_WORD_WRAPPING_WRAP
+                } else {
+                    DWRITE_WORD_WRAPPING_NO_WRAP
+                })?;
+                if !wrap {
+                    let ellipsis = write.CreateEllipsisTrimmingSign(&fmt)?;
+                    fmt.SetTrimming(
+                        &DWRITE_TRIMMING {
+                            granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                            delimiter: 0,
+                            delimiterCount: 0,
+                        },
+                        &ellipsis,
+                    )?;
+                }
+                Ok(fmt)
+            };
+            Ok(Self {
+                titlebar_fmt: make(
+                    12.0,
+                    DWRITE_FONT_WEIGHT_MEDIUM,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                )?,
+                h1_fmt: make(
+                    26.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                h2_fmt: make(
+                    22.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                h3_fmt: make(
+                    18.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                sheet_title_fmt: make(
+                    17.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                )?,
+                desc_fmt: make(
+                    13.5,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    true,
+                )?,
+                cta_primary_fmt: make(
+                    15.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                cta_compact_fmt: make(
+                    14.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                cta_soft_fmt: make(
+                    14.0,
+                    DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                link_fmt: make(
+                    13.0,
+                    DWRITE_FONT_WEIGHT_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                footer_fmt: make(
+                    12.0,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+                label_bold_fmt: make(
+                    13.0,
+                    DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                )?,
+                label_small_fmt: make(
+                    12.0,
+                    DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                )?,
+                input_fmt: make(
+                    12.2,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                )?,
+                check_fmt: make(
+                    12.5,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                )?,
+                hint_fmt: make(
+                    11.5,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    true,
+                )?,
+                error_bang_fmt: make(
+                    30.0,
+                    DWRITE_FONT_WEIGHT_EXTRA_BOLD,
+                    DWRITE_TEXT_ALIGNMENT_CENTER,
+                    false,
+                )?,
+            })
+        }
+    }
+}
+
 struct InstallerPainter {
     factory: ID2D1Factory,
     write: IDWriteFactory,
@@ -1822,6 +2021,8 @@ struct InstallerPainter {
     clip_geo: Option<ID2D1RoundedRectangleGeometry>,
     layer: Option<ID2D1Layer>,
     path_fit_cache: RefCell<Option<(String, u32, String)>>,
+    wide_buf: RefCell<Vec<u16>>,
+    text_locale_tag: &'static str,
     titlebar_fmt: IDWriteTextFormat,
     h1_fmt: IDWriteTextFormat,
     h2_fmt: IDWriteTextFormat,
@@ -1843,7 +2044,7 @@ struct InstallerPainter {
 }
 
 impl InstallerPainter {
-    fn new() -> Result<Self> {
+    fn new(initial_locale_tag: &'static str) -> Result<Self> {
         // SAFETY: Creates Direct2D/DirectWrite resources confined to the UI thread.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
@@ -1873,146 +2074,7 @@ impl InstallerPainter {
                 None,
             )?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
-            let make = |size: f32,
-                        weight: DWRITE_FONT_WEIGHT,
-                        align: DWRITE_TEXT_ALIGNMENT,
-                        wrap: bool|
-             -> Result<IDWriteTextFormat> {
-                let fmt = write.CreateTextFormat(
-                    w!("Segoe UI Variable"),
-                    None,
-                    weight,
-                    DWRITE_FONT_STYLE_NORMAL,
-                    DWRITE_FONT_STRETCH_NORMAL,
-                    size,
-                    w!(""),
-                )?;
-                fmt.SetTextAlignment(align)?;
-                fmt.SetParagraphAlignment(if wrap {
-                    DWRITE_PARAGRAPH_ALIGNMENT_NEAR
-                } else {
-                    DWRITE_PARAGRAPH_ALIGNMENT_CENTER
-                })?;
-                fmt.SetWordWrapping(if wrap {
-                    DWRITE_WORD_WRAPPING_WRAP
-                } else {
-                    DWRITE_WORD_WRAPPING_NO_WRAP
-                })?;
-                if !wrap {
-                    let ellipsis = write.CreateEllipsisTrimmingSign(&fmt)?;
-                    fmt.SetTrimming(
-                        &DWRITE_TRIMMING {
-                            granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                            delimiter: 0,
-                            delimiterCount: 0,
-                        },
-                        &ellipsis,
-                    )?;
-                }
-                Ok(fmt)
-            };
-            let titlebar_fmt = make(
-                12.0,
-                DWRITE_FONT_WEIGHT_MEDIUM,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
-            let h1_fmt = make(
-                26.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let h2_fmt = make(
-                22.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let h3_fmt = make(
-                18.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let sheet_title_fmt = make(
-                17.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
-            let desc_fmt = make(
-                13.5,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                true,
-            )?;
-            let cta_primary_fmt = make(
-                15.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let cta_compact_fmt = make(
-                14.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let cta_soft_fmt = make(
-                14.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let link_fmt = make(
-                13.0,
-                DWRITE_FONT_WEIGHT_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let footer_fmt = make(
-                12.0,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
-            let label_bold_fmt = make(
-                13.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
-            let label_small_fmt = make(
-                12.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
-            let input_fmt = make(
-                12.2,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
-            let check_fmt = make(
-                12.5,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
-            let hint_fmt = make(
-                11.5,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                true,
-            )?;
-            let error_bang_fmt = make(
-                30.0,
-                DWRITE_FONT_WEIGHT_EXTRA_BOLD,
-                DWRITE_TEXT_ALIGNMENT_CENTER,
-                false,
-            )?;
+            let fmts = InstallerTextFormats::build(&write, initial_locale_tag)?;
             let buffer = DibBuffer::new()?;
             let card_d2d = RectF::new(0.0, 0.0, CARD_W, CARD_H).d2d();
             let clip_geo = factory
@@ -2032,25 +2094,54 @@ impl InstallerPainter {
                 clip_geo,
                 layer,
                 path_fit_cache: RefCell::new(None),
-                titlebar_fmt,
-                h1_fmt,
-                h2_fmt,
-                h3_fmt,
-                sheet_title_fmt,
-                desc_fmt,
-                cta_primary_fmt,
-                cta_compact_fmt,
-                cta_soft_fmt,
-                link_fmt,
-                footer_fmt,
-                label_bold_fmt,
-                label_small_fmt,
-                input_fmt,
-                check_fmt,
-                hint_fmt,
-                error_bang_fmt,
+                wide_buf: RefCell::new(Vec::with_capacity(128)),
+                text_locale_tag: initial_locale_tag,
+                titlebar_fmt: fmts.titlebar_fmt,
+                h1_fmt: fmts.h1_fmt,
+                h2_fmt: fmts.h2_fmt,
+                h3_fmt: fmts.h3_fmt,
+                sheet_title_fmt: fmts.sheet_title_fmt,
+                desc_fmt: fmts.desc_fmt,
+                cta_primary_fmt: fmts.cta_primary_fmt,
+                cta_compact_fmt: fmts.cta_compact_fmt,
+                cta_soft_fmt: fmts.cta_soft_fmt,
+                link_fmt: fmts.link_fmt,
+                footer_fmt: fmts.footer_fmt,
+                label_bold_fmt: fmts.label_bold_fmt,
+                label_small_fmt: fmts.label_small_fmt,
+                input_fmt: fmts.input_fmt,
+                check_fmt: fmts.check_fmt,
+                hint_fmt: fmts.hint_fmt,
+                error_bang_fmt: fmts.error_bang_fmt,
                 buffer,
             })
+        }
+    }
+
+    fn ensure_locale_formats(&mut self, locale_tag: &'static str) {
+        if self.text_locale_tag == locale_tag {
+            return;
+        }
+        if let Ok(fmts) = InstallerTextFormats::build(&self.write, locale_tag) {
+            self.titlebar_fmt = fmts.titlebar_fmt;
+            self.h1_fmt = fmts.h1_fmt;
+            self.h2_fmt = fmts.h2_fmt;
+            self.h3_fmt = fmts.h3_fmt;
+            self.sheet_title_fmt = fmts.sheet_title_fmt;
+            self.desc_fmt = fmts.desc_fmt;
+            self.cta_primary_fmt = fmts.cta_primary_fmt;
+            self.cta_compact_fmt = fmts.cta_compact_fmt;
+            self.cta_soft_fmt = fmts.cta_soft_fmt;
+            self.link_fmt = fmts.link_fmt;
+            self.footer_fmt = fmts.footer_fmt;
+            self.label_bold_fmt = fmts.label_bold_fmt;
+            self.label_small_fmt = fmts.label_small_fmt;
+            self.input_fmt = fmts.input_fmt;
+            self.check_fmt = fmts.check_fmt;
+            self.hint_fmt = fmts.hint_fmt;
+            self.error_bang_fmt = fmts.error_bang_fmt;
+            self.text_locale_tag = locale_tag;
+            self.path_fit_cache.borrow_mut().take();
         }
     }
 
@@ -2063,7 +2154,9 @@ impl InstallerPainter {
         rtl: bool,
         start_align: bool,
     ) {
-        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut wide = self.wide_buf.borrow_mut();
+        wide.clear();
+        wide.extend(text.encode_utf16());
         // SAFETY: Active Direct2D BeginDraw..EndDraw context on UI thread.
         unsafe {
             let _ = fmt.SetReadingDirection(if rtl {
@@ -2097,7 +2190,9 @@ impl InstallerPainter {
         color: D2D1_COLOR_F,
         rtl: bool,
     ) {
-        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut wide = self.wide_buf.borrow_mut();
+        wide.clear();
+        wide.extend(text.encode_utf16());
         // SAFETY: Active Direct2D BeginDraw..EndDraw context on UI thread.
         unsafe {
             let _ = fmt.SetReadingDirection(if rtl {
@@ -2674,11 +2769,16 @@ impl InstallerPainter {
             let active = loc.tag == st.locale.tag();
             let hovered = st.hover == Some(Hit::LangOption(i)) || st.lang_focus_idx == i;
             if hovered || active {
+                let (hl_l, hl_r) = if rtl {
+                    (row.left + 4.0 + sb_reserve, row.right - 4.0)
+                } else {
+                    (row.left + 4.0, row.right - 4.0 - sb_reserve)
+                };
                 self.fill_rr(
                     D2D_RECT_F {
-                        left: row.left + 4.0,
+                        left: hl_l,
                         top: row.top + 1.0,
-                        right: row.right - 4.0 - sb_reserve,
+                        right: hl_r,
                         bottom: row.bottom - 1.0,
                     },
                     6.0,
@@ -2696,13 +2796,18 @@ impl InstallerPainter {
             } else {
                 pal.text_body
             };
+            let (tx_l, tx_r) = if rtl {
+                (row.left + 10.0 + sb_reserve, row.right - 10.0)
+            } else {
+                (row.left + 10.0, row.right - 10.0 - sb_reserve)
+            };
             self.draw_text_dir(
                 loc.autonym,
                 &self.input_fmt,
                 D2D_RECT_F {
-                    left: row.left + 10.0,
+                    left: tx_l,
                     top: row.top,
-                    right: row.right - 10.0 - sb_reserve,
+                    right: tx_r,
                     bottom: row.bottom,
                 },
                 fg,
@@ -2718,7 +2823,11 @@ impl InstallerPainter {
             let thumb_h = ((visible_count as f32 / LOCALES.len() as f32) * track_h).max(20.0);
             let ratio = start as f32 / max_scroll as f32;
             let thumb_top = track_top + ratio * (track_h - thumb_h);
-            let sb_x = menu_rect.right - 8.0;
+            let sb_x = if rtl {
+                menu_rect.left + 4.0
+            } else {
+                menu_rect.right - 8.0
+            };
             self.fill_rr(
                 D2D_RECT_F {
                     left: sb_x,
@@ -2758,8 +2867,9 @@ impl InstallerPainter {
             return;
         }
         st.options_anim = st.current_options_anim();
+        self.ensure_locale_formats(st.locale.tag());
         let rtl = st.locale.is_rtl();
-        let s = st.locale.strings();
+        let s = &st.strings;
         let (fade_alpha, fade_dy) = st.fade_up_progress();
         let t = if st.reduced_motion {
             0.0
@@ -2958,13 +3068,8 @@ impl InstallerPainter {
                             rtl,
                             false,
                         );
-                        let desc = if let Some(ref old) = st.existing {
-                            st.locale.welcome_upgrade_desc(&old.version, APP_VERSION)
-                        } else {
-                            st.locale.welcome_install_desc(APP_VERSION)
-                        };
                         self.draw_text_dir(
-                            &desc,
+                            &st.welcome_desc,
                             &self.desc_fmt,
                             RectF::new(85.0, 208.0 + fade_dy, 470.0, 44.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
@@ -3215,9 +3320,8 @@ impl InstallerPainter {
                             rtl,
                             false,
                         );
-                        let udesc = st.locale.uninstall_desc(APP_VERSION);
                         self.draw_text_dir(
-                            &udesc,
+                            &st.uninstall_desc,
                             &self.desc_fmt,
                             RectF::new(72.0, 170.0 + fade_dy, 496.0, 42.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
@@ -3601,7 +3705,7 @@ impl InstallerPainter {
     }
 
     fn draw_options_sheet(&self, st: &UiState, rtl: bool, pal: &InstallerPalette) {
-        let s = st.locale.strings();
+        let s = &st.strings;
         let sheet_y = TITLEBAR_H + (1.0 - st.options_anim) * CARD_H;
         let sheet_rect = RectF::new(0.0, sheet_y, CARD_W, CARD_H - TITLEBAR_H).d2d();
 
@@ -3867,9 +3971,8 @@ impl InstallerPainter {
                 None,
             );
         }
-        let disk_note = st.locale.disk_space_note(estimated_size_mb());
         self.draw_text_dir(
-            &disk_note,
+            &st.disk_space_note,
             &self.check_fmt,
             RectF::new(24.0, sheet_y + 320.0, CARD_W - 48.0 - 170.0, 40.0)
                 .mirror(rtl)
@@ -3905,7 +4008,7 @@ fn render_layered(hwnd: HWND) {
         PAINTER.with(|pcell| {
             let mut pguard = pcell.borrow_mut();
             if pguard.is_none() {
-                *pguard = InstallerPainter::new().ok();
+                *pguard = InstallerPainter::new(st.locale.tag()).ok();
             }
             if let Some(painter) = pguard.as_mut() {
                 painter.render(hwnd, st);
@@ -4306,11 +4409,16 @@ mod tests {
         for loc_info in LOCALES {
             let loc = Locale(loc_info);
             let s = loc.strings();
-            let err = ops::OpError::system(&s.err_shortcuts, "IPersistFile failed: 0x80070005");
+            let err = ops::OpError::system(
+                &s.err_shortcuts,
+                &s.err_details_prefix,
+                "IPersistFile failed: 0x80070005",
+            );
             assert!(!err.user_message.contains("IPersistFile"));
             assert!(!err.user_message.contains("0x80070005"));
             assert!(err.technical_detail.contains("IPersistFile"));
             assert!(err.technical_detail.contains(&err.user_message));
+            assert!(err.technical_detail.contains(&s.err_details_prefix));
         }
     }
 }

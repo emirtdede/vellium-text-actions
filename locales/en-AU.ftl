@@ -254,6 +254,7 @@ installer-err-copy-files = Could not copy the application files. Close Context A
 installer-err-shortcuts = Could not update shortcuts or Windows registration. Changes were rolled back.
 installer-err-remove-files = Could not remove the application files. A file may be in use or access was denied.
 installer-err-generic-install = Installation could not be completed due to a system error.
+installer-err-details-prefix = Details:
 installer-val-empty = Install folder cannot be empty.
 installer-val-control = Install folder cannot contain control characters.
 installer-val-absolute = Install folder must be an absolute path.

@@ -242,6 +242,7 @@ installer-err-copy-files = Ilova fayllarini nusxalab boʻlmadi. Context Actions 
 installer-err-shortcuts = Yorliqlar yoki Windows roʻyxatini yangilab boʻlmadi. Oʻzgarishlar bekor qilindi.
 installer-err-remove-files = Ilova fayllarini oʻchirib boʻlmadi. Fayl band boʻlishi yoki ruxsat rad etilgan boʻlishi mumkin.
 installer-err-generic-install = Tizim xatosi sababli oʻrnatish yakunlanmadi.
+installer-err-details-prefix = Tafsilotlar:
 installer-val-empty = Oʻrnatish jildi boʻsh boʻlishi mumkin emas.
 installer-val-control = Oʻrnatish jildida boshqaruv belgilari boʻlishi mumkin emas.
 installer-val-absolute = Oʻrnatish jildi mutlaq yoʻl boʻlishi kerak.

@@ -251,6 +251,7 @@ installer-err-copy-files = Rakenduse faile ei saanud kopeerida. Sulgege töötav
 installer-err-shortcuts = Otseteid või Windowsi registreerimist ei saanud uuendada. Muudatused tühistati.
 installer-err-remove-files = Rakenduse faile ei saanud eemaldada. Fail võib olla kasutuses või juurdepääs keelatud.
 installer-err-generic-install = Paigaldust ei saanud süsteemivea tõttu lõpetada.
+installer-err-details-prefix = Üksikasjad:
 installer-val-empty = Paigalduskaust ei saa olla tühi.
 installer-val-control = Paigalduskaust ei saa sisaldada juhtimärke.
 installer-val-absolute = Paigalduskaust peab olema absoluutne tee.

@@ -258,6 +258,7 @@ installer-err-copy-files = Súbory aplikácie sa nepodarilo skopírovať. Zavrit
 installer-err-shortcuts = Odkazy alebo registráciu Windows sa nepodarilo aktualizovať. Zmeny boli vrátené späť.
 installer-err-remove-files = Súbory aplikácie sa nepodarilo odstrániť. Súbor môže byť používaný alebo bol prístup odmietnutý.
 installer-err-generic-install = Inštaláciu nebolo možné dokončiť z dôvodu systémovej chyby.
+installer-err-details-prefix = Podrobnosti:
 installer-val-empty = Inštalačný priečinok nemôže byť prázdny.
 installer-val-control = Inštalačný priečinok nesmie obsahovať riadiace znaky.
 installer-val-absolute = Inštalačný priečinok musí byť absolútna cesta.

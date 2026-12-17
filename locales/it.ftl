@@ -254,6 +254,7 @@ installer-err-copy-files = Impossibile copiare i file dell'app. Chiudi Context A
 installer-err-shortcuts = Impossibile aggiornare collegamenti o registro Windows. Le modifiche sono state annullate.
 installer-err-remove-files = Impossibile rimuovere i file. Un file potrebbe essere in uso o l'accesso è negato.
 installer-err-generic-install = Impossibile completare l'installazione a causa di un errore di sistema.
+installer-err-details-prefix = Dettagli:
 installer-val-empty = La cartella di installazione non può essere vuota.
 installer-val-control = Il percorso non può contenere caratteri di controllo.
 installer-val-absolute = La cartella di installazione deve essere un percorso assoluto.

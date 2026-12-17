@@ -242,6 +242,7 @@ installer-err-copy-files = کپی فایل‌های برنامه ممکن نشد
 installer-err-shortcuts = به‌روزرسانی میانبرها یا ثبت ویندوز ممکن نشد. تغییرات بازگردانده شدند.
 installer-err-remove-files = حذف فایل‌های برنامه ممکن نشد. ممکن است فایلی در حال استفاده باشد یا دسترسی مجاز نباشد.
 installer-err-generic-install = به دلیل خطای سیستم، نصب کامل نشد.
+installer-err-details-prefix = جزئیات:
 installer-val-empty = پوشه نصب نمی‌تواند خالی باشد.
 installer-val-control = مسیر نصب نمی‌تواند شامل نویسه‌های کنترلی باشد.
 installer-val-absolute = پوشه نصب باید یک مسیر مطلق باشد.

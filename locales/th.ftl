@@ -242,6 +242,7 @@ installer-err-copy-files = ไม่สามารถคัดลอกไฟ�
 installer-err-shortcuts = ไม่สามารถอัปเดตทางลัดหรือรีจิสทรี Windows ได้ ย้อนกลับการเปลี่ยนแปลงแล้ว
 installer-err-remove-files = ไม่สามารถลบไฟล์แอปได้ ไฟล์อาจถูกใช้งานอยู่หรือไม่มีสิทธิ์เข้าถึง
 installer-err-generic-install = ไม่สามารถติดตั้งให้เสร็จสิ้นได้เนื่องจากข้อผิดพลาดของระบบ
+installer-err-details-prefix = รายละเอียด:
 installer-val-empty = โฟลเดอร์ติดตั้งต้องไม่ว่างเปล่า
 installer-val-control = เส้นทางติดตั้งต้องไม่มีอักขระควบคุม
 installer-val-absolute = โฟลเดอร์ติดตั้งต้องเป็นเส้นทางแบบสมบูรณ์

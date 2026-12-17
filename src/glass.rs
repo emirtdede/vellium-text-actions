@@ -882,20 +882,21 @@ impl Glass {
                     } else {
                         ink_enabled
                     });
-                    let hub_label: Vec<_> = active.label(confirmed).encode_utf16().collect();
-                    dc.DrawText(
-                        &hub_label,
-                        &self.hub_format,
-                        &rect(
-                            center.X - hub_r + 5.0,
-                            center.Y - hub_r + 4.0,
-                            center.X + hub_r - 5.0,
-                            center.Y + hub_r - 4.0,
-                        ),
-                        &brush,
-                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                        DWRITE_MEASURING_MODE_NATURAL,
-                    );
+                    crate::i18n::with_wide(active.label_key(confirmed), |hub_label| {
+                        dc.DrawText(
+                            hub_label,
+                            &self.hub_format,
+                            &rect(
+                                center.X - hub_r + 5.0,
+                                center.Y - hub_r + 4.0,
+                                center.X + hub_r - 5.0,
+                                center.Y + hub_r - 4.0,
+                            ),
+                            &brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
                 } else {
                     let emblem = if high_contrast {
                         ink_enabled
@@ -977,7 +978,6 @@ impl Glass {
                     }
                 }
                 if toolbar.content != 1 {
-                    let label: Vec<_> = action.label(confirmed).encode_utf16().collect();
                     let (text_top, text_bottom) = if toolbar.content == 2 {
                         if wheel_mode { (0.0, 62.0) } else { (0.0, 64.0) }
                     } else if wheel_mode {
@@ -985,14 +985,16 @@ impl Glass {
                     } else {
                         (34.0, 57.0)
                     };
-                    dc.DrawText(
-                        &label,
-                        &self.format,
-                        &rect(left, top + text_top, left + 76.0, top + text_bottom),
-                        &brush,
-                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                        DWRITE_MEASURING_MODE_NATURAL,
-                    );
+                    crate::i18n::with_wide(action.label_key(confirmed), |label| {
+                        dc.DrawText(
+                            label,
+                            &self.format,
+                            &rect(left, top + text_top, left + 76.0, top + text_bottom),
+                            &brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
                 }
             }
             for (row, label, left, top, width, enabled) in toolbar.panel_rows() {

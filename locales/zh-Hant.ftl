@@ -242,6 +242,7 @@ installer-err-copy-files = 無法複製應用程式檔案，請關閉執行中�
 installer-err-shortcuts = 無法更新捷徑或 Windows 登錄資訊，已復原變更。
 installer-err-remove-files = 無法移除應用程式檔案，檔案可能正在使用或拒絕存取。
 installer-err-generic-install = 因系統錯誤而無法完成安裝。
+installer-err-details-prefix = 詳細資料：
 installer-val-empty = 安裝資料夾不可為空。
 installer-val-control = 安裝路徑不可包含控制字元。
 installer-val-absolute = 安裝資料夾必須為絕對路徑。

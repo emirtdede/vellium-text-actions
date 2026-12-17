@@ -242,6 +242,7 @@ installer-err-copy-files = Uygulama dosyaları kopyalanamadı. Context Actions a
 installer-err-shortcuts = Kısayollar veya Windows kurulum kaydı güncellenemedi. Değişiklikler geri alındı.
 installer-err-remove-files = Uygulama dosyaları kaldırılamadı. Dosya kullanımda olabilir veya erişim izni yok.
 installer-err-generic-install = Sistem hatası nedeniyle kurulum tamamlanamadı.
+installer-err-details-prefix = Ayrıntılar:
 installer-val-empty = Kurulum klasörü boş bırakılamaz.
 installer-val-control = Kurulum yolu geçersiz kontrol karakterleri içeremez.
 installer-val-absolute = Kurulum klasörü mutlak bir dosya yolu olmalıdır.

@@ -242,6 +242,7 @@ installer-err-copy-files = Sega ni lavetaki rawa na faile. Sogota na Context Act
 installer-err-shortcuts = Sega ni vakavoutaki rawa na sala lekaleka se volayaca Windows. Sa vakalesui na veisau.
 installer-err-remove-files = Sega ni kau tani rawa na faile. E rawa ni vakayagataki tiko e dua na faile se sega na veivakadonui.
 installer-err-generic-install = Sega ni oti rawa na vakacurumi ena vuku ni cala ni ivakarau.
+installer-err-details-prefix = Itukutuku:
 installer-val-empty = E sega ni rawa ni lala na katonivola ni vakacurumi.
 installer-val-control = E sega ni rawa ni tiko na matanivola ni lewa ena katonivola.
 installer-val-absolute = Na katonivola ni vakacurumi e dodonu me sala taucoko.

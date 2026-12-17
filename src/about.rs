@@ -274,7 +274,7 @@ struct LicenseEntry {
     url: Option<&'static str>,
 }
 
-const LICENSES: [LicenseEntry; 10] = [
+const LICENSES: [LicenseEntry; 11] = [
     LicenseEntry {
         name: "windows",
         version: "v0.62.2",
@@ -309,6 +309,13 @@ const LICENSES: [LicenseEntry; 10] = [
         license: "MIT / Apache-2.0",
         author: "© UNIC Contributors",
         url: Some("https://crates.io/crates/unic-langid"),
+    },
+    LicenseEntry {
+        name: "miniz_oxide",
+        version: "v0.9.1",
+        license: "MIT / Apache-2.0",
+        author: "© miniz_oxide Contributors",
+        url: Some("https://crates.io/crates/miniz_oxide"),
     },
     LicenseEntry {
         name: "base64",
@@ -377,6 +384,91 @@ impl LogicalRect {
             bottom: self.bottom - scroll,
         }
     }
+
+    const fn mirror(self, rtl: bool) -> Self {
+        if rtl {
+            Self {
+                left: LOGICAL_W - self.right,
+                top: self.top,
+                right: LOGICAL_W - self.left,
+                bottom: self.bottom,
+            }
+        } else {
+            self
+        }
+    }
+}
+
+fn scrollbar_x(rtl: bool) -> f32 {
+    if rtl {
+        LOGICAL_W - SCROLLBAR_X - SCROLLBAR_W
+    } else {
+        SCROLLBAR_X
+    }
+}
+
+fn content_span_x(rtl: bool) -> (f32, f32) {
+    if rtl {
+        (LOGICAL_W - CONTENT_RIGHT, LOGICAL_W - PAD_X)
+    } else {
+        (PAD_X, CONTENT_RIGHT)
+    }
+}
+
+fn inline_rect(
+    box_rc: D2D_RECT_F,
+    start_pad: f32,
+    end_pad: f32,
+    top: f32,
+    bottom: f32,
+    rtl: bool,
+) -> D2D_RECT_F {
+    if rtl {
+        d2d_rect(box_rc.left + end_pad, top, box_rc.right - start_pad, bottom)
+    } else {
+        d2d_rect(box_rc.left + start_pad, top, box_rc.right - end_pad, bottom)
+    }
+}
+
+fn inline_box(
+    box_rc: D2D_RECT_F,
+    start_off: f32,
+    width: f32,
+    top: f32,
+    bottom: f32,
+    rtl: bool,
+) -> D2D_RECT_F {
+    if rtl {
+        d2d_rect(
+            box_rc.right - start_off - width,
+            top,
+            box_rc.right - start_off,
+            bottom,
+        )
+    } else {
+        d2d_rect(
+            box_rc.left + start_off,
+            top,
+            box_rc.left + start_off + width,
+            bottom,
+        )
+    }
+}
+
+fn inline_start_x(box_rc: D2D_RECT_F, start_off: f32, elem_w: f32, rtl: bool) -> f32 {
+    if rtl {
+        box_rc.right - start_off - elem_w
+    } else {
+        box_rc.left + start_off
+    }
+}
+
+fn inline_end_center_x(box_rc: D2D_RECT_F, end_off: f32, rtl: bool) -> f32 {
+    if rtl {
+        box_rc.left + end_off
+    } else {
+        box_rc.right - end_off
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -411,7 +503,7 @@ struct Layout {
     social_cards: [LogicalRect; 8],
     ms_panel: LogicalRect,
     ms_rows: [LogicalRect; 5],
-    license_cards: [LogicalRect; 10],
+    license_cards: [LogicalRect; 11],
     contacts_title_y: f32,
     legal_title_y: f32,
     social_title_y: f32,
@@ -419,7 +511,7 @@ struct Layout {
     content_height: f32,
 }
 
-fn compute_layout() -> Layout {
+fn compute_layout(rtl: bool) -> Layout {
     let total_w = CONTENT_RIGHT - PAD_X; // 826
     let hero_y = 78.0;
     let hero_h = 264.0;
@@ -454,9 +546,9 @@ fn compute_layout() -> Layout {
         let row = (i / 3) as f32;
         let x = PAD_X + col * (col3_w + col3_gap);
         let y = contacts_top + row * (contact_h + contact_row_gap);
-        contact_cards[i] = LogicalRect::new(x, y, col3_w, contact_h);
-        contact_emails[i] = LogicalRect::new(x + 12.0, y + 8.0, col3_w - 92.0, 22.0);
-        contact_copies[i] = LogicalRect::new(x + col3_w - 76.0, y + 8.0, 66.0, 22.0);
+        contact_cards[i] = LogicalRect::new(x, y, col3_w, contact_h).mirror(rtl);
+        contact_emails[i] = LogicalRect::new(x + 12.0, y + 8.0, col3_w - 92.0, 22.0).mirror(rtl);
+        contact_copies[i] = LogicalRect::new(x + col3_w - 76.0, y + 8.0, 66.0, 22.0).mirror(rtl);
     }
 
     let legal_title_y = contacts_top + 2.0 * contact_h + contact_row_gap + 22.0;
@@ -469,7 +561,7 @@ fn compute_layout() -> Layout {
         let row = (i / 3) as f32;
         let x = PAD_X + col * (col3_w + col3_gap);
         let y = legal_top + row * (legal_h + legal_row_gap);
-        *slot = LogicalRect::new(x, y, col3_w, legal_h);
+        *slot = LogicalRect::new(x, y, col3_w, legal_h).mirror(rtl);
     }
 
     let social_title_y = legal_top + 5.0 * legal_h + 4.0 * legal_row_gap + 22.0;
@@ -485,13 +577,13 @@ fn compute_layout() -> Layout {
         let row = (i / 4) as f32;
         let x = PAD_X + col * (social_col_w + social_col_gap);
         let y = social_top + row * (social_row_h + social_row_gap);
-        *slot = LogicalRect::new(x, y, social_col_w, social_row_h);
+        *slot = LogicalRect::new(x, y, social_col_w, social_row_h).mirror(rtl);
     }
 
     let ms_x = PAD_X + social_section_w + 14.0;
-    let ms_w = CONTENT_RIGHT - ms_x; // 392
+    let ms_w = CONTENT_RIGHT - ms_x; // 344
     let ms_h = 2.0 * social_row_h + social_row_gap; // 158
-    let ms_panel = LogicalRect::new(ms_x, social_top, ms_w, ms_h);
+    let ms_panel = LogicalRect::new(ms_x, social_top, ms_w, ms_h).mirror(rtl);
     let ms_row_h = (ms_h - 8.0) / 5.0; // 30
     let mut ms_rows = [LogicalRect::new(0.0, 0.0, 0.0, 0.0); 5];
     for (i, slot) in ms_rows.iter_mut().enumerate() {
@@ -500,7 +592,8 @@ fn compute_layout() -> Layout {
             social_top + 4.0 + i as f32 * ms_row_h,
             ms_w - 8.0,
             ms_row_h,
-        );
+        )
+        .mirror(rtl);
     }
 
     let licenses_title_y = social_top + ms_h + 22.0;
@@ -509,25 +602,25 @@ fn compute_layout() -> Layout {
     let col4_w = (total_w - col4_gap * 3.0) / 4.0;
     let lic_h = 72.0;
     let lic_row_gap = 10.0;
-    let mut license_cards = [LogicalRect::new(0.0, 0.0, 0.0, 0.0); 10];
+    let mut license_cards = [LogicalRect::new(0.0, 0.0, 0.0, 0.0); 11];
     for (i, slot) in license_cards.iter_mut().enumerate() {
         let col = (i % 4) as f32;
         let row = (i / 4) as f32;
         let x = PAD_X + col * (col4_w + col4_gap);
         let y = licenses_top + row * (lic_h + lic_row_gap);
-        *slot = LogicalRect::new(x, y, col4_w, lic_h);
+        *slot = LogicalRect::new(x, y, col4_w, lic_h).mirror(rtl);
     }
 
     let lic_rows = LICENSES.len().div_ceil(4) as f32;
     let content_height = licenses_top + lic_rows * lic_h + (lic_rows - 1.0) * lic_row_gap + 24.0;
     Layout {
-        hero_left,
-        hero_right,
-        site_link,
-        github_link,
-        sponsor_link,
-        copy_sig,
-        company_box,
+        hero_left: hero_left.mirror(rtl),
+        hero_right: hero_right.mirror(rtl),
+        site_link: site_link.mirror(rtl),
+        github_link: github_link.mirror(rtl),
+        sponsor_link: sponsor_link.mirror(rtl),
+        copy_sig: copy_sig.mirror(rtl),
+        company_box: company_box.mirror(rtl),
         contact_cards,
         contact_emails,
         contact_copies,
@@ -544,9 +637,18 @@ fn compute_layout() -> Layout {
     }
 }
 
+fn layout_for(rtl: bool) -> &'static Layout {
+    static LTR_LAYOUT: OnceLock<Layout> = OnceLock::new();
+    static RTL_LAYOUT: OnceLock<Layout> = OnceLock::new();
+    if rtl {
+        RTL_LAYOUT.get_or_init(|| compute_layout(true))
+    } else {
+        LTR_LAYOUT.get_or_init(|| compute_layout(false))
+    }
+}
+
 fn layout() -> &'static Layout {
-    static LAYOUT: OnceLock<Layout> = OnceLock::new();
-    LAYOUT.get_or_init(compute_layout)
+    layout_for(i18n::is_rtl())
 }
 
 #[derive(Default)]
@@ -739,8 +841,8 @@ fn clamp_scroll(scroll: f32, viewport_h: f32) -> f32 {
     scroll.clamp(0.0, max_scroll(viewport_h))
 }
 
-fn scrollbar_thumb_rect(scroll: f32, viewport_h: f32) -> Option<LogicalRect> {
-    let layout = layout();
+fn scrollbar_thumb_rect_dir(scroll: f32, viewport_h: f32, rtl: bool) -> Option<LogicalRect> {
+    let layout = layout_for(rtl);
     let max = (layout.content_height - viewport_h).max(0.0);
     if max <= 0.5 {
         return None;
@@ -750,20 +852,35 @@ fn scrollbar_thumb_rect(scroll: f32, viewport_h: f32) -> Option<LogicalRect> {
     let thumb_h = (track_h * (viewport_h / layout.content_height)).clamp(34.0, track_h);
     let ratio = (scroll / max).clamp(0.0, 1.0);
     let thumb_y = track_top + ratio * (track_h - thumb_h);
-    Some(LogicalRect::new(SCROLLBAR_X, thumb_y, SCROLLBAR_W, thumb_h))
+    Some(LogicalRect::new(
+        scrollbar_x(rtl),
+        thumb_y,
+        SCROLLBAR_W,
+        thumb_h,
+    ))
 }
 
-fn hit_test(x: f32, y: f32, scroll: f32, viewport_h: f32) -> Option<Hit> {
-    if let Some(thumb) = scrollbar_thumb_rect(scroll, viewport_h) {
+fn scrollbar_thumb_rect(scroll: f32, viewport_h: f32) -> Option<LogicalRect> {
+    scrollbar_thumb_rect_dir(scroll, viewport_h, i18n::is_rtl())
+}
+
+fn hit_test_dir(x: f32, y: f32, scroll: f32, viewport_h: f32, rtl: bool) -> Option<Hit> {
+    if let Some(thumb) = scrollbar_thumb_rect_dir(scroll, viewport_h, rtl) {
         if thumb.contains(x, y) {
             return Some(Hit::ScrollThumb);
         }
-        if (SCROLLBAR_X - 4.0..=LOGICAL_W).contains(&x) && (8.0..=viewport_h - 8.0).contains(&y) {
+        let sb_x = scrollbar_x(rtl);
+        let in_track_x = if rtl {
+            (0.0..=sb_x + SCROLLBAR_W + 4.0).contains(&x)
+        } else {
+            (sb_x - 4.0..=LOGICAL_W).contains(&x)
+        };
+        if in_track_x && (8.0..=viewport_h - 8.0).contains(&y) {
             return Some(Hit::ScrollTrack);
         }
     }
     let cy = y + scroll;
-    let l = layout();
+    let l = layout_for(rtl);
     if l.site_link.contains(x, cy) {
         return Some(Hit::SiteLink);
     }
@@ -808,6 +925,10 @@ fn hit_test(x: f32, y: f32, scroll: f32, viewport_h: f32) -> Option<Hit> {
         }
     }
     None
+}
+
+fn hit_test(x: f32, y: f32, scroll: f32, viewport_h: f32) -> Option<Hit> {
+    hit_test_dir(x, y, scroll, viewport_h, i18n::is_rtl())
 }
 
 fn is_pointer_hit(hit: Option<Hit>) -> bool {
@@ -1451,6 +1572,7 @@ struct AboutPainter {
     center_small_fmt: IDWriteTextFormat,
     badge_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
+    wide_buf: RefCell<Vec<u16>>,
     recreate_streak: u8,
 }
 
@@ -1620,18 +1742,24 @@ impl AboutPainter {
                 center_small_fmt,
                 badge_fmt,
                 buffer,
+                wide_buf: RefCell::new(Vec::with_capacity(128)),
                 recreate_streak: 0,
             })
         }
     }
 
-    fn text(&self, text: &str, fmt: &IDWriteTextFormat, bounds: D2D_RECT_F, color: D2D1_COLOR_F) {
-        let wide: Vec<u16> = text.encode_utf16().collect();
+    fn draw_wide(
+        &self,
+        wide: &[u16],
+        fmt: &IDWriteTextFormat,
+        bounds: D2D_RECT_F,
+        color: D2D1_COLOR_F,
+    ) {
         // SAFETY: Active BeginDraw..EndDraw context on UI thread.
         unsafe {
             self.brush.SetColor(&color);
             self.target.DrawText(
-                &wide,
+                wide,
                 fmt,
                 &bounds,
                 &self.brush,
@@ -1639,6 +1767,23 @@ impl AboutPainter {
                 DWRITE_MEASURING_MODE_NATURAL,
             );
         }
+    }
+
+    fn text(&self, text: &str, fmt: &IDWriteTextFormat, bounds: D2D_RECT_F, color: D2D1_COLOR_F) {
+        let mut wide = self.wide_buf.borrow_mut();
+        wide.clear();
+        wide.extend(text.encode_utf16());
+        self.draw_wide(&wide, fmt, bounds, color);
+    }
+
+    fn text_key(
+        &self,
+        key: &str,
+        fmt: &IDWriteTextFormat,
+        bounds: D2D_RECT_F,
+        color: D2D1_COLOR_F,
+    ) {
+        i18n::with_wide(key, |wide| self.draw_wide(wide, fmt, bounds, color));
     }
 
     fn round_box(&self, bounds: D2D_RECT_F, radius: f32, fill: D2D1_COLOR_F, border: D2D1_COLOR_F) {
@@ -1933,8 +2078,12 @@ impl AboutPainter {
             (p.inset, p.border, p.muted)
         };
         self.round_box(bounds, 6.0, fill, border);
-        let label = i18n::t(if copied { "about-copied" } else { "about-copy" });
-        self.text(&label, &self.center_small_fmt, bounds, text_color);
+        self.text_key(
+            if copied { "about-copied" } else { "about-copy" },
+            &self.center_small_fmt,
+            bounds,
+            text_color,
+        );
     }
 
     fn paint(&mut self, dc: HDC, client: RECT) -> bool {
@@ -1966,7 +2115,9 @@ impl AboutPainter {
             )
         });
         let p = current_palette();
-        let l = layout();
+        let rtl = i18n::is_rtl();
+        let l = layout_for(rtl);
+        let (content_l, content_r) = content_span_x(rtl);
 
         // SAFETY: buffer.dc() holds a valid 32-bit DIBSection of at least width x height pixels.
         unsafe {
@@ -1984,67 +2135,58 @@ impl AboutPainter {
             self.target.Clear(Some(&p.bg));
 
             // Header
-            self.text(
-                &i18n::t("about-heading"),
+            self.text_key(
+                "about-heading",
                 &self.title_fmt,
-                d2d_rect(PAD_X, 16.0 - scroll, CONTENT_RIGHT, 44.0 - scroll),
+                d2d_rect(content_l, 16.0 - scroll, content_r, 44.0 - scroll),
                 p.text,
             );
-            self.text(
-                &i18n::t("about-subtitle"),
+            self.text_key(
+                "about-subtitle",
                 &self.small_fmt,
-                d2d_rect(PAD_X, 46.0 - scroll, CONTENT_RIGHT, 66.0 - scroll),
+                d2d_rect(content_l, 46.0 - scroll, content_r, 66.0 - scroll),
                 p.muted,
             );
 
             // Hero Left Card: Product + Corporate Identity + Official Vellium Signature
             let hl = l.hero_left.to_d2d(scroll);
             self.round_box(hl, 12.0, p.card, p.border);
-            self.draw_app_badge(hl.left + 18.0, hl.top + 16.0, 42.0, &p);
+            self.draw_app_badge(inline_start_x(hl, 18.0, 42.0, rtl), hl.top + 16.0, 42.0, &p);
             self.text(
                 "Context Actions",
                 &self.card_title_fmt,
-                d2d_rect(
-                    hl.left + 72.0,
-                    hl.top + 16.0,
-                    hl.right - 18.0,
-                    hl.top + 38.0,
-                ),
+                inline_rect(hl, 72.0, 18.0, hl.top + 16.0, hl.top + 38.0, rtl),
                 p.text,
             );
             let sub_ver = format!("v{APP_VERSION} · {COMPANY_NAME}");
             self.text(
                 &sub_ver,
                 &self.small_fmt,
-                d2d_rect(
-                    hl.left + 72.0,
-                    hl.top + 39.0,
-                    hl.right - 18.0,
-                    hl.top + 56.0,
-                ),
+                inline_rect(hl, 72.0, 18.0, hl.top + 39.0, hl.top + 56.0, rtl),
                 p.muted,
             );
 
-            // Metadata grid (2x3)
-            let c1 = hl.left + 18.0;
-            let c2 = hl.left + 272.0;
+            // Metadata grid (2x3, mirrored columns in RTL)
+            let col1_w = 242.0;
+            let col2_off = 272.0;
+            let col2_w = (hl.right - hl.left - col2_off - 18.0).max(160.0);
             // Row A
-            self.text(
-                &i18n::t("about-entity"),
+            self.text_key(
+                "about-entity",
                 &self.small_fmt,
-                d2d_rect(c1, hl.top + 72.0, c2 - 12.0, hl.top + 88.0),
+                inline_box(hl, 18.0, col1_w, hl.top + 72.0, hl.top + 88.0, rtl),
                 p.subtle,
             );
             self.text(
                 COMPANY_NAME,
                 &self.small_bold_fmt,
-                d2d_rect(c1, hl.top + 90.0, c2 - 12.0, hl.top + 110.0),
+                inline_box(hl, 18.0, col1_w, hl.top + 90.0, hl.top + 110.0, rtl),
                 p.text,
             );
-            self.text(
-                &i18n::t("about-website"),
+            self.text_key(
+                "about-website",
                 &self.small_fmt,
-                d2d_rect(c2, hl.top + 72.0, hl.right - 18.0, hl.top + 88.0),
+                inline_box(hl, col2_off, col2_w, hl.top + 72.0, hl.top + 88.0, rtl),
                 p.subtle,
             );
             let site_color = if hover == Some(Hit::SiteLink) {
@@ -2052,19 +2194,23 @@ impl AboutPainter {
             } else {
                 p.accent
             };
-            self.text(
-                "vellium.dev",
-                &self.small_bold_fmt,
-                d2d_rect(c2, hl.top + 90.0, c2 + 68.0, hl.top + 110.0),
+            let site_txt = inline_box(hl, col2_off, 68.0, hl.top + 90.0, hl.top + 110.0, rtl);
+            self.text("vellium.dev", &self.small_bold_fmt, site_txt, site_color);
+            self.draw_external_icon(
+                if rtl {
+                    site_txt.left - 8.0
+                } else {
+                    site_txt.right + 8.0
+                },
+                hl.top + 100.0,
                 site_color,
             );
-            self.draw_external_icon(c2 + 76.0, hl.top + 100.0, site_color);
 
             // Row B
-            self.text(
-                &i18n::t("about-github"),
+            self.text_key(
+                "about-github",
                 &self.small_fmt,
-                d2d_rect(c1, hl.top + 118.0, c2 - 12.0, hl.top + 134.0),
+                inline_box(hl, 18.0, col1_w, hl.top + 118.0, hl.top + 134.0, rtl),
                 p.subtle,
             );
             let gh_color = if hover == Some(Hit::GitHubLink) {
@@ -2072,32 +2218,41 @@ impl AboutPainter {
             } else {
                 p.accent
             };
+            let gh_txt = inline_box(hl, 18.0, 140.0, hl.top + 136.0, hl.top + 156.0, rtl);
             self.text(
                 "github.com/VelliumHQ",
                 &self.small_bold_fmt,
-                d2d_rect(c1, hl.top + 136.0, c1 + 140.0, hl.top + 156.0),
+                gh_txt,
                 gh_color,
             );
-            self.draw_external_icon(c1 + 150.0, hl.top + 146.0, gh_color);
+            self.draw_external_icon(
+                if rtl {
+                    gh_txt.left - 10.0
+                } else {
+                    gh_txt.right + 10.0
+                },
+                hl.top + 146.0,
+                gh_color,
+            );
 
             if menu::is_msix_packaged() {
-                self.text(
-                    &i18n::t("about-channel"),
+                self.text_key(
+                    "about-channel",
                     &self.small_fmt,
-                    d2d_rect(c2, hl.top + 118.0, hl.right - 18.0, hl.top + 134.0),
+                    inline_box(hl, col2_off, col2_w, hl.top + 118.0, hl.top + 134.0, rtl),
                     p.subtle,
                 );
                 self.text(
                     "Microsoft Store (MSIX)",
                     &self.small_bold_fmt,
-                    d2d_rect(c2, hl.top + 136.0, hl.right - 18.0, hl.top + 156.0),
+                    inline_box(hl, col2_off, col2_w, hl.top + 136.0, hl.top + 156.0, rtl),
                     p.text,
                 );
             } else {
-                self.text(
-                    &i18n::t("about-sponsor"),
+                self.text_key(
+                    "about-sponsor",
                     &self.small_fmt,
-                    d2d_rect(c2, hl.top + 118.0, hl.right - 18.0, hl.top + 134.0),
+                    inline_box(hl, col2_off, col2_w, hl.top + 118.0, hl.top + 134.0, rtl),
                     p.subtle,
                 );
                 let sp_color = if hover == Some(Hit::SponsorLink) {
@@ -2105,46 +2260,55 @@ impl AboutPainter {
                 } else {
                     p.accent
                 };
+                let sp_txt = inline_box(hl, col2_off, 168.0, hl.top + 136.0, hl.top + 156.0, rtl);
                 self.text(
                     "GitHub Sponsors (emirtdede)",
                     &self.small_bold_fmt,
-                    d2d_rect(c2, hl.top + 136.0, c2 + 168.0, hl.top + 156.0),
+                    sp_txt,
                     sp_color,
                 );
-                self.draw_external_icon(c2 + 178.0, hl.top + 146.0, sp_color);
+                self.draw_external_icon(
+                    if rtl {
+                        sp_txt.left - 10.0
+                    } else {
+                        sp_txt.right + 10.0
+                    },
+                    hl.top + 146.0,
+                    sp_color,
+                );
             }
 
             // Row C
-            self.text(
-                &i18n::t("about-msix-publisher"),
+            self.text_key(
+                "about-msix-publisher",
                 &self.small_fmt,
-                d2d_rect(c1, hl.top + 164.0, c2 - 12.0, hl.top + 180.0),
+                inline_box(hl, 18.0, col1_w, hl.top + 164.0, hl.top + 180.0, rtl),
                 p.subtle,
             );
             self.text(
                 MSIX_DISPLAY_NAME,
                 &self.small_bold_fmt,
-                d2d_rect(c1, hl.top + 181.0, c2 - 12.0, hl.top + 197.0),
+                inline_box(hl, 18.0, col1_w, hl.top + 181.0, hl.top + 197.0, rtl),
                 p.text,
             );
             self.text(
                 MSIX_PUBLISHER_CN,
                 &self.mono_fmt,
-                d2d_rect(c1, hl.top + 197.0, c2 + 8.0, hl.top + 212.0),
+                inline_box(hl, 18.0, col1_w + 18.0, hl.top + 197.0, hl.top + 212.0, rtl),
                 p.subtle,
             );
 
-            self.text(
-                &i18n::t("about-version"),
+            self.text_key(
+                "about-version",
                 &self.small_fmt,
-                d2d_rect(c2, hl.top + 164.0, hl.right - 18.0, hl.top + 180.0),
+                inline_box(hl, col2_off, col2_w, hl.top + 164.0, hl.top + 180.0, rtl),
                 p.subtle,
             );
             let ver_year = format!("{APP_VERSION} · © {COPYRIGHT_YEAR}");
             self.text(
                 &ver_year,
                 &self.small_bold_fmt,
-                d2d_rect(c2, hl.top + 181.0, hl.right - 18.0, hl.top + 201.0),
+                inline_box(hl, col2_off, col2_w, hl.top + 181.0, hl.top + 201.0, rtl),
                 p.text,
             );
 
@@ -2164,17 +2328,16 @@ impl AboutPainter {
                 1.0,
                 None,
             );
-            self.draw_vellium_logo(hl.left + 18.0, hl.bottom - 34.0, p.text);
+            self.draw_vellium_logo(
+                inline_start_x(hl, 18.0, 22.0, rtl),
+                hl.bottom - 34.0,
+                p.text,
+            );
             let sig_text = format!("© {COPYRIGHT_YEAR} {COMPANY_NAME}");
             self.text(
                 &sig_text,
                 &self.small_bold_fmt,
-                d2d_rect(
-                    hl.left + 48.0,
-                    hl.bottom - 37.0,
-                    hl.right - 104.0,
-                    hl.bottom - 13.0,
-                ),
+                inline_rect(hl, 48.0, 104.0, hl.bottom - 37.0, hl.bottom - 13.0, rtl),
                 p.text,
             );
             self.draw_copy_pill(
@@ -2187,27 +2350,17 @@ impl AboutPainter {
             // Hero Right Card: Privacy & Local Security Architecture
             let hr = l.hero_right.to_d2d(scroll);
             self.round_box(hr, 12.0, p.card, p.border);
-            self.draw_shield_icon(hr.left + 16.0, hr.top + 18.0, p.accent);
-            self.text(
-                &i18n::t("about-privacy-title"),
+            self.draw_shield_icon(inline_start_x(hr, 16.0, 12.0, rtl), hr.top + 18.0, p.accent);
+            self.text_key(
+                "about-privacy-title",
                 &self.small_bold_fmt,
-                d2d_rect(
-                    hr.left + 35.0,
-                    hr.top + 14.0,
-                    hr.right - 14.0,
-                    hr.top + 35.0,
-                ),
+                inline_rect(hr, 35.0, 14.0, hr.top + 14.0, hr.top + 35.0, rtl),
                 p.text,
             );
-            self.text(
-                &i18n::t("about-privacy-body"),
+            self.text_key(
+                "about-privacy-body",
                 &self.body_wrap_fmt,
-                d2d_rect(
-                    hr.left + 16.0,
-                    hr.top + 44.0,
-                    hr.right - 16.0,
-                    hr.bottom - 82.0,
-                ),
+                inline_rect(hr, 16.0, 16.0, hr.top + 44.0, hr.bottom - 82.0, rtl),
                 p.muted,
             );
             let cb = l.company_box.to_d2d(scroll);
@@ -2219,36 +2372,31 @@ impl AboutPainter {
                 if cb_hover { p.border_hover } else { p.border },
             );
             self.draw_info_icon(
-                cb.left + 18.0,
+                if rtl { cb.right - 18.0 } else { cb.left + 18.0 },
                 cb.top + 19.0,
                 if cb_hover { p.hover_icon } else { p.accent },
             );
-            self.text(
-                &i18n::t("about-store-source-title"),
+            self.text_key(
+                "about-store-source-title",
                 &self.small_bold_fmt,
-                d2d_rect(cb.left + 30.0, cb.top + 9.0, cb.right - 10.0, cb.top + 28.0),
+                inline_rect(cb, 30.0, 10.0, cb.top + 9.0, cb.top + 28.0, rtl),
                 if cb_hover { p.hover_text } else { p.text },
             );
-            self.text(
-                &i18n::t("about-store-source-link"),
+            self.text_key(
+                "about-store-source-link",
                 &self.small_fmt,
-                d2d_rect(
-                    cb.left + 30.0,
-                    cb.top + 31.0,
-                    cb.right - 10.0,
-                    cb.bottom - 8.0,
-                ),
+                inline_rect(cb, 30.0, 10.0, cb.top + 31.0, cb.bottom - 8.0, rtl),
                 if cb_hover { p.hover_text } else { p.accent },
             );
 
             // Section 2: Official Corporate Contact Addresses (6 @vellium.dev)
-            self.text(
-                &i18n::t("about-contacts-title"),
+            self.text_key(
+                "about-contacts-title",
                 &self.section_fmt,
                 d2d_rect(
-                    PAD_X,
+                    content_l,
                     l.contacts_title_y - scroll,
-                    CONTENT_RIGHT,
+                    content_r,
                     l.contacts_title_y + 20.0 - scroll,
                 ),
                 p.text,
@@ -2272,16 +2420,15 @@ impl AboutPainter {
                 } else {
                     p.accent
                 };
-                self.draw_mail_icon(card.left + 12.0, card.top + 14.0, email_color);
+                self.draw_mail_icon(
+                    inline_start_x(card, 12.0, 12.0, rtl),
+                    card.top + 14.0,
+                    email_color,
+                );
                 self.text(
                     item.email,
                     &self.small_bold_fmt,
-                    d2d_rect(
-                        card.left + 29.0,
-                        card.top + 9.0,
-                        card.right - 82.0,
-                        card.top + 29.0,
-                    ),
+                    inline_rect(card, 29.0, 82.0, card.top + 9.0, card.top + 29.0, rtl),
                     email_color,
                 );
                 self.draw_copy_pill(
@@ -2290,15 +2437,10 @@ impl AboutPainter {
                     copied_key == Some((i + 1) as u8),
                     &p,
                 );
-                self.text(
-                    &i18n::t(item.desc_key),
+                self.text_key(
+                    item.desc_key,
                     &self.small_fmt,
-                    d2d_rect(
-                        card.left + 12.0,
-                        card.top + 34.0,
-                        card.right - 12.0,
-                        card.bottom - 8.0,
-                    ),
+                    inline_rect(card, 12.0, 12.0, card.top + 34.0, card.bottom - 8.0, rtl),
                     if email_hovered {
                         p.hover_muted
                     } else {
@@ -2308,13 +2450,13 @@ impl AboutPainter {
             }
 
             // Section 3: Live Legal Documents (15 verified vellium.dev URLs)
-            self.text(
-                &i18n::t("about-legal-title"),
+            self.text_key(
+                "about-legal-title",
                 &self.section_fmt,
                 d2d_rect(
-                    PAD_X,
+                    content_l,
                     l.legal_title_y - scroll,
-                    CONTENT_RIGHT,
+                    content_r,
                     l.legal_title_y + 20.0 - scroll,
                 ),
                 p.text,
@@ -2328,27 +2470,32 @@ impl AboutPainter {
                     if hovered { p.tile_hover } else { p.tile },
                     if hovered { p.border_hover } else { p.border },
                 );
-                self.text(
-                    &i18n::t(item.label_key),
+                self.text_key(
+                    item.label_key,
                     &self.body_fmt,
-                    d2d_rect(card.left + 13.0, card.top, card.right - 28.0, card.bottom),
+                    inline_rect(card, 13.0, 28.0, card.top, card.bottom, rtl),
                     if hovered { p.hover_text } else { p.text },
                 );
                 self.draw_external_icon(
-                    card.right - 16.0,
+                    inline_end_center_x(card, 16.0, rtl),
                     (card.top + card.bottom) * 0.5,
                     if hovered { p.hover_icon } else { p.subtle },
                 );
             }
 
-            // Section 4: Social & Community (left) + Official Microsoft Reference Resources (right)
-            self.text(
-                &i18n::t("about-social-title"),
+            // Section 4: Social & Community + Official Microsoft Reference Resources
+            let (social_title_l, social_title_r) = if rtl {
+                (content_r - 468.0, content_r)
+            } else {
+                (content_l, content_l + 468.0)
+            };
+            self.text_key(
+                "about-social-title",
                 &self.section_fmt,
                 d2d_rect(
-                    PAD_X,
+                    social_title_l,
                     l.social_title_y - scroll,
-                    PAD_X + 468.0,
+                    social_title_r,
                     l.social_title_y + 20.0 - scroll,
                 ),
                 p.text,
@@ -2365,23 +2512,23 @@ impl AboutPainter {
                 self.text(
                     item.label,
                     &self.small_bold_fmt,
-                    d2d_rect(card.left + 10.0, card.top, card.right - 22.0, card.bottom),
+                    inline_rect(card, 10.0, 22.0, card.top, card.bottom, rtl),
                     if hovered { p.hover_text } else { p.text },
                 );
                 self.draw_external_icon(
-                    card.right - 13.0,
+                    inline_end_center_x(card, 13.0, rtl),
                     (card.top + card.bottom) * 0.5,
                     if hovered { p.hover_icon } else { p.subtle },
                 );
             }
 
-            self.text(
-                &i18n::t("about-msrefs-title"),
+            self.text_key(
+                "about-msrefs-title",
                 &self.section_fmt,
                 d2d_rect(
                     l.ms_panel.left,
                     l.social_title_y - scroll,
-                    CONTENT_RIGHT,
+                    l.ms_panel.right,
                     l.social_title_y + 20.0 - scroll,
                 ),
                 p.text,
@@ -2410,38 +2557,38 @@ impl AboutPainter {
                         None,
                     );
                 }
-                self.text(
-                    &i18n::t(item.label_key),
+                self.text_key(
+                    item.label_key,
                     &self.small_fmt,
-                    d2d_rect(row.left + 10.0, row.top, row.right - 26.0, row.bottom),
+                    inline_rect(row, 10.0, 26.0, row.top, row.bottom, rtl),
                     if hovered { p.hover_text } else { p.muted },
                 );
                 self.draw_external_icon(
-                    row.right - 14.0,
+                    inline_end_center_x(row, 14.0, rtl),
                     (row.top + row.bottom) * 0.5,
                     if hovered { p.hover_icon } else { p.subtle },
                 );
             }
 
             // Section 5: Third-Party Open Source Licenses (real Rust dependencies + upstream notice)
-            self.text(
-                &i18n::t("about-licenses-title"),
+            self.text_key(
+                "about-licenses-title",
                 &self.section_fmt,
                 d2d_rect(
-                    PAD_X,
+                    content_l,
                     l.licenses_title_y - scroll,
-                    CONTENT_RIGHT,
+                    content_r,
                     l.licenses_title_y + 20.0 - scroll,
                 ),
                 p.text,
             );
-            self.text(
-                &i18n::t("about-licenses-subtitle"),
+            self.text_key(
+                "about-licenses-subtitle",
                 &self.small_fmt,
                 d2d_rect(
-                    PAD_X,
+                    content_l,
                     l.licenses_title_y + 21.0 - scroll,
-                    CONTENT_RIGHT,
+                    content_r,
                     l.licenses_title_y + 39.0 - scroll,
                 ),
                 p.subtle,
@@ -2459,22 +2606,26 @@ impl AboutPainter {
                 self.text(
                     lic.name,
                     &self.small_bold_fmt,
-                    d2d_rect(
-                        card.left + 11.0,
-                        card.top + 8.0,
-                        card.right - 11.0,
-                        card.top + 26.0,
-                    ),
+                    inline_rect(card, 11.0, 11.0, card.top + 8.0, card.top + 26.0, rtl),
                     if hovered { p.hover_text } else { p.text },
                 );
-                // Version left + license badge pill right on row 2.
+                // Version start + license badge pill end on row 2 (mirrored in RTL).
                 let badge_w = if lic.license.len() > 8 { 92.0 } else { 40.0 };
-                let badge_rect = d2d_rect(
-                    card.right - badge_w - 10.0,
-                    card.top + 29.0,
-                    card.right - 10.0,
-                    card.top + 45.0,
-                );
+                let badge_rect = if rtl {
+                    d2d_rect(
+                        card.left + 10.0,
+                        card.top + 29.0,
+                        card.left + 10.0 + badge_w,
+                        card.top + 45.0,
+                    )
+                } else {
+                    d2d_rect(
+                        card.right - badge_w - 10.0,
+                        card.top + 29.0,
+                        card.right - 10.0,
+                        card.top + 45.0,
+                    )
+                };
                 self.round_box(
                     badge_rect,
                     5.0,
@@ -2499,26 +2650,31 @@ impl AboutPainter {
                         p.badge_text
                     },
                 );
-                self.text(
-                    lic.version,
-                    &self.mono_fmt,
+                let ver_rect = if rtl {
+                    d2d_rect(
+                        badge_rect.right + 6.0,
+                        card.top + 29.0,
+                        card.right - 11.0,
+                        card.top + 45.0,
+                    )
+                } else {
                     d2d_rect(
                         card.left + 11.0,
                         card.top + 29.0,
                         badge_rect.left - 6.0,
                         card.top + 45.0,
-                    ),
+                    )
+                };
+                self.text(
+                    lic.version,
+                    &self.mono_fmt,
+                    ver_rect,
                     if hovered { p.hover_muted } else { p.muted },
                 );
                 self.text(
                     lic.author,
                     &self.small_fmt,
-                    d2d_rect(
-                        card.left + 11.0,
-                        card.top + 49.0,
-                        card.right - 11.0,
-                        card.bottom - 6.0,
-                    ),
+                    inline_rect(card, 11.0, 11.0, card.top + 49.0, card.bottom - 6.0, rtl),
                     if hovered { p.hover_muted } else { p.subtle },
                 );
             }
@@ -2550,15 +2706,11 @@ impl AboutPainter {
                 self.draw_focus_ring(fr, radius, ring_color);
             }
 
-            // Minimal thin rounded AMOLED vertical scrollbar
-            if let Some(thumb) = scrollbar_thumb_rect(scroll, viewport_h) {
+            // Minimal thin rounded AMOLED vertical scrollbar (right in LTR, left in RTL)
+            if let Some(thumb) = scrollbar_thumb_rect_dir(scroll, viewport_h, rtl) {
+                let sb_x = scrollbar_x(rtl);
                 let track_rect = D2D1_ROUNDED_RECT {
-                    rect: d2d_rect(
-                        SCROLLBAR_X + 3.0,
-                        12.0,
-                        SCROLLBAR_X + 9.0,
-                        (viewport_h - 12.0).max(24.0),
-                    ),
+                    rect: d2d_rect(sb_x + 3.0, 12.0, sb_x + 9.0, (viewport_h - 12.0).max(24.0)),
                     radiusX: 3.0,
                     radiusY: 3.0,
                 };
@@ -2573,12 +2725,7 @@ impl AboutPainter {
                     p.scroll_thumb
                 };
                 let thumb_rect = D2D1_ROUNDED_RECT {
-                    rect: d2d_rect(
-                        SCROLLBAR_X + 3.0,
-                        thumb.top,
-                        SCROLLBAR_X + 9.0,
-                        thumb.bottom,
-                    ),
+                    rect: d2d_rect(sb_x + 3.0, thumb.top, sb_x + 9.0, thumb.bottom),
                     radiusX: 3.0,
                     radiusY: 3.0,
                 };
@@ -2837,7 +2984,7 @@ mod tests {
 
     #[test]
     fn about_layout_keeps_all_hit_targets_inside_bounds_and_non_overlapping() {
-        let l = compute_layout();
+        let l = compute_layout(false);
         assert!(l.content_height > LOGICAL_H);
         assert!(l.hero_left.right < l.hero_right.left);
         assert!(l.social_cards[3].right < l.ms_panel.left);
@@ -2851,16 +2998,54 @@ mod tests {
             assert!(card.bottom - card.top >= 36.0);
         }
         assert!(
-            hit_test(l.copy_sig.left + 8.0, l.copy_sig.top + 8.0, 0.0, LOGICAL_H)
-                == Some(Hit::CopySignature)
+            hit_test_dir(
+                l.copy_sig.left + 8.0,
+                l.copy_sig.top + 8.0,
+                0.0,
+                LOGICAL_H,
+                false
+            ) == Some(Hit::CopySignature)
         );
         assert!(
-            hit_test(
+            hit_test_dir(
                 l.legal_cards[0].left + 10.0,
                 l.legal_cards[0].top + 10.0,
                 0.0,
-                LOGICAL_H
+                LOGICAL_H,
+                false
             ) == Some(Hit::Legal(0))
+        );
+
+        // RTL mirrored layout keeps cards, copy pills, and scrollbar non-overlapping and hit-testable.
+        let r = compute_layout(true);
+        assert!(r.hero_right.right < r.hero_left.left);
+        assert!(r.ms_panel.right < r.social_cards[3].left);
+        assert!(scrollbar_x(true) + SCROLLBAR_W < r.hero_right.left);
+        for i in 0..6 {
+            assert!(r.contact_copies[i].right < r.contact_emails[i].left);
+            assert!(r.contact_copies[i].left >= r.contact_cards[i].left - 0.5);
+        }
+        assert!(
+            hit_test_dir(
+                r.copy_sig.left + 8.0,
+                r.copy_sig.top + 8.0,
+                0.0,
+                LOGICAL_H,
+                true
+            ) == Some(Hit::CopySignature)
+        );
+        assert!(
+            hit_test_dir(
+                r.legal_cards[0].left + 10.0,
+                r.legal_cards[0].top + 10.0,
+                0.0,
+                LOGICAL_H,
+                true
+            ) == Some(Hit::Legal(0))
+        );
+        assert!(
+            hit_test_dir(scrollbar_x(true) + 4.0, 24.0, 0.0, LOGICAL_H, true)
+                == Some(Hit::ScrollThumb)
         );
     }
 }

@@ -257,6 +257,7 @@ installer-err-copy-files = Nije moguće kopirati datoteke aplikacije. Zatvorite 
 installer-err-shortcuts = Nije moguće ažurirati prečace ili Windows registraciju. Promjene su poništene.
 installer-err-remove-files = Nije moguće ukloniti datoteke aplikacije. Datoteka je možda u uporabi ili je pristup odbijen.
 installer-err-generic-install = Instalaciju nije moguće dovršiti zbog pogreške sustava.
+installer-err-details-prefix = Pojedinosti:
 installer-val-empty = Mapa instalacije ne može biti prazna.
 installer-val-control = Mapa instalacije ne može sadržavati kontrolne znakove.
 installer-val-absolute = Mapa instalacije mora biti apsolutni put.

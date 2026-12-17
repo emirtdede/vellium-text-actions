@@ -251,6 +251,7 @@ installer-err-copy-files = Kon nie programlêers kopieer nie. Sluit Context Acti
 installer-err-shortcuts = Kon nie kortpaaie of Windows-registrasie bywerk nie. Wysigings is teruggestel.
 installer-err-remove-files = Kon nie lêers verwyder nie. 'n Lêer is dalk in gebruik of toegang is geweier.
 installer-err-generic-install = Installasie kon nie weens 'n stelselfout voltooi nie.
+installer-err-details-prefix = Besonderhede:
 installer-val-empty = Die installeergids mag nie leeg wees nie.
 installer-val-control = Die installeerpad mag nie beheerkarakters bevat nie.
 installer-val-absolute = Die installeergids moet 'n absolute pad wees.

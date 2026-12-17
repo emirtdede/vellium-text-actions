@@ -34,13 +34,13 @@ use windows::{
 };
 use windows_numerics::{Matrix3x2, Vector2};
 
-const LOGICAL_W: i32 = 540;
+const LOGICAL_W: i32 = 576;
 const LOGICAL_H: i32 = 568;
 const PILL_Y: f32 = 50.0;
 const PILL_H: f32 = 28.0;
 const LIST_LEFT: f32 = 16.0;
 const LIST_TOP: f32 = 88.0;
-const LIST_RIGHT: f32 = 524.0;
+const LIST_RIGHT: f32 = 560.0;
 const LIST_BOTTOM: f32 = 486.0;
 const ROW_H: f32 = 38.0;
 const SCROLLBAR_W: f32 = 14.0;
@@ -145,8 +145,37 @@ thread_local! {
     static PAINTER: RefCell<Option<DialogPainter>> = const { RefCell::new(None) };
 }
 
+fn row_count_for(filter: ContinentFilter) -> usize {
+    match filter {
+        ContinentFilter::All => SUPPORTED_LOCALES.len() + 1,
+        ContinentFilter::Only(c) => SUPPORTED_LOCALES
+            .iter()
+            .filter(|loc| loc.continent == c)
+            .count(),
+    }
+}
+
+fn row_choice_at(filter: ContinentFilter, pos: usize) -> Option<RowChoice> {
+    match filter {
+        ContinentFilter::All => {
+            if pos == 0 {
+                Some(RowChoice::System)
+            } else {
+                let idx = pos - 1;
+                (idx < SUPPORTED_LOCALES.len()).then_some(RowChoice::Locale(idx))
+            }
+        }
+        ContinentFilter::Only(c) => SUPPORTED_LOCALES
+            .iter()
+            .enumerate()
+            .filter(|(_, loc)| loc.continent == c)
+            .nth(pos)
+            .map(|(idx, _)| RowChoice::Locale(idx)),
+    }
+}
+
 fn visible_rows(filter: ContinentFilter) -> Vec<RowChoice> {
-    let mut rows = Vec::with_capacity(SUPPORTED_LOCALES.len() + 1);
+    let mut rows = Vec::with_capacity(row_count_for(filter));
     if matches!(filter, ContinentFilter::All) {
         rows.push(RowChoice::System);
     }
@@ -320,17 +349,54 @@ fn contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
     x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
 }
 
-fn tab_rect(index: usize) -> D2D_RECT_F {
+fn tab_rect(index: usize, rtl: bool) -> D2D_RECT_F {
     let count = ContinentFilter::ALL_TABS.len() as f32;
     let gap = 6.0;
     let total_w = (LIST_RIGHT - LIST_LEFT) - gap * (count - 1.0);
     let w = total_w / count;
-    let left = LIST_LEFT + index as f32 * (w + gap);
+    let left = if rtl {
+        LIST_RIGHT - w - index as f32 * (w + gap)
+    } else {
+        LIST_LEFT + index as f32 * (w + gap)
+    };
     rect(left, PILL_Y, left + w, PILL_Y + PILL_H)
 }
 
-const fn close_rect() -> D2D_RECT_F {
-    rect(430.0, 514.0, 524.0, 546.0)
+fn close_rect(rtl: bool) -> D2D_RECT_F {
+    if rtl {
+        rect(LIST_LEFT, 514.0, LIST_LEFT + 94.0, 546.0)
+    } else {
+        rect(LIST_RIGHT - 94.0, 514.0, LIST_RIGHT, 546.0)
+    }
+}
+
+fn footer_note_rect(rtl: bool) -> D2D_RECT_F {
+    if rtl {
+        rect(LIST_LEFT + 106.0, 496.0, LIST_RIGHT - 2.0, 554.0)
+    } else {
+        rect(LIST_LEFT + 2.0, 496.0, LIST_RIGHT - 106.0, 554.0)
+    }
+}
+
+fn scrollbar_hit_rect(track_top: f32, track_bottom: f32, rtl: bool) -> D2D_RECT_F {
+    if rtl {
+        rect(LIST_LEFT, track_top, LIST_LEFT + SCROLLBAR_W, track_bottom)
+    } else {
+        rect(
+            LIST_RIGHT - SCROLLBAR_W,
+            track_top,
+            LIST_RIGHT,
+            track_bottom,
+        )
+    }
+}
+
+fn scrollbar_bar_x(rtl: bool) -> f32 {
+    if rtl {
+        LIST_LEFT + 4.0
+    } else {
+        LIST_RIGHT - 9.0
+    }
 }
 
 fn viewport_h() -> f32 {
@@ -359,14 +425,24 @@ fn ensure_row_visible(scroll: f32, pos: usize, row_count: usize) -> f32 {
     clamp_scroll(next, row_count)
 }
 
-fn row_rect(pos: usize, scroll: f32, has_scrollbar: bool) -> D2D_RECT_F {
+fn row_rect(pos: usize, scroll: f32, has_scrollbar: bool, rtl: bool) -> D2D_RECT_F {
     let y = LIST_TOP + 4.0 + pos as f32 * ROW_H - scroll;
-    let right = if has_scrollbar {
-        LIST_RIGHT - SCROLLBAR_W - 4.0
+    let (left, right) = if rtl {
+        let l = if has_scrollbar {
+            LIST_LEFT + SCROLLBAR_W + 4.0
+        } else {
+            LIST_LEFT + 8.0
+        };
+        (l, LIST_RIGHT - 6.0)
     } else {
-        LIST_RIGHT - 8.0
+        let r = if has_scrollbar {
+            LIST_RIGHT - SCROLLBAR_W - 4.0
+        } else {
+            LIST_RIGHT - 8.0
+        };
+        (LIST_LEFT + 6.0, r)
     };
-    rect(LIST_LEFT + 6.0, y, right, y + ROW_H)
+    rect(left, y, right, y + ROW_H)
 }
 
 fn thumb_metrics(scroll: f32, row_count: usize) -> Option<(f32, f32, f32, f32)> {
@@ -384,24 +460,19 @@ fn thumb_metrics(scroll: f32, row_count: usize) -> Option<(f32, f32, f32, f32)> 
     Some((track_top, track_bottom, thumb_top, thumb_h))
 }
 
-fn hit_test(x: f32, y: f32, scroll: f32, filter: ContinentFilter) -> Option<Hit> {
+fn hit_test_dir(x: f32, y: f32, scroll: f32, filter: ContinentFilter, rtl: bool) -> Option<Hit> {
     for idx in 0..ContinentFilter::ALL_TABS.len() {
-        if contains(tab_rect(idx), x, y) {
+        if contains(tab_rect(idx, rtl), x, y) {
             return Some(Hit::Tab(idx));
         }
     }
-    if contains(close_rect(), x, y) {
+    if contains(close_rect(rtl), x, y) {
         return Some(Hit::Close);
     }
-    let rows = visible_rows(filter);
-    let sb = thumb_metrics(scroll, rows.len());
+    let count = row_count_for(filter);
+    let sb = thumb_metrics(scroll, count);
     if let Some((track_top, track_bottom, thumb_top, thumb_h)) = sb {
-        let sb_rect = rect(
-            LIST_RIGHT - SCROLLBAR_W,
-            track_top,
-            LIST_RIGHT,
-            track_bottom,
-        );
+        let sb_rect = scrollbar_hit_rect(track_top, track_bottom, rtl);
         if contains(sb_rect, x, y) {
             if y >= thumb_top && y <= thumb_top + thumb_h {
                 return Some(Hit::Thumb);
@@ -409,10 +480,20 @@ fn hit_test(x: f32, y: f32, scroll: f32, filter: ContinentFilter) -> Option<Hit>
             return Some(Hit::Track);
         }
     }
-    let list_right = LIST_RIGHT - if sb.is_some() { SCROLLBAR_W } else { 0.0 };
-    if (LIST_LEFT..=list_right).contains(&x) && (LIST_TOP..=LIST_BOTTOM).contains(&y) {
-        for pos in 0..rows.len() {
-            let r = row_rect(pos, scroll, sb.is_some());
+    let (list_l, list_r) = if rtl {
+        (
+            LIST_LEFT + if sb.is_some() { SCROLLBAR_W } else { 0.0 },
+            LIST_RIGHT,
+        )
+    } else {
+        (
+            LIST_LEFT,
+            LIST_RIGHT - if sb.is_some() { SCROLLBAR_W } else { 0.0 },
+        )
+    };
+    if (list_l..=list_r).contains(&x) && (LIST_TOP..=LIST_BOTTOM).contains(&y) {
+        for pos in 0..count {
+            let r = row_rect(pos, scroll, sb.is_some(), rtl);
             if r.bottom < LIST_TOP || r.top > LIST_BOTTOM {
                 continue;
             }
@@ -424,11 +505,18 @@ fn hit_test(x: f32, y: f32, scroll: f32, filter: ContinentFilter) -> Option<Hit>
     None
 }
 
+fn hit_test(x: f32, y: f32, scroll: f32, filter: ContinentFilter) -> Option<Hit> {
+    hit_test_dir(x, y, scroll, filter, i18n::is_rtl())
+}
+
 fn select_row(hwnd: HWND, row_pos: usize) {
     let (owner, notify_msg, choice) = STATE.with(|s| {
         let st = s.borrow();
-        let rows = visible_rows(st.filter);
-        (st.owner, st.on_select_msg, rows.get(row_pos).copied())
+        (
+            st.owner,
+            st.on_select_msg,
+            row_choice_at(st.filter, row_pos),
+        )
     });
     if let Some(choice) = choice {
         // SAFETY: Posts selected language choice to Settings HWND before closing picker.
@@ -472,7 +560,7 @@ fn handle_keydown(hwnd: HWND, vk: VIRTUAL_KEY) -> bool {
     }
     let shift = (unsafe { GetKeyState(i32::from(VK_SHIFT.0)) } as u16 & 0x8000) != 0;
     let tab_count = ContinentFilter::ALL_TABS.len();
-    let row_count = STATE.with(|s| visible_rows(s.borrow().filter).len());
+    let row_count = STATE.with(|s| row_count_for(s.borrow().filter));
 
     if vk == VK_TAB {
         STATE.with(|s| {
@@ -504,7 +592,9 @@ fn handle_keydown(hwnd: HWND, vk: VIRTUAL_KEY) -> bool {
     if matches!(vk, VK_LEFT | VK_RIGHT)
         && let Some(FocusTarget::Tab(idx)) = focus
     {
-        let next = if vk == VK_LEFT {
+        let rtl = i18n::is_rtl();
+        let move_prev = (vk == VK_LEFT) ^ rtl;
+        let next = if move_prev {
             idx.checked_sub(1).unwrap_or(tab_count - 1)
         } else {
             (idx + 1) % tab_count
@@ -585,7 +675,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let mut st = s.borrow_mut();
                     let lx = px / st.scale;
                     let ly = py / st.scale;
-                    let rows_len = visible_rows(st.filter).len();
+                    let rows_len = row_count_for(st.filter);
                     if st.dragging {
                         if let Some((track_top, track_bottom, _, thumb_h)) =
                             thumb_metrics(st.scroll, rows_len)
@@ -656,7 +746,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let lx = px / scale;
                 let ly = py / scale;
                 let hit = hit_test(lx, ly, scroll, filter);
-                let rows_len = visible_rows(filter).len();
+                let rows_len = row_count_for(filter);
                 match hit {
                     Some(Hit::Thumb) => {
                         if let Some((_, _, thumb_top, _)) = thumb_metrics(scroll, rows_len) {
@@ -736,7 +826,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let delta = ((wp.0 >> 16) as u16 as i16) as f32;
                 let moved = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let rows_len = visible_rows(st.filter).len();
+                    let rows_len = row_count_for(st.filter);
                     let next = clamp_scroll(st.scroll - (delta / 120.0) * ROW_H * 3.0, rows_len);
                     let m = (next - st.scroll).abs() > 0.25;
                     st.scroll = next;
@@ -793,6 +883,79 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
     }
 }
 
+struct CachedPickerView {
+    catalog_gen: u64,
+    filter: ContinentFilter,
+    heading_w: Vec<u16>,
+    tabs_w: [Vec<u16>; 6],
+    note_w: Vec<u16>,
+    close_w: Vec<u16>,
+    rows: Vec<RowChoice>,
+    row_labels: Vec<(Vec<u16>, Vec<u16>)>,
+}
+
+impl CachedPickerView {
+    fn build(catalog_gen: u64, filter: ContinentFilter) -> Self {
+        let detected_system = i18n::detect_system_locale();
+        let heading_w = i18n::t_args(
+            "lang-picker-heading",
+            &[("total", FluentValue::from(SUPPORTED_LOCALES.len()))],
+        )
+        .encode_utf16()
+        .collect();
+        let tabs_w = std::array::from_fn(|idx| {
+            ContinentFilter::ALL_TABS[idx]
+                .label()
+                .encode_utf16()
+                .collect()
+        });
+        let note_w = i18n::t("lang-picker-restart-note").encode_utf16().collect();
+        let close_w = i18n::t("lang-picker-close").encode_utf16().collect();
+        let rtl_badge = i18n::t("lang-picker-rtl-badge");
+        let sys_primary: Vec<u16> = i18n::t("lang-picker-system").encode_utf16().collect();
+        let sys_meta: Vec<u16> = format!("{} · {}", detected_system.autonym, detected_system.tag)
+            .encode_utf16()
+            .collect();
+        let cont_labels = [
+            i18n::continent_label(Continent::Europe),
+            i18n::continent_label(Continent::Americas),
+            i18n::continent_label(Continent::Asia),
+            i18n::continent_label(Continent::Africa),
+            i18n::continent_label(Continent::Oceania),
+        ];
+        let rows = visible_rows(filter);
+        let row_labels = rows
+            .iter()
+            .map(|&choice| match choice {
+                RowChoice::System => (sys_primary.clone(), sys_meta.clone()),
+                RowChoice::Locale(idx) => {
+                    let loc: &LocaleInfo = &SUPPORTED_LOCALES[idx];
+                    let cont = &cont_labels[loc.continent as usize];
+                    let meta = if loc.rtl {
+                        format!("{cont} · {} · {rtl_badge}", loc.tag)
+                    } else {
+                        format!("{cont} · {}", loc.tag)
+                    };
+                    (
+                        loc.autonym.encode_utf16().collect(),
+                        meta.encode_utf16().collect(),
+                    )
+                }
+            })
+            .collect();
+        Self {
+            catalog_gen,
+            filter,
+            heading_w,
+            tabs_w,
+            note_w,
+            close_w,
+            rows,
+            row_labels,
+        }
+    }
+}
+
 struct DialogPainter {
     factory: ID2D1Factory,
     target: ID2D1DCRenderTarget,
@@ -804,6 +967,7 @@ struct DialogPainter {
     pill_fmt: IDWriteTextFormat,
     note_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
+    view_cache: Option<CachedPickerView>,
     recreate_streak: u8,
 }
 
@@ -893,7 +1057,7 @@ impl DialogPainter {
                 false,
             )?;
             let pill_fmt = make_fmt(
-                11.8,
+                11.4,
                 DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
                 false,
@@ -915,6 +1079,7 @@ impl DialogPainter {
                 pill_fmt,
                 note_fmt,
                 buffer: DibBuffer::new()?,
+                view_cache: None,
                 recreate_streak: 0,
             })
         }
@@ -944,19 +1109,18 @@ impl DialogPainter {
         }
     }
 
-    unsafe fn draw_text(
+    unsafe fn draw_wide(
         &self,
-        text: &str,
+        wide: &[u16],
         fmt: &IDWriteTextFormat,
         r: D2D_RECT_F,
         color: D2D1_COLOR_F,
     ) {
-        let wide: Vec<u16> = text.encode_utf16().collect();
         // SAFETY: Valid D2D render target during BeginDraw..EndDraw.
         unsafe {
             self.brush.SetColor(&color);
             self.target.DrawText(
-                &wide,
+                wide,
                 fmt,
                 &r,
                 &self.brush,
@@ -964,6 +1128,18 @@ impl DialogPainter {
                 DWRITE_MEASURING_MODE_NATURAL,
             );
         }
+    }
+
+    fn ensure_view_cache(&mut self, filter: ContinentFilter) -> &CachedPickerView {
+        let generation = i18n::catalog_generation();
+        let valid = self
+            .view_cache
+            .as_ref()
+            .is_some_and(|c| c.catalog_gen == generation && c.filter == filter);
+        if !valid {
+            self.view_cache = Some(CachedPickerView::build(generation, filter));
+        }
+        self.view_cache.as_ref().expect("view_cache populated")
     }
 
     fn render(&mut self, dc: HDC, client: RECT) -> bool {
@@ -984,9 +1160,10 @@ impl DialogPainter {
                 st.dragging,
             )
         });
-        let rows = visible_rows(filter);
+        let _ = self.ensure_view_cache(filter);
+        let view = self.view_cache.as_ref().expect("view_cache populated");
         let active_pref = menu::language_preference();
-        let detected_system = i18n::detect_system_locale();
+        let rtl = i18n::is_rtl();
         let hc = high_contrast_enabled();
         let local = RECT {
             left: 0,
@@ -1030,20 +1207,16 @@ impl DialogPainter {
             self.target.Clear(Some(&bg));
 
             // Header
-            let heading = i18n::t_args(
-                "lang-picker-heading",
-                &[("total", FluentValue::from(SUPPORTED_LOCALES.len()))],
-            );
-            self.draw_text(
-                &heading,
+            self.draw_wide(
+                &view.heading_w,
                 &self.title_fmt,
-                rect(18.0, 12.0, LIST_RIGHT, 42.0),
+                rect(LIST_LEFT + 2.0, 12.0, LIST_RIGHT - 2.0, 42.0),
                 text_main,
             );
 
-            // Continent filter pills
+            // Continent filter pills (mirrored right-to-left in RTL locales)
             for (idx, &tab) in ContinentFilter::ALL_TABS.iter().enumerate() {
-                let r = tab_rect(idx);
+                let r = tab_rect(idx, rtl);
                 let active = tab == filter;
                 let hovered = hover == Some(Hit::Tab(idx));
                 let is_pressed = pressed == Some(Hit::Tab(idx));
@@ -1072,14 +1245,14 @@ impl DialogPainter {
                     )
                 };
                 self.fill_round(r, 7.0, fill, border);
-                self.draw_text(&tab.label(), &self.pill_fmt, r, ink);
+                self.draw_wide(&view.tabs_w[idx], &self.pill_fmt, r, ink);
             }
 
             // List card surface
             let list_rc = rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM);
             self.fill_round(list_rc, 10.0, card_bg, card_border);
 
-            let sb = thumb_metrics(scroll, rows.len());
+            let sb = thumb_metrics(scroll, view.rows.len());
             let clip_rc = rect(
                 LIST_LEFT + 2.0,
                 LIST_TOP + 2.0,
@@ -1089,10 +1262,10 @@ impl DialogPainter {
             self.target
                 .PushAxisAlignedClip(&clip_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
 
-            let rtl = i18n::is_rtl();
-            let rtl_badge = i18n::t("lang-picker-rtl-badge");
-            for (pos, &choice) in rows.iter().enumerate() {
-                let r = row_rect(pos, scroll, sb.is_some());
+            for (pos, (&choice, (primary_w, meta_w_text))) in
+                view.rows.iter().zip(view.row_labels.iter()).enumerate()
+            {
+                let r = row_rect(pos, scroll, sb.is_some(), rtl);
                 if r.bottom < LIST_TOP || r.top > LIST_BOTTOM {
                     continue;
                 }
@@ -1167,24 +1340,7 @@ impl DialogPainter {
                     );
                 }
 
-                let (primary_label, meta_label) = match choice {
-                    RowChoice::System => (
-                        i18n::t("lang-picker-system"),
-                        format!("{} · {}", detected_system.autonym, detected_system.tag),
-                    ),
-                    RowChoice::Locale(idx) => {
-                        let loc: &LocaleInfo = &SUPPORTED_LOCALES[idx];
-                        let cont = i18n::continent_label(loc.continent);
-                        let meta = if loc.rtl {
-                            format!("{cont} · {} · {rtl_badge}", loc.tag)
-                        } else {
-                            format!("{cont} · {}", loc.tag)
-                        };
-                        (loc.autonym.to_owned(), meta)
-                    }
-                };
-
-                let meta_w = 195.0;
+                let meta_w = 205.0;
                 let (primary_rc, meta_rc) = if rtl {
                     let text_right = r.right - 30.0;
                     let meta_right = (r.left + meta_w + 10.0).min(text_right - 80.0);
@@ -1200,14 +1356,14 @@ impl DialogPainter {
                         rect(meta_left, r.top, r.right - 10.0, r.bottom),
                     )
                 };
-                self.draw_text(&primary_label, &self.body_fmt, primary_rc, ink);
-                self.draw_text(&meta_label, &self.meta_fmt, meta_rc, sub_ink);
+                self.draw_wide(primary_w, &self.body_fmt, primary_rc, ink);
+                self.draw_wide(meta_w_text, &self.meta_fmt, meta_rc, sub_ink);
             }
             self.target.PopAxisAlignedClip();
 
-            // Minimal AMOLED vertical scrollbar
+            // Minimal AMOLED vertical scrollbar (right in LTR, left in RTL)
             if let Some((track_top, track_bottom, thumb_top, thumb_h)) = sb {
-                let sb_x = LIST_RIGHT - 9.0;
+                let sb_x = scrollbar_bar_x(rtl);
                 let track_rc = rect(sb_x, track_top, sb_x + 5.0, track_bottom);
                 self.fill_round(
                     track_rc,
@@ -1232,15 +1388,14 @@ impl DialogPainter {
                 self.fill_round(thumb_rc, 2.5, thumb_color, rgba(0, 0, 0, 0.0));
             }
 
-            // Footer automatic restart note + Close pill
-            let note = i18n::t("lang-picker-restart-note");
-            self.draw_text(
-                &note,
+            // Footer automatic restart note + Close pill (mirrored in RTL)
+            self.draw_wide(
+                &view.note_w,
                 &self.note_fmt,
-                rect(18.0, 496.0, 418.0, 554.0),
+                footer_note_rect(rtl),
                 text_muted,
             );
-            let close_rc = close_rect();
+            let close_rc = close_rect(rtl);
             let close_hover = hover == Some(Hit::Close);
             let close_pressed = pressed == Some(Hit::Close);
             let close_focus = focus == Some(FocusTarget::Close);
@@ -1266,12 +1421,7 @@ impl DialogPainter {
                 )
             };
             self.fill_round(close_rc, 7.0, c_fill, c_border);
-            self.draw_text(
-                &i18n::t("lang-picker-close"),
-                &self.pill_fmt,
-                close_rc,
-                c_ink,
-            );
+            self.draw_wide(&view.close_w, &self.pill_fmt, close_rc, c_ink);
 
             let finish = self.target.EndDraw(None, None);
             if let Err(err) = finish {
@@ -1351,5 +1501,37 @@ mod tests {
         assert_eq!(pref_from_wparam(0), Some(SYSTEM_PREF));
         assert_eq!(pref_from_wparam(1), Some(SUPPORTED_LOCALES[0].tag));
         assert_eq!(pref_from_wparam(SUPPORTED_LOCALES.len() + 1), None);
+    }
+
+    #[test]
+    fn language_picker_rtl_geometry_mirrors_tabs_scrollbar_and_footer_cleanly() {
+        let ltr_first = tab_rect(0, false);
+        let rtl_first = tab_rect(0, true);
+        assert!(ltr_first.left < rtl_first.left);
+        assert!(rtl_first.right <= LIST_RIGHT + 0.5);
+        assert!(close_rect(true).right < footer_note_rect(true).left);
+        assert!(footer_note_rect(false).right < close_rect(false).left);
+        assert!(scrollbar_bar_x(true) < LIST_LEFT + SCROLLBAR_W);
+        assert!(scrollbar_bar_x(false) > LIST_RIGHT - SCROLLBAR_W);
+        let row_rtl = row_rect(0, 0.0, true, true);
+        assert!(row_rtl.left > LIST_LEFT + SCROLLBAR_W);
+        assert!(
+            hit_test_dir(
+                close_rect(true).left + 10.0,
+                close_rect(true).top + 10.0,
+                0.0,
+                ContinentFilter::All,
+                true
+            ) == Some(Hit::Close)
+        );
+        assert!(
+            hit_test_dir(
+                rtl_first.left + 10.0,
+                rtl_first.top + 10.0,
+                0.0,
+                ContinentFilter::All,
+                true
+            ) == Some(Hit::Tab(0))
+        );
     }
 }

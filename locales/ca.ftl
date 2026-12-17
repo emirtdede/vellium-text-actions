@@ -251,6 +251,7 @@ installer-err-copy-files = No s'han pogut copiar els fitxers. Tanqueu Context Ac
 installer-err-shortcuts = No s'han pogut actualitzar les dreceres o el registre de Windows. Els canvis s'han revertit.
 installer-err-remove-files = No s'han pogut suprimir els fitxers. Un fitxer pot estar en ús o l'accés denegat.
 installer-err-generic-install = No s'ha pogut completar la instal·lació per un error del sistema.
+installer-err-details-prefix = Detalls:
 installer-val-empty = La carpeta d'instal·lació no pot estar buida.
 installer-val-control = La carpeta d'instal·lació no pot contenir caràcters de control.
 installer-val-absolute = La carpeta d'instal·lació ha de ser un camí absolut.

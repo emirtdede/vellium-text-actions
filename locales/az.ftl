@@ -242,6 +242,7 @@ installer-err-copy-files = Tətbiq faylları kopyalana bilmədi. İşləyirsə C
 installer-err-shortcuts = Qısayollar və ya Windows qeydiyyatı yenilənə bilmədi. Dəyişikliklər geri alındı.
 installer-err-remove-files = Tətbiq faylları silinə bilmədi. Fayl istifadədə ola bilər və ya icazə rədd edilib.
 installer-err-generic-install = Sistem xətası səbəbindən quraşdırma tamamlana bilmədi.
+installer-err-details-prefix = Təfərrüatlar:
 installer-val-empty = Quraşdırma qovluğu boş ola bilməz.
 installer-val-control = Quraşdırma qovluğu idarəetmə simvolları ehtiva edə bilməz.
 installer-val-absolute = Quraşdırma qovluğu mütləq yol olmalıdır.

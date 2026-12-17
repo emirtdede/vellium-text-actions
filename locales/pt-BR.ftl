@@ -254,6 +254,7 @@ installer-err-copy-files = Não foi possível copiar os arquivos. Feche o Contex
 installer-err-shortcuts = Não foi possível atualizar atalhos ou registro do Windows. As alterações foram revertidas.
 installer-err-remove-files = Não foi possível remover os arquivos. Um arquivo pode estar em uso ou sem permissão.
 installer-err-generic-install = A instalação não pôde ser concluída devido a um erro do sistema.
+installer-err-details-prefix = Detalhes:
 installer-val-empty = A pasta de instalação não pode ficar vazia.
 installer-val-control = O caminho de instalação não pode conter caracteres de controle.
 installer-val-absolute = A pasta de instalação deve ser um caminho absoluto.

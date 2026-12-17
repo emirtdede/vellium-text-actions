@@ -251,6 +251,7 @@ installer-err-copy-files = Δεν ήταν δυνατή η αντιγραφή τ
 installer-err-shortcuts = Δεν ήταν δυνατή η ενημέρωση συντομεύσεων ή μητρώου Windows. Οι αλλαγές αναιρέθηκαν.
 installer-err-remove-files = Δεν ήταν δυνατή η κατάργηση αρχείων. Ένα αρχείο ενδέχεται να χρησιμοποιείται.
 installer-err-generic-install = Η εγκατάσταση δεν ολοκληρώθηκε λόγω σφάλματος συστήματος.
+installer-err-details-prefix = Λεπτομέρειες:
 installer-val-empty = Ο φάκελος εγκατάστασης δεν μπορεί να είναι κενός.
 installer-val-control = Η διαδρομή δεν μπορεί να περιέχει χαρακτήρες ελέγχου.
 installer-val-absolute = Ο φάκελος εγκατάστασης πρέπει να είναι απόλυτη διαδρομή.

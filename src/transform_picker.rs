@@ -32,11 +32,11 @@ use windows::{
 };
 use windows_numerics::{Matrix3x2, Vector2};
 
-const LOGICAL_W: i32 = 468;
+const LOGICAL_W: i32 = 548;
 const LOGICAL_H: i32 = 540;
 const LIST_LEFT: f32 = 16.0;
 const LIST_TOP: f32 = 60.0;
-const LIST_RIGHT: f32 = 452.0;
+const LIST_RIGHT: f32 = 532.0;
 const LIST_BOTTOM: f32 = 482.0;
 const ROW_H: f32 = 34.0;
 const SCROLLBAR_W: f32 = 14.0;
@@ -253,56 +253,94 @@ fn thumb_metrics(scroll: f32) -> (f32, f32, f32, f32) {
     (track_top, track_bottom, thumb_top, thumb_h)
 }
 
-fn select_all_rect() -> D2D_RECT_F {
-    rect(236.0, 18.0, 346.0, 44.0)
+fn mirror_rect(r: D2D_RECT_F, rtl: bool) -> D2D_RECT_F {
+    if rtl {
+        let w = LOGICAL_W as f32;
+        rect(w - r.right, r.top, w - r.left, r.bottom)
+    } else {
+        r
+    }
 }
 
-fn reset_order_rect() -> D2D_RECT_F {
-    rect(354.0, 18.0, 452.0, 44.0)
+fn heading_rect(rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(18.0, 14.0, 204.0, 46.0), rtl)
 }
 
-fn done_rect() -> D2D_RECT_F {
-    rect(364.0, 496.0, 452.0, 526.0)
+fn select_all_rect(rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(212.0, 18.0, 368.0, 44.0), rtl)
 }
 
-fn row_rects(pos: usize, scroll: f32) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
+fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(376.0, 18.0, 532.0, 44.0), rtl)
+}
+
+fn done_rect(rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(434.0, 496.0, 532.0, 526.0), rtl)
+}
+
+fn hint_rect(rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(18.0, 496.0, 424.0, 526.0), rtl)
+}
+
+fn row_rects(pos: usize, scroll: f32, rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
     let top = LIST_TOP + 6.0 + pos as f32 * ROW_H - scroll;
     let bottom = top + ROW_H;
-    let row = rect(LIST_LEFT + 6.0, top, LIST_RIGHT - SCROLLBAR_W - 4.0, bottom);
     let btn_size = 24.0;
     let btn_top = top + (ROW_H - btn_size) * 0.5;
-    let down = rect(
-        row.right - btn_size - 4.0,
-        btn_top,
-        row.right - 4.0,
-        btn_top + btn_size,
-    );
-    let up = rect(
-        down.left - btn_size - 4.0,
-        btn_top,
-        down.left - 4.0,
-        btn_top + btn_size,
-    );
-    (row, up, down)
+    if rtl {
+        let row = rect(LIST_LEFT + SCROLLBAR_W + 4.0, top, LIST_RIGHT - 6.0, bottom);
+        let down = rect(
+            row.left + 4.0,
+            btn_top,
+            row.left + 4.0 + btn_size,
+            btn_top + btn_size,
+        );
+        let up = rect(
+            down.right + 4.0,
+            btn_top,
+            down.right + 4.0 + btn_size,
+            btn_top + btn_size,
+        );
+        (row, up, down)
+    } else {
+        let row = rect(LIST_LEFT + 6.0, top, LIST_RIGHT - SCROLLBAR_W - 4.0, bottom);
+        let down = rect(
+            row.right - btn_size - 4.0,
+            btn_top,
+            row.right - 4.0,
+            btn_top + btn_size,
+        );
+        let up = rect(
+            down.left - btn_size - 4.0,
+            btn_top,
+            down.left - 4.0,
+            btn_top + btn_size,
+        );
+        (row, up, down)
+    }
 }
 
 fn contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
     x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
 }
 
-fn hit_test(lx: f32, ly: f32, scroll: f32) -> Option<Hit> {
-    if contains(select_all_rect(), lx, ly) {
+fn hit_test_dir(lx: f32, ly: f32, scroll: f32, rtl: bool) -> Option<Hit> {
+    if contains(select_all_rect(rtl), lx, ly) {
         return Some(Hit::SelectAll);
     }
-    if contains(reset_order_rect(), lx, ly) {
+    if contains(reset_order_rect(rtl), lx, ly) {
         return Some(Hit::ResetOrder);
     }
-    if contains(done_rect(), lx, ly) {
+    if contains(done_rect(rtl), lx, ly) {
         return Some(Hit::Done);
     }
     if (LIST_LEFT..=LIST_RIGHT).contains(&lx) && (LIST_TOP..=LIST_BOTTOM).contains(&ly) {
-        let sb_left = LIST_RIGHT - SCROLLBAR_W;
-        if lx >= sb_left {
+        let on_sb = if rtl {
+            lx <= LIST_LEFT + SCROLLBAR_W
+        } else {
+            lx >= LIST_RIGHT - SCROLLBAR_W
+        };
+        if on_sb {
             let (_, _, thumb_top, thumb_h) = thumb_metrics(scroll);
             if ly >= thumb_top && ly <= thumb_top + thumb_h {
                 return Some(Hit::Thumb);
@@ -310,7 +348,7 @@ fn hit_test(lx: f32, ly: f32, scroll: f32) -> Option<Hit> {
             return Some(Hit::Track);
         }
         for pos in 0..menu::TRANSFORM_COUNT {
-            let (row, up, down) = row_rects(pos, scroll);
+            let (row, up, down) = row_rects(pos, scroll, rtl);
             if row.bottom < LIST_TOP || row.top > LIST_BOTTOM {
                 continue;
             }
@@ -326,6 +364,10 @@ fn hit_test(lx: f32, ly: f32, scroll: f32) -> Option<Hit> {
         }
     }
     None
+}
+
+fn hit_test(lx: f32, ly: f32, scroll: f32) -> Option<Hit> {
+    hit_test_dir(lx, ly, scroll, i18n::is_rtl())
 }
 
 fn hit_is_enabled(hit: Hit) -> bool {
@@ -862,6 +904,8 @@ struct DialogPainter {
     center_fmt: IDWriteTextFormat,
     muted_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
+    wide_buf: RefCell<Vec<u16>>,
+    heading_cache: Option<(usize, u64, Vec<u16>)>,
     recreate_streak: u8,
 }
 
@@ -936,7 +980,7 @@ impl DialogPainter {
                 DWRITE_TEXT_ALIGNMENT_LEADING,
             )?;
             let center_fmt = make(
-                12.0,
+                11.4,
                 DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
             )?;
@@ -956,6 +1000,8 @@ impl DialogPainter {
                 center_fmt,
                 muted_fmt,
                 buffer,
+                wide_buf: RefCell::new(Vec::with_capacity(64)),
+                heading_cache: None,
                 recreate_streak: 0,
             })
         }
@@ -990,7 +1036,30 @@ impl DialogPainter {
         };
         let order = menu::transform_order();
         let selected_count = menu::selected_transforms().len();
+        let rtl = i18n::is_rtl();
         let hc = high_contrast_enabled();
+        let generation = i18n::catalog_generation();
+        if !self
+            .heading_cache
+            .as_ref()
+            .is_some_and(|(c, g, _)| *c == selected_count && *g == generation)
+        {
+            let wide: Vec<u16> = i18n::t_args(
+                "picker-heading",
+                &[
+                    ("count", FluentValue::from(selected_count)),
+                    ("total", FluentValue::from(menu::TRANSFORM_COUNT)),
+                ],
+            )
+            .encode_utf16()
+            .collect();
+            self.heading_cache = Some((selected_count, generation, wide));
+        }
+        let heading_w = &self
+            .heading_cache
+            .as_ref()
+            .expect("heading_cache populated")
+            .2;
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
             let accent = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHT)));
@@ -1025,48 +1094,39 @@ impl DialogPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&bg));
 
-            // Header title + selected count.
-            let heading = i18n::t_args(
-                "picker-heading",
-                &[
-                    ("count", FluentValue::from(selected_count)),
-                    ("total", FluentValue::from(menu::TRANSFORM_COUNT)),
-                ],
-            );
-            self.draw_text(
-                &heading,
-                &self.title_fmt,
-                rect(18.0, 14.0, 228.0, 46.0),
-                text_main,
-            );
+            // Header title + selected count (mirrored in RTL).
+            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), text_main);
 
-            // Top quick action pill buttons.
+            // Top quick action pill buttons (widened to 156px for all 73 locales, mirrored in RTL).
             let all_selected = menu::all_transforms_selected();
             let can_reset = !menu::is_default_transform_order();
-            let select_label = i18n::t(if all_selected {
+            let select_key = if all_selected {
                 "picker-deselect-all"
             } else {
                 "picker-select-all"
+            };
+            i18n::with_wide(select_key, |wide| {
+                self.draw_pill_button_wide(
+                    select_all_rect(rtl),
+                    wide,
+                    hover == Some(Hit::SelectAll),
+                    pressed == Some(Hit::SelectAll),
+                    focus == Some(FocusTarget::SelectAll),
+                    true,
+                    hc,
+                );
             });
-            self.draw_pill_button(
-                select_all_rect(),
-                &select_label,
-                hover == Some(Hit::SelectAll),
-                pressed == Some(Hit::SelectAll),
-                focus == Some(FocusTarget::SelectAll),
-                true,
-                hc,
-            );
-            let reset_label = i18n::t("picker-reset-order");
-            self.draw_pill_button(
-                reset_order_rect(),
-                &reset_label,
-                hover == Some(Hit::ResetOrder),
-                pressed == Some(Hit::ResetOrder),
-                focus == Some(FocusTarget::ResetOrder),
-                can_reset,
-                hc,
-            );
+            i18n::with_wide("picker-reset-order", |wide| {
+                self.draw_pill_button_wide(
+                    reset_order_rect(rtl),
+                    wide,
+                    hover == Some(Hit::ResetOrder),
+                    pressed == Some(Hit::ResetOrder),
+                    focus == Some(FocusTarget::ResetOrder),
+                    can_reset,
+                    hc,
+                );
+            });
 
             // List card surface.
             let list_rc = rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM);
@@ -1084,7 +1144,7 @@ impl DialogPainter {
 
             for (pos, &idx_u8) in order.iter().enumerate() {
                 let idx = usize::from(idx_u8);
-                let (row_rc, up_rc, down_rc) = row_rects(pos, scroll);
+                let (row_rc, up_rc, down_rc) = row_rects(pos, scroll, rtl);
                 if row_rc.bottom < LIST_TOP || row_rc.top > LIST_BOTTOM {
                     continue;
                 }
@@ -1125,9 +1185,13 @@ impl DialogPainter {
                         );
                     }
                 }
-                // Checkbox
+                // Checkbox (leading edge: left in LTR, right in RTL)
                 let cb_size = 16.0;
-                let cb_left = row_rc.left + 8.0;
+                let cb_left = if rtl {
+                    row_rc.right - 8.0 - cb_size
+                } else {
+                    row_rc.left + 8.0
+                };
                 let cb_top = row_rc.top + (ROW_H - cb_size) * 0.5;
                 let cb_rc = rect(cb_left, cb_top, cb_left + cb_size, cb_top + cb_size);
                 let (cb_fill, cb_border, check_ink) = if hc && row_hovered {
@@ -1159,24 +1223,39 @@ impl DialogPainter {
                     self.target
                         .DrawLine(p1, p2, &self.brush, 1.7, Some(&self.stroke));
                 }
-                let label = text::transform_label(idx);
-                self.draw_text(
-                    &label,
-                    &self.body_fmt,
+                let text_bounds = if rtl {
+                    rect(
+                        up_rc.right + 8.0,
+                        row_rc.top,
+                        cb_rc.left - 10.0,
+                        row_rc.bottom,
+                    )
+                } else {
                     rect(
                         cb_rc.right + 10.0,
                         row_rc.top,
                         up_rc.left - 8.0,
                         row_rc.bottom,
-                    ),
-                    if hc && row_hovered {
-                        accent_text
-                    } else if is_selected {
-                        text_main
-                    } else {
-                        text_muted
-                    },
-                );
+                    )
+                };
+                let text_color = if hc && row_hovered {
+                    accent_text
+                } else if is_selected {
+                    text_main
+                } else {
+                    text_muted
+                };
+                match text::transform_label_key(idx) {
+                    Some((Some(key), _)) => {
+                        i18n::with_wide(key, |wide| {
+                            self.draw_wide(wide, &self.body_fmt, text_bounds, text_color);
+                        });
+                    }
+                    Some((None, literal)) => {
+                        self.draw_text(literal, &self.body_fmt, text_bounds, text_color);
+                    }
+                    None => {}
+                }
                 // Reorder up / down minimal buttons
                 self.draw_arrow_button(up_rc, true, pos > 0, hover == Some(Hit::RowUp(pos)), hc);
                 self.draw_arrow_button(
@@ -1189,9 +1268,13 @@ impl DialogPainter {
             }
             self.target.PopAxisAlignedClip();
 
-            // Custom minimal AMOLED thin rounded vertical scrollbar.
+            // Custom minimal AMOLED thin rounded vertical scrollbar (right in LTR, left in RTL).
             let (track_top, track_bottom, thumb_top, thumb_h) = thumb_metrics(scroll);
-            let sb_x = LIST_RIGHT - 9.0;
+            let sb_x = if rtl {
+                LIST_LEFT + 4.0
+            } else {
+                LIST_RIGHT - 9.0
+            };
             let track_rc = rect(sb_x, track_top, sb_x + 5.0, track_bottom);
             self.fill_round(
                 track_rc,
@@ -1215,28 +1298,26 @@ impl DialogPainter {
             let thumb_rc = rect(sb_x, thumb_top, sb_x + 5.0, thumb_top + thumb_h);
             self.fill_round(thumb_rc, 2.5, thumb_color, rgba(0, 0, 0, 0.0));
 
-            // Footer hint + Done button.
-            let hint = i18n::t(if selected_count == 0 {
+            // Footer hint + Done button (mirrored in RTL).
+            let hint_key = if selected_count == 0 {
                 "picker-hint-empty"
             } else {
                 "picker-hint-default"
+            };
+            i18n::with_wide(hint_key, |wide| {
+                self.draw_wide(wide, &self.muted_fmt, hint_rect(rtl), text_muted);
             });
-            self.draw_text(
-                &hint,
-                &self.muted_fmt,
-                rect(18.0, 496.0, 356.0, 526.0),
-                text_muted,
-            );
-            let done_label = i18n::t("picker-done");
-            self.draw_pill_button(
-                done_rect(),
-                &done_label,
-                hover == Some(Hit::Done),
-                pressed == Some(Hit::Done),
-                focus == Some(FocusTarget::Done),
-                true,
-                hc,
-            );
+            i18n::with_wide("picker-done", |wide| {
+                self.draw_pill_button_wide(
+                    done_rect(rtl),
+                    wide,
+                    hover == Some(Hit::Done),
+                    pressed == Some(Hit::Done),
+                    focus == Some(FocusTarget::Done),
+                    true,
+                    hc,
+                );
+            });
 
             let finish = self.target.EndDraw(None, None);
             if let Err(err) = finish {
@@ -1317,10 +1398,10 @@ impl DialogPainter {
     }
 
     #[allow(clippy::too_many_arguments)]
-    unsafe fn draw_pill_button(
+    unsafe fn draw_pill_button_wide(
         &self,
         r: D2D_RECT_F,
-        text: &str,
+        wide: &[u16],
         hovered: bool,
         pressed: bool,
         focused: bool,
@@ -1386,7 +1467,7 @@ impl DialogPainter {
                     None,
                 );
             }
-            self.draw_text(text, &self.center_fmt, r, ink);
+            self.draw_wide(wide, &self.center_fmt, r, ink);
         }
     }
 
@@ -1463,6 +1544,27 @@ impl DialogPainter {
         }
     }
 
+    unsafe fn draw_wide(
+        &self,
+        wide: &[u16],
+        format: &IDWriteTextFormat,
+        bounds: D2D_RECT_F,
+        color: D2D1_COLOR_F,
+    ) {
+        // SAFETY: Called only inside BeginDraw..EndDraw.
+        unsafe {
+            self.brush.SetColor(&color);
+            self.target.DrawText(
+                wide,
+                format,
+                &bounds,
+                &self.brush,
+                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                DWRITE_MEASURING_MODE_NATURAL,
+            );
+        }
+    }
+
     unsafe fn draw_text(
         &self,
         text: &str,
@@ -1470,18 +1572,12 @@ impl DialogPainter {
         bounds: D2D_RECT_F,
         color: D2D1_COLOR_F,
     ) {
-        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut wide = self.wide_buf.borrow_mut();
+        wide.clear();
+        wide.extend(text.encode_utf16());
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            self.brush.SetColor(&color);
-            self.target.DrawText(
-                &wide,
-                format,
-                &bounds,
-                &self.brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
+            self.draw_wide(&wide, format, bounds, color);
         }
     }
 }
@@ -1528,5 +1624,28 @@ mod tests {
         assert!(!st.dragging);
         assert!(st.pressed.is_none());
         assert!(st.hover == Some(Hit::RowToggle(2)));
+    }
+
+    #[test]
+    fn transform_picker_rtl_geometry_mirrors_pills_rows_and_scrollbar_cleanly() {
+        assert!(reset_order_rect(true).right < select_all_rect(true).left);
+        assert!(select_all_rect(true).right < heading_rect(true).left);
+        assert!(done_rect(true).right < hint_rect(true).left);
+        let (row_rtl, up_rtl, down_rtl) = row_rects(0, 0.0, true);
+        assert!(row_rtl.left > LIST_LEFT + SCROLLBAR_W);
+        assert!(down_rtl.right < up_rtl.left);
+        assert!(up_rtl.right < row_rtl.right - 30.0);
+        assert!(
+            hit_test_dir(up_rtl.left + 6.0, up_rtl.top + 6.0, 0.0, true) == Some(Hit::RowUp(0))
+        );
+        assert!(
+            hit_test_dir(
+                done_rect(true).left + 8.0,
+                done_rect(true).top + 8.0,
+                0.0,
+                true
+            ) == Some(Hit::Done)
+        );
+        assert!(hit_test_dir(LIST_LEFT + 5.0, LIST_TOP + 20.0, 0.0, true) == Some(Hit::Thumb));
     }
 }

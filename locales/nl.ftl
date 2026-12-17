@@ -254,6 +254,7 @@ installer-err-copy-files = Kon bestanden niet kopiëren. Sluit Context Actions a
 installer-err-shortcuts = Kon snelkoppelingen of Windows-registratie niet bijwerken. Wijzigingen zijn teruggedraaid.
 installer-err-remove-files = Kon bestanden niet verwijderen. Een bestand is mogelijk in gebruik of toegang geweigerd.
 installer-err-generic-install = Installatie kon niet worden voltooid door een systeemfout.
+installer-err-details-prefix = Details:
 installer-val-empty = De installatiemap mag niet leeg zijn.
 installer-val-control = Het installatiepad mag geen stuurtekens bevatten.
 installer-val-absolute = De installatiemap moet een absoluut pad zijn.

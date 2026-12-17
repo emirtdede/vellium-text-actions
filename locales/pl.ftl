@@ -254,6 +254,7 @@ installer-err-copy-files = Nie udało się skopiować plików. Zamknij Context A
 installer-err-shortcuts = Nie udało się zaktualizować skrótów ani rejestru Windows. Zmiany zostały wycofane.
 installer-err-remove-files = Nie udało się usunąć plików. Plik może być używany lub odmówiono dostępu.
 installer-err-generic-install = Instalacja nie mogła zostać ukończona z powodu błędu systemu.
+installer-err-details-prefix = Szczegóły:
 installer-val-empty = Folder instalacji nie może być pusty.
 installer-val-control = Ścieżka instalacji nie może zawierać znaków sterujących.
 installer-val-absolute = Folder instalacji musi być ścieżką bezwzględną.

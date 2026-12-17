@@ -631,7 +631,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-enabled"),
             ID_ENABLED,
             check,
-            (32, 696, 120, 24),
+            (32, 696, 144, 24),
         )?;
         set_check(
             enabled,
@@ -642,7 +642,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-startup"),
             ID_STARTUP,
             check,
-            (164, 696, 260, 24),
+            (188, 696, 280, 24),
         )?;
         set_check(startup, menu::has_startup_entry());
         let push_style = WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32);
@@ -651,21 +651,21 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-restore"),
             ID_RESTORE,
             push_style,
-            (32, 729, 210, 29),
+            (32, 729, 244, 29),
         )?;
         control(
             w!("BUTTON"),
             &i18n::t("settings-about"),
             ID_ABOUT,
             push_style,
-            (410, 729, 124, 29),
+            (398, 729, 130, 29),
         )?;
         control(
             w!("BUTTON"),
             &i18n::t("settings-exit"),
             ID_EXIT,
             push_style,
-            (544, 729, 104, 29),
+            (538, 729, 110, 29),
         )?;
     }
     Ok(())
@@ -1772,13 +1772,14 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             preview_colors.stage_outline,
         );
         if actions.is_empty() {
-            let message: Vec<u16> = i18n::t("settings-section-visible").encode_utf16().collect();
-            renderer.draw_text(
-                &message,
-                &renderer.formats.body_center,
-                stage,
-                preview_colors.ink,
-            );
+            i18n::with_wide("settings-section-visible", |message| {
+                renderer.draw_text(
+                    message,
+                    &renderer.formats.body_center,
+                    stage,
+                    preview_colors.ink,
+                );
+            });
             return;
         }
         let local_area = RECT {
@@ -1824,19 +1825,20 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
             if let Some(&active_action) = actions.get(active_index) {
-                let hub_label: Vec<u16> = active_action.label(false).encode_utf16().collect();
                 let hub_pad = 4.0 * scale;
-                renderer.draw_text(
-                    &hub_label,
-                    &renderer.formats.preview_hub,
-                    d2d_rect(
-                        center.X - hub_r + hub_pad,
-                        center.Y - hub_r + hub_pad,
-                        center.X + hub_r - hub_pad,
-                        center.Y + hub_r - hub_pad,
-                    ),
-                    preview_colors.ink,
-                );
+                i18n::with_wide(active_action.label_key(false), |hub_label| {
+                    renderer.draw_text(
+                        hub_label,
+                        &renderer.formats.preview_hub,
+                        d2d_rect(
+                            center.X - hub_r + hub_pad,
+                            center.Y - hub_r + hub_pad,
+                            center.X + hub_r - hub_pad,
+                            center.Y + hub_r - hub_pad,
+                        ),
+                        preview_colors.ink,
+                    );
+                });
             }
         } else {
             renderer.fill_round_rect(
@@ -1917,13 +1919,14 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 } else {
                     top
                 };
-                let label: Vec<u16> = action.label(false).encode_utf16().collect();
-                renderer.draw_text(
-                    &label,
-                    text_fmt,
-                    d2d_rect(left, text_top, right, bottom),
-                    item_color,
-                );
+                i18n::with_wide(action.label_key(false), |label| {
+                    renderer.draw_text(
+                        label,
+                        text_fmt,
+                        d2d_rect(left, text_top, right, bottom),
+                        item_color,
+                    );
+                });
             }
         }
     });

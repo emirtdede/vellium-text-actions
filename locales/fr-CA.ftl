@@ -254,6 +254,7 @@ installer-err-copy-files = Impossible de copier les fichiers. Fermez Context Act
 installer-err-shortcuts = Impossible de mettre à jour les raccourcis ou l'inscription Windows. Les changements ont été annulés.
 installer-err-remove-files = Impossible de retirer les fichiers. Un fichier est peut-être utilisé ou protégé.
 installer-err-generic-install = L'installation n'a pas pu se terminer en raison d'une erreur système.
+installer-err-details-prefix = Détails :
 installer-val-empty = Le dossier d'installation ne peut pas être vide.
 installer-val-control = Le chemin d'installation ne peut pas contenir de caractères de contrôle.
 installer-val-absolute = Le dossier d'installation doit être un chemin absolu.

@@ -242,6 +242,7 @@ installer-err-copy-files = Không thể sao chép tệp ứng dụng. Hãy đón
 installer-err-shortcuts = Không thể cập nhật lối tắt hoặc mục đăng ký Windows. Đã hoàn tác thay đổi.
 installer-err-remove-files = Không thể xóa tệp ứng dụng. Tệp có thể đang được dùng hoặc bị từ chối quyền.
 installer-err-generic-install = Không thể hoàn tất cài đặt do lỗi hệ thống.
+installer-err-details-prefix = Chi tiết:
 installer-val-empty = Thư mục cài đặt không được để trống.
 installer-val-control = Đường dẫn cài đặt không được chứa ký tự điều khiển.
 installer-val-absolute = Thư mục cài đặt phải là đường dẫn tuyệt đối.

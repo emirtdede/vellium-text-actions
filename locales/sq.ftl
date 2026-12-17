@@ -245,6 +245,7 @@ installer-err-copy-files = Skedarët e aplikacionit nuk u kopjuan dot. Mbyllni C
 installer-err-shortcuts = Shkurtoret ose regjistrimi i Windows nuk u përditësuan dot. Ndryshimet u rikthyen.
 installer-err-remove-files = Skedarët e aplikacionit nuk u hoqën dot. Një skedar mund të jetë në përdorim ose qasja u mohua.
 installer-err-generic-install = Instalimi nuk mundi të përfundonte për shkak të një gabimi sistemi.
+installer-err-details-prefix = Detajet:
 installer-val-empty = Dosja e instalimit nuk mund të jetë bosh.
 installer-val-control = Dosja e instalimit nuk mund të përmbajë karaktere kontrolli.
 installer-val-absolute = Dosja e instalimit duhet të jetë shteg absolut.

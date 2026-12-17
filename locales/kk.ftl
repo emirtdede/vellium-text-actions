@@ -242,6 +242,7 @@ installer-err-copy-files = Қолданба файлдарын көшіру мү
 installer-err-shortcuts = Таңбашаларды немесе Windows тіркеуін жаңарту сәтсіз болды. Өзгерістер қайтарылды.
 installer-err-remove-files = Қолданба файлдарын жою мүмкін болмады. Файл қолданыста болуы немесе рұқсат болмауы мүмкін.
 installer-err-generic-install = Жүйелік қатеге байланысты орнату аяқталмады.
+installer-err-details-prefix = Мәліметтер:
 installer-val-empty = Орнату қалтасы бос болмауы керек.
 installer-val-control = Орнату қалтасында басқару таңбалары болмауы керек.
 installer-val-absolute = Орнату қалтасы абсолютті жол болуы керек.

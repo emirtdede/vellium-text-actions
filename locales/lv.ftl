@@ -251,6 +251,7 @@ installer-err-copy-files = Neizdevās nokopēt lietotnes failus. Aizveriet Conte
 installer-err-shortcuts = Neizdevās atjaunināt saīsnes vai Windows reģistrāciju. Izmaiņas tika atsauktas.
 installer-err-remove-files = Neizdevās noņemt lietotnes failus. Fails var būt lietošanā vai piekļuve liegta.
 installer-err-generic-install = Instalēšanu nevarēja pabeigt sistēmas kļūdas dēļ.
+installer-err-details-prefix = Detaļas:
 installer-val-empty = Instalēšanas mape nevar būt tukša.
 installer-val-control = Instalēšanas mape nevar saturēt vadības rakstzīmes.
 installer-val-absolute = Instalēšanas mapei jābūt absolūtam ceļam.

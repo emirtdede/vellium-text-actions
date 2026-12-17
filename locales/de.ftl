@@ -202,7 +202,7 @@ about-licenses-title = Open-Source-Lizenzen von Drittanbietern
 about-licenses-subtitle = Tatsächlich verwendete Rust-Abhängigkeiten und Lizenzhinweise
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions Setup
+installer-setup-title = Context Actions-Einrichtung
 installer-uninstall-title = Context Actions deinstallieren
 installer-welcome-install = Setup installiert Context Actions { $ver } auf diesem Computer.
 installer-welcome-upgrade = Setup aktualisiert Context Actions von Version { $old } auf { $ver }.
@@ -251,6 +251,7 @@ installer-err-copy-files = Anwendungsdateien konnten nicht kopiert werden. Schli
 installer-err-shortcuts = Verknüpfungen oder Windows-Registrierung konnten nicht aktualisiert werden. Änderungen wurden rückgängig gemacht.
 installer-err-remove-files = Anwendungsdateien konnten nicht entfernt werden. Eine Datei wird verwendet oder der Zugriff wurde verweigert.
 installer-err-generic-install = Die Installation konnte aufgrund eines Systemfehlers nicht abgeschlossen werden.
+installer-err-details-prefix = Details:
 installer-val-empty = Der Installationsordner darf nicht leer sein.
 installer-val-control = Der Installationspfad darf keine Steuerzeichen enthalten.
 installer-val-absolute = Der Installationsordner muss ein absoluter Pfad sein.

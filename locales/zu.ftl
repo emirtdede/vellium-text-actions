@@ -242,6 +242,7 @@ installer-err-copy-files = Akukwazanga ukukopisha amafayela ohlelo. Vala i-Conte
 installer-err-shortcuts = Akukwazanga ukubuyekeza izinqamuleli noma ukubhaliswa kwe-Windows. Izinguquko zibuyisiwe.
 installer-err-remove-files = Akukwazanga ukususa amafayela ohlelo. Ifayela lingase lisetshenziswe noma imvume inqatshiwe.
 installer-err-generic-install = Ukufakwa akukwazanga ukuqedwa ngenxa yephutha lesistimu.
+installer-err-details-prefix = Imininingwane:
 installer-val-empty = Ifolda yokufaka ayikwazi ukuba ingenalutho.
 installer-val-control = Ifolda yokufaka ayikwazi ukuqukatha izinhlamvu zokulawula.
 installer-val-absolute = Ifolda yokufaka kumele ibe yindlela ephelele.

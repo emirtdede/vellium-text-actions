@@ -73,13 +73,13 @@ foreach ($doc in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_P
 }
 Copy-Item -Path (Join-Path $assetsSrc "*.png") -Destination (Join-Path $stageDir "Assets") -Force
 $localesSrc = Join-Path $repoRoot "locales"
-$localesDst = Join-Path $stageDir "locales"
+$pakScript = Join-Path $PSScriptRoot "build-locales-pak.ps1"
 if (-not (Test-Path -LiteralPath $localesSrc)) { throw "Missing locales directory: $localesSrc" }
-New-Item -ItemType Directory -Path $localesDst -Force | Out-Null
-$ftlFiles = @(Get-ChildItem -LiteralPath $localesSrc -Filter "*.ftl" -File)
-if ($ftlFiles.Count -lt 73) { throw "Expected at least 73 FTL locale bundles in $localesSrc, found $($ftlFiles.Count)." }
-foreach ($ftl in $ftlFiles) {
-    Copy-Item -LiteralPath $ftl.FullName -Destination (Join-Path $localesDst $ftl.Name) -Force
+if (-not (Test-Path -LiteralPath $pakScript)) { throw "Missing locale packer script: $pakScript" }
+$pakDst = Join-Path $stageDir "locales.pak"
+& $pakScript -LocalesDir $localesSrc -OutputPath $pakDst | Out-Null
+if (-not (Test-Path -LiteralPath $pakDst) -or (Get-Item -LiteralPath $pakDst).Length -lt 1024) {
+    throw "Failed to build indexed locales.pak bundle."
 }
 
 # Patch ONLY Package/Identity attributes via XML DOM so MinVersion/MaxVersionTested can never be corrupted.
