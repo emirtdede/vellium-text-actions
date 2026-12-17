@@ -1,0 +1,255 @@
+# Context Actions - 日本語 (ja)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (一時停止中)
+tray-settings = 設定
+tray-enabled = 有効
+tray-about = このアプリについて
+tray-exit = 終了
+toast-save-failed = 設定を保存できませんでした。
+toast-hotkey-conflict = ショートカット Ctrl+Alt+Shift+Space は別のアプリで使用されています。
+toast-startup-failed = Windows 起動時の自動起動設定を更新できませんでした。
+toast-replace-copied = 変換したテキストをクリップボードにコピーしました。Ctrl+V で貼り付けできます。
+toast-replace-failed = テキストの置換およびコピーができませんでした。
+toast-plain-copied = プレーンテキストをクリップボードにコピーしました。
+toast-plain-failed = テキストをクリップボードにコピーできませんでした。
+toast-lang-preflight-failed = 選択した言語パックを検証できませんでした。現在の言語を維持します。
+toast-lang-restart-failed = Context Actions を自動再起動できませんでした。以前の言語に戻しました。
+
+# Toolbar & Radial Wheel Actions
+action-cut = 切り取り
+action-copy = コピー
+action-copied = コピー済み
+action-paste = 貼り付け
+action-delete = 削除
+action-search = 検索
+action-translate = 翻訳
+action-transform = 変換
+action-more = その他
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ 戻る
+panel-prev = ‹ 前へ
+panel-next = 次へ ›
+panel-copy-plain = プレーンテキストでコピー
+panel-copy-plain-radial =
+    プレーン
+    コピー
+panel-transform-more = 変換 ›
+panel-open-link = リンクを開く
+panel-open-link-radial =
+    リンクを
+    開く
+panel-translate-online = 翻訳 (オンライン)
+panel-settings = 設定
+panel-stats = { $words } 語 · { $chars } 文字 · { $lines } 行
+panel-stats-radial =
+    { $words } 語
+    { $chars } 字 · { $lines } 行
+
+# Settings Window
+settings-window-title = Context Actions · 設定
+settings-section-toolbar = ツールバー
+settings-section-appearance = 外観
+settings-section-behavior = 動作
+settings-section-visible = 表示するアクション
+settings-section-preview = プレビュー
+settings-auto-saved = 自動保存されます
+settings-backdrop = 背景
+settings-field-theme = テーマ
+settings-field-language = 言語
+settings-field-layout = レイアウト
+settings-field-content = ボタンの表示
+settings-field-size = サイズ
+settings-field-search = 検索エンジン
+settings-field-translation = 翻訳サービスと言語
+settings-field-transform = 変換ボタン
+settings-theme-glass = Windows ガラス
+settings-theme-amoled = AMOLED ブラック
+settings-theme-white = ピュアホワイト
+settings-theme-mica = ソフトガラス (Mica)
+settings-theme-acrylic = フロストガラス (Acrylic)
+settings-theme-gray = ダークグレー
+settings-layout-horizontal = 横長バー
+settings-layout-radial = ラジアルホイール
+settings-content-both = アイコンとラベル
+settings-content-icon = アイコンのみ
+settings-content-label = ラベルのみ
+settings-size-xs = 極小
+settings-size-sm = 小
+settings-size-md = 標準
+settings-size-lg = 大
+settings-size-xl = 特大
+settings-search-ask = 毎回確認する
+settings-translate-google-tr = Google 翻訳 → トルコ語
+settings-translate-google-en = Google 翻訳 → 英語
+settings-translate-deepl-tr = DeepL → トルコ語
+settings-translate-deepl-en = DeepL → 英語
+settings-transform-none = なし (0) · カスタマイズ
+settings-transform-all = すべて ({ $total }) · カスタマイズ
+settings-transform-selected = { $count } 件選択 · { $first }
+settings-enabled = 有効
+settings-startup = Windows 起動時に開始
+settings-restore = 既定に戻す
+settings-about = アプリ情報
+settings-exit = 終了
+
+# Global Language Picker & Continents
+lang-picker-title = 言語
+lang-picker-heading = グローバル言語 ({ $total })
+lang-picker-restart-note = 言語を変更するとアプリが自動で再起動し、選択した言語のみ読み込みます。
+lang-picker-system = システム (自動)
+lang-picker-system-detected = システム · { $name }
+lang-picker-close = 閉じる
+lang-picker-active-badge = 使用中
+lang-picker-rtl-badge = RTL
+continent-all = すべて
+continent-europe = ヨーロッパ
+continent-americas = アメリカ大陸
+continent-asia = アジア
+continent-africa = アフリカ
+continent-oceania = オセアニア
+
+# Transform Picker Dialog
+picker-title = 変換オプション
+picker-heading = 変換 ({ $count }/{ $total })
+picker-select-all = すべて選択
+picker-deselect-all = 選択を解除
+picker-reset-order = 順序をリセット
+picker-hint-empty = 1 つ以上選択してください · 1件: 即実行 · 2件+: メニュー
+picker-hint-default = 1件は即実行 · 2件+はメニュー · Alt+↑↓ で並べ替え
+picker-done = 完了
+
+# Text Transforms
+transform-upper = 大文字 (UPPERCASE)
+transform-lower = 小文字 (lowercase)
+transform-title = タイトルケース
+transform-sentence = センテンスケース
+transform-swap = 大文字・小文字を反転
+transform-trim = 前後の空白を削除
+transform-collapse = 連続する空白を統合
+transform-remove-blank-lines = 空行を削除
+transform-remove-breaks = 改行を削除
+transform-join-lines = 行を結合
+transform-unique-lines = 重複行を削除
+transform-sort-lines = 行を並べ替え
+transform-reverse-lines = 行順を反転
+transform-normalize = Unicode 正規化 (NFC)
+transform-url-encode = URL エンコード
+transform-url-decode = URL デコード
+transform-html-escape = HTML エスケープ
+transform-html-unescape = HTML アンエスケープ
+transform-base64-encode = Base64 エンコード
+transform-base64-decode = Base64 デコード
+
+# About & Legal Dialog
+about-window-title = Context Actions · アプリ情報と法的情報
+about-heading = アプリ情報と法的情報
+about-subtitle = Vellium Teknoloji Anonim Şirketi の公式企業情報、法的リンク、およびデータ保護方針
+about-entity = 法人名
+about-website = 公式ウェブサイト
+about-github = 公式 GitHub
+about-channel = 配布チャネル
+about-sponsor = プロジェクトを支援
+about-msix-publisher = Windows MSIX 発行元
+about-version = アプリバージョン
+about-copy = コピー
+about-copied = コピー済み
+about-privacy-title = プライバシーとローカルセキュリティ
+about-privacy-body = 本アプリは既定で完全ローカル・オフライン動作します。バックグラウンド通信、テレメトリ、キー記録、スクリーンショット、クリップボード履歴収集は一切行いません。パスワード欄では自動ツールバーが表示されず内容も読み取りません。検索と翻訳はクリック時のみ既定ブラウザで開きます。
+about-store-source-title = Microsoft Store および公式法的情報源
+about-store-source-link = 企業情報 (公式情報源) →
+about-contacts-title = 公式お問い合わせ窓口
+about-contact-0 = 一般的な企業連絡・提携
+about-contact-1 = ユーザーサポート・ヘルプ
+about-contact-2 = プライバシー・KVKK および GDPR 請求
+about-contact-3 = 利用規約・EULA・著作権・商標
+about-contact-4 = セキュリティ方針・脆弱性報告
+about-contact-5 = 請求・お支払い・サブスクリプション
+about-legal-title = 最新の法的文書 (vellium.dev)
+about-legal-0 = リーガルハブ
+about-legal-1 = 企業情報
+about-legal-2 = プライバシーポリシー
+about-legal-3 = 利用規約 (EULA)
+about-legal-4 = サポートポリシー
+about-legal-5 = セキュリティ方針
+about-legal-6 = 脆弱性開示
+about-legal-7 = KVKK プライバシー通知
+about-legal-8 = Cookie ポリシー
+about-legal-9 = 利用規定
+about-legal-10 = AI 利用通知
+about-legal-11 = 商標ポリシー
+about-legal-12 = 個人データ請求
+about-legal-13 = 製品リーガルハブ
+about-legal-14 = お問い合わせ
+about-social-title = 公式 SNS・コミュニティ
+about-msrefs-title = Microsoft 公式リファレンス
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition ビジュアルレイヤー
+about-msref-2 = Microsoft Learn · Direct2D と DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Rust 用 Windows API (windows-rs)
+about-licenses-title = サードパーティのオープンソースライセンス
+about-licenses-subtitle = 本アプリで使用している実際の Rust 依存パッケージとライセンス表記
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions セットアップ
+installer-uninstall-title = Context Actions のアンインストール
+installer-welcome-install = セットアップはこのコンピューターに Context Actions { $ver } をインストールします。
+installer-welcome-upgrade = セットアップは Context Actions をバージョン { $old } から { $ver } に更新します。
+installer-cta-install = インストール
+installer-cta-update = 更新
+installer-options-btn = オプション
+installer-hide-btn = 隠す
+installer-footer-caption = 100% ローカル実行 · テレメトリなし・完全プライバシー。
+installer-language-label = 言語
+installer-dir-label = インストール先フォルダー
+installer-browse-btn = 変更...
+installer-opt-desktop = デスクトップにショートカットを作成
+installer-opt-start-menu = スタートメニューにショートカットを作成
+installer-opt-autostart = サインイン時に Context Actions を起動
+installer-options-hint = これらの設定は後でアプリ内の「設定」から変更できます。
+installer-disk-space = Context Actions には約 { $mb } MB のディスク空き容量が必要です。
+installer-installing-title = Context Actions をインストールしています...
+installer-updating-title = Context Actions を更新しています...
+installer-uninstalling-title = Context Actions を削除しています...
+installer-stage-validate = インストール先フォルダーを確認しています...
+installer-stage-stop = 実行中のアプリを終了しています...
+installer-stage-copy = アプリケーションファイルをコピーしています...
+installer-stage-shortcuts = ショートカットと Windows 登録を作成しています...
+installer-stage-finalize = インストールを完了しています...
+installer-stage-remove-shortcuts = ショートカットと登録情報を削除しています...
+installer-stage-remove-files = アプリケーションファイルを削除しています...
+installer-done-title = Context Actions の準備ができました
+installer-done-desc = インストールが完了しました。テキストを選択するとフローティングツールバーがすぐ使えます。
+installer-close-btn = 閉じる
+installer-launch-btn = Context Actions を起動
+installer-uninstall-heading = Context Actions をアンインストール
+installer-uninstall-desc = このコンピューターから Context Actions { $ver } およびデスクトップとスタートメニューのショートカットを削除します。
+installer-uninstall-data-label = 保存済みの設定と環境設定も削除する
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native に保存されています。再インストールする場合は残してください。
+installer-cancel-btn = キャンセル
+installer-uninstall-btn = アンインストール
+installer-uninstalled-title = Context Actions は削除されました
+installer-uninstalled-kept-desc = アプリを削除しました。今後の再インストールに備えて設定は保持されました。
+installer-uninstalled-deleted-desc = アプリとすべてのローカル設定をこのコンピューターから削除しました。
+installer-failed-install-title = インストールを完了できませんでした
+installer-failed-uninstall-title = アンインストールを完了できませんでした
+installer-copy-details-btn = 詳細をコピー
+installer-copied-btn = コピー済み
+installer-err-dir-access = インストール先フォルダーを作成または書き込みできませんでした。別のフォルダーを選択してください。
+installer-err-copy-files = ファイルをコピーできませんでした。Context Actions が起動中の場合は閉じて再試行してください。
+installer-err-shortcuts = ショートカットまたは Windows 登録を更新できませんでした。変更を元に戻しました。
+installer-err-remove-files = ファイルを削除できませんでした。使用中かアクセスが拒否されました。
+installer-err-generic-install = システムエラーによりインストールを完了できませんでした。
+installer-val-empty = インストール先フォルダーを空にすることはできません。
+installer-val-control = インストールパスに制御文字を含めることはできません。
+installer-val-absolute = インストール先フォルダーは絶対パスである必要があります。
+installer-val-local-drive = ローカルドライブのパス (例: C:\...) を指定してください。
+installer-val-relative = 相対パス (. または ..) を含めることはできません。
+installer-val-trailing = フォルダー名の末尾にピリオドや空白を含めることはできません。
+installer-val-illegal-chars = Windows のパスに使用できない文字が含まれています。
+installer-val-reserved-device = Windows の予約済みデバイス名を含めることはできません。
+installer-val-system-dir = システムフォルダーはインストール先に指定できません。
+installer-val-subfolder = ドライブのルートではなく専用のサブフォルダーを選択してください。
+installer-val-reparse = シンボリックリンクまたはジャンクションを経由するパスは指定できません。

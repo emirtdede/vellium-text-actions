@@ -1,0 +1,267 @@
+# Context Actions - Русский (ru)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Приостановлено)
+tray-settings = Настройки
+tray-enabled = Включено
+tray-about = О программе
+tray-exit = Выход
+toast-save-failed = Не удалось сохранить настройку.
+toast-hotkey-conflict = Сочетание клавиш Ctrl+Alt+Shift+Пробел уже используется другим приложением.
+toast-startup-failed = Не удалось обновить параметр автозапуска Windows.
+toast-replace-copied = Преобразованный текст скопирован в буфер обмена. Нажмите Ctrl+V для вставки.
+toast-replace-failed = Не удалось заменить или скопировать текст.
+toast-plain-copied = Обычный текст скопирован в буфер обмена.
+toast-plain-failed = Не удалось скопировать текст в буфер обмена.
+toast-lang-preflight-failed = Не удалось проверить выбранный языковой пакет. Текущий язык сохранен.
+toast-lang-restart-failed = Не удалось автоматически перезапустить Context Actions. Восстановлен предыдущий язык.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Вырезать
+action-copy = Копировать
+action-copied = Скопировано
+action-paste = Вставить
+action-delete = Удалить
+action-search = Поиск
+action-translate = Перевести
+action-transform = Изменить
+action-more = Ещё
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Назад
+panel-prev = ‹ Назад
+panel-next = Далее ›
+panel-copy-plain = Копировать как обычный текст
+panel-copy-plain-radial =
+    Копировать
+    без формата
+panel-transform-more = Изменить ›
+panel-open-link = Открыть ссылку
+panel-open-link-radial =
+    Открыть
+    ссылку
+panel-translate-online = Перевести (онлайн)
+panel-settings = Настройки
+panel-stats = { $words } { $words ->
+    [one] слово
+    [few] слова
+   *[other] слов
+} · { $chars } { $chars ->
+    [one] символ
+    [few] символа
+   *[other] символов
+} · { $lines } { $lines ->
+    [one] строка
+    [few] строки
+   *[other] строк
+}
+panel-stats-radial =
+    { $words } сл.
+    { $chars } зн. · { $lines } ст.
+
+# Settings Window
+settings-window-title = Context Actions · Настройки
+settings-section-toolbar = Панель инструментов
+settings-section-appearance = Внешний вид
+settings-section-behavior = Поведение
+settings-section-visible = Видимые действия
+settings-section-preview = Предпросмотр
+settings-auto-saved = Сохраняется автоматически
+settings-backdrop = Фон
+settings-field-theme = Тема
+settings-field-language = Язык
+settings-field-layout = Макет
+settings-field-content = Содержимое кнопок
+settings-field-size = Размер
+settings-field-search = Поисковая система
+settings-field-translation = Сервис и язык перевода
+settings-field-transform = Кнопка «Изменить»
+settings-theme-glass = Стекло Windows
+settings-theme-amoled = Чёрный AMOLED
+settings-theme-white = Чистый белый
+settings-theme-mica = Матовое стекло (Mica)
+settings-theme-acrylic = Акриловое стекло (Acrylic)
+settings-theme-gray = Тёмно-серый
+settings-layout-horizontal = Горизонтальный
+settings-layout-radial = Круговое меню
+settings-content-both = Значок и текст
+settings-content-icon = Только значок
+settings-content-label = Только текст
+settings-size-xs = Очень маленький
+settings-size-sm = Маленький
+settings-size-md = Обычный
+settings-size-lg = Крупный
+settings-size-xl = Очень крупный
+settings-search-ask = Спрашивать каждый раз
+settings-translate-google-tr = Google Переводчик → Турецкий
+settings-translate-google-en = Google Переводчик → Английский
+settings-translate-deepl-tr = DeepL → Турецкий
+settings-translate-deepl-en = DeepL → Английский
+settings-transform-none = Нет (0) · Настроить
+settings-transform-all = Все ({ $total }) · Настроить
+settings-transform-selected = Выбрано { $count } · { $first }
+settings-enabled = Включено
+settings-startup = Запускать с Windows
+settings-restore = Сбросить настройки
+settings-about = О программе
+settings-exit = Выход
+
+# Global Language Picker & Continents
+lang-picker-title = Язык
+lang-picker-heading = Языки мира ({ $total })
+lang-picker-restart-note = При смене языка приложение автоматически перезапустится и загрузит только выбранный язык.
+lang-picker-system = Системный (Авто)
+lang-picker-system-detected = Система · { $name }
+lang-picker-close = Закрыть
+lang-picker-active-badge = Активен
+lang-picker-rtl-badge = RTL
+continent-all = Все
+continent-europe = Европа
+continent-americas = Америка
+continent-asia = Азия
+continent-africa = Африка
+continent-oceania = Океания
+
+# Transform Picker Dialog
+picker-title = Параметры преобразования
+picker-heading = Преобразовать ({ $count }/{ $total })
+picker-select-all = Выбрать все
+picker-deselect-all = Снять выбор
+picker-reset-order = Сбросить порядок
+picker-hint-empty = Выберите хотя бы 1 пункт · 1: сразу · 2+: меню
+picker-hint-default = 1 запускается сразу · 2+ открывает меню · Alt+↑↓ порядок
+picker-done = Готово
+
+# Text Transforms
+transform-upper = ПРОПИСНЫЕ
+transform-lower = строчные
+transform-title = Как В Заголовках
+transform-sentence = Как в предложениях
+transform-swap = Инвертировать регистр
+transform-trim = Убрать пробелы по краям
+transform-collapse = Свернуть повторяющиеся пробелы
+transform-remove-blank-lines = Удалить пустые строки
+transform-remove-breaks = Удалить переносы строк
+transform-join-lines = Объединить строки
+transform-unique-lines = Удалить дубликаты строк
+transform-sort-lines = Сортировать строки
+transform-reverse-lines = Обратный порядок строк
+transform-normalize = Нормализовать Unicode (NFC)
+transform-url-encode = Кодировать URL
+transform-url-decode = Декодировать URL
+transform-html-escape = Экранировать HTML
+transform-html-unescape = Декодировать HTML
+transform-base64-encode = Кодировать Base64
+transform-base64-decode = Декодировать Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · О программе и правовая информация
+about-heading = О программе и правовая информация
+about-subtitle = Официальные реквизиты, правовые ссылки и обязательства по защите данных Vellium Teknoloji Anonim Şirketi
+about-entity = Юридическое лицо
+about-website = Официальный сайт
+about-github = Официальный GitHub
+about-channel = Канал распространения
+about-sponsor = Поддержать проект
+about-msix-publisher = Издатель Windows MSIX
+about-version = Версия приложения
+about-copy = Копировать
+about-copied = Скопировано
+about-privacy-title = Конфиденциальность и локальная безопасность
+about-privacy-body = Приложение работает локально и автономно по умолчанию. Оно не выполняет фоновых сетевых запросов, не собирает телеметрию, не записывает нажатия клавиш, снимки экрана и историю буфера обмена. Поля паролей остаются скрытыми при автовыделении. Поиск и Перевод открывают браузер только по клику.
+about-store-source-title = Microsoft Store и официальный источник
+about-store-source-link = Сведения о компании (официально) →
+about-contacts-title = Официальные контакты компании
+about-contact-0 = Общие корпоративные вопросы и партнёрство
+about-contact-1 = Поддержка пользователей и помощь
+about-contact-2 = Конфиденциальность, запросы KVKK и GDPR
+about-contact-3 = Условия использования, EULA, авторские права и бренды
+about-contact-4 = Политика безопасности и сообщения об уязвимостях
+about-contact-5 = Оплата, счета и подписки
+about-legal-title = Актуальные правовые документы (vellium.dev)
+about-legal-0 = Правовой центр
+about-legal-1 = Сведения о компании
+about-legal-2 = Политика конфиденциальности
+about-legal-3 = Условия обслуживания (EULA)
+about-legal-4 = Политика поддержки
+about-legal-5 = Подход к безопасности
+about-legal-6 = Сообщение об уязвимостях
+about-legal-7 = Уведомление о конфиденциальности KVKK
+about-legal-8 = Политика файлов cookie
+about-legal-9 = Допустимое использование
+about-legal-10 = Уведомление об использовании ИИ
+about-legal-11 = Политика товарных знаков
+about-legal-12 = Запросы по персональным данным
+about-legal-13 = Правовой центр продуктов
+about-legal-14 = Контакты
+about-social-title = Официальные соцсети и сообщество
+about-msrefs-title = Официальные ресурсы Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Визуальный слой Windows Composition
+about-msref-2 = Microsoft Learn · Direct2D и DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API для Rust (windows-rs)
+about-licenses-title = Лицензии стороннего открытого ПО
+about-licenses-subtitle = Фактические зависимости Rust и уведомления о лицензиях в этом приложении
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Установка Context Actions
+installer-uninstall-title = Удаление Context Actions
+installer-welcome-install = Установщик установит Context Actions { $ver } на этот компьютер.
+installer-welcome-upgrade = Установщик обновит Context Actions с версии { $old } до { $ver }.
+installer-cta-install = Установить
+installer-cta-update = Обновить
+installer-options-btn = Параметры
+installer-hide-btn = Скрыть
+installer-footer-caption = 100% локальная работа · Без телеметрии и с полной приватностью.
+installer-language-label = Язык
+installer-dir-label = Папка установки
+installer-browse-btn = Изменить...
+installer-opt-desktop = Создать ярлык на рабочем столе
+installer-opt-start-menu = Создать ярлык в меню «Пуск»
+installer-opt-autostart = Запускать Context Actions при входе в систему
+installer-options-hint = Вы сможете изменить эти параметры позже в настройках приложения.
+installer-disk-space = Для Context Actions требуется около { $mb } МБ на диске.
+installer-installing-title = Установка Context Actions...
+installer-updating-title = Обновление Context Actions...
+installer-uninstalling-title = Удаление Context Actions...
+installer-stage-validate = Проверка папки назначения...
+installer-stage-stop = Закрытие запущенной копии...
+installer-stage-copy = Копирование файлов приложения...
+installer-stage-shortcuts = Создание ярлыков и регистрация в Windows...
+installer-stage-finalize = Завершение установки...
+installer-stage-remove-shortcuts = Удаление ярлыков и записей реестра...
+installer-stage-remove-files = Очистка файлов приложения...
+installer-done-title = Context Actions готов к работе
+installer-done-desc = Установка завершена. Выделите любой текст, чтобы сразу открыть плавающую панель.
+installer-close-btn = Закрыть
+installer-launch-btn = Запустить Context Actions
+installer-uninstall-heading = Удалить Context Actions
+installer-uninstall-desc = Будут удалены Context Actions { $ver } и ярлыки на рабочем столе и в меню «Пуск».
+installer-uninstall-data-label = Также удалить сохранённые настройки и предпочтения
+installer-uninstall-data-hint = Хранятся в HKCU\Software\Vellium\Context Actions Native. Оставьте их для повторной установки.
+installer-cancel-btn = Отмена
+installer-uninstall-btn = Удалить
+installer-uninstalled-title = Context Actions удалён
+installer-uninstalled-kept-desc = Приложение удалено. Ваши настройки сохранены для будущей переустановки.
+installer-uninstalled-deleted-desc = Приложение и все локальные настройки удалены с этого компьютера.
+installer-failed-install-title = Установка не завершена
+installer-failed-uninstall-title = Удаление не завершено
+installer-copy-details-btn = Копировать детали
+installer-copied-btn = Скопировано
+installer-err-dir-access = Не удалось создать папку назначения или записать в неё. Выберите другую папку.
+installer-err-copy-files = Не удалось скопировать файлы. Закройте Context Actions, если он запущен, и повторите.
+installer-err-shortcuts = Не удалось обновить ярлыки или реестр Windows. Изменения отменены.
+installer-err-remove-files = Не удалось удалить файлы. Возможно, файл занят или доступ запрещён.
+installer-err-generic-install = Не удалось завершить установку из-за системной ошибки.
+installer-val-empty = Папка установки не может быть пустой.
+installer-val-control = Путь установки не может содержать управляющие символы.
+installer-val-absolute = Папка установки должна быть абсолютным путём.
+installer-val-local-drive = Папка установки должна находиться на локальном диске (например, C:\...).
+installer-val-relative = Путь не может содержать относительные сегменты (. или ..).
+installer-val-trailing = Имена папок не могут оканчиваться точкой или пробелом.
+installer-val-illegal-chars = Папка содержит недопустимые символы пути Windows.
+installer-val-reserved-device = Путь не может содержать зарезервированные имена устройств Windows.
+installer-val-system-dir = Системные каталоги нельзя использовать для установки.
+installer-val-subfolder = Выберите отдельную подпапку вместо корня диска.
+installer-val-reparse = Путь установки не может проходить через символическую ссылку или точку соединения.

@@ -72,6 +72,15 @@ foreach ($doc in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_P
     if (Test-Path $p) { Copy-Item -LiteralPath $p -Destination $stageDir -Force }
 }
 Copy-Item -Path (Join-Path $assetsSrc "*.png") -Destination (Join-Path $stageDir "Assets") -Force
+$localesSrc = Join-Path $repoRoot "locales"
+$localesDst = Join-Path $stageDir "locales"
+if (-not (Test-Path -LiteralPath $localesSrc)) { throw "Missing locales directory: $localesSrc" }
+New-Item -ItemType Directory -Path $localesDst -Force | Out-Null
+$ftlFiles = @(Get-ChildItem -LiteralPath $localesSrc -Filter "*.ftl" -File)
+if ($ftlFiles.Count -lt 33) { throw "Expected at least 33 FTL locale bundles in $localesSrc, found $($ftlFiles.Count)." }
+foreach ($ftl in $ftlFiles) {
+    Copy-Item -LiteralPath $ftl.FullName -Destination (Join-Path $localesDst $ftl.Name) -Force
+}
 
 # Patch ONLY Package/Identity attributes via XML DOM so MinVersion/MaxVersionTested can never be corrupted.
 $xml = New-Object System.Xml.XmlDocument

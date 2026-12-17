@@ -27,6 +27,15 @@ Copy-Item -LiteralPath $source -Destination $exe -Force
 foreach ($name in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../$name") -Destination $folder -Force
 }
+$localesSrc = Join-Path $PSScriptRoot "../locales"
+$localesDst = Join-Path $folder "locales"
+if (-not (Test-Path -LiteralPath $localesSrc)) { throw "Missing locales directory: $localesSrc" }
+New-Item -ItemType Directory -Path $localesDst -Force | Out-Null
+$ftlFiles = @(Get-ChildItem -LiteralPath $localesSrc -Filter "*.ftl" -File)
+if ($ftlFiles.Count -lt 33) { throw "Expected at least 33 FTL locale bundles in $localesSrc, found $($ftlFiles.Count)." }
+foreach ($ftl in $ftlFiles) {
+    Copy-Item -LiteralPath $ftl.FullName -Destination (Join-Path $localesDst $ftl.Name) -Force
+}
 
 Push-Location (Join-Path $PSScriptRoot "..")
 try {

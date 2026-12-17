@@ -1,0 +1,255 @@
+# Context Actions - Te Reo Māori (mi)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Kua tū)
+tray-settings = Ngā Tautuhinga
+tray-enabled = Kua whakahohea
+tray-about = Mō te Taupānga
+tray-exit = Puta atu
+toast-save-failed = Kāore i taea te tiaki i te manakohanga.
+toast-hotkey-conflict = Kei te whakamahia kētia te pokatata Ctrl+Alt+Shift+Space e tētahi atu taupānga.
+toast-startup-failed = Kāore i taea te whakahōu i te tīmatanga aunoa me Windows.
+toast-replace-copied = Kua tāruatia te kupu kua hurihia ki te papatopenga. Pēhia Ctrl+V hei whakapiri.
+toast-replace-failed = Kāore i taea te whakakapi, te tārua rānei i te kupu.
+toast-plain-copied = Kua tāruatia te kuputuhi māori ki te papatopenga.
+toast-plain-failed = Kāore i taea te tārua i te kuputuhi ki te papatopenga.
+toast-lang-preflight-failed = Kāore i taea te manatoko i te pōkai reo i tīpakohia. Ka mau tonu te reo o nāianei.
+toast-lang-restart-failed = Kāore i taea te tīmata anō aunoa i a Context Actions. Kua whakahokia te reo o mua.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Tapahi
+action-copy = Tārua
+action-copied = Kua tāruatia
+action-paste = Whakapiri
+action-delete = Muku
+action-search = Rapu
+action-translate = Whakamāori
+action-transform = Huri
+action-more = Anō
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Hoki
+panel-prev = ‹ O mua
+panel-next = Panuku ›
+panel-copy-plain = Tārua hei kuputuhi māori
+panel-copy-plain-radial =
+    Tārua
+    kuputuhi māori
+panel-transform-more = Huri ›
+panel-open-link = Huaki hononga
+panel-open-link-radial =
+    Huaki
+    hononga
+panel-translate-online = Whakamāori (ipurangi)
+panel-settings = Ngā Tautuhinga
+panel-stats = { $words } kupu · { $chars } pūāhua · { $lines } rārangi
+panel-stats-radial =
+    { $words } kupu
+    { $chars } pū. · { $lines } rār.
+
+# Settings Window
+settings-window-title = Context Actions · Ngā Tautuhinga
+settings-section-toolbar = Pae utauta
+settings-section-appearance = Āhua
+settings-section-behavior = Whanonga
+settings-section-visible = Ngā mahi ka kitea
+settings-section-preview = Arokite
+settings-auto-saved = Ka tiakina aunoatia
+settings-backdrop = Papamuri
+settings-field-theme = Tāhuhu
+settings-field-language = Reo
+settings-field-layout = Tahora
+settings-field-content = Ihirangi pātene
+settings-field-size = Rahi
+settings-field-search = Pūkaha rapu
+settings-field-translation = Ratonga me te reo whakamāori
+settings-field-transform = Pātene Huri
+settings-theme-glass = Karaehe Windows
+settings-theme-amoled = Pango AMOLED
+settings-theme-white = Mā parakore
+settings-theme-mica = Karaehe ngohengohe (Mica)
+settings-theme-acrylic = Karaehe huka (Acrylic)
+settings-theme-gray = Kerei pōuri
+settings-layout-horizontal = Whakapae
+settings-layout-radial = Wīra porohita
+settings-content-both = Ata me te tapanga
+settings-content-icon = Ata anake
+settings-content-label = Tapanga anake
+settings-size-xs = Iti rawa
+settings-size-sm = Iti
+settings-size-md = Noa
+settings-size-lg = Nui
+settings-size-xl = Nui rawa
+settings-search-ask = Pātai i ia wā
+settings-translate-google-tr = Google Translate → Reo Tāki
+settings-translate-google-en = Google Translate → Reo Pākehā
+settings-translate-deepl-tr = DeepL → Reo Tāki
+settings-translate-deepl-en = DeepL → Reo Pākehā
+settings-transform-none = Kore (0) · Whakarite
+settings-transform-all = Katoa ({ $total }) · Whakarite
+settings-transform-selected = { $count } kua tīpakohia · { $first }
+settings-enabled = Kua whakahohea
+settings-startup = Tīmata tahi me Windows
+settings-restore = Whakahoki taunoa
+settings-about = Mō te Taupānga
+settings-exit = Puta atu
+
+# Global Language Picker & Continents
+lang-picker-title = Reo
+lang-picker-heading = Ngā Reo o te Ao ({ $total })
+lang-picker-restart-note = Mā te huri i te reo ka tīmata anō aunoa te taupānga, ā, ka utaina ko taua reo anake.
+lang-picker-system = Pūnaha (Aunoa)
+lang-picker-system-detected = Pūnaha · { $name }
+lang-picker-close = Kati
+lang-picker-active-badge = Hohe
+lang-picker-rtl-badge = RTL
+continent-all = Katoa
+continent-europe = Ūropi
+continent-americas = Amerika
+continent-asia = Āhia
+continent-africa = Āwherika
+continent-oceania = Te Moananui-a-Kiwa
+
+# Transform Picker Dialog
+picker-title = Ngā kōwhiringa huri
+picker-heading = Huri ({ $count }/{ $total })
+picker-select-all = Tīpako katoa
+picker-deselect-all = Whakakore katoa
+picker-reset-order = Tautuhi anō te raupapa
+picker-hint-empty = Tīpakohia kia 1 neke atu · 1: tōtika · 2+: tahua
+picker-hint-default = 1 mahi tōtika · 2+ huaki tahua · Alt+↑↓ raupapa anō
+picker-done = Kua oti
+
+# Text Transforms
+transform-upper = PŪMATUA
+transform-lower = pūriki
+transform-title = Pūmatua Taitara
+transform-sentence = Pūmatua Rerenga
+transform-swap = Huri pūmatua/pūriki
+transform-trim = Tango mokowā taha
+transform-collapse = Whakaiti mokowā tāruarua
+transform-remove-blank-lines = Tango rārangi wātea
+transform-remove-breaks = Tango wehenga rārangi
+transform-join-lines = Hono rārangi
+transform-unique-lines = Tango rārangi tāruarua
+transform-sort-lines = Kōmaka rārangi
+transform-reverse-lines = Whakahuri raupapa rārangi
+transform-normalize = Whakarite Unicode (NFC)
+transform-url-encode = Whakawaehere URL
+transform-url-decode = Wetewaehere URL
+transform-html-escape = Ārai HTML
+transform-html-unescape = Whakahoki HTML
+transform-base64-encode = Whakawaehere Base64
+transform-base64-decode = Wetewaehere Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Mō te Taupānga me te Ture
+about-heading = Mō te Taupānga me te Ture
+about-subtitle = Tuakiri umanga mana, hononga ture me te oati haumarutanga raraunga a Vellium Teknoloji Anonim Şirketi
+about-entity = Hinonga Ture
+about-website = Paetukutuku Mana
+about-github = GitHub Mana
+about-channel = Ara Tohatoha
+about-sponsor = Tautoko i te Kaupapa
+about-msix-publisher = Kaiwhakaputa Windows MSIX
+about-version = Putanga Taupānga
+about-copy = Tārua
+about-copied = Kua tāruatia
+about-privacy-title = Tūmataiti me te Haumarutanga Paetata
+about-privacy-body = Ka mahi paetata, tuimotu hoki tēnei taupānga hei taunoa. Kāore he tono whatunga papamuri, he tātari mamao, he tuhi pātuhi, he hopu mata, he hītori papatopenga rānei. Ka hunaia ngā āpure kupuhipa i te tīpakonga aunoa. Ka huaki anake te pūtirotiro mō Rapu me Whakamāori ina pāwhiritia.
+about-store-source-title = Microsoft Store me te Puna Ture Mana
+about-store-source-link = Ngā Mōhiohio Umanga (Mana) →
+about-contacts-title = Ngā Wāhitau Whakapā Mana
+about-contact-0 = Whakapā umanga whānui me ngā hononga mahi
+about-contact-1 = Tautoko kaiwhakamahi me te āwhina
+about-contact-2 = Kaupapahere tūmataiti, tono KVKK me GDPR
+about-contact-3 = Ngā tikanga whakamahi, EULA, manatārua me te tohu hokohoko
+about-contact-4 = Kaupapahere haumarutanga me te pūrongo whakaraerae
+about-contact-5 = Nama, utu me ngā ohaurunga
+about-legal-title = Ngā Tuhinga Ture Ipurangi (vellium.dev)
+about-legal-0 = Pokapū Ture
+about-legal-1 = Ngā Mōhiohio Umanga
+about-legal-2 = Kaupapahere Tūmataiti
+about-legal-3 = Ngā Tikanga Ratonga (EULA)
+about-legal-4 = Kaupapahere Tautoko
+about-legal-5 = Rautaki Haumarutanga
+about-legal-6 = Pūrongo Haumarutanga
+about-legal-7 = Pānui Tūmataiti KVKK
+about-legal-8 = Kaupapahere Pihikete
+about-legal-9 = Whakamahinga Tika
+about-legal-10 = Pānui Whakamahi AI
+about-legal-11 = Kaupapahere Tohu Hokohoko
+about-legal-12 = Ngā Tono Raraunga Whaiaro
+about-legal-13 = Pokapū Ture Hua
+about-legal-14 = Whakapā mai
+about-social-title = Pāpāho Pāpori Mana me te Hapori
+about-msrefs-title = Ngā Rauemi Tohutoro Mana a Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Paparanga Arokite Windows Composition
+about-msref-2 = Microsoft Learn · Direct2D me DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API mō Rust (windows-rs)
+about-licenses-title = Ngā Raihana Pūtake Tuwhera Tuatoru
+about-licenses-subtitle = Ngā pūmanawa Rust tūturu me ngā pānui raihana i roto i tēnei taupānga
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Tāuta Context Actions
+installer-uninstall-title = Tango Context Actions
+installer-welcome-install = Ka tāutahia e te kaiwhakarite a Context Actions { $ver } ki tēnei rorohiko.
+installer-welcome-upgrade = Ka whakahōutia e te kaiwhakarite a Context Actions mai i te putanga { $old } ki te { $ver }.
+installer-cta-install = Tāuta
+installer-cta-update = Whakahōu
+installer-options-btn = Kōwhiringa
+installer-hide-btn = Huna
+installer-footer-caption = 100% mahi paetata · Kore tātari mamao, tūmataiti katoa.
+installer-language-label = Reo
+installer-dir-label = Kōpaki tāuta
+installer-browse-btn = Huri...
+installer-opt-desktop = Hanga pokatata papamahi
+installer-opt-start-menu = Hanga pokatata tahua Tīmata
+installer-opt-autostart = Tīmata i a Context Actions ina takiuru ana
+installer-options-hint = Ka taea e koe te huri i ēnei manakohanga ā muri ake i ngā Tautuhinga o te taupānga.
+installer-disk-space = E hiahia ana a Context Actions ki te { $mb } MB o te wāhi kōpae.
+installer-installing-title = Kei te tāuta i a Context Actions...
+installer-updating-title = Kei te whakahōu i a Context Actions...
+installer-uninstalling-title = Kei te tango i a Context Actions...
+installer-stage-validate = Kei te manatoko i te kōpaki ūnga...
+installer-stage-stop = Kei te kati i te taupānga e rere ana...
+installer-stage-copy = Kei te tārua i ngā kōnae taupānga...
+installer-stage-shortcuts = Kei te hanga pokatata me te rēhita Windows...
+installer-stage-finalize = Kei te whakaoti i te tāutanga...
+installer-stage-remove-shortcuts = Kei te tango i ngā pokatata me te rēhita Windows...
+installer-stage-remove-files = Kei te whakapai i ngā kōnae taupānga...
+installer-done-title = Kua reri a Context Actions
+installer-done-desc = Kua oti te tāutanga. Tīpakohia tētahi kuputuhi hei whakamahi tonu i te pae utauta.
+installer-close-btn = Kati
+installer-launch-btn = Whakarewa Context Actions
+installer-uninstall-heading = Tango Context Actions
+installer-uninstall-desc = Ka tangohia e tēnei a Context Actions { $ver } me ngā pokatata papamahi me te tahua Tīmata.
+installer-uninstall-data-label = Mukua hoki aku manakohanga me ngā tautuhinga kua tiakina
+installer-uninstall-data-hint = Kei HKCU\Software\Vellium\Context Actions Native. Puritia mēnā ka tāuta anō koe.
+installer-cancel-btn = Whakakore
+installer-uninstall-btn = Tango
+installer-uninstalled-title = Kua tangohia a Context Actions
+installer-uninstalled-kept-desc = Kua tangohia te taupānga. I puritia ō manakohanga mō te tāuta anō.
+installer-uninstalled-deleted-desc = Kua tangohia te taupānga me ō manakohanga paetata katoa i tēnei rorohiko.
+installer-failed-install-title = Kāore i oti te tāutanga
+installer-failed-uninstall-title = Kāore i oti te tangohanga
+installer-copy-details-btn = Tārua taipitopito
+installer-copied-btn = Kua tāruatia
+installer-err-dir-access = Kāore i taea te hanga, te tuhi rānei ki te kōpaki ūnga. Kōwhiria he kōpaki kē.
+installer-err-copy-files = Kāore i taea te tārua i ngā kōnae. Katia a Context Actions mēnā e rere ana, ka ngana anō.
+installer-err-shortcuts = Kāore i taea te whakahōu i ngā pokatata, te rēhita Windows rānei. Kua whakahokia ngā huringa.
+installer-err-remove-files = Kāore i taea te tango i ngā kōnae. Kei te whakamahia pea tētahi kōnae, kāore rānei he whakaaetanga.
+installer-err-generic-install = Kāore i taea te whakaoti i te tāutanga nā te hapa pūnaha.
+installer-val-empty = Kāore e taea te waiho kia wātea te kōpaki tāuta.
+installer-val-control = Kāore e taea e te ara tāuta ngā pūāhua whakahaere.
+installer-val-absolute = Me ara tūturu te kōpaki tāuta.
+installer-val-local-drive = Me noho te kōpaki tāuta ki tētahi puku paetata (hei tauira C:\...).
+installer-val-relative = Kāore e taea e te ara ngā wāhanga hononga (. me ..).
+installer-val-trailing = Kāore e taea e ngā ingoa kōpaki te mutu ki te ira, te mokowā rānei.
+installer-val-illegal-chars = Kei roto i te kōpaki ngā pūāhua ara Windows muhu.
+installer-val-reserved-device = Kāore e taea e te ara ngā ingoa pūrere rāhui a Windows.
+installer-val-system-dir = Kāore e taea ngā kōpaki pūnaha hei ūnga tāuta.
+installer-val-subfolder = Kōwhiria he kōpakiraro motuhake mō te taupānga, kaua ko te pūtake puku.
+installer-val-reparse = Kāore e taea e te ūnga tāuta te haere mā tētahi hononga tohu, hononga kōpaki rānei.

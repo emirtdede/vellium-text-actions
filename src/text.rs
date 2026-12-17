@@ -34,75 +34,107 @@ pub(super) enum Transform {
     Base64Decode,
 }
 
-pub(super) const TRANSFORMS: &[(Transform, &str, &str)] = &[
-    (Transform::Upper, "BÜYÜK HARF", "UPPERCASE"),
-    (Transform::Lower, "küçük harf", "lowercase"),
-    (Transform::Title, "Başlık Biçimi", "Title Case"),
-    (Transform::Sentence, "Cümle biçimi", "Sentence case"),
+pub(super) const TRANSFORMS: &[(Transform, Option<&str>, &str)] = &[
+    (Transform::Upper, Some("transform-upper"), "UPPERCASE"),
+    (Transform::Lower, Some("transform-lower"), "lowercase"),
+    (Transform::Title, Some("transform-title"), "Title Case"),
+    (
+        Transform::Sentence,
+        Some("transform-sentence"),
+        "Sentence case",
+    ),
     (
         Transform::Swap,
-        "Harf büyüklüğünü tersine çevir",
+        Some("transform-swap"),
         "Invert letter case",
     ),
-    (Transform::Camel, "camelCase", "camelCase"),
-    (Transform::Pascal, "PascalCase", "PascalCase"),
-    (Transform::Snake, "snake_case", "snake_case"),
-    (
-        Transform::LoudSnake,
-        "SCREAMING_SNAKE_CASE",
-        "SCREAMING_SNAKE_CASE",
-    ),
-    (Transform::Kebab, "kebab-case", "kebab-case"),
-    (Transform::Train, "Train-Case", "Train-Case"),
-    (Transform::Dot, "dot.case", "dot.case"),
-    (
-        Transform::Trim,
-        "Kenar boşluklarını temizle",
-        "Trim whitespace",
-    ),
+    (Transform::Camel, None, "camelCase"),
+    (Transform::Pascal, None, "PascalCase"),
+    (Transform::Snake, None, "snake_case"),
+    (Transform::LoudSnake, None, "SCREAMING_SNAKE_CASE"),
+    (Transform::Kebab, None, "kebab-case"),
+    (Transform::Train, None, "Train-Case"),
+    (Transform::Dot, None, "dot.case"),
+    (Transform::Trim, Some("transform-trim"), "Trim whitespace"),
     (
         Transform::Collapse,
-        "Tekrarlanan boşlukları temizle",
+        Some("transform-collapse"),
         "Collapse repeated whitespace",
     ),
     (
         Transform::RemoveBlankLines,
-        "Boş satırları kaldır",
+        Some("transform-remove-blank-lines"),
         "Remove blank lines",
     ),
     (
         Transform::RemoveBreaks,
-        "Satır sonlarını kaldır",
+        Some("transform-remove-breaks"),
         "Remove line breaks",
     ),
-    (Transform::JoinLines, "Satırları birleştir", "Join lines"),
+    (
+        Transform::JoinLines,
+        Some("transform-join-lines"),
+        "Join lines",
+    ),
     (
         Transform::UniqueLines,
-        "Tekrarlanan satırları kaldır",
+        Some("transform-unique-lines"),
         "Remove duplicate lines",
     ),
-    (Transform::SortLines, "Satırları sırala", "Sort lines"),
+    (
+        Transform::SortLines,
+        Some("transform-sort-lines"),
+        "Sort lines",
+    ),
     (
         Transform::ReverseLines,
-        "Satır sırasını tersine çevir",
+        Some("transform-reverse-lines"),
         "Reverse line order",
     ),
     (
         Transform::Normalize,
-        "Unicode normalizasyonu (NFC)",
+        Some("transform-normalize"),
         "Normalize Unicode (NFC)",
     ),
-    (Transform::UrlEncode, "URL kodla", "URL encode"),
-    (Transform::UrlDecode, "URL kodunu çöz", "URL decode"),
-    (Transform::HtmlEscape, "HTML kodla", "HTML escape"),
-    (Transform::HtmlUnescape, "HTML kodunu çöz", "HTML unescape"),
-    (Transform::Base64Encode, "Base64 kodla", "Base64 encode"),
+    (
+        Transform::UrlEncode,
+        Some("transform-url-encode"),
+        "URL encode",
+    ),
+    (
+        Transform::UrlDecode,
+        Some("transform-url-decode"),
+        "URL decode",
+    ),
+    (
+        Transform::HtmlEscape,
+        Some("transform-html-escape"),
+        "HTML escape",
+    ),
+    (
+        Transform::HtmlUnescape,
+        Some("transform-html-unescape"),
+        "HTML unescape",
+    ),
+    (
+        Transform::Base64Encode,
+        Some("transform-base64-encode"),
+        "Base64 encode",
+    ),
     (
         Transform::Base64Decode,
-        "Base64 kodunu çöz",
+        Some("transform-base64-decode"),
         "Base64 decode",
     ),
 ];
+
+pub(super) fn transform_label(index: usize) -> String {
+    match TRANSFORMS.get(index) {
+        Some(&(_, Some(key), _)) => crate::i18n::t(key),
+        Some(&(_, None, literal)) => literal.to_owned(),
+        None => String::new(),
+    }
+}
 
 fn case(character: char, upper: bool, tr: bool) -> String {
     match (tr, upper, character) {

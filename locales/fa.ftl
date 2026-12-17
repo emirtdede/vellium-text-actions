@@ -1,0 +1,255 @@
+# Context Actions - فارسی (fa)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (متوقف‌شده)
+tray-settings = تنظیمات
+tray-enabled = فعال
+tray-about = درباره
+tray-exit = خروج
+toast-save-failed = ذخیره تنظیم ممکن نشد.
+toast-hotkey-conflict = میانبر Ctrl+Alt+Shift+Space توسط برنامه دیگری استفاده می‌شود.
+toast-startup-failed = به‌روزرسانی تنظیم اجرای خودکار با ویندوز ممکن نشد.
+toast-replace-copied = متن تبدیل‌شده در کلیپ‌بورد کپی شد. برای چسباندن Ctrl+V را بزنید.
+toast-replace-failed = جایگزینی یا کپی متن ممکن نشد.
+toast-plain-copied = متن ساده در کلیپ‌بورد کپی شد.
+toast-plain-failed = کپی متن در کلیپ‌بورد ممکن نشد.
+toast-lang-preflight-failed = تأیید بسته زبان انتخاب‌شده ممکن نشد. زبان فعلی حفظ می‌شود.
+toast-lang-restart-failed = راه‌اندازی مجدد خودکار Context Actions ممکن نشد. زبان قبلی بازیابی شد.
+
+# Toolbar & Radial Wheel Actions
+action-cut = برش
+action-copy = کپی
+action-copied = کپی شد
+action-paste = چسباندن
+action-delete = حذف
+action-search = جستجو
+action-translate = ترجمه
+action-transform = تبدیل
+action-more = بیشتر
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ بازگشت
+panel-prev = ‹ قبلی
+panel-next = بعدی ›
+panel-copy-plain = کپی به صورت متن ساده
+panel-copy-plain-radial =
+    کپی متن
+    ساده
+panel-transform-more = تبدیل ›
+panel-open-link = باز کردن پیوند
+panel-open-link-radial =
+    باز کردن
+    پیوند
+panel-translate-online = ترجمه (آنلاین)
+panel-settings = تنظیمات
+panel-stats = { $words } کلمه · { $chars } نویسه · { $lines } خط
+panel-stats-radial =
+    { $words } کلمه
+    { $chars } نو. · { $lines } خط
+
+# Settings Window
+settings-window-title = Context Actions · تنظیمات
+settings-section-toolbar = نوار ابزار
+settings-section-appearance = ظاهر
+settings-section-behavior = رفتار
+settings-section-visible = عملیات قابل نمایش
+settings-section-preview = پیش‌نمایش
+settings-auto-saved = ذخیره خودکار
+settings-backdrop = پس‌زمینه
+settings-field-theme = پوسته
+settings-field-language = زبان
+settings-field-layout = چیدمان
+settings-field-content = محتوای دکمه‌ها
+settings-field-size = اندازه
+settings-field-search = موتور جستجو
+settings-field-translation = سرویس و زبان ترجمه
+settings-field-transform = دکمه تبدیل
+settings-theme-glass = شیشه ویندوز
+settings-theme-amoled = مشکی AMOLED
+settings-theme-white = سفید خالص
+settings-theme-mica = شیشه نرم (Mica)
+settings-theme-acrylic = شیشه مات (Acrylic)
+settings-theme-gray = خاکستری تیره
+settings-layout-horizontal = افقی
+settings-layout-radial = چرخ دایره‌ای
+settings-content-both = آیکون و متن
+settings-content-icon = فقط آیکون
+settings-content-label = فقط متن
+settings-size-xs = خیلی کوچک
+settings-size-sm = کوچک
+settings-size-md = عادی
+settings-size-lg = بزرگ
+settings-size-xl = خیلی بزرگ
+settings-search-ask = هر بار بپرس
+settings-translate-google-tr = مترجم گوگل ← ترکی
+settings-translate-google-en = مترجم گوگل ← انگلیسی
+settings-translate-deepl-tr = DeepL ← ترکی
+settings-translate-deepl-en = DeepL ← انگلیسی
+settings-transform-none = هیچ‌کدام (0) · سفارشی‌سازی
+settings-transform-all = همه ({ $total }) · سفارشی‌سازی
+settings-transform-selected = { $count } انتخاب شده · { $first }
+settings-enabled = فعال
+settings-startup = اجرا هنگام شروع ویندوز
+settings-restore = بازگردانی پیش‌فرض‌ها
+settings-about = درباره
+settings-exit = خروج
+
+# Global Language Picker & Continents
+lang-picker-title = زبان
+lang-picker-heading = زبان‌های جهانی ({ $total })
+lang-picker-restart-note = با تغییر زبان، برنامه به‌طور خودکار مجدداً راه‌اندازی شده و فقط همان زبان بارگذاری می‌شود.
+lang-picker-system = سیستم (خودکار)
+lang-picker-system-detected = سیستم · { $name }
+lang-picker-close = بستن
+lang-picker-active-badge = فعال
+lang-picker-rtl-badge = راست‌به‌چپ
+continent-all = همه
+continent-europe = اروپا
+continent-americas = آمریکا
+continent-asia = آسیا
+continent-africa = آفریقا
+continent-oceania = اقیانوسیه
+
+# Transform Picker Dialog
+picker-title = گزینه‌های تبدیل
+picker-heading = تبدیل ({ $count }/{ $total })
+picker-select-all = انتخاب همه
+picker-deselect-all = لغو انتخاب همه
+picker-reset-order = بازنشانی ترتیب
+picker-hint-empty = دست‌کم ۱ گزینه انتخاب کنید · ۱: مستقیم · ۲+: منو
+picker-hint-default = ۱ اجرای مستقیم · ۲+ باز کردن منو · Alt+↑↓ تغییر ترتیب
+picker-done = انجام شد
+
+# Text Transforms
+transform-upper = حروف بزرگ (UPPERCASE)
+transform-lower = حروف کوچک (lowercase)
+transform-title = قالب عنوان
+transform-sentence = قالب جمله
+transform-swap = معکوس کردن بزرگ/کوچکی حروف
+transform-trim = حذف فاصله‌های ابتدا و انتها
+transform-collapse = فشرده‌سازی فاصله‌های تکراری
+transform-remove-blank-lines = حذف خطوط خالی
+transform-remove-breaks = حذف شکست‌های خط
+transform-join-lines = اتصال خطوط
+transform-unique-lines = حذف خطوط تکراری
+transform-sort-lines = مرتب‌سازی خطوط
+transform-reverse-lines = معکوس کردن ترتیب خطوط
+transform-normalize = نرمال‌سازی Unicode (NFC)
+transform-url-encode = کدگذاری URL
+transform-url-decode = رمزگشایی URL
+transform-html-escape = کدگذاری HTML
+transform-html-unescape = رمزگشایی HTML
+transform-base64-encode = کدگذاری Base64
+transform-base64-decode = رمزگشایی Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · درباره و اطلاعات حقوقی
+about-heading = درباره و اطلاعات حقوقی
+about-subtitle = هویت رسمی شرکت، پیوندهای حقوقی و تعهد امنیت داده Vellium Teknoloji Anonim Şirketi
+about-entity = شخصیت حقوقی
+about-website = وب‌سایت رسمی
+about-github = گیت‌هاب رسمی
+about-channel = کانال توزیع
+about-sponsor = حمایت از پروژه
+about-msix-publisher = ناشر Windows MSIX
+about-version = نسخه برنامه
+about-copy = کپی
+about-copied = کپی شد
+about-privacy-title = حریم خصوصی و امنیت محلی
+about-privacy-body = این برنامه به‌طور پیش‌فرض محلی و آفلاین اجرا می‌شود. هیچ درخواست شبکه در پس‌زمینه، تله‌متری، ثبت کلید، عکس‌برداری از صفحه یا تاریخچه کلیپ‌بورد ندارد. فیلدهای گذرواژه هنگام انتخاب خودکار پنهان می‌مانند. جستجو و ترجمه تنها با کلیک شما در مرورگر باز می‌شوند.
+about-store-source-title = مایکروسافت استور و منبع حقوقی رسمی
+about-store-source-link = اطلاعات شرکت (مرجع رسمی) →
+about-contacts-title = نشانی‌های رسمی تماس شرکت
+about-contact-0 = ارتباط عمومی شرکتی و همکاری‌ها
+about-contact-1 = پشتیبانی کاربران و راهنمایی
+about-contact-2 = حریم خصوصی، درخواست‌های KVKK و GDPR
+about-contact-3 = شرایط استفاده، EULA، حق نشر و علامت تجاری
+about-contact-4 = سیاست امنیت و گزارش آسیب‌پذیری
+about-contact-5 = صورت‌حساب، پرداخت و اشتراک‌ها
+about-legal-title = اسناد حقوقی آنلاین (vellium.dev)
+about-legal-0 = مرکز حقوقی
+about-legal-1 = اطلاعات شرکت
+about-legal-2 = سیاست حفظ حریم خصوصی
+about-legal-3 = شرایط خدمات (EULA)
+about-legal-4 = سیاست پشتیبانی
+about-legal-5 = رویکرد امنیتی
+about-legal-6 = افشای آسیب‌پذیری
+about-legal-7 = اطلاعیه حریم خصوصی KVKK
+about-legal-8 = سیاست کوکی‌ها
+about-legal-9 = استفاده مجاز
+about-legal-10 = اطلاعیه استفاده از هوش مصنوعی
+about-legal-11 = سیاست علائم تجاری
+about-legal-12 = درخواست‌های داده شخصی
+about-legal-13 = مرکز حقوقی محصولات
+about-legal-14 = تماس با ما
+about-social-title = شبکه‌های اجتماعی رسمی و انجمن
+about-msrefs-title = منابع رسمی مایکروسافت
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · لایه بصری Windows Composition
+about-msref-2 = Microsoft Learn · Direct2D و DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · رابط ویندوز برای Rust (windows-rs)
+about-licenses-title = مجوزهای متن‌باز شخص ثالث
+about-licenses-subtitle = وابستگی‌های واقعی Rust و اعلانات مجوز استفاده‌شده در این برنامه
+
+# Setup & Uninstall (640x420)
+installer-setup-title = نصب Context Actions
+installer-uninstall-title = حذف نصب Context Actions
+installer-welcome-install = برنامه نصب، نسخه { $ver } از Context Actions را روی این رایانه نصب می‌کند.
+installer-welcome-upgrade = برنامه نصب، Context Actions را از نسخه { $old } به { $ver } به‌روزرسانی می‌کند.
+installer-cta-install = نصب
+installer-cta-update = به‌روزرسانی
+installer-options-btn = گزینه‌ها
+installer-hide-btn = پنهان کردن
+installer-footer-caption = اجرای ۱۰۰٪ محلی · بدون تله‌متری و با حریم خصوصی کامل.
+installer-language-label = زبان
+installer-dir-label = پوشه نصب
+installer-browse-btn = تغییر...
+installer-opt-desktop = ایجاد میانبر روی دسکتاپ
+installer-opt-start-menu = ایجاد میانبر در منوی استارت
+installer-opt-autostart = اجرای Context Actions هنگام ورود به ویندوز
+installer-options-hint = می‌توانید این تنظیمات را بعداً از بخش تنظیمات برنامه تغییر دهید.
+installer-disk-space = Context Actions حدود { $mb } مگابایت فضای دیسک نیاز دارد.
+installer-installing-title = در حال نصب Context Actions...
+installer-updating-title = در حال به‌روزرسانی Context Actions...
+installer-uninstalling-title = در حال حذف Context Actions...
+installer-stage-validate = در حال بررسی پوشه مقصد...
+installer-stage-stop = در حال بستن نمونه در حال اجرا...
+installer-stage-copy = در حال کپی فایل‌های برنامه...
+installer-stage-shortcuts = در حال ایجاد میانبرها و ثبت در ویندوز...
+installer-stage-finalize = در حال تکمیل نصب...
+installer-stage-remove-shortcuts = در حال حذف میانبرها و ورودی‌های ثبت ویندوز...
+installer-stage-remove-files = در حال پاک‌سازی فایل‌های برنامه...
+installer-done-title = Context Actions آماده است
+installer-done-desc = نصب کامل شد. هر متنی را انتخاب کنید تا نوار ابزار شناور بلافاصله ظاهر شود.
+installer-close-btn = بستن
+installer-launch-btn = اجرای Context Actions
+installer-uninstall-heading = حذف نصب Context Actions
+installer-uninstall-desc = این عملیات Context Actions { $ver } و میانبرهای دسکتاپ و منوی استارت را حذف می‌کند.
+installer-uninstall-data-label = تنظیمات و ترجیحات ذخیره‌شده من نیز حذف شود
+installer-uninstall-data-hint = در HKCU\Software\Vellium\Context Actions Native ذخیره شده‌اند. برای نصب مجدد آن‌ها را نگه دارید.
+installer-cancel-btn = انصراف
+installer-uninstall-btn = حذف نصب
+installer-uninstalled-title = Context Actions حذف شد
+installer-uninstalled-kept-desc = برنامه حذف شد. تنظیمات شما برای نصب مجدد نگهداری شد.
+installer-uninstalled-deleted-desc = برنامه و تمام تنظیمات محلی شما از این رایانه حذف شدند.
+installer-failed-install-title = نصب کامل نشد
+installer-failed-uninstall-title = حذف نصب کامل نشد
+installer-copy-details-btn = کپی جزئیات
+installer-copied-btn = کپی شد
+installer-err-dir-access = ایجاد یا نوشتن در پوشه مقصد ممکن نشد. پوشه دیگری انتخاب کنید.
+installer-err-copy-files = کپی فایل‌های برنامه ممکن نشد. اگر Context Actions باز است آن را ببندید و دوباره تلاش کنید.
+installer-err-shortcuts = به‌روزرسانی میانبرها یا ثبت ویندوز ممکن نشد. تغییرات بازگردانده شدند.
+installer-err-remove-files = حذف فایل‌های برنامه ممکن نشد. ممکن است فایلی در حال استفاده باشد یا دسترسی مجاز نباشد.
+installer-err-generic-install = به دلیل خطای سیستم، نصب کامل نشد.
+installer-val-empty = پوشه نصب نمی‌تواند خالی باشد.
+installer-val-control = مسیر نصب نمی‌تواند شامل نویسه‌های کنترلی باشد.
+installer-val-absolute = پوشه نصب باید یک مسیر مطلق باشد.
+installer-val-local-drive = پوشه نصب باید روی درایو محلی باشد (مثلاً C:\...).
+installer-val-relative = مسیر نمی‌تواند شامل بخش‌های نسبی (. یا ..) باشد.
+installer-val-trailing = نام پوشه‌ها نمی‌تواند به نقطه یا فاصله ختم شود.
+installer-val-illegal-chars = پوشه شامل نویسه‌های نامعتبر در مسیر ویندوز است.
+installer-val-reserved-device = مسیر نمی‌تواند شامل نام‌های رزروشده دستگاه ویندوز باشد.
+installer-val-system-dir = پوشه‌های سیستمی را نمی‌توان به عنوان مقصد نصب انتخاب کرد.
+installer-val-subfolder = به جای ریشه درایو، یک زیرپوشه اختصاصی برای برنامه انتخاب کنید.
+installer-val-reparse = مقصد نصب نمی‌تواند از پیوند نمادین یا نقطه اتصال پوشه عبور کند.

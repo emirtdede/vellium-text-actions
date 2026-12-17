@@ -1,4 +1,4 @@
-use super::{REQUESTS, Request, Selection, copy, menu};
+use super::{REQUESTS, Request, Selection, copy, i18n, menu};
 use std::{
     cell::{Cell, RefCell},
     time::{Duration, Instant},
@@ -45,10 +45,9 @@ struct SubWheelSlot {
     enabled: bool,
 }
 
-#[derive(Clone, Copy)]
 struct PaginationButton {
     hit: PanelHit,
-    label: &'static str,
+    label: String,
     left: i32,
     top: i32,
     width: i32,
@@ -116,27 +115,19 @@ pub(super) enum Action {
 }
 
 impl Action {
-    pub(super) fn label(self, tr: bool, copied: bool) -> &'static str {
-        match (self, tr, copied) {
-            (Self::Cut, true, _) => "Kes",
-            (Self::Cut, false, _) => "Cut",
-            (Self::Copy, true, true) => "Kopyalandı",
-            (Self::Copy, false, true) => "Copied",
-            (Self::Copy, true, false) => "Kopyala",
-            (Self::Copy, false, false) => "Copy",
-            (Self::Paste, true, _) => "Yapıştır",
-            (Self::Paste, false, _) => "Paste",
-            (Self::Delete, true, _) => "Sil",
-            (Self::Delete, false, _) => "Delete",
-            (Self::Search, true, _) => "Ara",
-            (Self::Search, false, _) => "Search",
-            (Self::Translate, true, _) => "Çevir",
-            (Self::Translate, false, _) => "Translate",
-            (Self::Transform, true, _) => "Dönüştür",
-            (Self::Transform, false, _) => "Transform",
-            (Self::More, true, _) => "Diğer",
-            (Self::More, false, _) => "More",
-        }
+    pub(super) fn label(self, copied: bool) -> String {
+        let key = match (self, copied) {
+            (Self::Cut, _) => "action-cut",
+            (Self::Copy, true) => "action-copied",
+            (Self::Copy, false) => "action-copy",
+            (Self::Paste, _) => "action-paste",
+            (Self::Delete, _) => "action-delete",
+            (Self::Search, _) => "action-search",
+            (Self::Translate, _) => "action-translate",
+            (Self::Transform, _) => "action-transform",
+            (Self::More, _) => "action-more",
+        };
+        i18n::t(key)
     }
 }
 
@@ -378,7 +369,6 @@ impl Surface {
         if panel.radial_subwheel || panel.items.len() <= panel.page_size {
             return None;
         }
-        let tr = menu::tr();
         let btn_w = 88;
         let btn_h = 24;
         let gap = 6;
@@ -396,7 +386,7 @@ impl Surface {
             label_height: btn_h,
             previous: PaginationButton {
                 hit: PanelHit::Previous,
-                label: if tr { "‹ Önceki" } else { "‹ Previous" },
+                label: i18n::t("panel-prev"),
                 left: prev_left,
                 top,
                 width: btn_w,
@@ -405,7 +395,7 @@ impl Surface {
             },
             next: PaginationButton {
                 hit: PanelHit::Next,
-                label: if tr { "Sonraki ›" } else { "Next ›" },
+                label: i18n::t("panel-next"),
                 left: next_left,
                 top,
                 width: btn_w,
@@ -431,7 +421,6 @@ impl Surface {
                 })
                 .collect();
         }
-        let tr = menu::tr();
         let start = panel.page * panel.page_size;
         let next_enabled = (panel.page + 1) * panel.page_size < panel.items.len();
         let make_item = |offset: usize| {
@@ -451,19 +440,19 @@ impl Surface {
             }
         };
         // 7-wedge symmetric paged sub-wheel: 5 items around top/sides,
-        // Sonraki › fixed at bottom-right (index 3) and ‹ Önceki fixed at bottom-left (index 4).
+        // Next fixed at bottom-right (index 3) and Previous fixed at bottom-left (index 4).
         vec![
             make_item(0),
             make_item(1),
             make_item(2),
             SubWheelSlot {
                 hit: PanelHit::Next,
-                label: if tr { "Sonraki ›" } else { "Next ›" }.into(),
+                label: i18n::t("panel-next"),
                 enabled: next_enabled,
             },
             SubWheelSlot {
                 hit: PanelHit::Previous,
-                label: if tr { "‹ Önceki" } else { "‹ Previous" }.into(),
+                label: i18n::t("panel-prev"),
                 enabled: panel.page > 0,
             },
             make_item(3),
@@ -989,10 +978,7 @@ impl Surface {
             if GetClientRect(hwnd, &mut bounds).is_ok()
                 && let Some(surface) = glass.as_mut()
             {
-                if surface
-                    .draw(self, bounds.right, bounds.bottom, menu::tr())
-                    .is_ok()
-                {
+                if surface.draw(self, bounds.right, bounds.bottom).is_ok() {
                     draw_ok = true;
                 } else {
                     if let Some(broken) = glass.take() {
@@ -1001,10 +987,7 @@ impl Surface {
                     // Attempt one immediate DirectComposition rebuild (including WARP fallback)
                     // so GPU TDR / display resets recover visibly on WS_EX_NOREDIRECTIONBITMAP.
                     if let Ok(mut rebuilt) = glass::Glass::new(hwnd) {
-                        if rebuilt
-                            .draw(self, bounds.right, bounds.bottom, menu::tr())
-                            .is_ok()
-                        {
+                        if rebuilt.draw(self, bounds.right, bounds.bottom).is_ok() {
                             *glass = Some(rebuilt);
                             self.glass_retry_after.set(None);
                             draw_ok = true;
@@ -1451,6 +1434,10 @@ mod tests {
 
     #[test]
     fn copy_confirmation_expires_before_the_toolbar() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _ = crate::i18n::init_for_preference("tr");
         let now = Instant::now();
         let mut surface = Surface::new();
         surface.confirm_copy(now);
@@ -1459,8 +1446,8 @@ mod tests {
         assert!(surface.expire_confirmation(now + CONFIRM));
         assert!(surface.copied_until.is_none());
         assert_eq!(surface.deadline, Some(now + VISIBLE));
-        assert_eq!(Action::Copy.label(true, true), "Kopyalandı");
-        assert_eq!(Action::Copy.label(true, false), "Kopyala");
+        assert_eq!(Action::Copy.label(true), "Kopyalandı");
+        assert_eq!(Action::Copy.label(false), "Kopyala");
     }
 
     #[test]

@@ -1,0 +1,264 @@
+# Context Actions - Kiswahili (sw)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Imesitishwa)
+tray-settings = Mipangilio
+tray-enabled = Imewashwa
+tray-about = Kuhusu
+tray-exit = Ondoka
+toast-save-failed = Haikuweza kuhifadhi upendeleo.
+toast-hotkey-conflict = Njia ya mkato Ctrl+Alt+Shift+Space inatumiwa na programu nyingine.
+toast-startup-failed = Haikuweza kusasisha chaguo la kuanza na Windows.
+toast-replace-copied = Maandishi yaliyobadilishwa yamenakiliwa. Bonyeza Ctrl+V kubandika.
+toast-replace-failed = Maandishi hayakuweza kubadilishwa au kunakiliwa.
+toast-plain-copied = Maandishi wazi yamenakiliwa kwenye ubao wa kunakili.
+toast-plain-failed = Haikuweza kunakili maandishi kwenye ubao wa kunakili.
+toast-lang-preflight-failed = Haikuweza kuthibitisha kifurushi cha lugha kilichochaguliwa. Lugha ya sasa imehifadhiwa.
+toast-lang-restart-failed = Haikuweza kuanzisha upya Context Actions kiotomatiki. Lugha ya awali imerejeshwa.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Kata
+action-copy = Nakili
+action-copied = Imenakiliwa
+action-paste = Bandika
+action-delete = Futa
+action-search = Tafuta
+action-translate = Tafsiri
+action-transform = Badilisha
+action-more = Zaidi
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Rudi
+panel-prev = ‹ Iliyopita
+panel-next = Inayofuata ›
+panel-copy-plain = Nakili kama maandishi wazi
+panel-copy-plain-radial =
+    Nakili
+    maandishi wazi
+panel-transform-more = Badilisha ›
+panel-open-link = Fungua kiungo
+panel-open-link-radial =
+    Fungua
+    kiungo
+panel-translate-online = Tafsiri (mtandaoni)
+panel-settings = Mipangilio
+panel-stats = { $words } { $words ->
+    [one] neno
+   *[other] maneno
+} · { $chars } { $chars ->
+    [one] herufi
+   *[other] herufi
+} · { $lines } { $lines ->
+    [one] mstari
+   *[other] mistari
+}
+panel-stats-radial =
+    { $words } man.
+    { $chars } her. · { $lines } mst.
+
+# Settings Window
+settings-window-title = Context Actions · Mipangilio
+settings-section-toolbar = Mwambaa zana
+settings-section-appearance = Mwonekano
+settings-section-behavior = Tabia
+settings-section-visible = Vitendo vinavyoonekana
+settings-section-preview = Hakikisho
+settings-auto-saved = Huhifadhiwa kiotomatiki
+settings-backdrop = Mandharinyuma
+settings-field-theme = Mandhari
+settings-field-language = Lugha
+settings-field-layout = Mpangilio
+settings-field-content = Maudhui ya kitufe
+settings-field-size = Ukubwa
+settings-field-search = Injini ya utafutaji
+settings-field-translation = Huduma na lugha ya tafsiri
+settings-field-transform = Kitufe cha Badilisha
+settings-theme-glass = Kioo cha Windows
+settings-theme-amoled = Nyeusi AMOLED
+settings-theme-white = Nyeupe safi
+settings-theme-mica = Kioo laini (Mica)
+settings-theme-acrylic = Kioo chenye ukungu (Acrylic)
+settings-theme-gray = Kijivu kilichokolea
+settings-layout-horizontal = Mlalo
+settings-layout-radial = Gurudumu la duara
+settings-content-both = Aikoni na lebo
+settings-content-icon = Aikoni pekee
+settings-content-label = Lebo pekee
+settings-size-xs = Ndogo sana
+settings-size-sm = Ndogo
+settings-size-md = Kawaida
+settings-size-lg = Kubwa
+settings-size-xl = Kubwa sana
+settings-search-ask = Uliza kila wakati
+settings-translate-google-tr = Google Tafsiri → Kituruki
+settings-translate-google-en = Google Tafsiri → Kiingereza
+settings-translate-deepl-tr = DeepL → Kituruki
+settings-translate-deepl-en = DeepL → Kiingereza
+settings-transform-none = Hakuna (0) · Weka upendavyo
+settings-transform-all = Zote ({ $total }) · Weka upendavyo
+settings-transform-selected = { $count } zimechaguliwa · { $first }
+settings-enabled = Imewashwa
+settings-startup = Anza pamoja na Windows
+settings-restore = Rejesha chaguo-msingi
+settings-about = Kuhusu
+settings-exit = Ondoka
+
+# Global Language Picker & Continents
+lang-picker-title = Lugha
+lang-picker-heading = Lugha za Dunia ({ $total })
+lang-picker-restart-note = Kubadilisha lugha huanzisha upya programu kiotomatiki na kupakia lugha hiyo pekee.
+lang-picker-system = Mfumo (Otomatiki)
+lang-picker-system-detected = Mfumo · { $name }
+lang-picker-close = Funga
+lang-picker-active-badge = Inatumika
+lang-picker-rtl-badge = RTL
+continent-all = Zote
+continent-europe = Ulaya
+continent-americas = Amerika
+continent-asia = Asia
+continent-africa = Afrika
+continent-oceania = Oceania
+
+# Transform Picker Dialog
+picker-title = Chaguo za kubadilisha
+picker-heading = Badilisha ({ $count }/{ $total })
+picker-select-all = Chagua zote
+picker-deselect-all = Ondoa zote
+picker-reset-order = Weka upya mpangilio
+picker-hint-empty = Chagua angalau chaguo 1 · 1: moja kwa moja · 2+: menyu
+picker-hint-default = 1 hutekelezwa moja kwa moja · 2+ menyu · Alt+↑↓ panga
+picker-done = Imekamilika
+
+# Text Transforms
+transform-upper = HERUFI KUBWA
+transform-lower = herufi ndogo
+transform-title = Herufi Kubwa za Kichwa
+transform-sentence = Muundo wa sentensi
+transform-swap = Geuza ukubwa wa herufi
+transform-trim = Ondoa nafasi za pembeni
+transform-collapse = Unganisha nafasi zinazojirudia
+transform-remove-blank-lines = Ondoa mistari tupu
+transform-remove-breaks = Ondoa mapumziko ya mistari
+transform-join-lines = Unganisha mistari
+transform-unique-lines = Ondoa mistari iliyojirudia
+transform-sort-lines = Panga mistari
+transform-reverse-lines = Geuza mpangilio wa mistari
+transform-normalize = Sawazisha Unicode (NFC)
+transform-url-encode = Simba URL
+transform-url-decode = Simbua URL
+transform-html-escape = Epuka HTML
+transform-html-unescape = Rejesha HTML
+transform-base64-encode = Simba Base64
+transform-base64-decode = Simbua Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Kuhusu na Sheria
+about-heading = Kuhusu na Sheria
+about-subtitle = Utambulisho rasmi wa kampuni, viungo vya kisheria na ahadi ya usalama wa data ya Vellium Teknoloji Anonim Şirketi
+about-entity = Chombo cha Kisheria
+about-website = Tovuti Rasmi
+about-github = GitHub Rasmi
+about-channel = Njia ya Usambazaji
+about-sponsor = Saidia Mradi
+about-msix-publisher = Mchapishaji wa Windows MSIX
+about-version = Toleo la Programu
+about-copy = Nakili
+about-copied = Imenakiliwa
+about-privacy-title = Faragha na Usalama wa Ndani
+about-privacy-body = Programu hii hufanya kazi ndani ya kompyuta na bila mtandao kwa chaguo-msingi. Haifanyi maombi ya mtandao chinichini, telemetria, kurekodi mibonyezo, picha za skrini au historia ya ubao wa kunakili. Sehemu za nenosiri hubaki zimefichwa. Tafuta na Tafsiri hufungua kivinjari ukibofya pekee.
+about-store-source-title = Microsoft Store na Chanzo Rasmi cha Kisheria
+about-store-source-link = Maelezo ya Kampuni (Rasmi) →
+about-contacts-title = Anwani Rasmi za Mawasiliano
+about-contact-0 = Mawasiliano ya jumla ya kampuni na ushirikiano
+about-contact-1 = Usaidizi wa watumiaji na msaada
+about-contact-2 = Sera ya faragha, maombi ya KVKK na GDPR
+about-contact-3 = Masharti ya matumizi, EULA, hakimiliki na alama ya biashara
+about-contact-4 = Sera ya usalama na taarifa za udhaifu
+about-contact-5 = Bili, malipo na usajili
+about-legal-title = Nyaraka za Kisheria Mtandaoni (vellium.dev)
+about-legal-0 = Kituo cha Kisheria
+about-legal-1 = Maelezo ya Kampuni
+about-legal-2 = Sera ya Faragha
+about-legal-3 = Masharti ya Huduma (EULA)
+about-legal-4 = Sera ya Usaidizi
+about-legal-5 = Mbinu ya Usalama
+about-legal-6 = Ufichuzi wa Usalama
+about-legal-7 = Taarifa ya Faragha KVKK
+about-legal-8 = Sera ya Vidakuzi
+about-legal-9 = Matumizi Yanayokubalika
+about-legal-10 = Taarifa ya Matumizi ya AI
+about-legal-11 = Sera ya Alama ya Biashara
+about-legal-12 = Maombi ya Data Binafsi
+about-legal-13 = Kituo cha Kisheria cha Bidhaa
+about-legal-14 = Mawasiliano
+about-social-title = Mitandao Rasmi ya Kijamii na Jamii
+about-msrefs-title = Vyanzo Rasmi vya Marejeleo ya Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Safu ya Kuona ya Windows Composition
+about-msref-2 = Microsoft Learn · Direct2D na DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API ya Rust (windows-rs)
+about-licenses-title = Leseni za Chanzo Huria za Wahusika Wengine
+about-licenses-subtitle = Maktaba halisi za Rust na taarifa za leseni katika programu hii
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Usakinishaji wa Context Actions
+installer-uninstall-title = Ondoa Context Actions
+installer-welcome-install = Kisakinishaji kitasakinisha Context Actions { $ver } kwenye kompyuta hii.
+installer-welcome-upgrade = Kisakinishaji kitasasisha Context Actions kutoka toleo { $old } hadi { $ver }.
+installer-cta-install = Sakinisha
+installer-cta-update = Sasisha
+installer-options-btn = Chaguo
+installer-hide-btn = Ficha
+installer-footer-caption = Utendaji wa ndani 100% · Hakuna telemetria na faragha kamili.
+installer-language-label = Lugha
+installer-dir-label = Folda ya usakinishaji
+installer-browse-btn = Badilisha...
+installer-opt-desktop = Unda njia ya mkato kwenye eneo-kazi
+installer-opt-start-menu = Unda njia ya mkato kwenye menyu ya Anza
+installer-opt-autostart = Anzisha Context Actions ninapoingia
+installer-options-hint = Unaweza kubadilisha chaguo hizi baadaye katika Mipangilio ndani ya programu.
+installer-disk-space = Context Actions inahitaji takriban MB { $mb } za nafasi ya diski.
+installer-installing-title = Inasakinisha Context Actions...
+installer-updating-title = Inasasisha Context Actions...
+installer-uninstalling-title = Inaondoa Context Actions...
+installer-stage-validate = Inathibitisha folda lengwa...
+installer-stage-stop = Inafunga programu inayoendelea...
+installer-stage-copy = Inanakili faili za programu...
+installer-stage-shortcuts = Inaunda njia za mkato na usajili wa Windows...
+installer-stage-finalize = Inakamilisha usakinishaji...
+installer-stage-remove-shortcuts = Inaondoa njia za mkato na usajili wa Windows...
+installer-stage-remove-files = Inasafisha faili za programu...
+installer-done-title = Context Actions iko tayari
+installer-done-desc = Usakinishaji umekamilika. Chagua maandishi yoyote kutumia mwambaa zana mara moja.
+installer-close-btn = Funga
+installer-launch-btn = Fungua Context Actions
+installer-uninstall-heading = Ondoa Context Actions
+installer-uninstall-desc = Hii itaondoa Context Actions { $ver } na njia za mkato za eneo-kazi na menyu ya Anza.
+installer-uninstall-data-label = Futa pia mapendeleo na mipangilio yangu iliyohifadhiwa
+installer-uninstall-data-hint = Huhifadhiwa katika HKCU\Software\Vellium\Context Actions Native. Zihifadhi ikiwa utasakinisha tena.
+installer-cancel-btn = Ghairi
+installer-uninstall-btn = Ondoa
+installer-uninstalled-title = Context Actions imeondolewa
+installer-uninstalled-kept-desc = Programu imeondolewa. Mapendeleo yako yamehifadhiwa kwa usakinishaji ujao.
+installer-uninstalled-deleted-desc = Programu na mapendeleo yako yote ya ndani yameondolewa kwenye kompyuta hii.
+installer-failed-install-title = Usakinishaji haukukamilika
+installer-failed-uninstall-title = Uondoaji haukukamilika
+installer-copy-details-btn = Nakili maelezo
+installer-copied-btn = Imenakiliwa
+installer-err-dir-access = Haikuweza kuunda au kuandika kwenye folda lengwa. Chagua folda nyingine ujaribu tena.
+installer-err-copy-files = Haikuweza kunakili faili za programu. Funga Context Actions ikiwa imefunguliwa kisha jaribu tena.
+installer-err-shortcuts = Haikuweza kusasisha njia za mkato au usajili wa Windows. Mabadiliko yamerudishwa.
+installer-err-remove-files = Haikuweza kuondoa faili za programu. Faili inaweza kuwa inatumika au ruhusa imekataliwa.
+installer-err-generic-install = Usakinishaji haukukamilika kutokana na hitilafu ya mfumo.
+installer-val-empty = Folda ya usakinishaji haiwezi kuwa tupu.
+installer-val-control = Njia ya usakinishaji haiwezi kuwa na vibambo vya udhibiti.
+installer-val-absolute = Folda ya usakinishaji lazima iwe njia kamili.
+installer-val-local-drive = Folda ya usakinishaji lazima iwe kwenye kiendeshi cha ndani (k.m. C:\...).
+installer-val-relative = Njia haiwezi kuwa na vipande linganishi (. au ..).
+installer-val-trailing = Majina ya folda hayawezi kuishia na nukta au nafasi.
+installer-val-illegal-chars = Folda ina vibambo visivyo halali vya njia ya Windows.
+installer-val-reserved-device = Njia haiwezi kuwa na majina yaliyohifadhiwa ya vifaa vya Windows.
+installer-val-system-dir = Folda za mfumo haziwezi kutumika kama lengo la usakinishaji.
+installer-val-subfolder = Chagua folda ndogo maalum badala ya mzizi wa kiendeshi.
+installer-val-reparse = Lengo la usakinishaji haliwezi kupitia kiungo cha ishara au kiunganishi cha folda.

@@ -1,0 +1,255 @@
+# Context Actions - हिन्दी (hi)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (रोका गया)
+tray-settings = सेटिंग्स
+tray-enabled = सक्षम
+tray-about = परिचय
+tray-exit = बाहर निकलें
+toast-save-failed = प्राथमिकता सहेजी नहीं जा सकी।
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space शॉर्टकट पहले से किसी अन्य ऐप द्वारा उपयोग में है।
+toast-startup-failed = Windows स्टार्टअप प्राथमिकता अपडेट नहीं हो सकी।
+toast-replace-copied = रूपांतरित पाठ क्लिपबोर्ड पर कॉपी हो गया। पेस्ट करने के लिए Ctrl+V दबाएँ।
+toast-replace-failed = पाठ बदला या कॉपी नहीं किया जा सका।
+toast-plain-copied = सादा पाठ क्लिपबोर्ड पर कॉपी हो गया।
+toast-plain-failed = पाठ क्लिपबोर्ड पर कॉपी नहीं हो सका।
+toast-lang-preflight-failed = चयनित भाषा पैक सत्यापित नहीं हो सका। वर्तमान भाषा बनी रहेगी।
+toast-lang-restart-failed = Context Actions स्वचालित रूप से पुनरारंभ नहीं हो सका। पिछली भाषा बहाल की गई।
+
+# Toolbar & Radial Wheel Actions
+action-cut = काटें
+action-copy = कॉपी करें
+action-copied = कॉपी हुआ
+action-paste = पेस्ट करें
+action-delete = हटाएँ
+action-search = खोजें
+action-translate = अनुवाद
+action-transform = रूपांतरण
+action-more = अधिक
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ वापस
+panel-prev = ‹ पिछला
+panel-next = अगला ›
+panel-copy-plain = सादा पाठ कॉपी करें
+panel-copy-plain-radial =
+    सादा पाठ
+    कॉपी करें
+panel-transform-more = रूपांतरण ›
+panel-open-link = लिंक खोलें
+panel-open-link-radial =
+    लिंक
+    खोलें
+panel-translate-online = अनुवाद (ऑनलाइन)
+panel-settings = सेटिंग्स
+panel-stats = { $words } शब्द · { $chars } अक्षर · { $lines } पंक्तियाँ
+panel-stats-radial =
+    { $words } शब्द
+    { $chars } अ. · { $lines } पं.
+
+# Settings Window
+settings-window-title = Context Actions · सेटिंग्स
+settings-section-toolbar = टूलबार
+settings-section-appearance = रूप-रंग
+settings-section-behavior = व्यवहार
+settings-section-visible = दृश्य क्रियाएँ
+settings-section-preview = पूर्वावलोकन
+settings-auto-saved = स्वचालित रूप से सहेजा गया
+settings-backdrop = पृष्ठभूमि
+settings-field-theme = थीम
+settings-field-language = भाषा
+settings-field-layout = लेआउट
+settings-field-content = बटन सामग्री
+settings-field-size = आकार
+settings-field-search = खोज इंजन
+settings-field-translation = अनुवाद सेवा और भाषा
+settings-field-transform = रूपांतरण बटन
+settings-theme-glass = Windows ग्लास
+settings-theme-amoled = AMOLED ब्लैक
+settings-theme-white = शुद्ध सफेद
+settings-theme-mica = सॉफ्ट ग्लास (Mica)
+settings-theme-acrylic = फ्रॉस्टेड ग्लास (Acrylic)
+settings-theme-gray = गहरा धूसर
+settings-layout-horizontal = क्षैतिज
+settings-layout-radial = गोलाकार चक्र
+settings-content-both = आइकन और लेबल
+settings-content-icon = केवल आइकन
+settings-content-label = केवल लेबल
+settings-size-xs = बहुत छोटा
+settings-size-sm = छोटा
+settings-size-md = सामान्य
+settings-size-lg = बड़ा
+settings-size-xl = बहुत बड़ा
+settings-search-ask = हर बार पूछें
+settings-translate-google-tr = Google अनुवाद → तुर्की
+settings-translate-google-en = Google अनुवाद → अंग्रेज़ी
+settings-translate-deepl-tr = DeepL → तुर्की
+settings-translate-deepl-en = DeepL → अंग्रेज़ी
+settings-transform-none = कोई नहीं (0) · अनुकूलित करें
+settings-transform-all = सभी ({ $total }) · अनुकूलित करें
+settings-transform-selected = { $count } चयनित · { $first }
+settings-enabled = सक्षम
+settings-startup = Windows के साथ प्रारंभ करें
+settings-restore = डिफ़ॉल्ट बहाल करें
+settings-about = परिचय
+settings-exit = बाहर निकलें
+
+# Global Language Picker & Continents
+lang-picker-title = भाषा
+lang-picker-heading = वैश्विक भाषा ({ $total })
+lang-picker-restart-note = भाषा बदलने पर ऐप स्वचालित रूप से पुनरारंभ होता है और केवल वही भाषा लोड करता है।
+lang-picker-system = सिस्टम (स्वचालित)
+lang-picker-system-detected = सिस्टम · { $name }
+lang-picker-close = बंद करें
+lang-picker-active-badge = सक्रिय
+lang-picker-rtl-badge = RTL
+continent-all = सभी
+continent-europe = यूरोप
+continent-americas = अमेरिका
+continent-asia = एशिया
+continent-africa = अफ्रीका
+continent-oceania = ओशिनिया
+
+# Transform Picker Dialog
+picker-title = रूपांतरण विकल्प
+picker-heading = रूपांतरण ({ $count }/{ $total })
+picker-select-all = सभी चुनें
+picker-deselect-all = सभी हटाएँ
+picker-reset-order = क्रम रीसेट करें
+picker-hint-empty = कम से कम 1 विकल्प चुनें · 1: सीधा · 2+: मेनू
+picker-hint-default = 1 सीधे चलता है · 2+ मेनू खोलता है · Alt+↑↓ क्रम बदलें
+picker-done = पूर्ण
+
+# Text Transforms
+transform-upper = बड़े अक्षर (UPPERCASE)
+transform-lower = छोटे अक्षर (lowercase)
+transform-title = शीर्षक केस
+transform-sentence = वाक्य केस
+transform-swap = अक्षर केस उलटें
+transform-trim = किनारों के रिक्त स्थान हटाएँ
+transform-collapse = दोहरे रिक्त स्थान समेटें
+transform-remove-blank-lines = खाली पंक्तियाँ हटाएँ
+transform-remove-breaks = पंक्ति विराम हटाएँ
+transform-join-lines = पंक्तियाँ जोड़ें
+transform-unique-lines = डुप्लिकेट पंक्तियाँ हटाएँ
+transform-sort-lines = पंक्तियाँ क्रमबद्ध करें
+transform-reverse-lines = पंक्ति क्रम उलटें
+transform-normalize = Unicode सामान्यीकरण (NFC)
+transform-url-encode = URL एन्कोड
+transform-url-decode = URL डीकोड
+transform-html-escape = HTML एस्केप
+transform-html-unescape = HTML अनएस्केप
+transform-base64-encode = Base64 एन्कोड
+transform-base64-decode = Base64 डीकोड
+
+# About & Legal Dialog
+about-window-title = Context Actions · परिचय और कानूनी जानकारी
+about-heading = परिचय और कानूनी जानकारी
+about-subtitle = Vellium Teknoloji Anonim Şirketi की आधिकारिक कॉर्पोरेट पहचान, कानूनी लिंक और डेटा सुरक्षा प्रतिबद्धता
+about-entity = कानूनी संस्था
+about-website = आधिकारिक वेबसाइट
+about-github = आधिकारिक GitHub
+about-channel = वितरण चैनल
+about-sponsor = प्रोजेक्ट को समर्थन दें
+about-msix-publisher = Windows MSIX प्रकाशक
+about-version = ऐप संस्करण
+about-copy = कॉपी करें
+about-copied = कॉपी हुआ
+about-privacy-title = गोपनीयता और स्थानीय सुरक्षा
+about-privacy-body = यह ऐप डिफ़ॉल्ट रूप से स्थानीय और ऑफ़लाइन चलता है। इसमें कोई पृष्ठभूमि नेटवर्क अनुरोध, टेलीमेट्री, कीस्ट्रोक लॉगिंग, स्क्रीनशॉट या क्लिपबोर्ड इतिहास नहीं है। पासवर्ड फ़ील्ड स्वतः चयन के दौरान छिपे रहते हैं। खोजें और अनुवाद केवल क्लिक करने पर आपका ब्राउज़र खोलते हैं।
+about-store-source-title = Microsoft Store और आधिकारिक कानूनी स्रोत
+about-store-source-link = कंपनी की जानकारी (आधिकारिक) →
+about-contacts-title = आधिकारिक कॉर्पोरेट संपर्क पते
+about-contact-0 = सामान्य कॉर्पोरेट संपर्क और साझेदारी
+about-contact-1 = उपयोगकर्ता सहायता और समर्थन
+about-contact-2 = गोपनीयता नीति, KVKK और GDPR अनुरोध
+about-contact-3 = उपयोग की शर्तें, EULA, कॉपीराइट और ट्रेडमार्क
+about-contact-4 = सुरक्षा नीति और संवेदनशीलता रिपोर्ट
+about-contact-5 = बिलिंग, भुगतान और सदस्यता पूछताछ
+about-legal-title = लाइव कानूनी दस्तावेज़ (vellium.dev)
+about-legal-0 = कानूनी केंद्र
+about-legal-1 = कंपनी की जानकारी
+about-legal-2 = गोपनीयता नीति
+about-legal-3 = सेवा की शर्तें (EULA)
+about-legal-4 = सहायता नीति
+about-legal-5 = सुरक्षा दृष्टिकोण
+about-legal-6 = सुरक्षा प्रकटीकरण
+about-legal-7 = KVKK गोपनीयता सूचना
+about-legal-8 = कुकी नीति
+about-legal-9 = स्वीकार्य उपयोग
+about-legal-10 = AI उपयोग सूचना
+about-legal-11 = ट्रेडमार्क नीति
+about-legal-12 = व्यक्तिगत डेटा अनुरोध
+about-legal-13 = उत्पाद कानूनी केंद्र
+about-legal-14 = संपर्क
+about-social-title = आधिकारिक सोशल मीडिया और समुदाय
+about-msrefs-title = आधिकारिक Microsoft संदर्भ संसाधन
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition विज़ुअल लेयर
+about-msref-2 = Microsoft Learn · Direct2D और DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Rust के लिए Windows API (windows-rs)
+about-licenses-title = तृतीय-पक्ष ओपन सोर्स लाइसेंस
+about-licenses-subtitle = इस ऐप में उपयोग की गई वास्तविक Rust निर्भरताएँ और लाइसेंस सूचनाएँ
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions सेटअप
+installer-uninstall-title = Context Actions अनइंस्टॉल करें
+installer-welcome-install = सेटअप इस कंप्यूटर पर Context Actions { $ver } इंस्टॉल करेगा।
+installer-welcome-upgrade = सेटअप Context Actions को संस्करण { $old } से { $ver } पर अपडेट करेगा।
+installer-cta-install = इंस्टॉल करें
+installer-cta-update = अपडेट करें
+installer-options-btn = विकल्प
+installer-hide-btn = छिपाएँ
+installer-footer-caption = 100% स्थानीय निष्पादन · शून्य टेलीमेट्री और पूर्ण गोपनीयता।
+installer-language-label = भाषा
+installer-dir-label = इंस्टॉल फ़ोल्डर
+installer-browse-btn = बदलें...
+installer-opt-desktop = डेस्कटॉप शॉर्टकट बनाएँ
+installer-opt-start-menu = स्टार्ट मेनू शॉर्टकट बनाएँ
+installer-opt-autostart = साइन इन करने पर Context Actions शुरू करें
+installer-options-hint = आप इन प्राथमिकताओं को बाद में ऐप की सेटिंग्स में बदल सकते हैं।
+installer-disk-space = Context Actions को लगभग { $mb } MB डिस्क स्थान की आवश्यकता है।
+installer-installing-title = Context Actions इंस्टॉल हो रहा है...
+installer-updating-title = Context Actions अपडेट हो रहा है...
+installer-uninstalling-title = Context Actions हटाया जा रहा है...
+installer-stage-validate = गंतव्य फ़ोल्डर की पुष्टि हो रही है...
+installer-stage-stop = चल रहा ऐप बंद किया जा रहा है...
+installer-stage-copy = ऐप फ़ाइलें कॉपी हो रही हैं...
+installer-stage-shortcuts = शॉर्टकट और Windows पंजीकरण बनाया जा रहा है...
+installer-stage-finalize = इंस्टॉलेशन पूरा हो रहा है...
+installer-stage-remove-shortcuts = शॉर्टकट और Windows पंजीकरण हटाया जा रहा है...
+installer-stage-remove-files = ऐप फ़ाइलें साफ़ की जा रही हैं...
+installer-done-title = Context Actions तैयार है
+installer-done-desc = इंस्टॉलेशन पूरा हुआ। फ्लोटिंग टूलबार का तुरंत उपयोग करने के लिए कोई भी पाठ चुनें।
+installer-close-btn = बंद करें
+installer-launch-btn = Context Actions शुरू करें
+installer-uninstall-heading = Context Actions अनइंस्टॉल करें
+installer-uninstall-desc = यह इस कंप्यूटर से Context Actions { $ver }, डेस्कटॉप और स्टार्ट मेनू शॉर्टकट हटा देगा।
+installer-uninstall-data-label = मेरी सहेजी गई प्राथमिकताएँ और ऐप सेटिंग्स भी हटाएँ
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native में संग्रहीत। पुनः इंस्टॉल करने के लिए इन्हें रखें।
+installer-cancel-btn = रद्द करें
+installer-uninstall-btn = अनइंस्टॉल करें
+installer-uninstalled-title = Context Actions हटा दिया गया
+installer-uninstalled-kept-desc = ऐप हटा दिया गया है। भविष्य के पुनः इंस्टॉल के लिए आपकी सेटिंग्स सुरक्षित रखी गईं।
+installer-uninstalled-deleted-desc = ऐप और सभी स्थानीय प्राथमिकताएँ इस कंप्यूटर से हटा दी गई हैं।
+installer-failed-install-title = इंस्टॉलेशन पूरा नहीं हुआ
+installer-failed-uninstall-title = अनइंस्टॉलेशन पूरा नहीं हुआ
+installer-copy-details-btn = विवरण कॉपी करें
+installer-copied-btn = कॉपी हुआ
+installer-err-dir-access = गंतव्य फ़ोल्डर बनाया या लिखा नहीं जा सका। कोई अन्य फ़ोल्डर चुनें।
+installer-err-copy-files = ऐप फ़ाइलें कॉपी नहीं हो सकीं। यदि Context Actions खुला है तो उसे बंद करके पुनः प्रयास करें।
+installer-err-shortcuts = शॉर्टकट या Windows पंजीकरण अपडेट नहीं हो सका। परिवर्तन वापस ले लिए गए।
+installer-err-remove-files = ऐप फ़ाइलें हटाई नहीं जा सकीं। कोई फ़ाइल उपयोग में हो सकती है या अनुमति अस्वीकृत है।
+installer-err-generic-install = सिस्टम त्रुटि के कारण इंस्टॉलेशन पूरा नहीं हो सका।
+installer-val-empty = इंस्टॉल फ़ोल्डर खाली नहीं हो सकता।
+installer-val-control = इंस्टॉल पथ में नियंत्रण वर्ण नहीं हो सकते।
+installer-val-absolute = इंस्टॉल फ़ोल्डर एक पूर्ण पथ होना चाहिए।
+installer-val-local-drive = इंस्टॉल फ़ोल्डर स्थानीय ड्राइव पथ होना चाहिए (जैसे C:\...)।
+installer-val-relative = पथ में सापेक्ष (. या ..) खंड नहीं हो सकते।
+installer-val-trailing = फ़ोल्डर नाम बिंदु या रिक्त स्थान पर समाप्त नहीं हो सकते।
+installer-val-illegal-chars = फ़ोल्डर में अमान्य Windows पथ वर्ण हैं।
+installer-val-reserved-device = पथ में आरक्षित Windows डिवाइस नाम नहीं हो सकते।
+installer-val-system-dir = सिस्टम निर्देशिकाओं का उपयोग इंस्टॉल लक्ष्य के रूप में नहीं किया जा सकता।
+installer-val-subfolder = ड्राइव रूट के बजाय एक समर्पित ऐप सबफ़ोल्डर चुनें।
+installer-val-reparse = इंस्टॉल गंतव्य सिंबॉलिक लिंक या डायरेक्टरी जंक्शन से होकर नहीं जा सकता।

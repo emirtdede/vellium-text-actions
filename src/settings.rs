@@ -1,5 +1,6 @@
 //! The notification-area icon opens one native settings window.
 use super::{
+    i18n, language_picker,
     menu::{self, Preference},
     text,
     toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
@@ -9,6 +10,7 @@ use super::{
         rgba_u8 as rgba, sector_angles,
     },
 };
+use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
 use windows::{
     Win32::{
@@ -43,6 +45,15 @@ use windows_numerics::{Matrix3x2, Vector2};
 const TRANSFORM_CHANGED: u32 = WM_APP + 12;
 const REBUILD_UI: u32 = WM_APP + 13;
 const STARTUP_SYNC: u32 = WM_APP + 14;
+const LANGUAGE_SELECTED: u32 = WM_APP + 16;
+
+const fn is_combo_id(id: usize) -> bool {
+    matches!(id, 100 | 102..=106)
+}
+
+const fn is_picker_id(id: usize) -> bool {
+    matches!(id, 101 | 107)
+}
 const ID_ENABLED: usize = 310;
 const ID_STARTUP: usize = 311;
 const ID_RESTORE: usize = 312;
@@ -130,32 +141,33 @@ fn preview_backdrop(index: usize) -> PreviewBackdrop {
 
 fn transform_summary() -> String {
     let selected = menu::selected_transforms();
-    let tr = menu::tr();
     if selected.is_empty() {
-        return if tr {
-            "Hiçbiri (0) · Düzenle".to_owned()
-        } else {
-            "None (0) · Customize".to_owned()
-        };
+        return i18n::t("settings-transform-none");
     }
     if selected.len() == menu::TRANSFORM_COUNT {
-        return if tr {
-            format!("Tümü ({}) · Düzenle", menu::TRANSFORM_COUNT)
-        } else {
-            format!("All ({}) · Customize", menu::TRANSFORM_COUNT)
-        };
+        return i18n::t_args(
+            "settings-transform-all",
+            &[("total", FluentValue::from(menu::TRANSFORM_COUNT))],
+        );
     }
     let first_name = selected
         .first()
-        .and_then(|&idx| text::TRANSFORMS.get(idx))
-        .map_or("", |&(_, tr_s, en_s)| if tr { tr_s } else { en_s });
+        .map_or_else(String::new, |&idx| text::transform_label(idx));
     if selected.len() == 1 {
-        first_name.to_owned()
-    } else if tr {
-        format!("{} seçili · {first_name}", selected.len())
+        first_name
     } else {
-        format!("{} selected · {first_name}", selected.len())
+        i18n::t_args(
+            "settings-transform-selected",
+            &[
+                ("count", FluentValue::from(selected.len())),
+                ("first", FluentValue::from(first_name)),
+            ],
+        )
     }
+}
+
+fn language_summary() -> String {
+    i18n::current_language_button_label(&menu::language_preference())
 }
 
 // Natural ascending order in the Size dropdown mapped to backward-compatible storage IDs:
@@ -173,84 +185,85 @@ fn size_pref_to_combo(pref_value: usize) -> usize {
         .unwrap_or(2)
 }
 
-type Label = (&'static str, &'static str);
-const FIELDS: &[(Preference, Label, &[Label])] = &[
+#[derive(Clone, Copy)]
+enum ChoiceText {
+    Key(&'static str),
+    Literal(&'static str),
+}
+
+impl ChoiceText {
+    fn resolve(self) -> String {
+        match self {
+            Self::Key(key) => i18n::t(key),
+            Self::Literal(lit) => lit.to_owned(),
+        }
+    }
+}
+
+const FIELDS: &[(Preference, &str, &[ChoiceText])] = &[
     (
         Preference::Theme,
-        ("Tema", "Theme"),
+        "settings-field-theme",
         &[
-            ("Windows Cam", "Windows Glass"),
-            ("AMOLED Siyah", "AMOLED Black"),
-            ("Saf Beyaz", "Pure White"),
-            ("Mat Cam (Mika)", "Soft Glass (Mica)"),
-            ("Buzlu Cam (Akrilik)", "Frosted Glass (Acrylic)"),
-            ("Koyu Gri", "Dark Gray"),
+            ChoiceText::Key("settings-theme-glass"),
+            ChoiceText::Key("settings-theme-amoled"),
+            ChoiceText::Key("settings-theme-white"),
+            ChoiceText::Key("settings-theme-mica"),
+            ChoiceText::Key("settings-theme-acrylic"),
+            ChoiceText::Key("settings-theme-gray"),
         ],
     ),
-    (
-        Preference::Language,
-        ("Dil", "Language"),
-        &[
-            ("Sistem", "System"),
-            ("Türkçe", "Turkish"),
-            ("İngilizce", "English"),
-        ],
-    ),
+    (Preference::Language, "settings-field-language", &[]),
     (
         Preference::Layout,
-        ("Düzen", "Layout"),
-        &[("Yatay", "Horizontal"), ("Yuvarlak", "Radial")],
+        "settings-field-layout",
+        &[
+            ChoiceText::Key("settings-layout-horizontal"),
+            ChoiceText::Key("settings-layout-radial"),
+        ],
     ),
     (
         Preference::Content,
-        ("Düğme içeriği", "Button content"),
+        "settings-field-content",
         &[
-            ("İkon ve yazı", "Icon and label"),
-            ("Yalnızca ikon", "Icon only"),
-            ("Yalnızca yazı", "Label only"),
+            ChoiceText::Key("settings-content-both"),
+            ChoiceText::Key("settings-content-icon"),
+            ChoiceText::Key("settings-content-label"),
         ],
     ),
     (
         Preference::Size,
-        ("Boyut", "Size"),
+        "settings-field-size",
         &[
-            ("Çok küçük", "Extra small"),
-            ("Küçük", "Small"),
-            ("Normal", "Normal"),
-            ("Büyük", "Large"),
-            ("Çok büyük", "Extra large"),
+            ChoiceText::Key("settings-size-xs"),
+            ChoiceText::Key("settings-size-sm"),
+            ChoiceText::Key("settings-size-md"),
+            ChoiceText::Key("settings-size-lg"),
+            ChoiceText::Key("settings-size-xl"),
         ],
     ),
     (
         Preference::Search,
-        ("Arama motoru", "Search engine"),
+        "settings-field-search",
         &[
-            ("Google", "Google"),
-            ("Bing", "Bing"),
-            ("DuckDuckGo", "DuckDuckGo"),
-            ("Her seferinde sor", "Ask every time"),
+            ChoiceText::Literal("Google"),
+            ChoiceText::Literal("Bing"),
+            ChoiceText::Literal("DuckDuckGo"),
+            ChoiceText::Key("settings-search-ask"),
         ],
     ),
     (
         Preference::Translation,
-        ("Çeviri servisi ve dil", "Translation service and language"),
+        "settings-field-translation",
         &[
-            ("Google Çeviri → Türkçe", "Google Translate → Turkish"),
-            ("Google Çeviri → İngilizce", "Google Translate → English"),
-            ("DeepL → Türkçe", "DeepL → Turkish"),
-            ("DeepL → İngilizce", "DeepL → English"),
+            ChoiceText::Key("settings-translate-google-tr"),
+            ChoiceText::Key("settings-translate-google-en"),
+            ChoiceText::Key("settings-translate-deepl-tr"),
+            ChoiceText::Key("settings-translate-deepl-en"),
         ],
     ),
-    (
-        Preference::Transform,
-        ("Dönüştür düğmesi", "Transform button"),
-        &[],
-    ),
+    (Preference::Transform, "settings-field-transform", &[]),
 ];
-
-fn localized(label: Label) -> &'static str {
-    if menu::tr() { label.0 } else { label.1 }
-}
 
 pub(super) fn open(owner: HWND) -> Result<()> {
     // SAFETY: All HWNDs and class resources belong to the application's UI thread.
@@ -278,10 +291,7 @@ pub(super) fn open(owner: HWND) -> Result<()> {
             ..Default::default()
         };
         RegisterClassExW(&definition);
-        let title = menu::wide(localized((
-            "Context Actions · Ayarlar",
-            "Context Actions · Settings",
-        )));
+        let title = menu::wide(&i18n::t("settings-window-title"));
         let style = SETTINGS_STYLE;
         let rect = settings_rect(style);
         let hwnd = CreateWindowExW(
@@ -433,10 +443,12 @@ fn populate(hwnd: HWND) -> Result<()> {
             w!("Segoe UI Variable"),
         );
         FONT.with(|slot| slot.set(font));
+        let rtl = i18n::is_rtl();
         let control =
             |class, label: &str, id: usize, style: WINDOW_STYLE, rect: (i32, i32, i32, i32)| {
                 let title = menu::wide(label);
-                let (x, y, w, h) = rect;
+                let (raw_x, y, w, h) = rect;
+                let x = if rtl { WIDTH - raw_x - w } else { raw_x };
                 let child = CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     class,
@@ -457,9 +469,9 @@ fn populate(hwnd: HWND) -> Result<()> {
                     Some(WPARAM(font.0 as usize)),
                     Some(LPARAM(1)),
                 );
-                let custom = if (100..107).contains(&id) {
+                let custom = if is_combo_id(id) {
                     Some(ControlFace::Combo)
-                } else if id == 107 {
+                } else if is_picker_id(id) {
                     Some(ControlFace::Picker)
                 } else if id == 301 {
                     Some(ControlFace::Swatches)
@@ -477,22 +489,22 @@ fn populate(hwnd: HWND) -> Result<()> {
                 }
                 Ok::<HWND, windows::core::Error>(child)
             };
-        for (id, label, bounds) in [
-            (400, ("Araç çubuğu", "Toolbar"), (32, 20, 300, 26)),
-            (401, ("Görünüm", "Appearance"), (32, 74, 286, 24)),
-            (402, ("Davranış", "Behavior"), (362, 74, 286, 24)),
+        for (id, key, bounds) in [
+            (400, "settings-section-toolbar", (32, 20, 300, 26)),
+            (401, "settings-section-appearance", (32, 74, 286, 24)),
+            (402, "settings-section-behavior", (362, 74, 286, 24)),
         ] {
-            control(w!("STATIC"), localized(label), id, WINDOW_STYLE(0), bounds)?;
+            control(w!("STATIC"), &i18n::t(key), id, WINDOW_STYLE(0), bounds)?;
         }
         control(
             w!("STATIC"),
-            localized(("Otomatik kaydedilir", "Saved automatically")),
+            &i18n::t("settings-auto-saved"),
             410,
             SS_RIGHT_STYLE,
             (428, 23, 220, 20),
         )?;
         let mut combo_height_px: Option<i32> = None;
-        for (index, &(pref, label, choices)) in FIELDS.iter().enumerate() {
+        for (index, &(pref, label_key, choices)) in FIELDS.iter().enumerate() {
             let (column, row) = [
                 (0, 0),
                 (1, 0),
@@ -507,25 +519,31 @@ fn populate(hwnd: HWND) -> Result<()> {
             let y = 104 + 50 * row;
             control(
                 w!("STATIC"),
-                localized(label),
+                &i18n::t(label_key),
                 500 + index,
                 WINDOW_STYLE(0),
                 (x, y, 286, 18),
             )?;
-            if index == FIELDS.len() - 1 {
-                let summary = transform_summary();
+            let ctrl_id = 100 + index;
+            if is_picker_id(ctrl_id) {
+                let summary = if ctrl_id == 101 {
+                    language_summary()
+                } else {
+                    transform_summary()
+                };
                 let picker = control(
                     w!("BUTTON"),
                     &summary,
-                    107,
+                    ctrl_id,
                     WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
                     (x, y + 19, 286, 26),
                 )?;
                 if let Some(target_h) = combo_height_px {
+                    let picker_x = if rtl { WIDTH - x - 286 } else { x };
                     let _ = SetWindowPos(
                         picker,
                         None,
-                        px(x),
+                        px(picker_x),
                         px(y + 19),
                         px(286),
                         target_h,
@@ -537,7 +555,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             let list = control(
                 w!("COMBOBOX"),
                 "",
-                100 + index,
+                ctrl_id,
                 WS_TABSTOP
                     | WS_VSCROLL
                     | WINDOW_STYLE((CBS_DROPDOWNLIST | CBS_HASSTRINGS | CBS_OWNERDRAWFIXED) as u32),
@@ -550,7 +568,7 @@ fn populate(hwnd: HWND) -> Result<()> {
                 }
             }
             for &option in choices {
-                let text = menu::wide(localized(option));
+                let text = menu::wide(&option.resolve());
                 SendMessageW(
                     list,
                     CB_ADDSTRING,
@@ -568,7 +586,7 @@ fn populate(hwnd: HWND) -> Result<()> {
         }
         control(
             w!("STATIC"),
-            localized(("Görünen işlemler", "Visible actions")),
+            &i18n::t("settings-section-visible"),
             403,
             WINDOW_STYLE(0),
             (32, 334, 300, 24),
@@ -579,7 +597,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             let y = 362 + 28 * (index / 4) as i32;
             let item = control(
                 w!("BUTTON"),
-                action.label(menu::tr(), false),
+                &action.label(false),
                 200 + index,
                 check,
                 (x, y, 145, 24),
@@ -588,14 +606,14 @@ fn populate(hwnd: HWND) -> Result<()> {
         }
         control(
             w!("STATIC"),
-            localized(("Önizleme", "Preview")),
+            &i18n::t("settings-section-preview"),
             404,
             WINDOW_STYLE(0),
             (32, 446, 260, 24),
         )?;
         control(
             w!("STATIC"),
-            localized(("Arka plan", "Backdrop")),
+            &i18n::t("settings-backdrop"),
             411,
             SS_RIGHT_STYLE,
             (378, 446, 122, 24),
@@ -610,7 +628,7 @@ fn populate(hwnd: HWND) -> Result<()> {
         control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 474, 616, 188))?;
         let enabled = control(
             w!("BUTTON"),
-            localized(("Etkin", "Enabled")),
+            &i18n::t("settings-enabled"),
             ID_ENABLED,
             check,
             (32, 696, 120, 24),
@@ -621,7 +639,7 @@ fn populate(hwnd: HWND) -> Result<()> {
         );
         let startup = control(
             w!("BUTTON"),
-            localized(("Windows ile başlat", "Start with Windows")),
+            &i18n::t("settings-startup"),
             ID_STARTUP,
             check,
             (164, 696, 260, 24),
@@ -630,21 +648,21 @@ fn populate(hwnd: HWND) -> Result<()> {
         let push_style = WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32);
         control(
             w!("BUTTON"),
-            localized(("Varsayılanları yükle", "Restore defaults")),
+            &i18n::t("settings-restore"),
             ID_RESTORE,
             push_style,
-            (32, 729, 178, 29),
+            (32, 729, 210, 29),
         )?;
         control(
             w!("BUTTON"),
-            localized(("Hakkında", "About")),
+            &i18n::t("settings-about"),
             ID_ABOUT,
             push_style,
-            (434, 729, 100, 29),
+            (410, 729, 124, 29),
         )?;
         control(
             w!("BUTTON"),
-            localized(("Çıkış", "Exit app")),
+            &i18n::t("settings-exit"),
             ID_EXIT,
             push_style,
             (544, 729, 104, 29),
@@ -659,6 +677,7 @@ unsafe fn set_check(hwnd: HWND, checked: bool) {
 }
 
 fn rebuild(hwnd: HWND) {
+    language_picker::close();
     transform_picker::close();
     super::about::refresh_language();
     // SAFETY: Enumerate and destroy only this owned window's controls, replacing their font.
@@ -667,10 +686,7 @@ fn rebuild(hwnd: HWND) {
         SWATCH_HOVER.with(|slot| slot.set(None));
         let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
         release_font();
-        let title = menu::wide(localized((
-            "Context Actions · Ayarlar",
-            "Context Actions · Settings",
-        )));
+        let title = menu::wide(&i18n::t("settings-window-title"));
         let _ = SetWindowTextW(hwnd, PCWSTR(title.as_ptr()));
         let _ = populate(hwnd);
         apply_theme(hwnd);
@@ -1034,7 +1050,7 @@ fn apply_theme(hwnd: HWND) {
             amoled_palette()
         };
         PALETTE.with(|palette| palette.set(Some(colors)));
-        for id in 100..107 {
+        for id in [100, 102, 103, 104, 105, 106] {
             if let Ok(combo) = GetDlgItem(Some(hwnd), id) {
                 style_combobox_dropdown(combo, high_contrast);
             }
@@ -1087,6 +1103,8 @@ struct TextFormats {
 
 impl TextFormats {
     fn new(write: &IDWriteFactory, scale: f32) -> Result<Self> {
+        let locale_w = i18n::bcp47_wide();
+        let rtl = i18n::is_rtl();
         let make = |size: f32, weight: DWRITE_FONT_WEIGHT, align: DWRITE_TEXT_ALIGNMENT| {
             // SAFETY: DirectWrite factory and static strings live throughout format creation.
             unsafe {
@@ -1097,10 +1115,13 @@ impl TextFormats {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     (size * scale).max(7.0),
-                    w!(""),
+                    PCWSTR(locale_w.as_ptr()),
                 )?;
                 format.SetTextAlignment(align)?;
                 format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                if rtl {
+                    let _ = format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
                 let ellipsis = write.CreateEllipsisTrimmingSign(&format)?;
                 format.SetTrimming(
@@ -1751,9 +1772,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             preview_colors.stage_outline,
         );
         if actions.is_empty() {
-            let message: Vec<u16> = localized(("Görünür işlem yok", "No visible actions"))
-                .encode_utf16()
-                .collect();
+            let message: Vec<u16> = i18n::t("settings-section-visible").encode_utf16().collect();
             renderer.draw_text(
                 &message,
                 &renderer.formats.body_center,
@@ -1805,10 +1824,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
             if let Some(&active_action) = actions.get(active_index) {
-                let hub_label: Vec<u16> = active_action
-                    .label(menu::tr(), false)
-                    .encode_utf16()
-                    .collect();
+                let hub_label: Vec<u16> = active_action.label(false).encode_utf16().collect();
                 let hub_pad = 4.0 * scale;
                 renderer.draw_text(
                     &hub_label,
@@ -1901,7 +1917,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 } else {
                     top
                 };
-                let label: Vec<u16> = action.label(menu::tr(), false).encode_utf16().collect();
+                let label: Vec<u16> = action.label(false).encode_utf16().collect();
                 renderer.draw_text(
                     &label,
                     text_fmt,
@@ -2460,6 +2476,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
             }
         };
         with_renderer(hwnd, dc, bounds, scale, |renderer, width, height| {
+            let rtl = i18n::is_rtl();
             renderer.clear(colors.section);
             let focus_width = if colors.high_contrast { 2.0 } else { 1.5 };
             if is_check {
@@ -2473,7 +2490,11 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     );
                 }
                 let edge = 16.0 * scale;
-                let left = 3.0 * scale;
+                let left = if rtl {
+                    width - 3.0 * scale - edge
+                } else {
+                    3.0 * scale
+                };
                 let top = (height - edge) * 0.5;
                 let box_rect = d2d_rect(left, top, left + edge, top + edge);
                 let fill = if selected {
@@ -2520,12 +2541,17 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     renderer.draw_line(p0, p1, colors.accent_text, mark_w);
                     renderer.draw_line(p1, p2, colors.accent_text, mark_w);
                 }
-                renderer.draw_text(
-                    &label,
-                    &renderer.formats.body,
-                    d2d_rect(left + edge + 8.0 * scale, 0.0, width - 4.0 * scale, height),
-                    colors.text,
-                );
+                let text_bounds = if rtl {
+                    d2d_rect(
+                        4.0 * scale,
+                        0.0,
+                        (left - 8.0 * scale).max(4.0 * scale),
+                        height,
+                    )
+                } else {
+                    d2d_rect(left + edge + 8.0 * scale, 0.0, width - 4.0 * scale, height)
+                };
+                renderer.draw_text(&label, &renderer.formats.body, text_bounds, colors.text);
             } else {
                 let fill = if pressed {
                     colors.control_pressed
@@ -2564,7 +2590,11 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     );
                 }
                 if is_combo {
-                    let cx = width - 13.0 * scale;
+                    let cx = if rtl {
+                        13.0 * scale
+                    } else {
+                        width - 13.0 * scale
+                    };
                     let cy = height * 0.5;
                     let arm = 3.5 * scale;
                     let drop = 2.0 * scale;
@@ -2593,16 +2623,20 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         text_color,
                         pen_w,
                     );
-                    renderer.draw_text(
-                        &label,
-                        &renderer.formats.body,
-                        d2d_rect(10.0 * scale, 0.0, width - 26.0 * scale, height),
-                        text_color,
-                    );
+                    let text_bounds = if rtl {
+                        d2d_rect(26.0 * scale, 0.0, width - 10.0 * scale, height)
+                    } else {
+                        d2d_rect(10.0 * scale, 0.0, width - 26.0 * scale, height)
+                    };
+                    renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else if is_picker {
-                    let cx = width - 13.0 * scale;
+                    let cx = if rtl {
+                        13.0 * scale
+                    } else {
+                        width - 13.0 * scale
+                    };
                     let cy = height * 0.5;
-                    let dx = 2.2 * scale;
+                    let dx = if rtl { -2.2 * scale } else { 2.2 * scale };
                     let dy = 3.6 * scale;
                     let pen_w = (1.35 * scale).max(1.0);
                     renderer.draw_line(
@@ -2623,12 +2657,12 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         text_color,
                         pen_w,
                     );
-                    renderer.draw_text(
-                        &label,
-                        &renderer.formats.body,
-                        d2d_rect(10.0 * scale, 0.0, width - 26.0 * scale, height),
-                        text_color,
-                    );
+                    let text_bounds = if rtl {
+                        d2d_rect(26.0 * scale, 0.0, width - 10.0 * scale, height)
+                    } else {
+                        d2d_rect(10.0 * scale, 0.0, width - 26.0 * scale, height)
+                    };
+                    renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else {
                     renderer.draw_text(
                         &label,
@@ -2742,6 +2776,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let id = wp.0 & 0xffff;
                 let notification = wp.0 >> 16;
                 if notification == CBN_SELCHANGE as usize
+                    && is_combo_id(id)
                     && let Some(&(pref, _, _)) = id.checked_sub(100).and_then(|id| FIELDS.get(id))
                 {
                     let selected = SendMessageW(HWND(lp.0 as _), CB_GETCURSEL, None, None).0;
@@ -2752,13 +2787,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             selected as usize
                         };
                         if pref.set(stored) {
-                            if id == 101 {
-                                OWNER.with(|owner| menu::refresh_tray_icon(owner.get()));
-                                let _ = PostMessageW(Some(hwnd), REBUILD_UI, WPARAM(0), LPARAM(0));
-                            } else {
-                                let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
-                                invalidate_preview(hwnd);
-                            }
+                            let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
+                            invalidate_preview(hwnd);
                         } else {
                             let current = if matches!(pref, Preference::Size) {
                                 size_pref_to_combo(pref.get())
@@ -2776,7 +2806,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                     }
                 } else if matches!(notification as u32, CBN_CLOSEUP | CBN_DROPDOWN)
-                    && (100..107).contains(&id)
+                    && is_combo_id(id)
                 {
                     let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
                 } else if notification == BN_CLICKED as usize {
@@ -2799,10 +2829,17 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             set_check(HWND(lp.0 as _), menu::has_startup_entry());
                         }
                         ID_RESTORE => {
-                            OWNER.with(|owner| {
-                                menu::restore_defaults(owner.get(), hwnd, STARTUP_SYNC);
+                            let prev_pref = menu::language_preference();
+                            let needs_restart = OWNER.with(|owner| {
+                                menu::restore_defaults(owner.get(), hwnd, STARTUP_SYNC)
                             });
-                            let _ = PostMessageW(Some(hwnd), REBUILD_UI, WPARAM(0), LPARAM(0));
+                            if needs_restart {
+                                OWNER.with(|owner| {
+                                    crate::request_language_restart(owner.get(), prev_pref);
+                                });
+                            } else {
+                                let _ = PostMessageW(Some(hwnd), REBUILD_UI, WPARAM(0), LPARAM(0));
+                            }
                         }
                         ID_ABOUT => {
                             super::about::open(hwnd);
@@ -2810,6 +2847,9 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         ID_EXIT => OWNER.with(|owner| {
                             let _ = PostMessageW(Some(owner.get()), WM_CLOSE, WPARAM(0), LPARAM(0));
                         }),
+                        101 => {
+                            language_picker::open(hwnd, LANGUAGE_SELECTED);
+                        }
                         107 => {
                             transform_picker::open(hwnd, TRANSFORM_CHANGED);
                         }
@@ -2821,6 +2861,54 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             invalidate_preview(hwnd);
                         }
                         _ => {}
+                    }
+                }
+                LRESULT(0)
+            }
+            LANGUAGE_SELECTED => {
+                if let Some(new_pref) = language_picker::pref_from_wparam(wp.0) {
+                    let owner_hwnd = OWNER.with(Cell::get);
+                    let prev_pref = menu::language_preference();
+                    let prev_active = i18n::active().tag;
+                    match i18n::preflight_preference(new_pref) {
+                        Err(_) => {
+                            menu::show_tray_toast(
+                                owner_hwnd,
+                                &i18n::t("toast-lang-preflight-failed"),
+                                true,
+                            );
+                        }
+                        Ok(target_locale) => {
+                            if target_locale.tag == prev_active {
+                                if !new_pref.eq_ignore_ascii_case(&prev_pref) {
+                                    if menu::save_language_preference(new_pref) {
+                                        if let Ok(picker) = GetDlgItem(Some(hwnd), 101) {
+                                            let summary = menu::wide(&language_summary());
+                                            let _ =
+                                                SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                                            let _ = InvalidateRect(Some(picker), None, false);
+                                        }
+                                    } else {
+                                        menu::notify_save_failed(owner_hwnd);
+                                    }
+                                }
+                            } else {
+                                let exe_ready = std::env::current_exe()
+                                    .ok()
+                                    .is_some_and(|path| path.is_file());
+                                if !exe_ready {
+                                    menu::show_tray_toast(
+                                        owner_hwnd,
+                                        &i18n::t("toast-lang-restart-failed"),
+                                        true,
+                                    );
+                                } else if menu::save_language_preference(new_pref) {
+                                    crate::request_language_restart(owner_hwnd, prev_pref);
+                                } else {
+                                    menu::notify_save_failed(owner_hwnd);
+                                }
+                            }
+                        }
                     }
                 }
                 LRESULT(0)
@@ -2872,18 +2960,18 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let _ = SetBkColor(dc, colors.popup_bg_ref);
                 LRESULT(brush(dc, colors.popup_bg_ref).0 as isize)
             }
-            WM_MEASUREITEM if (100..107).contains(&wp.0) => {
+            WM_MEASUREITEM if is_combo_id(wp.0) => {
                 let measure = &mut *(lp.0 as *mut MEASUREITEMSTRUCT);
                 measure.itemHeight = (20.0 * window_scale()).round().max(14.0) as u32;
                 LRESULT(1)
             }
-            WM_DRAWITEM if (100..107).contains(&wp.0) => {
+            WM_DRAWITEM if is_combo_id(wp.0) => {
                 draw_option(&*(lp.0 as *const DRAWITEMSTRUCT));
                 LRESULT(1)
             }
-            WM_DRAWITEM if matches!(wp.0, ID_RESTORE..=ID_EXIT | 107) => {
+            WM_DRAWITEM if matches!(wp.0, ID_RESTORE..=ID_EXIT) || is_picker_id(wp.0) => {
                 let item = &*(lp.0 as *const DRAWITEMSTRUCT);
-                let face = if wp.0 == 107 {
+                let face = if is_picker_id(wp.0) {
                     ControlFace::Picker as usize
                 } else {
                     ControlFace::Button as usize

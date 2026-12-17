@@ -1,0 +1,255 @@
+# Context Actions - 繁體中文 (zh-Hant)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (已暫停)
+tray-settings = 設定
+tray-enabled = 已啟用
+tray-about = 關於
+tray-exit = 結束
+toast-save-failed = 無法儲存偏好設定。
+toast-hotkey-conflict = 快速鍵 Ctrl+Alt+Shift+Space 已被其他應用程式使用。
+toast-startup-failed = 無法更新 Windows 開機啟動設定。
+toast-replace-copied = 已將轉換後的文字複製到剪貼簿，按 Ctrl+V 即可貼上。
+toast-replace-failed = 無法取代或複製該文字。
+toast-plain-copied = 已將純文字複製到剪貼簿。
+toast-plain-failed = 無法將文字複製到剪貼簿。
+toast-lang-preflight-failed = 無法驗證所選語言套件，已保留目前語言。
+toast-lang-restart-failed = 無法自動重新啟動 Context Actions，已還原先前的語言。
+
+# Toolbar & Radial Wheel Actions
+action-cut = 剪下
+action-copy = 複製
+action-copied = 已複製
+action-paste = 貼上
+action-delete = 刪除
+action-search = 搜尋
+action-translate = 翻譯
+action-transform = 轉換
+action-more = 更多
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ 返回
+panel-prev = ‹ 上一頁
+panel-next = 下一頁 ›
+panel-copy-plain = 複製為純文字
+panel-copy-plain-radial =
+    複製為
+    純文字
+panel-transform-more = 轉換 ›
+panel-open-link = 開啟連結
+panel-open-link-radial =
+    開啟
+    連結
+panel-translate-online = 線上翻譯
+panel-settings = 設定
+panel-stats = { $words } 詞 · { $chars } 字元 · { $lines } 行
+panel-stats-radial =
+    { $words } 詞
+    { $chars } 字 · { $lines } 行
+
+# Settings Window
+settings-window-title = Context Actions · 設定
+settings-section-toolbar = 工具列
+settings-section-appearance = 外觀
+settings-section-behavior = 行為
+settings-section-visible = 顯示動作
+settings-section-preview = 預覽
+settings-auto-saved = 自動儲存
+settings-backdrop = 背景
+settings-field-theme = 主題
+settings-field-language = 語言
+settings-field-layout = 版面配置
+settings-field-content = 按鈕顯示
+settings-field-size = 大小
+settings-field-search = 搜尋引擎
+settings-field-translation = 翻譯服務與語言
+settings-field-transform = 轉換按鈕
+settings-theme-glass = Windows 玻璃
+settings-theme-amoled = AMOLED 純黑
+settings-theme-white = 純白
+settings-theme-mica = 柔和雲母 (Mica)
+settings-theme-acrylic = 霧面壓克力 (Acrylic)
+settings-theme-gray = 深灰
+settings-layout-horizontal = 水平列
+settings-layout-radial = 環形輪盤
+settings-content-both = 圖示與文字
+settings-content-icon = 僅圖示
+settings-content-label = 僅文字
+settings-size-xs = 極小
+settings-size-sm = 小
+settings-size-md = 標準
+settings-size-lg = 大
+settings-size-xl = 特大
+settings-search-ask = 每次詢問
+settings-translate-google-tr = Google 翻譯 → 土耳其文
+settings-translate-google-en = Google 翻譯 → 英文
+settings-translate-deepl-tr = DeepL → 土耳其文
+settings-translate-deepl-en = DeepL → 英文
+settings-transform-none = 無 (0) · 自訂
+settings-transform-all = 全部 ({ $total }) · 自訂
+settings-transform-selected = 已選 { $count } 項 · { $first }
+settings-enabled = 已啟用
+settings-startup = 隨 Windows 啟動
+settings-restore = 還原預設值
+settings-about = 關於
+settings-exit = 結束
+
+# Global Language Picker & Continents
+lang-picker-title = 語言
+lang-picker-heading = 全球語言 ({ $total })
+lang-picker-restart-note = 切換語言後應用程式會自動重新啟動，並僅載入所選語言套件。
+lang-picker-system = 系統 (自動)
+lang-picker-system-detected = 系統 · { $name }
+lang-picker-close = 關閉
+lang-picker-active-badge = 使用中
+lang-picker-rtl-badge = RTL
+continent-all = 全部
+continent-europe = 歐洲
+continent-americas = 美洲
+continent-asia = 亞洲
+continent-africa = 非洲
+continent-oceania = 大洋洲
+
+# Transform Picker Dialog
+picker-title = 轉換選項
+picker-heading = 轉換 ({ $count }/{ $total })
+picker-select-all = 全選
+picker-deselect-all = 取消全選
+picker-reset-order = 重設順序
+picker-hint-empty = 至少選 1 項 · 1項: 直接執行 · 2項+: 選單
+picker-hint-default = 1項直接執行 · 2項+開啟選單 · Alt+↑↓ 排序
+picker-done = 完成
+
+# Text Transforms
+transform-upper = 全部大寫
+transform-lower = 全部小寫
+transform-title = 標題大小寫
+transform-sentence = 句首大寫
+transform-swap = 大小寫反轉
+transform-trim = 移除前後空白
+transform-collapse = 合併重複空白
+transform-remove-blank-lines = 移除空行
+transform-remove-breaks = 移除換行
+transform-join-lines = 合併多行
+transform-unique-lines = 移除重複行
+transform-sort-lines = 排序行
+transform-reverse-lines = 反轉行序
+transform-normalize = Unicode 正規化 (NFC)
+transform-url-encode = URL 編碼
+transform-url-decode = URL 解碼
+transform-html-escape = HTML 跳脫
+transform-html-unescape = HTML 還原
+transform-base64-encode = Base64 編碼
+transform-base64-decode = Base64 解碼
+
+# About & Legal Dialog
+about-window-title = Context Actions · 關於與法律資訊
+about-heading = 關於與法律資訊
+about-subtitle = Vellium Teknoloji Anonim Şirketi 官方企業識別、法律連結與資料安全承諾
+about-entity = 法律實體
+about-website = 官方網站
+about-github = 官方 GitHub
+about-channel = 發行管道
+about-sponsor = 贊助專案
+about-msix-publisher = Windows MSIX 發行者
+about-version = 應用程式版本
+about-copy = 複製
+about-copied = 已複製
+about-privacy-title = 隱私權與本機安全
+about-privacy-body = 本應用程式預設完全於本機離線運作，無背景網路請求、無遙測、無按鍵記錄、無螢幕擷取亦無剪貼簿歷程。密碼欄位在自動選取時保持隱藏且不讀取密碼。搜尋與翻譯僅於您點擊時開啟預設瀏覽器。
+about-store-source-title = Microsoft Store 與權威法律來源
+about-store-source-link = 公司資訊 (權威來源) →
+about-contacts-title = 官方企業聯絡信箱
+about-contact-0 = 一般企業聯絡與合作
+about-contact-1 = 使用者支援與協助
+about-contact-2 = 隱私權、KVKK 與 GDPR 申請
+about-contact-3 = 使用條款、EULA、著作權與商標
+about-contact-4 = 安全政策與漏洞通報
+about-contact-5 = 帳單、付款與訂閱諮詢
+about-legal-title = 線上法律文件 (vellium.dev)
+about-legal-0 = 法律中心
+about-legal-1 = 公司資訊
+about-legal-2 = 隱私權政策
+about-legal-3 = 服務條款 (EULA)
+about-legal-4 = 支援政策
+about-legal-5 = 安全做法
+about-legal-6 = 安全漏洞揭露
+about-legal-7 = KVKK 隱私權聲明
+about-legal-8 = Cookie 政策
+about-legal-9 = 可接受使用政策
+about-legal-10 = AI 使用聲明
+about-legal-11 = 商標政策
+about-legal-12 = 個人資料申請
+about-legal-13 = 產品法律中心
+about-legal-14 = 聯絡我們
+about-social-title = 官方社群媒體
+about-msrefs-title = Microsoft 官方參考資源
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition 視覺層
+about-msref-2 = Microsoft Learn · Direct2D 與 DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Rust 版 Windows API (windows-rs)
+about-licenses-title = 第三方開放原始碼授權
+about-licenses-subtitle = 本應用程式實際使用的 Rust 相依套件與授權聲明
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions 安裝程式
+installer-uninstall-title = 解除安裝 Context Actions
+installer-welcome-install = 安裝程式將在此電腦上安裝 Context Actions { $ver }。
+installer-welcome-upgrade = 安裝程式將把 Context Actions 從版本 { $old } 更新為 { $ver }。
+installer-cta-install = 安裝
+installer-cta-update = 更新
+installer-options-btn = 選項
+installer-hide-btn = 隱藏
+installer-footer-caption = 100% 本機執行 · 零遙測、完整保護隱私。
+installer-language-label = 語言
+installer-dir-label = 安裝資料夾
+installer-browse-btn = 變更...
+installer-opt-desktop = 建立桌面捷徑
+installer-opt-start-menu = 建立開始功能表捷徑
+installer-opt-autostart = 登入時自動啟動 Context Actions
+installer-options-hint = 您稍後可以在應用程式的「設定」中更改這些偏好設定。
+installer-disk-space = Context Actions 約需要 { $mb } MB 磁碟空間。
+installer-installing-title = 正在安裝 Context Actions...
+installer-updating-title = 正在更新 Context Actions...
+installer-uninstalling-title = 正在移除 Context Actions...
+installer-stage-validate = 正在驗證目標資料夾...
+installer-stage-stop = 正在關閉執行中的執行個體...
+installer-stage-copy = 正在複製應用程式檔案...
+installer-stage-shortcuts = 正在建立捷徑與 Windows 登錄資訊...
+installer-stage-finalize = 正在完成安裝...
+installer-stage-remove-shortcuts = 正在移除捷徑與登錄項目...
+installer-stage-remove-files = 正在清理應用程式檔案...
+installer-done-title = Context Actions 已就緒
+installer-done-desc = 安裝已完成。選取任何文字即可立即使用浮動工具列。
+installer-close-btn = 關閉
+installer-launch-btn = 啟動 Context Actions
+installer-uninstall-heading = 解除安裝 Context Actions
+installer-uninstall-desc = 這將從此電腦移除 Context Actions { $ver } 以及桌面和開始功能表捷徑。
+installer-uninstall-data-label = 同時刪除已儲存的偏好設定與應用程式設定
+installer-uninstall-data-hint = 儲存於 HKCU\Software\Vellium\Context Actions Native。若計畫重新安裝建議保留。
+installer-cancel-btn = 取消
+installer-uninstall-btn = 解除安裝
+installer-uninstalled-title = 已移除 Context Actions
+installer-uninstalled-kept-desc = 應用程式已移除，已保留您的偏好設定以便日後重裝。
+installer-uninstalled-deleted-desc = 應用程式與所有本機偏好設定已從此電腦刪除。
+installer-failed-install-title = 安裝未完成
+installer-failed-uninstall-title = 解除安裝未完成
+installer-copy-details-btn = 複製詳細資料
+installer-copied-btn = 已複製
+installer-err-dir-access = 無法建立或寫入目標資料夾，請選擇其他資料夾重試。
+installer-err-copy-files = 無法複製應用程式檔案，請關閉執行中的 Context Actions 後重試。
+installer-err-shortcuts = 無法更新捷徑或 Windows 登錄資訊，已復原變更。
+installer-err-remove-files = 無法移除應用程式檔案，檔案可能正在使用或拒絕存取。
+installer-err-generic-install = 因系統錯誤而無法完成安裝。
+installer-val-empty = 安裝資料夾不可為空。
+installer-val-control = 安裝路徑不可包含控制字元。
+installer-val-absolute = 安裝資料夾必須為絕對路徑。
+installer-val-local-drive = 安裝資料夾必須位於本機磁碟路徑 (例如 C:\...)。
+installer-val-relative = 路徑不可包含相對區段 (. 或 ..)。
+installer-val-trailing = 資料夾名稱不可結尾為句點或空白。
+installer-val-illegal-chars = 資料夾包含無效的 Windows 路徑字元。
+installer-val-reserved-device = 路徑不可包含 Windows 保留裝置名稱。
+installer-val-system-dir = 不可將系統目錄作為安裝目標。
+installer-val-subfolder = 請選擇專用的應用程式子資料夾，而非磁碟機根目錄。
+installer-val-reparse = 安裝目標不可經過符號連結或目錄連接點。

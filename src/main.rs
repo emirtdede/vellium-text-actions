@@ -51,7 +51,9 @@ fn enqueue(source: HWND, allow_caret: bool) {
 }
 
 mod about;
+mod i18n;
 mod installer;
+mod language_picker;
 mod menu;
 mod settings;
 mod text;
@@ -65,6 +67,7 @@ const HOTKEY_EXIT: i32 = 1;
 const HOTKEY_SHOW: i32 = 2;
 const REFRESH: u32 = WM_APP + 1;
 const ACTIVATE_EXISTING: u32 = WM_APP + 2;
+pub(crate) const REQUEST_RESTART: u32 = WM_APP + 15;
 const MAX_AGE: Duration = Duration::from_millis(650);
 const INSTANCE_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.ContextActions.SingleInstance");
 const RESTORED_SEQ_VALID: u64 = 1 << 32;
@@ -72,6 +75,21 @@ static LAST_RESTORED_CLIPBOARD_SEQ: AtomicU64 = AtomicU64::new(0);
 static CLIPBOARD_WRITE_GEN: AtomicU64 = AtomicU64::new(0);
 static DELAYED_PASTE_CONSUMED: AtomicBool = AtomicBool::new(false);
 static DELAYED_PASTE: Mutex<Option<DelayedPaste>> = Mutex::new(None);
+static RESTART_PLAN: Mutex<Option<RestartPlan>> = Mutex::new(None);
+
+struct RestartPlan {
+    prev_pref: String,
+}
+
+pub(crate) fn request_language_restart(owner: HWND, prev_pref: String) {
+    if let Ok(mut slot) = RESTART_PLAN.lock() {
+        *slot = Some(RestartPlan { prev_pref });
+    }
+    if !owner.is_invalid() {
+        // SAFETY: Posts a controlled language restart request to our owned main toolbar HWND.
+        let _ = unsafe { PostMessageW(Some(owner), REQUEST_RESTART, WPARAM(0), LPARAM(0)) };
+    }
+}
 
 struct DelayedPaste {
     text: Vec<u16>,
@@ -202,6 +220,75 @@ fn acquire_single_instance(name: PCWSTR) -> Option<InstanceGuard> {
             }
         }
     }
+}
+
+fn parse_restart_args<I, S>(args: I) -> (bool, Option<u32>)
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut restarted = false;
+    let mut wait_pid = None;
+    let mut iter = args.into_iter();
+    while let Some(arg) = iter.next() {
+        let s = arg.as_ref();
+        if s.eq_ignore_ascii_case("--restarted") {
+            restarted = true;
+        } else if let Some(val) = s
+            .strip_prefix("--wait-pid=")
+            .or_else(|| s.strip_prefix("--WAIT-PID="))
+        {
+            if let Ok(pid) = val.parse::<u32>()
+                && pid != 0
+            {
+                wait_pid = Some(pid);
+            }
+        } else if s.eq_ignore_ascii_case("--wait-pid")
+            && let Some(next) = iter.next()
+            && let Ok(pid) = next.as_ref().parse::<u32>()
+            && pid != 0
+        {
+            wait_pid = Some(pid);
+        }
+    }
+    (restarted, wait_pid)
+}
+
+fn wait_for_previous_process(pid: u32) {
+    if pid == 0 || pid == std::process::id() {
+        return;
+    }
+    // SAFETY: Synchronizes only on the exiting previous instance PID for up to 3 seconds.
+    unsafe {
+        if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid)
+            && !handle.is_invalid()
+        {
+            let _ = WaitForSingleObject(handle, 3000);
+            let _ = CloseHandle(handle);
+        }
+    }
+}
+
+fn acquire_single_instance_for_startup(
+    name: PCWSTR,
+    restarted: bool,
+    wait_pid: Option<u32>,
+) -> Option<InstanceGuard> {
+    if restarted {
+        if let Some(pid) = wait_pid {
+            wait_for_previous_process(pid);
+        }
+        for attempt in 0..30 {
+            if let Some(guard) = acquire_single_instance(name) {
+                return Some(guard);
+            }
+            if attempt + 1 < 30 {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+        return None;
+    }
+    acquire_single_instance(name)
 }
 
 fn has_background_arg<I, S>(args: I) -> bool
@@ -499,8 +586,11 @@ fn main() -> windows::core::Result<()> {
     {
         return installer::run(mode, initial_dir);
     }
-    let background = started_in_background();
-    let Some(_instance_guard) = acquire_single_instance(INSTANCE_MUTEX_NAME) else {
+    let (restarted, wait_pid) = parse_restart_args(std::env::args().skip(1));
+    let background = !restarted && started_in_background();
+    let Some(instance_guard) =
+        acquire_single_instance_for_startup(INSTANCE_MUTEX_NAME, restarted, wait_pid)
+    else {
         signal_existing_instance(background);
         return Ok(());
     };
@@ -618,6 +708,32 @@ fn main() -> windows::core::Result<()> {
             queue.close();
         }
         let _ = worker_handle.join();
+    }
+    // Explicitly release the single-instance session mutex BEFORE spawning the restarted instance
+    // so the new process acquires single-instance ownership cleanly without forced termination.
+    drop(instance_guard);
+    if let Some(plan) = RESTART_PLAN.lock().ok().and_then(|mut s| s.take()) {
+        let relaunched = std::env::current_exe().ok().is_some_and(|exe| {
+            std::process::Command::new(exe)
+                .arg("--restarted")
+                .arg(format!("--wait-pid={}", std::process::id()))
+                .spawn()
+                .is_ok()
+        });
+        if !relaunched {
+            let _ = menu::save_language_preference(&plan.prev_pref);
+            let title = menu::wide("Context Actions");
+            let body = menu::wide(&i18n::t("toast-lang-restart-failed"));
+            // SAFETY: Displays a standard Win32 notice only if controlled relaunch fails.
+            unsafe {
+                let _ = MessageBoxW(
+                    None,
+                    PCWSTR(body.as_ptr()),
+                    PCWSTR(title.as_ptr()),
+                    MB_OK | MB_ICONWARNING,
+                );
+            }
+        }
     }
     Ok(())
 }
@@ -1194,6 +1310,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_QUERYENDSESSION => LRESULT(1),
             WM_ENDSESSION if wp.0 != 0 => {
                 DEFERRED.with(|slot| *slot.borrow_mut() = DeferredMessages::default());
+                language_picker::close();
+                transform_picker::close();
                 about::close();
                 settings::close();
                 ACTIVE.with(|active| {
@@ -1204,6 +1322,14 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     }
                 });
                 menu::notify_icon(hwnd, false);
+                let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            REQUEST_RESTART => {
+                language_picker::close();
+                transform_picker::close();
+                about::close();
+                settings::close();
                 let _ = DestroyWindow(hwnd);
                 LRESULT(0)
             }
@@ -1229,6 +1355,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 if let Some(queue) = REQUESTS.get() {
                     queue.close();
                 }
+                language_picker::close();
+                transform_picker::close();
                 about::close();
                 settings::close();
                 ACTIVE.with(|active| {
@@ -2241,5 +2369,26 @@ mod click_tests {
         assert!(should_fallback_copy_after_failed_replace(
             false, false, false
         ));
+    }
+
+    #[test]
+    fn parse_restart_args_extracts_flags_and_wait_pid_safely() {
+        assert_eq!(parse_restart_args(["--background"]), (false, None));
+        assert_eq!(
+            parse_restart_args(["--restarted", "--wait-pid=4242"]),
+            (true, Some(4242))
+        );
+        assert_eq!(
+            parse_restart_args(["--restarted", "--wait-pid", "9001"]),
+            (true, Some(9001))
+        );
+        assert_eq!(
+            parse_restart_args(["--restarted", "--wait-pid=0"]),
+            (true, None)
+        );
+        assert_eq!(
+            parse_restart_args(["--restarted", "--wait-pid=abc"]),
+            (true, None)
+        );
     }
 }

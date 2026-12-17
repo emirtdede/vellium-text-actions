@@ -1,8 +1,9 @@
 //! Native menus for the toolbar and notification area.
-use super::{REQUESTS, Request, Selection, copy, text};
+use super::{REQUESTS, Request, Selection, copy, i18n, text};
+use fluent_bundle::FluentValue;
 use std::cell::Cell;
 use std::sync::{
-    Mutex, OnceLock,
+    Mutex, OnceLock, RwLock,
     atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
 };
 use std::time::Instant;
@@ -10,7 +11,6 @@ use windows::{
     ApplicationModel::{StartupTask, StartupTaskState},
     Win32::{
         Foundation::*,
-        Globalization::GetUserDefaultUILanguage,
         Graphics::Gdi::{COLOR_WINDOW, GetSysColor},
         Storage::Packaging::Appx::GetCurrentPackageFullName,
         System::{Com::*, Registry::*},
@@ -31,6 +31,7 @@ pub(super) static ENABLED: AtomicBool = AtomicBool::new(true);
 const DEFAULTS: u32 = 0xFF;
 const DISABLED_BIT: u32 = 1 << 30;
 static PREFERENCES: AtomicU32 = AtomicU32::new(DEFAULTS);
+static LANGUAGE_PREF: RwLock<String> = RwLock::new(String::new());
 pub(super) const TRANSFORM_COUNT: usize = text::TRANSFORMS.len();
 const ALL_TRANSFORMS_MASK: u32 = (1_u32 << TRANSFORM_COUNT) - 1;
 static TRANSFORM_MASK: AtomicU32 = AtomicU32::new(ALL_TRANSFORMS_MASK);
@@ -113,13 +114,43 @@ pub(super) fn light_surface() -> bool {
     }
 }
 
-pub(super) fn tr() -> bool {
-    // SAFETY: This reads the UI language of the current user.
-    match Preference::Language.get() {
-        1 => true,
-        2 => false,
-        _ => unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x1f },
+pub(super) fn language_preference() -> String {
+    if let Ok(guard) = LANGUAGE_PREF.read()
+        && !guard.is_empty()
+    {
+        return guard.clone();
     }
+    i18n::SYSTEM_PREF.to_owned()
+}
+
+pub(super) fn save_language_preference(pref: &str) -> bool {
+    let clean = i18n::sanitize_preference(pref);
+    let encoded = wide(clean);
+    // SAFETY: Writes strictly this application's HKCU Language REG_SZ preference.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("Language"),
+            REG_SZ.0,
+            Some(encoded.as_ptr().cast()),
+            (encoded.len() * size_of::<u16>()) as u32,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return false;
+    }
+    if let Ok(mut guard) = LANGUAGE_PREF.write() {
+        *guard = clean.to_owned();
+    }
+    // Keep legacy 2-bit Preferences field synced for tr/en/system backward compatibility.
+    let legacy_lang = match clean {
+        "tr" => 1,
+        "en" => 2,
+        _ => 0,
+    };
+    let _ = Preference::Language.set(legacy_lang);
+    true
 }
 
 pub(super) fn wide(value: &str) -> Vec<u16> {
@@ -150,12 +181,7 @@ pub(super) fn notify_save_failed(hwnd: HWND) {
     if hwnd.is_invalid() {
         return;
     }
-    let message = if tr() {
-        "Tercih kaydedilemedi."
-    } else {
-        "The preference could not be saved."
-    };
-    show_tray_toast(hwnd, message, true);
+    show_tray_toast(hwnd, &i18n::t("toast-save-failed"), true);
 }
 
 pub(super) fn show_tray_toast(hwnd: HWND, body: &str, warning: bool) {
@@ -186,13 +212,12 @@ pub(super) fn show_tray_toast(hwnd: HWND, body: &str, warning: bool) {
 }
 
 pub(super) fn replacement_feedback(hwnd: HWND, copied: bool) {
-    let message = match (tr(), copied) {
-        (true, true) => "Dönüştürülen metin panoya kopyalandı. Ctrl+V ile yapıştırabilirsin.",
-        (false, true) => "Converted text copied to clipboard. Press Ctrl+V to paste.",
-        (true, false) => "Metin değiştirilemedi ve sonuç panoya kopyalanamadı.",
-        (false, false) => "The text could not be replaced or copied.",
+    let key = if copied {
+        "toast-replace-copied"
+    } else {
+        "toast-replace-failed"
     };
-    show_tray_toast(hwnd, message, !copied);
+    show_tray_toast(hwnd, &i18n::t(key), !copied);
 }
 
 const TRAY_WHITE_ICO: &[u8] = include_bytes!("../assets/tray-white.ico");
@@ -421,11 +446,9 @@ fn build_tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
         ..Default::default()
     };
     let tip = if is_enabled() {
-        "Context Actions"
-    } else if tr() {
-        "Context Actions (Duraklatıldı)"
+        "Context Actions".to_owned()
     } else {
-        "Context Actions (Paused)"
+        i18n::t("tray-paused-tip")
     };
     let max_tip = data.szTip.len().saturating_sub(1);
     for (target, unit) in data.szTip.iter_mut().take(max_tip).zip(tip.encode_utf16()) {
@@ -440,11 +463,10 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
     const CMD_ABOUT: usize = 3;
     const CMD_EXIT: usize = 4;
 
-    let turkish = tr();
-    let settings_lbl = wide(if turkish { "Ayarlar" } else { "Settings" });
-    let enabled_lbl = wide(if turkish { "Etkin" } else { "Enabled" });
-    let about_lbl = wide(if turkish { "Hakkında" } else { "About" });
-    let exit_lbl = wide(if turkish { "Çıkış" } else { "Exit" });
+    let settings_lbl = wide(&i18n::t("tray-settings"));
+    let enabled_lbl = wide(&i18n::t("tray-enabled"));
+    let about_lbl = wide(&i18n::t("tray-about"));
+    let exit_lbl = wide(&i18n::t("tray-exit"));
 
     // SAFETY: Creates a temporary Win32 popup menu for our notification icon and destroys it immediately.
     let command = unsafe {
@@ -515,19 +537,18 @@ pub(super) fn refresh_tray_icon(hwnd: HWND) {
 }
 
 pub(super) fn hotkey_conflict_notice(hwnd: HWND) {
-    let message = if tr() {
-        "Ctrl+Alt+Shift+Space kısayolu başka bir uygulama tarafından kullanılıyor."
-    } else {
-        "The Ctrl+Alt+Shift+Space shortcut is already used by another app."
-    };
-    show_tray_toast(hwnd, message, true);
+    show_tray_toast(hwnd, &i18n::t("toast-hotkey-conflict"), true);
 }
 
-pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) {
+/// Restores all defaults atomically and returns `true` when the resolved active locale
+/// changed (signaling Settings to perform a controlled restart into the system default).
+pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -> bool {
+    let prev_active = i18n::active().tag;
     let mut ok = save_preferences(DEFAULTS);
     if ok {
         ENABLED.store(true, Relaxed);
     }
+    ok &= save_language_preference(i18n::SYSTEM_PREF);
     // DEFAULTS already stores legacy Preference::Transform = 0, so skip the redundant registry write.
     ok &= save_transform_mask_inner(ALL_TRANSFORMS_MASK, false);
     ok &= save_transform_order(default_transform_order());
@@ -544,6 +565,7 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) {
     } else if has_startup_entry() {
         toggle_startup(hwnd, true);
     }
+    ok && i18n::resolve_preference(i18n::SYSTEM_PREF).tag != prev_active
 }
 
 pub(super) fn toggle_visibility(hwnd: HWND, index: usize) -> bool {
@@ -674,6 +696,55 @@ pub(super) fn load_settings() {
     {
         *slot = order;
     }
+    // Resolve persisted BCP-47 language tag (falling back cleanly to legacy DWORD bits on first
+    // upgrade), then initialize strictly the ONE active locale in the central Fluent engine.
+    let stored_lang = read_reg_sz(SETTINGS_KEY, w!("Language"))
+        .map(|raw| i18n::sanitize_preference(&raw))
+        .unwrap_or_else(|| match Preference::Language.get() {
+            1 => "tr",
+            2 => "en",
+            _ => i18n::SYSTEM_PREF,
+        });
+    if let Ok(mut guard) = LANGUAGE_PREF.write() {
+        *guard = stored_lang.to_owned();
+    }
+    let _ = i18n::init_for_preference(stored_lang);
+}
+
+fn read_reg_sz(key: PCWSTR, name: PCWSTR) -> Option<String> {
+    let mut bytes = 0_u32;
+    // SAFETY: Queries size first, then reads one bounded REG_SZ value from HKCU.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key,
+            name,
+            RRF_RT_REG_SZ,
+            None,
+            None,
+            Some(&mut bytes),
+        )
+    };
+    if status != ERROR_SUCCESS || !(2..=512).contains(&bytes) {
+        return None;
+    }
+    let mut buf = vec![0_u16; (bytes as usize).div_ceil(2)];
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key,
+            name,
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut bytes),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    Some(String::from_utf16_lossy(&buf[..len]))
 }
 
 fn read_transform_order() -> Option<[u8; TRANSFORM_COUNT]> {
@@ -1014,12 +1085,7 @@ pub(super) fn toggle_startup(hwnd: HWND, enabled: bool) {
         }
     };
     if !success {
-        let detail = if tr() {
-            "Windows başlangıç tercihi kaydedilemedi."
-        } else {
-            "Could not update the Windows startup preference."
-        };
-        show_tray_toast(hwnd, detail, true);
+        show_tray_toast(hwnd, &i18n::t("toast-startup-failed"), true);
     }
 }
 
@@ -1044,7 +1110,7 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
             let choice = selected.unwrap_or_else(|| direct_transform().unwrap_or(0));
             if let Some(&(operation, _, _)) =
                 choice.checked_sub(1).and_then(|i| text::TRANSFORMS.get(i))
-                && let Some(result) = text::transform(operation, &text, tr())
+                && let Some(result) = text::transform(operation, &text, i18n::is_turkish_casing())
                 && !result.contains('\0')
             {
                 let data: Vec<_> = result.encode_utf16().collect();
@@ -1084,13 +1150,12 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                 2 => {
                     // SAFETY: The user explicitly chose to copy the selected text.
                     let copied = unsafe { copy(hwnd, &selection.text) };
-                    let msg = match (tr(), copied) {
-                        (true, true) => "Düz metin panoya kopyalandı.",
-                        (false, true) => "Plain text copied to clipboard.",
-                        (true, false) => "Metin panoya kopyalanamadı.",
-                        (false, false) => "Could not copy text to clipboard.",
+                    let key = if copied {
+                        "toast-plain-copied"
+                    } else {
+                        "toast-plain-failed"
                     };
-                    show_tray_toast(hwnd, msg, !copied);
+                    show_tray_toast(hwnd, &i18n::t(key), !copied);
                 }
                 3 => {
                     if let Some(url) = text::browser_url(11 + Preference::Translation.get(), &text)
@@ -1131,12 +1196,11 @@ pub(super) fn panel_items(
         if selected.len() <= 1 {
             return Vec::new();
         }
-        let turkish = tr();
         return selected
             .into_iter()
             .filter_map(|index| {
-                let &(_, tr_label, en_label) = text::TRANSFORMS.get(index)?;
-                Some((index + 1, if turkish { tr_label } else { en_label }.into()))
+                text::TRANSFORMS.get(index)?;
+                Some((index + 1, text::transform_label(index)))
             })
             .collect();
     }
@@ -1144,49 +1208,35 @@ pub(super) fn panel_items(
         return Vec::new();
     }
     let text = String::from_utf16_lossy(&selection.text);
-    let label = |tr_text: &str, en_text: &str| {
-        if tr() {
-            tr_text.to_owned()
-        } else {
-            en_text.to_owned()
-        }
-    };
     let words = text.split_whitespace().count();
     let chars = text.chars().count();
     let lines = text.lines().count();
+    let stat_args = [
+        ("words", FluentValue::from(words)),
+        ("chars", FluentValue::from(chars)),
+        ("lines", FluentValue::from(lines)),
+    ];
     if radial {
-        let mut items = vec![(2, label("Düz metin\nkopyala", "Copy plain\ntext"))];
+        let mut items = vec![(2, i18n::t("panel-copy-plain-radial"))];
         if !selected_transforms().is_empty() {
-            items.push((5, label("Dönüştür ›", "Transform ›")));
+            items.push((5, i18n::t("panel-transform-more")));
         }
-        items.push((3, label("Çevir", "Translate")));
-        items.push((6, label("Ara", "Search")));
+        items.push((3, i18n::t("action-translate")));
+        items.push((6, i18n::t("action-search")));
         if safe_link(&text).is_some() {
-            items.push((1, label("Bağlantıyı\naç", "Open\nlink")));
+            items.push((1, i18n::t("panel-open-link-radial")));
         }
-        items.push((7, label("Ayarlar", "Settings")));
-        let stats = if tr() {
-            format!("{words} kelime\n{chars} krk · {lines} str")
-        } else {
-            format!("{words} words\n{chars} ch · {lines} ln")
-        };
-        items.push((0, stats));
+        items.push((7, i18n::t("panel-settings")));
+        items.push((0, i18n::t_args("panel-stats-radial", &stat_args)));
         return items;
     }
-    let stats = if tr() {
-        format!("{words} kelime · {chars} karakter · {lines} satır")
-    } else {
-        format!("{words} words · {chars} characters · {lines} lines")
-    };
-    let mut items = vec![
-        (0, stats),
-        (2, label("Düz metin olarak kopyala", "Copy plain text")),
-    ];
+    let stats = i18n::t_args("panel-stats", &stat_args);
+    let mut items = vec![(0, stats), (2, i18n::t("panel-copy-plain"))];
     if safe_link(&text).is_some() {
-        items.push((1, label("Bağlantıyı aç", "Open link")));
+        items.push((1, i18n::t("panel-open-link")));
     }
     if !visible(5) {
-        items.push((3, label("Çevir (internet)", "Translate (online)")));
+        items.push((3, i18n::t("panel-translate-online")));
     }
     items
 }

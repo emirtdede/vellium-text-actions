@@ -1,0 +1,264 @@
+# Context Actions - Afrikaans (af)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Gepouseer)
+tray-settings = Instellings
+tray-enabled = Geaktiveer
+tray-about = Aangaande
+tray-exit = Sluit af
+toast-save-failed = Die voorkeur kon nie gestoor word nie.
+toast-hotkey-conflict = Die sneltoets Ctrl+Alt+Shift+Spasie word reeds deur 'n ander program gebruik.
+toast-startup-failed = Kon nie die Windows-opstartvoorkeur bywerk nie.
+toast-replace-copied = Omgeskakelde teks na knipbord gekopieer. Druk Ctrl+V om te plak.
+toast-replace-failed = Die teks kon nie vervang of gekopieer word nie.
+toast-plain-copied = Skoonteks na knipbord gekopieer.
+toast-plain-failed = Kon nie teks na knipbord kopieer nie.
+toast-lang-preflight-failed = Die gekose taalpakket kon nie geverifieer word nie. Huidige taal word behou.
+toast-lang-restart-failed = Kon nie Context Actions outomaties herbegin nie. Vorige taal is herstel.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Knip
+action-copy = Kopieer
+action-copied = Gekopieer
+action-paste = Plak
+action-delete = Skrap
+action-search = Soek
+action-translate = Vertaal
+action-transform = Omskep
+action-more = Meer
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Terug
+panel-prev = ‹ Vorige
+panel-next = Volgende ›
+panel-copy-plain = Kopieer as skoonteks
+panel-copy-plain-radial =
+    Kopieer
+    skoonteks
+panel-transform-more = Omskep ›
+panel-open-link = Maak skakel oop
+panel-open-link-radial =
+    Maak
+    skakel oop
+panel-translate-online = Vertaal (aanlyn)
+panel-settings = Instellings
+panel-stats = { $words } { $words ->
+    [one] woord
+   *[other] woorde
+} · { $chars } { $chars ->
+    [one] karakter
+   *[other] karakters
+} · { $lines } { $lines ->
+    [one] reël
+   *[other] reëls
+}
+panel-stats-radial =
+    { $words } wrd
+    { $chars } kar · { $lines } rl
+
+# Settings Window
+settings-window-title = Context Actions · Instellings
+settings-section-toolbar = Nutsbalk
+settings-section-appearance = Voorkoms
+settings-section-behavior = Gedrag
+settings-section-visible = Sigbare aksies
+settings-section-preview = Voorskou
+settings-auto-saved = Outomaties gestoor
+settings-backdrop = Agtergrond
+settings-field-theme = Tema
+settings-field-language = Taal
+settings-field-layout = Uitleg
+settings-field-content = Knoppie-inhoud
+settings-field-size = Grootte
+settings-field-search = Soekenjin
+settings-field-translation = Vertaaldiens en taal
+settings-field-transform = Omskep-knoppie
+settings-theme-glass = Windows-glas
+settings-theme-amoled = AMOLED-swart
+settings-theme-white = Suiwer wit
+settings-theme-mica = Sagte glas (Mica)
+settings-theme-acrylic = Rypglas (Acrylic)
+settings-theme-gray = Donkergrys
+settings-layout-horizontal = Horisontaal
+settings-layout-radial = Sirkelwiel
+settings-content-both = Ikoon en teks
+settings-content-icon = Slegs ikoon
+settings-content-label = Slegs teks
+settings-size-xs = Baie klein
+settings-size-sm = Klein
+settings-size-md = Normaal
+settings-size-lg = Groot
+settings-size-xl = Baie groot
+settings-search-ask = Vra elke keer
+settings-translate-google-tr = Google Vertaal → Turks
+settings-translate-google-en = Google Vertaal → Engels
+settings-translate-deepl-tr = DeepL → Turks
+settings-translate-deepl-en = DeepL → Engels
+settings-transform-none = Geen (0) · Pasmaak
+settings-transform-all = Almal ({ $total }) · Pasmaak
+settings-transform-selected = { $count } gekies · { $first }
+settings-enabled = Geaktiveer
+settings-startup = Begin saam met Windows
+settings-restore = Herstel verstek
+settings-about = Aangaande
+settings-exit = Sluit af
+
+# Global Language Picker & Continents
+lang-picker-title = Taal
+lang-picker-heading = Wêreldtale ({ $total })
+lang-picker-restart-note = Deur die taal te verander herbegin die program outomaties en laai slegs daardie taal.
+lang-picker-system = Stelsel (Outomaties)
+lang-picker-system-detected = Stelsel · { $name }
+lang-picker-close = Sluit
+lang-picker-active-badge = Aktief
+lang-picker-rtl-badge = RTL
+continent-all = Almal
+continent-europe = Europa
+continent-americas = Amerika
+continent-asia = Asië
+continent-africa = Afrika
+continent-oceania = Oseanië
+
+# Transform Picker Dialog
+picker-title = Omskep-opsies
+picker-heading = Omskep ({ $count }/{ $total })
+picker-select-all = Kies almal
+picker-deselect-all = Ontkies almal
+picker-reset-order = Herstel volgorde
+picker-hint-empty = Kies ten minste 1 opsie · 1: direk · 2+: kieslys
+picker-hint-default = 1 loop direk · 2+ maak kieslys oop · Alt+↑↓ herrangskik
+picker-done = Klaar
+
+# Text Transforms
+transform-upper = HOOFLETTERS
+transform-lower = kleinletters
+transform-title = Titelkas
+transform-sentence = Sinskas
+transform-swap = Ruil hoof-/kleinletters om
+transform-trim = Verwyder randspasies
+transform-collapse = Voeg herhaalde spasies saam
+transform-remove-blank-lines = Verwyder leë reëls
+transform-remove-breaks = Verwyder reëlbreuke
+transform-join-lines = Voeg reëls saam
+transform-unique-lines = Verwyder dubbele reëls
+transform-sort-lines = Sorteer reëls
+transform-reverse-lines = Keer reëlvolgorde om
+transform-normalize = Normaliseer Unicode (NFC)
+transform-url-encode = URL-enkodeer
+transform-url-decode = URL-dekodeer
+transform-html-escape = HTML-ontsnap
+transform-html-unescape = HTML-herstel
+transform-base64-encode = Base64-enkodeer
+transform-base64-decode = Base64-dekodeer
+
+# About & Legal Dialog
+about-window-title = Context Actions · Aangaande en Regs
+about-heading = Aangaande en Regs
+about-subtitle = Amptelike korporatiewe identiteit, regsskakels en datasekuriteitsbelofte van Vellium Teknoloji Anonim Şirketi
+about-entity = Regsentiteit
+about-website = Amptelike webwerf
+about-github = Amptelike GitHub
+about-channel = Verspreidingskanaal
+about-sponsor = Ondersteun die projek
+about-msix-publisher = Windows MSIX-uitgewer
+about-version = Programweergawe
+about-copy = Kopieer
+about-copied = Gekopieer
+about-privacy-title = Privaatheid en Plaaslike Sekuriteit
+about-privacy-body = Hierdie program loop by verstek plaaslik en vanlyn. Dit doen geen agtergrond-netwerkversoeke, telemetrie, toetsregistrasie, skermkiekies of knipbordgeskiedenis nie. Wagwoordvelde bly versteek tydens outomatiese seleksie. Soek en Vertaal open slegs jou blaaier wanneer jy klik.
+about-store-source-title = Microsoft Store en Amptelike Regsbron
+about-store-source-link = Maatskappy-inligting (Amptelik) →
+about-contacts-title = Amptelike Korporatiewe Kontakadresse
+about-contact-0 = Algemene korporatiewe kontak en vennootskappe
+about-contact-1 = Gebruikersondersteuning en hulp
+about-contact-2 = Privaatheidsbeleid, KVKK- en GDPR-versoeke
+about-contact-3 = Gebruiksvoorwaardes, EULA, kopiereg en handelsmerk
+about-contact-4 = Sekuriteitsbeleid en kwesbaarheidsverslag
+about-contact-5 = Fakturering, betalings en intekeninge
+about-legal-title = Regsdokumente aanlyn (vellium.dev)
+about-legal-0 = Regssentrum
+about-legal-1 = Maatskappy-inligting
+about-legal-2 = Privaatheidsbeleid
+about-legal-3 = Diensvoorwaardes (EULA)
+about-legal-4 = Ondersteuningsbeleid
+about-legal-5 = Sekuriteitsbenadering
+about-legal-6 = Sekuriteitsopenbaarmaking
+about-legal-7 = KVKK-privaatheidskennisgewing
+about-legal-8 = Koekiebeleid
+about-legal-9 = Aanvaarbare gebruik
+about-legal-10 = KI-gebruikskennisgewing
+about-legal-11 = Handelsmerkbeleid
+about-legal-12 = Versoeke om persoonlike data
+about-legal-13 = Produk-regssentrum
+about-legal-14 = Kontak
+about-social-title = Amptelike Sosiale Media en Gemeenskap
+about-msrefs-title = Amptelike Microsoft-verwysingsbronne
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visuele Laag
+about-msref-2 = Microsoft Learn · Direct2D en DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API vir Rust (windows-rs)
+about-licenses-title = Oopbronlisensies van Derde Partye
+about-licenses-subtitle = Werklike Rust-afhanklikhede en lisensiekennisgewings in hierdie program
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions-opstelling
+installer-uninstall-title = Verwyder Context Actions
+installer-welcome-install = Opstelling sal Context Actions { $ver } op hierdie rekenaar installeer.
+installer-welcome-upgrade = Opstelling sal Context Actions van weergawe { $old } na { $ver } bywerk.
+installer-cta-install = Installeer
+installer-cta-update = Werk by
+installer-options-btn = Opsies
+installer-hide-btn = Versteek
+installer-footer-caption = 100% plaaslike uitvoering · Nul telemetrie en volle privaatheid.
+installer-language-label = Taal
+installer-dir-label = Installeergids
+installer-browse-btn = Verander...
+installer-opt-desktop = Skep werkskerm-kortpad
+installer-opt-start-menu = Skep Begin-kieslys-kortpad
+installer-opt-autostart = Begin Context Actions wanneer ek aanmeld
+installer-options-hint = Jy kan hierdie voorkeure later in die program se Instellings wysig.
+installer-disk-space = Context Actions benodig ongeveer { $mb } MB skyfspasie.
+installer-installing-title = Installeer Context Actions...
+installer-updating-title = Werk Context Actions by...
+installer-uninstalling-title = Verwyder Context Actions...
+installer-stage-validate = Valideer bestemmingsgids...
+installer-stage-stop = Sluit lopende programinstansie...
+installer-stage-copy = Kopieer programlêers...
+installer-stage-shortcuts = Skep kortpaaie en Windows-registrasie...
+installer-stage-finalize = Voltooi installasie...
+installer-stage-remove-shortcuts = Verwyder kortpaaie en Windows-registrasie...
+installer-stage-remove-files = Maak programlêers skoon...
+installer-done-title = Context Actions is gereed
+installer-done-desc = Installasie is voltooi. Kies enige teks om die swewende nutsbalk dadelik te gebruik.
+installer-close-btn = Sluit
+installer-launch-btn = Begin Context Actions
+installer-uninstall-heading = Verwyder Context Actions
+installer-uninstall-desc = Dit sal Context Actions { $ver } sowel as werkskerm- en Begin-kieslys-kortpaaie verwyder.
+installer-uninstall-data-label = Skrap ook my gestoorde voorkeure en programinstellings
+installer-uninstall-data-hint = Gestoor in HKCU\Software\Vellium\Context Actions Native. Behou dit vir herinstallasie.
+installer-cancel-btn = Kanselleer
+installer-uninstall-btn = Verwyder
+installer-uninstalled-title = Context Actions is verwyder
+installer-uninstalled-kept-desc = Die program is verwyder. Jou voorkeure is vir toekomstige installasie behou.
+installer-uninstalled-deleted-desc = Die program en al jou plaaslike voorkeure is van hierdie rekenaar verwyder.
+installer-failed-install-title = Installasie het nie voltooi nie
+installer-failed-uninstall-title = Verwydering het nie voltooi nie
+installer-copy-details-btn = Kopieer besonderhede
+installer-copied-btn = Gekopieer
+installer-err-dir-access = Kon nie die bestemmingsgids skep of daarin skryf nie. Kies 'n ander gids.
+installer-err-copy-files = Kon nie programlêers kopieer nie. Sluit Context Actions as dit oop is en probeer weer.
+installer-err-shortcuts = Kon nie kortpaaie of Windows-registrasie bywerk nie. Wysigings is teruggestel.
+installer-err-remove-files = Kon nie lêers verwyder nie. 'n Lêer is dalk in gebruik of toegang is geweier.
+installer-err-generic-install = Installasie kon nie weens 'n stelselfout voltooi nie.
+installer-val-empty = Die installeergids mag nie leeg wees nie.
+installer-val-control = Die installeerpad mag nie beheerkarakters bevat nie.
+installer-val-absolute = Die installeergids moet 'n absolute pad wees.
+installer-val-local-drive = Die installeergids moet op 'n plaaslike skyf wees (bv. C:\...).
+installer-val-relative = Die pad mag nie relatiewe segmente (. of ..) bevat nie.
+installer-val-trailing = Gidsname mag nie met 'n punt of spasie eindig nie.
+installer-val-illegal-chars = Die gids bevat ongeldige Windows-padkarakters.
+installer-val-reserved-device = Die pad mag nie gereserveerde Windows-toestelname bevat nie.
+installer-val-system-dir = Stelselgidse kan nie as installasiebestemming gebruik word nie.
+installer-val-subfolder = Kies 'n eie subgids vir die program in plaas van 'n skyfwortel.
+installer-val-reparse = Die bestemming mag nie deur 'n simboliese skakel of gidskoppeling loop nie.

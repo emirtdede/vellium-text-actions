@@ -1,0 +1,255 @@
+# Context Actions - Hausa (ha)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (An dakata)
+tray-settings = Saituna
+tray-enabled = An kunna
+tray-about = Game da
+tray-exit = Fita
+toast-save-failed = Ba a iya adana zaɓi ba.
+toast-hotkey-conflict = Wani manhaja yana amfani da gajeriyar hanya Ctrl+Alt+Shift+Space.
+toast-startup-failed = Ba a iya sabunta fara aiki tare da Windows ba.
+toast-replace-copied = An kwafi rubutun da aka sauya zuwa clipboard. Danna Ctrl+V don liƙawa.
+toast-replace-failed = Ba a iya maye ko kwafi rubutun ba.
+toast-plain-copied = An kwafi rubutu zalla zuwa clipboard.
+toast-plain-failed = Ba a iya kwafi rubutun zuwa clipboard ba.
+toast-lang-preflight-failed = Ba a iya tabbatar da fakitin harshen da aka zaɓa ba. Ana ci gaba da harshen yanzu.
+toast-lang-restart-failed = Ba a iya sake kunna Context Actions ta atomatik ba. An mayar da tsohon harshe.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Yanke
+action-copy = Kwafi
+action-copied = An kwafi
+action-paste = Liƙa
+action-delete = Goge
+action-search = Bincika
+action-translate = Fassara
+action-transform = Sauya
+action-more = Ƙari
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Baya
+panel-prev = ‹ Na baya
+panel-next = Na gaba ›
+panel-copy-plain = Kwafi a matsayin rubutu zalla
+panel-copy-plain-radial =
+    Kwafi
+    rubutu zalla
+panel-transform-more = Sauya ›
+panel-open-link = Buɗe hanyar haɗi
+panel-open-link-radial =
+    Buɗe
+    haɗi
+panel-translate-online = Fassara (kan layi)
+panel-settings = Saituna
+panel-stats = Kalmomi { $words } · Haruffa { $chars } · Layuka { $lines }
+panel-stats-radial =
+    { $words } kal.
+    { $chars } har. · { $lines } lay.
+
+# Settings Window
+settings-window-title = Context Actions · Saituna
+settings-section-toolbar = Kayan aiki
+settings-section-appearance = Siffa
+settings-section-behavior = Hali
+settings-section-visible = Ayyukan da ke bayyana
+settings-section-preview = Samfoti
+settings-auto-saved = Ana adanawa ta atomatik
+settings-backdrop = Bango
+settings-field-theme = Jigo
+settings-field-language = Harshe
+settings-field-layout = Tsari
+settings-field-content = Abun maɓalli
+settings-field-size = Girma
+settings-field-search = Injin bincike
+settings-field-translation = Sabis da harshen fassara
+settings-field-transform = Maɓallin Sauya
+settings-theme-glass = Gilashin Windows
+settings-theme-amoled = Baƙi AMOLED
+settings-theme-white = Fari ƙal
+settings-theme-mica = Gilashi mai laushi (Mica)
+settings-theme-acrylic = Gilashi mai hazo (Acrylic)
+settings-theme-gray = Toka mai duhu
+settings-layout-horizontal = Kwance
+settings-layout-radial = Da'ira
+settings-content-both = Alama da rubutu
+settings-content-icon = Alama kawai
+settings-content-label = Rubutu kawai
+settings-size-xs = Ƙarami sosai
+settings-size-sm = Ƙarami
+settings-size-md = Matsakaici
+settings-size-lg = Babba
+settings-size-xl = Babba sosai
+settings-search-ask = Tambaya kowane lokaci
+settings-translate-google-tr = Google Translate → Turkanci
+settings-translate-google-en = Google Translate → Turanci
+settings-translate-deepl-tr = DeepL → Turkanci
+settings-translate-deepl-en = DeepL → Turanci
+settings-transform-none = Babu (0) · Keɓance
+settings-transform-all = Duka ({ $total }) · Keɓance
+settings-transform-selected = An zaɓi { $count } · { $first }
+settings-enabled = An kunna
+settings-startup = Fara tare da Windows
+settings-restore = Mayar da tsoho
+settings-about = Game da
+settings-exit = Fita
+
+# Global Language Picker & Continents
+lang-picker-title = Harshe
+lang-picker-heading = Harsunan Duniya ({ $total })
+lang-picker-restart-note = Sauya harshe zai sake kunna manhajar ta atomatik ya kuma ɗora wannan harshe kawai.
+lang-picker-system = Tsari (Atomatik)
+lang-picker-system-detected = Tsari · { $name }
+lang-picker-close = Rufe
+lang-picker-active-badge = Mai aiki
+lang-picker-rtl-badge = RTL
+continent-all = Duka
+continent-europe = Turai
+continent-americas = Amurka
+continent-asia = Asiya
+continent-africa = Afirka
+continent-oceania = Oceania
+
+# Transform Picker Dialog
+picker-title = Zaɓuɓɓukan sauyawa
+picker-heading = Sauya ({ $count }/{ $total })
+picker-select-all = Zaɓi duka
+picker-deselect-all = Cire zaɓin duka
+picker-reset-order = Sake saita jeri
+picker-hint-empty = Zaɓi akalla 1 · 1: kai tsaye · 2+: menu
+picker-hint-default = 1 yana aiki kai tsaye · 2+ yana buɗe menu · Alt+↑↓ jeri
+picker-done = An gama
+
+# Text Transforms
+transform-upper = MANYAN HARUFFA
+transform-lower = ƙananan haruffa
+transform-title = Tsarin Take
+transform-sentence = Tsarin jumla
+transform-swap = Juya girman haruffa
+transform-trim = Cire gibin gefe
+transform-collapse = Haɗe gibin da ya maimaitu
+transform-remove-blank-lines = Cire layuka marasa komai
+transform-remove-breaks = Cire katsewar layi
+transform-join-lines = Haɗa layuka
+transform-unique-lines = Cire layukan da suka maimaitu
+transform-sort-lines = Jera layuka
+transform-reverse-lines = Juya jerin layuka
+transform-normalize = Daidaita Unicode (NFC)
+transform-url-encode = Ɓoye URL
+transform-url-decode = Warware URL
+transform-html-escape = Tsare HTML
+transform-html-unescape = Mayar da HTML
+transform-base64-encode = Ɓoye Base64
+transform-base64-decode = Warware Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Game da da Dokoki
+about-heading = Game da da Dokoki
+about-subtitle = Bayanin kamfani na hukuma, hanyoyin doka da alƙawarin tsaron bayanai na Vellium Teknoloji Anonim Şirketi
+about-entity = Kamfani
+about-website = Gidan yanar gizo
+about-github = GitHub na hukuma
+about-channel = Hanyar rarrabawa
+about-sponsor = Tallafa wa aikin
+about-msix-publisher = Mai wallafa Windows MSIX
+about-version = Sigar manhaja
+about-copy = Kwafi
+about-copied = An kwafi
+about-privacy-title = Sirri da Tsaron Gida
+about-privacy-body = Wannan manhaja tana aiki a na'urar ka ba tare da intanet ba ta tsoho. Babu buƙatun hanyar sadarwa a bango, babu telemetri, babu rikodin maɓallai, babu hoton allo ko tarihin clipboard. Filayen kalmar sirri suna ɓoye lokacin zaɓe. Bincika da Fassara suna buɗe burauza sai idan ka danna.
+about-store-source-title = Microsoft Store da Tushen Doka
+about-store-source-link = Bayanin Kamfani (Na Hukuma) →
+about-contacts-title = Adiresoshin Tuntuɓa na Hukuma
+about-contact-0 = Tuntuɓar kamfani da haɗin gwiwa
+about-contact-1 = Tallafin masu amfani da taimako
+about-contact-2 = Manufar sirri, buƙatun KVKK da GDPR
+about-contact-3 = Sharuɗɗan amfani, EULA, haƙƙin mallaka da alama
+about-contact-4 = Manufar tsaro da rahoton rauni
+about-contact-5 = Biyan kuɗi, lissafi da rajista
+about-legal-title = Takardun Doka Kan Layi (vellium.dev)
+about-legal-0 = Cibiyar Doka
+about-legal-1 = Bayanin Kamfani
+about-legal-2 = Manufar Sirri
+about-legal-3 = Sharuɗɗan Sabis (EULA)
+about-legal-4 = Manufar Tallafi
+about-legal-5 = Hanyar Tsaro
+about-legal-6 = Bayyana Raunin Tsaro
+about-legal-7 = Sanarwar Sirri KVKK
+about-legal-8 = Manufar Kukis
+about-legal-9 = Amfani Mai Karɓuwa
+about-legal-10 = Sanarwar Amfani da AI
+about-legal-11 = Manufar Alamar Kasuwanci
+about-legal-12 = Buƙatun Bayanan Kai
+about-legal-13 = Cibiyar Dokar Kayayyaki
+about-legal-14 = Tuntuɓa
+about-social-title = Kafafen Sada Zumunta da Al'umma
+about-msrefs-title = Tushen Bayanan Microsoft na Hukuma
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D da DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API don Rust (windows-rs)
+about-licenses-title = Lasisin Buɗaɗɗen Tushe na Wasu
+about-licenses-subtitle = Ainihin ɗakunan karatu na Rust da sanarwar lasisi a wannan manhaja
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Saita Context Actions
+installer-uninstall-title = Cire Context Actions
+installer-welcome-install = Mai saitawa zai girka Context Actions { $ver } akan wannan kwamfuta.
+installer-welcome-upgrade = Mai saitawa zai sabunta Context Actions daga sigar { $old } zuwa { $ver }.
+installer-cta-install = Girka
+installer-cta-update = Sabunta
+installer-options-btn = Zaɓuɓɓuka
+installer-hide-btn = Ɓoye
+installer-footer-caption = Aikin gida 100% · Babu telemetri da cikakken sirri.
+installer-language-label = Harshe
+installer-dir-label = Jaka ta girkawa
+installer-browse-btn = Sauya...
+installer-opt-desktop = Ƙirƙiri gajeriyar hanya a tebur
+installer-opt-start-menu = Ƙirƙiri gajeriyar hanya a menu na Fara
+installer-opt-autostart = Fara Context Actions yayin shiga Windows
+installer-options-hint = Za ka iya sauya waɗannan zaɓuɓɓukan daga baya a Saitunan manhajar.
+installer-disk-space = Context Actions yana buƙatar kimanin MB { $mb } na sararin diski.
+installer-installing-title = Ana girka Context Actions...
+installer-updating-title = Ana sabunta Context Actions...
+installer-uninstalling-title = Ana cire Context Actions...
+installer-stage-validate = Ana tantance jakar makoma...
+installer-stage-stop = Ana rufe manhajar da ke aiki...
+installer-stage-copy = Ana kwafi fayilolin manhaja...
+installer-stage-shortcuts = Ana ƙirƙirar gajerun hanyoyi da rajistar Windows...
+installer-stage-finalize = Ana kammala girkawa...
+installer-stage-remove-shortcuts = Ana cire gajerun hanyoyi da rajistar Windows...
+installer-stage-remove-files = Ana share fayilolin manhaja...
+installer-done-title = Context Actions ya shirya
+installer-done-desc = An kammala girkawa. Zaɓi kowane rubutu don amfani da sandar kayan aiki nan take.
+installer-close-btn = Rufe
+installer-launch-btn = Buɗe Context Actions
+installer-uninstall-heading = Cire Context Actions
+installer-uninstall-desc = Wannan zai cire Context Actions { $ver } da gajerun hanyoyin tebur da menu na Fara.
+installer-uninstall-data-label = Goge saitunana da zaɓuɓɓukan da aka adana su ma
+installer-uninstall-data-hint = An adana a HKCU\Software\Vellium\Context Actions Native. Ajiye su idan za ka sake girkawa.
+installer-cancel-btn = Soke
+installer-uninstall-btn = Cire
+installer-uninstalled-title = An cire Context Actions
+installer-uninstalled-kept-desc = An cire manhajar. An adana zaɓuɓɓukanka don sake girkawa.
+installer-uninstalled-deleted-desc = An cire manhajar da dukkan saitunanka na gida daga kwamfutar.
+installer-failed-install-title = Girkawa ba ta kammala ba
+installer-failed-uninstall-title = Cirewa ba ta kammala ba
+installer-copy-details-btn = Kwafi bayanai
+installer-copied-btn = An kwafi
+installer-err-dir-access = Ba a iya ƙirƙira ko rubutawa a jakar makoma ba. Zaɓi wata jaka ka sake gwadawa.
+installer-err-copy-files = Ba a iya kwafi fayiloli ba. Rufe Context Actions idan yana buɗe sannan ka sake gwadawa.
+installer-err-shortcuts = Ba a iya sabunta gajerun hanyoyi ko rajistar Windows ba. An mayar da sauye-sauye baya.
+installer-err-remove-files = Ba a iya cire fayiloli ba. Wani fayil na iya zama yana aiki ko an hana izini.
+installer-err-generic-install = Ba a iya kammala girkawa ba saboda kuskuren tsari.
+installer-val-empty = Jaka ta girkawa ba za ta zama fanko ba.
+installer-val-control = Hanyar girkawa ba za ta ƙunshi haruffan sarrafawa ba.
+installer-val-absolute = Jaka ta girkawa dole ta zama cikakkiyar hanya.
+installer-val-local-drive = Jaka ta girkawa dole ta kasance akan rumbun gida (misali C:\...).
+installer-val-relative = Hanya ba za ta ƙunshi sassa masu alaƙa (. ko ..) ba.
+installer-val-trailing = Sunayen jaka ba za su ƙare da ɗigo ko gibi ba.
+installer-val-illegal-chars = Jaka tana ɗauke da haruffan hanyar Windows marasa inganci.
+installer-val-reserved-device = Hanya ba za ta ƙunshi keɓaɓɓun sunayen na'urorin Windows ba.
+installer-val-system-dir = Ba za a iya amfani da jakunkunan tsari a matsayin makomar girkawa ba.
+installer-val-subfolder = Zaɓi ƙaramar jaka ta musamman maimakon tushen diski.
+installer-val-reparse = Makomar girkawa ba za ta bi ta hanyar haɗin alama ko mahaɗin jaka ba.

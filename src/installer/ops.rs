@@ -212,32 +212,16 @@ pub(super) fn validate_install_dir(
     raw: &Path,
     locale: Locale,
 ) -> std::result::Result<PathBuf, String> {
-    let tr = locale == Locale::Tr;
     let text = raw.to_string_lossy().trim().to_owned();
     if text.is_empty() {
-        return Err(if tr {
-            "Kurulum klasörü boş bırakılamaz."
-        } else {
-            "Install folder cannot be empty."
-        }
-        .into());
+        return Err(locale.val_msg("installer-val-empty"));
     }
     if text.chars().any(char::is_control) {
-        return Err(if tr {
-            "Kurulum yolu geçersiz kontrol karakterleri içeremez."
-        } else {
-            "Install folder cannot contain control characters."
-        }
-        .into());
+        return Err(locale.val_msg("installer-val-control"));
     }
     let path = PathBuf::from(&text);
     if !path.is_absolute() {
-        return Err(if tr {
-            "Kurulum klasörü mutlak bir dosya yolu olmalıdır."
-        } else {
-            "Install folder must be an absolute path."
-        }
-        .into());
+        return Err(locale.val_msg("installer-val-absolute"));
     }
     // Validate raw segments BEFORE Path::components() normalizes away intermediate `.`
     // or trailing Win32 dots/spaces that silently map to system folders or invalid names.
@@ -247,51 +231,26 @@ pub(super) fn validate_install_dir(
         || bytes[1] != b':'
         || !matches!(bytes[2], b'\\' | b'/')
     {
-        return Err(if tr {
-            "Kurulum klasörü yerel bir sürücü yolu (ör. C:\\...) olmalıdır."
-        } else {
-            "Install folder must be a local drive path (e.g. C:\\...)."
-        }
-        .into());
+        return Err(locale.val_msg("installer-val-local-drive"));
     }
     for raw_seg in text[3..].split(['\\', '/']) {
         if raw_seg.is_empty() {
             continue;
         }
         if raw_seg == "." || raw_seg == ".." {
-            return Err(if tr {
-                "Kurulum yolu göreceli (. veya ..) klasör içeremez."
-            } else {
-                "Install folder cannot contain relative (. or ..) segments."
-            }
-            .into());
+            return Err(locale.val_msg("installer-val-relative"));
         }
         if raw_seg.ends_with('.') || raw_seg.ends_with(' ') {
-            return Err(if tr {
-                "Kurulum klasör adları nokta veya boşluk ile bitemez."
-            } else {
-                "Install folder names cannot end with a dot or space."
-            }
-            .into());
+            return Err(locale.val_msg("installer-val-trailing"));
         }
         if raw_seg
             .chars()
             .any(|c| matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*'))
         {
-            return Err(if tr {
-                "Kurulum klasörü geçersiz Windows dosya yolu karakterleri içeremez."
-            } else {
-                "Install folder contains illegal Windows path characters."
-            }
-            .into());
+            return Err(locale.val_msg("installer-val-illegal-chars"));
         }
         if is_reserved_dos_name(raw_seg) {
-            return Err(if tr {
-                "Kurulum yolu ayrılmış Windows aygıt adlarını (CON, NUL, COM1 vb.) içeremez."
-            } else {
-                "Install folder cannot contain reserved Windows device names."
-            }
-            .into());
+            return Err(locale.val_msg("installer-val-reserved-device"));
         }
     }
     let mut normal_count = 0usize;
@@ -300,12 +259,7 @@ pub(super) fn validate_install_dir(
         match comp {
             Component::Prefix(prefix) => {
                 if !matches!(prefix.kind(), Prefix::Disk(_)) {
-                    return Err(if tr {
-                        "Kurulum klasörü yerel bir sürücü yolu (ör. C:\\...) olmalıdır."
-                    } else {
-                        "Install folder must be a local drive path (e.g. C:\\...)."
-                    }
-                    .into());
+                    return Err(locale.val_msg("installer-val-local-drive"));
                 }
                 has_disk_prefix = true;
             }
@@ -317,31 +271,16 @@ pub(super) fn validate_install_dir(
                     .trim_end_matches(['.', ' '])
                     .to_ascii_lowercase();
                 if matches!(seg_clean.as_str(), "windows" | "system32" | "syswow64") {
-                    return Err(if tr {
-                        "Sistem klasörleri kurulum hedefi olarak kullanılamaz."
-                    } else {
-                        "System directories cannot be used as the install destination."
-                    }
-                    .into());
+                    return Err(locale.val_msg("installer-val-system-dir"));
                 }
             }
             Component::CurDir | Component::ParentDir => {
-                return Err(if tr {
-                    "Kurulum yolu göreceli (..) klasör içeremez."
-                } else {
-                    "Install folder cannot contain relative segments."
-                }
-                .into());
+                return Err(locale.val_msg("installer-val-relative"));
             }
         }
     }
     if !has_disk_prefix || normal_count < 2 {
-        return Err(if tr {
-            "Sürücü kökü yerine uygulamaya özel bir alt klasör seçin."
-        } else {
-            "Choose a dedicated application subfolder rather than a drive root."
-        }
-        .into());
+        return Err(locale.val_msg("installer-val-subfolder"));
     }
     // Walk every ancestor component using symlink_metadata (does NOT follow symlinks/junctions)
     // to block ancestor NTFS junctions, symbolic links, and dangling reparse points, and rebuild
@@ -357,12 +296,7 @@ pub(super) fn validate_install_dir(
             && (meta.file_type().is_symlink()
                 || (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
         {
-            return Err(if tr {
-                "Kurulum hedefi bir sembolik bağlantı veya dizin bağlantısı üzerinden geçemez."
-            } else {
-                "Install destination cannot traverse a symbolic link or directory junction."
-            }
-            .into());
+            return Err(locale.val_msg("installer-val-reparse"));
         }
     }
     Ok(normalized)
@@ -413,14 +347,14 @@ pub(super) fn run_install(
         validate_install_dir(&cfg.install_dir, cfg.locale).map_err(OpError::validation)?;
     let source_exe = std::env::current_exe().map_err(|e| {
         OpError::system(
-            strings.err_generic_install,
+            &strings.err_generic_install,
             format!("Could not resolve current executable: {e}"),
         )
     })?;
     let dir_existed = target_dir.exists();
     fs::create_dir_all(&target_dir).map_err(|e| {
         OpError::system(
-            strings.err_dir_access,
+            &strings.err_dir_access,
             format!("Could not create destination folder: {e}"),
         )
     })?;
@@ -436,7 +370,7 @@ pub(super) fn run_install(
     if let Err(e) = fs::write(&probe, b"ok") {
         cleanup_new_dir();
         return Err(OpError::system(
-            strings.err_dir_access,
+            &strings.err_dir_access,
             format!("Destination folder is not writable: {e}"),
         ));
     }
@@ -459,7 +393,7 @@ pub(super) fn run_install(
                 let _ = fs::remove_file(&tmp_exe);
                 cleanup_new_dir();
                 return Err(OpError::system(
-                    strings.err_copy_files,
+                    &strings.err_copy_files,
                     format!("Failed to stage executable: {e}"),
                 ));
             }
@@ -470,7 +404,7 @@ pub(super) fn run_install(
                 let _ = fs::remove_file(&tmp_exe);
                 cleanup_new_dir();
                 return Err(OpError::system(
-                    strings.err_copy_files,
+                    &strings.err_copy_files,
                     format!("Failed to read source executable metadata: {e}"),
                 ));
             }
@@ -479,7 +413,7 @@ pub(super) fn run_install(
             let _ = fs::remove_file(&tmp_exe);
             cleanup_new_dir();
             return Err(OpError::system(
-                strings.err_copy_files,
+                &strings.err_copy_files,
                 "Staged executable size verification failed.",
             ));
         }
@@ -489,7 +423,7 @@ pub(super) fn run_install(
             if let Err(e) = fs::rename(&target_exe, &backup_exe) {
                 let _ = fs::remove_file(&tmp_exe);
                 return Err(OpError::system(
-                    strings.err_copy_files,
+                    &strings.err_copy_files,
                     format!("Existing binary is locked and cannot be replaced: {e}"),
                 ));
             }
@@ -502,7 +436,7 @@ pub(super) fn run_install(
                 cleanup_new_dir();
             }
             return Err(OpError::system(
-                strings.err_copy_files,
+                &strings.err_copy_files,
                 format!("Atomic binary replacement failed: {err}"),
             ));
         }
@@ -532,6 +466,24 @@ pub(super) fn run_install(
                     let existed = dst_doc.exists();
                     if fs::copy(&src_doc, &dst_doc).is_ok() && !existed {
                         created_files.push(dst_doc);
+                    }
+                }
+            }
+        }
+        // Copy bundled global `locales/*.ftl` files alongside the installed executable so
+        // every supported continent language pack loads lazily from disk after install.
+        if let Some(src_locales) = crate::i18n::locales_dir() {
+            let dst_locales = target_dir.join("locales");
+            if !same_path(&src_locales, &dst_locales) && fs::create_dir_all(&dst_locales).is_ok() {
+                for loc in crate::i18n::SUPPORTED_LOCALES {
+                    let file_name = format!("{}.ftl", loc.tag);
+                    let src_ftl = src_locales.join(&file_name);
+                    let dst_ftl = dst_locales.join(&file_name);
+                    if src_ftl.is_file() {
+                        let existed = dst_ftl.exists();
+                        if fs::copy(&src_ftl, &dst_ftl).is_ok() && !existed {
+                            created_files.push(dst_ftl);
+                        }
                     }
                 }
             }
@@ -585,18 +537,16 @@ pub(super) fn run_install(
                 delete_reg_tree(UNINSTALL_REG_KEY);
             }
         }
-        return Err(OpError::system(strings.err_shortcuts, err));
+        return Err(OpError::system(&strings.err_shortcuts, err));
     }
 
     if had_existing {
         let _ = fs::remove_file(&backup_exe);
     }
 
-    if cfg.write_language_pref
-        && let Some(lang_idx) = cfg.locale.app_pref_language()
-    {
+    if cfg.write_language_pref {
         menu::load_settings();
-        let _ = menu::Preference::Language.set(lang_idx);
+        let _ = menu::save_language_preference(cfg.locale.tag());
     }
 
     report(94, ProgressStage::Finalize);
@@ -622,6 +572,7 @@ pub(super) fn rollback_failed_install_files(
     for path in created_files {
         let _ = fs::remove_file(path);
     }
+    let _ = fs::remove_dir(target_dir.join("locales"));
     if !had_existing && !dir_existed {
         let _ = fs::remove_dir(target_dir);
     }
@@ -659,12 +610,13 @@ pub(super) fn run_uninstall(
             for doc in DOC_FILES {
                 let _ = fs::remove_file(validated_dir.join(doc));
             }
+            let _ = fs::remove_dir_all(validated_dir.join("locales"));
             deferred_self_dir = Some(validated_dir);
         } else {
             if installed_exe.exists() {
                 fs::remove_file(&installed_exe).map_err(|e| {
                     OpError::system(
-                        strings.err_remove_files,
+                        &strings.err_remove_files,
                         format!("Could not remove installed executable: {e}"),
                     )
                 })?;
@@ -674,6 +626,7 @@ pub(super) fn run_uninstall(
             for doc in DOC_FILES {
                 let _ = fs::remove_file(validated_dir.join(doc));
             }
+            let _ = fs::remove_dir_all(validated_dir.join("locales"));
             let _ = fs::remove_dir(&validated_dir);
         }
     }
@@ -708,7 +661,7 @@ fn system32_dir() -> PathBuf {
 
 pub(super) fn schedule_self_cleanup(dir: &Path) {
     use std::os::windows::process::CommandExt;
-    if validate_install_dir(dir, Locale::En).is_err() {
+    if validate_install_dir(dir, Locale::by_tag("en")).is_err() {
         return;
     }
     let exe = dir.join(EXE_NAME);

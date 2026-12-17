@@ -1,10 +1,11 @@
 //! AMOLED black multi-select and reorderable Transform manager dialog with a minimal Direct2D scrollbar.
 use super::{
-    menu, text,
+    i18n, menu, text,
     ui_common::{
         DibBuffer, apply_amoled_chrome, colorref_to_d2d, high_contrast_enabled, rgba_u8 as rgba,
     },
 };
+use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
 use windows::{
     Win32::{
@@ -151,11 +152,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             .clamp(work.left, (work.right - win_w).max(work.left));
         let y = (owner_rc.top + ((owner_rc.bottom - owner_rc.top - win_h) / 2))
             .clamp(work.top, (work.bottom - win_h).max(work.top));
-        let title = menu::wide(if menu::tr() {
-            "Dönüştür seçenekleri"
-        } else {
-            "Transform options"
-        });
+        let title = menu::wide(&i18n::t("picker-title"));
         STATE.with(|s| {
             let mut st = s.borrow_mut();
             st.owner = owner;
@@ -898,6 +895,8 @@ impl DialogPainter {
                 },
                 None,
             )?;
+            let locale_w = i18n::bcp47_wide();
+            let rtl = i18n::is_rtl();
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let make = |size: f32, weight: DWRITE_FONT_WEIGHT, align: DWRITE_TEXT_ALIGNMENT| {
                 let fmt = write.CreateTextFormat(
@@ -907,10 +906,13 @@ impl DialogPainter {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     size,
-                    w!(""),
+                    PCWSTR(locale_w.as_ptr()),
                 )?;
                 fmt.SetTextAlignment(align)?;
                 fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                if rtl {
+                    let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
                 let ellipsis = write.CreateEllipsisTrimmingSign(&fmt)?;
                 fmt.SetTrimming(
@@ -986,7 +988,6 @@ impl DialogPainter {
             right: width,
             bottom: height,
         };
-        let tr = menu::tr();
         let order = menu::transform_order();
         let selected_count = menu::selected_transforms().len();
         let hc = high_contrast_enabled();
@@ -1025,11 +1026,13 @@ impl DialogPainter {
             self.target.Clear(Some(&bg));
 
             // Header title + selected count.
-            let heading = if tr {
-                format!("Dönüştür ({selected_count}/{})", menu::TRANSFORM_COUNT)
-            } else {
-                format!("Transform ({selected_count}/{})", menu::TRANSFORM_COUNT)
-            };
+            let heading = i18n::t_args(
+                "picker-heading",
+                &[
+                    ("count", FluentValue::from(selected_count)),
+                    ("total", FluentValue::from(menu::TRANSFORM_COUNT)),
+                ],
+            );
             self.draw_text(
                 &heading,
                 &self.title_fmt,
@@ -1040,32 +1043,24 @@ impl DialogPainter {
             // Top quick action pill buttons.
             let all_selected = menu::all_transforms_selected();
             let can_reset = !menu::is_default_transform_order();
+            let select_label = i18n::t(if all_selected {
+                "picker-deselect-all"
+            } else {
+                "picker-select-all"
+            });
             self.draw_pill_button(
                 select_all_rect(),
-                if all_selected {
-                    if tr {
-                        "Tümünü kaldır"
-                    } else {
-                        "Deselect all"
-                    }
-                } else if tr {
-                    "Tümünü seç"
-                } else {
-                    "Select all"
-                },
+                &select_label,
                 hover == Some(Hit::SelectAll),
                 pressed == Some(Hit::SelectAll),
                 focus == Some(FocusTarget::SelectAll),
                 true,
                 hc,
             );
+            let reset_label = i18n::t("picker-reset-order");
             self.draw_pill_button(
                 reset_order_rect(),
-                if tr {
-                    "Sırayı sıfırla"
-                } else {
-                    "Reset order"
-                },
+                &reset_label,
                 hover == Some(Hit::ResetOrder),
                 pressed == Some(Hit::ResetOrder),
                 focus == Some(FocusTarget::ResetOrder),
@@ -1164,11 +1159,9 @@ impl DialogPainter {
                     self.target
                         .DrawLine(p1, p2, &self.brush, 1.7, Some(&self.stroke));
                 }
-                let label = text::TRANSFORMS
-                    .get(idx)
-                    .map_or("", |&(_, tr_s, en_s)| if tr { tr_s } else { en_s });
+                let label = text::transform_label(idx);
                 self.draw_text(
-                    label,
+                    &label,
                     &self.body_fmt,
                     rect(
                         cb_rc.right + 10.0,
@@ -1223,26 +1216,21 @@ impl DialogPainter {
             self.fill_round(thumb_rc, 2.5, thumb_color, rgba(0, 0, 0, 0.0));
 
             // Footer hint + Done button.
-            let hint = if selected_count == 0 {
-                if tr {
-                    "En az 1 seçenek seçin · 1: doğrudan · 2+: menü"
-                } else {
-                    "Select at least 1 option · 1: direct · 2+: menu"
-                }
-            } else if tr {
-                "1 seçim doğrudan · 2+ menü · Alt+↑↓ sırayı değiştir"
+            let hint = i18n::t(if selected_count == 0 {
+                "picker-hint-empty"
             } else {
-                "1 runs directly · 2+ opens menu · Alt+↑↓ reorder"
-            };
+                "picker-hint-default"
+            });
             self.draw_text(
-                hint,
+                &hint,
                 &self.muted_fmt,
                 rect(18.0, 496.0, 356.0, 526.0),
                 text_muted,
             );
+            let done_label = i18n::t("picker-done");
             self.draw_pill_button(
                 done_rect(),
-                if tr { "Tamam" } else { "Done" },
+                &done_label,
                 hover == Some(Hit::Done),
                 pressed == Some(Hit::Done),
                 focus == Some(FocusTarget::Done),

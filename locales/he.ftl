@@ -1,0 +1,255 @@
+# Context Actions - עברית (he)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (מושהה)
+tray-settings = הגדרות
+tray-enabled = פעיל
+tray-about = אודות
+tray-exit = יציאה
+toast-save-failed = לא ניתן לשמור את ההעדפה.
+toast-hotkey-conflict = קיצור המקשים Ctrl+Alt+Shift+Space כבר בשימוש על ידי יישום אחר.
+toast-startup-failed = לא ניתן לעדכן את העדפת ההפעלה עם Windows.
+toast-replace-copied = הטקסט המומר הועתק ללוח. לחץ Ctrl+V להדבקה.
+toast-replace-failed = לא ניתן להחליף או להעתיק את הטקסט.
+toast-plain-copied = טקסט רגיל הועתק ללוח.
+toast-plain-failed = לא ניתן להעתיק את הטקסט ללוח.
+toast-lang-preflight-failed = לא ניתן לאמת את חבילת השפה שנבחרה. השפה הנוכחית נשמרת.
+toast-lang-restart-failed = לא ניתן להפעיל מחדש את Context Actions אוטומטית. השפה הקודמת שוחזרה.
+
+# Toolbar & Radial Wheel Actions
+action-cut = גזור
+action-copy = העתק
+action-copied = הועתק
+action-paste = הדבק
+action-delete = מחק
+action-search = חפש
+action-translate = תרגם
+action-transform = המר
+action-more = עוד
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ חזרה
+panel-prev = ‹ הקודם
+panel-next = הבא ›
+panel-copy-plain = העתק כטקסט רגיל
+panel-copy-plain-radial =
+    העתק טקסט
+    רגיל
+panel-transform-more = המר ›
+panel-open-link = פתח קישור
+panel-open-link-radial =
+    פתח
+    קישור
+panel-translate-online = תרגם (מקוון)
+panel-settings = הגדרות
+panel-stats = { $words } מילים · { $chars } תווים · { $lines } שורות
+panel-stats-radial =
+    { $words } מילים
+    { $chars } תוו. · { $lines } שור.
+
+# Settings Window
+settings-window-title = Context Actions · הגדרות
+settings-section-toolbar = סרגל כלים
+settings-section-appearance = מראה
+settings-section-behavior = התנהגות
+settings-section-visible = פעולות גלויות
+settings-section-preview = תצוגה מקדימה
+settings-auto-saved = נשמר אוטומטית
+settings-backdrop = רקע
+settings-field-theme = ערכת נושא
+settings-field-language = שפה
+settings-field-layout = פריסה
+settings-field-content = תוכן כפתורים
+settings-field-size = גודל
+settings-field-search = מנוע חיפוש
+settings-field-translation = שירות ושפת תרגום
+settings-field-transform = כפתור המרה
+settings-theme-glass = זכוכית Windows
+settings-theme-amoled = שחור AMOLED
+settings-theme-white = לבן טהור
+settings-theme-mica = זכוכית רכה (Mica)
+settings-theme-acrylic = זכוכית חלבית (Acrylic)
+settings-theme-gray = אפור כהה
+settings-layout-horizontal = אופקי
+settings-layout-radial = גלגל מעגלי
+settings-content-both = סמל ותווית
+settings-content-icon = סמל בלבד
+settings-content-label = תווית בלבד
+settings-size-xs = קטן מאוד
+settings-size-sm = קטן
+settings-size-md = רגיל
+settings-size-lg = גדול
+settings-size-xl = גדול מאוד
+settings-search-ask = שאל בכל פעם
+settings-translate-google-tr = Google תרגום ← טורקית
+settings-translate-google-en = Google תרגום ← אנגלית
+settings-translate-deepl-tr = DeepL ← טורקית
+settings-translate-deepl-en = DeepL ← אנגלית
+settings-transform-none = ללא (0) · התאמה אישית
+settings-transform-all = הכל ({ $total }) · התאמה אישית
+settings-transform-selected = { $count } נבחרו · { $first }
+settings-enabled = פעיל
+settings-startup = הפעל עם Windows
+settings-restore = שחזר ברירת מחדל
+settings-about = אודות
+settings-exit = יציאה
+
+# Global Language Picker & Continents
+lang-picker-title = שפה
+lang-picker-heading = שפות עולם ({ $total })
+lang-picker-restart-note = שינוי השפה מפעיל מחדש את היישום אוטומטית וטוען רק את השפה שנבחרה.
+lang-picker-system = מערכת (אוטומטי)
+lang-picker-system-detected = מערכת · { $name }
+lang-picker-close = סגור
+lang-picker-active-badge = פעילה
+lang-picker-rtl-badge = ימין לשמאל
+continent-all = הכל
+continent-europe = אירופה
+continent-americas = אמריקה
+continent-asia = אסיה
+continent-africa = אפריקה
+continent-oceania = אוקיאניה
+
+# Transform Picker Dialog
+picker-title = אפשרויות המרה
+picker-heading = המרה ({ $count }/{ $total })
+picker-select-all = בחר הכל
+picker-deselect-all = בטל בחירה
+picker-reset-order = אפס סדר
+picker-hint-empty = בחר לפחות אפשרות 1 · 1: ישיר · 2+: תפריט
+picker-hint-default = 1 פועל ישירות · 2+ פותח תפריט · Alt+↑↓ סידור
+picker-done = סיום
+
+# Text Transforms
+transform-upper = אותיות גדולות (UPPERCASE)
+transform-lower = אותיות קטנות (lowercase)
+transform-title = אותיות כותרת
+transform-sentence = אותיות משפט
+transform-swap = היפוך אותיות גדולות/קטנות
+transform-trim = הסר רווחים בקצוות
+transform-collapse = כווץ רווחים כפולים
+transform-remove-blank-lines = הסר שורות ריקות
+transform-remove-breaks = הסר מעברי שורה
+transform-join-lines = חבר שורות
+transform-unique-lines = הסר שורות כפולות
+transform-sort-lines = מיין שורות
+transform-reverse-lines = הפוך סדר שורות
+transform-normalize = נרמול Unicode (NFC)
+transform-url-encode = קידוד URL
+transform-url-decode = פענוח URL
+transform-html-escape = קידוד HTML
+transform-html-unescape = פענוח HTML
+transform-base64-encode = קידוד Base64
+transform-base64-decode = פענוח Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · אודות ומידע משפטי
+about-heading = אודות ומידע משפטי
+about-subtitle = זהות תאגידית רשמית, קישורים משפטיים ומחויבות לאבטחת מידע של Vellium Teknoloji Anonim Şirketi
+about-entity = ישות משפטית
+about-website = אתר רשמי
+about-github = GitHub רשמי
+about-channel = ערוץ הפצה
+about-sponsor = תמיכה בפרויקט
+about-msix-publisher = מפרסם Windows MSIX
+about-version = גרסת יישום
+about-copy = העתק
+about-copied = הועתק
+about-privacy-title = פרטיות ואבטחה מקומית
+about-privacy-body = יישום זה פועל מקומית ולא מקוון כברירת מחדל. אין בקשות רשת ברקע, טלמטריה, תיעוד הקשות, צילומי מסך או היסטוריית לוח. שדות סיסמה נשארים מוסתרים בבחירה אוטומטית. חיפוש ותרגום פותחים את הדפדפן רק בלחיצה.
+about-store-source-title = Microsoft Store ומקור משפטי רשמי
+about-store-source-link = פרטי החברה (מקור רשמי) →
+about-contacts-title = כתובות קשר רשמיות
+about-contact-0 = קשר עסקי כללי ושיתופי פעולה
+about-contact-1 = תמיכה במשתמשים ועזרה
+about-contact-2 = מדיניות פרטיות, פניות KVKK ו-GDPR
+about-contact-3 = תנאי שימוש, EULA, זכויות יוצרים וסימני מסחר
+about-contact-4 = מדיניות אבטחה ודיווח חולשות
+about-contact-5 = חיוב, תשלומים ומנויים
+about-legal-title = מסמכים משפטיים מקוונים (vellium.dev)
+about-legal-0 = מרכז משפטי
+about-legal-1 = פרטי החברה
+about-legal-2 = מדיניות פרטיות
+about-legal-3 = תנאי שירות (EULA)
+about-legal-4 = מדיניות תמיכה
+about-legal-5 = גישת אבטחה
+about-legal-6 = דיווח אבטחה
+about-legal-7 = הודעת פרטיות KVKK
+about-legal-8 = מדיניות קובצי Cookie
+about-legal-9 = שימוש מקובל
+about-legal-10 = הודעת שימוש ב-AI
+about-legal-11 = מדיניות סימני מסחר
+about-legal-12 = בקשות מידע אישי
+about-legal-13 = מרכז משפטי למוצרים
+about-legal-14 = צור קשר
+about-social-title = רשתות חברתיות וקהילה
+about-msrefs-title = משאבי עזר רשמיים של Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · שכבת תצוגה Windows Composition
+about-msref-2 = Microsoft Learn · Direct2D ו-DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API עבור Rust (windows-rs)
+about-licenses-title = רישיונות קוד פתוח של צד שלישי
+about-licenses-subtitle = תלויות Rust בפועל והודעות רישיון המשמשות ביישום זה
+
+# Setup & Uninstall (640x420)
+installer-setup-title = התקנת Context Actions
+installer-uninstall-title = הסרת Context Actions
+installer-welcome-install = תוכנית ההתקנה תתקין את Context Actions { $ver } במחשב זה.
+installer-welcome-upgrade = תוכנית ההתקנה תעדכן את Context Actions מגרסה { $old } אל { $ver }.
+installer-cta-install = התקן
+installer-cta-update = עדכן
+installer-options-btn = אפשרויות
+installer-hide-btn = הסתר
+installer-footer-caption = הרצה מקומית ב-100% · ללא טלמטריה ופרטיות מלאה.
+installer-language-label = שפה
+installer-dir-label = תיקיית התקנה
+installer-browse-btn = שנה...
+installer-opt-desktop = צור קיצור דרך בשולחן העבודה
+installer-opt-start-menu = צור קיצור דרך בתפריט ההתחלה
+installer-opt-autostart = הפעל את Context Actions בכניסה למערכת
+installer-options-hint = תוכל לשנות העדפות אלו מאוחר יותר בהגדרות היישום.
+installer-disk-space = Context Actions דורש כ-{ $mb } מ"ב של שטח דיסק.
+installer-installing-title = מתקין את Context Actions...
+installer-updating-title = מעדכן את Context Actions...
+installer-uninstalling-title = מסיר את Context Actions...
+installer-stage-validate = מאמת את תיקיית היעד...
+installer-stage-stop = סוגר מופע פעיל של היישום...
+installer-stage-copy = מעתיק קובצי יישום...
+installer-stage-shortcuts = יוצר קיצורי דרך ורישום Windows...
+installer-stage-finalize = מסיים את ההתקנה...
+installer-stage-remove-shortcuts = מסיר קיצורי דרך וערכי רישום...
+installer-stage-remove-files = מנקה קובצי יישום...
+installer-done-title = Context Actions מוכן
+installer-done-desc = ההתקנה הושלמה. בחר כל טקסט כדי להשתמש מיד בסרגל הכלים הצף.
+installer-close-btn = סגור
+installer-launch-btn = הפעל את Context Actions
+installer-uninstall-heading = הסרת Context Actions
+installer-uninstall-desc = פעולה זו תסיר את Context Actions { $ver } ואת קיצורי הדרך משולחן העבודה ומתפריט ההתחלה.
+installer-uninstall-data-label = מחק גם את ההעדפות והגדרות היישום השמורות שלי
+installer-uninstall-data-hint = שמורות ב-HKCU\Software\Vellium\Context Actions Native. שמור אותן להתקנה חוזרת.
+installer-cancel-btn = ביטול
+installer-uninstall-btn = הסר התקנה
+installer-uninstalled-title = Context Actions הוסר
+installer-uninstalled-kept-desc = היישום הוסר. ההעדפות שלך נשמרו להתקנה עתידית.
+installer-uninstalled-deleted-desc = היישום וכל ההעדפות המקומיות הוסרו ממחשב זה.
+installer-failed-install-title = ההתקנה לא הושלמה
+installer-failed-uninstall-title = ההסרה לא הושלמה
+installer-copy-details-btn = העתק פרטים
+installer-copied-btn = הועתק
+installer-err-dir-access = לא ניתן ליצור או לכתוב לתיקיית היעד. בחר תיקייה אחרת ונסה שוב.
+installer-err-copy-files = לא ניתן להעתיק את קובצי היישום. סגור את Context Actions אם הוא פתוח ונסה שוב.
+installer-err-shortcuts = לא ניתן לעדכן קיצורי דרך או רישום Windows. השינויים בוטלו.
+installer-err-remove-files = לא ניתן להסיר את קובצי היישום. ייתכן שקובץ בשימוש או שהגישה נדחתה.
+installer-err-generic-install = ההתקנה לא הושלמה עקב שגיאת מערכת.
+installer-val-empty = תיקיית ההתקנה לא יכולה להיות ריקה.
+installer-val-control = נתיב ההתקנה לא יכול להכיל תווי בקרה.
+installer-val-absolute = תיקיית ההתקנה חייבת להיות נתיב מוחלט.
+installer-val-local-drive = תיקיית ההתקנה חייבת להיות בכונן מקומי (למשל C:\...).
+installer-val-relative = הנתיב לא יכול להכיל מקטעים יחסיים (. או ..).
+installer-val-trailing = שמות תיקיות לא יכולים להסתיים בנקודה או ברווח.
+installer-val-illegal-chars = התיקייה מכילה תווי נתיב Windows לא חוקיים.
+installer-val-reserved-device = הנתיב לא יכול להכיל שמות התקנים שמורים של Windows.
+installer-val-system-dir = לא ניתן להשתמש בתיקיות מערכת כיעד התקנה.
+installer-val-subfolder = בחר תת-תיקייה ייעודית במקום שורש הכונן.
+installer-val-reparse = יעד ההתקנה לא יכול לעבור דרך קישור סמלי או צומת תיקייה.

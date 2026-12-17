@@ -1,0 +1,255 @@
+# Context Actions - Filipino (fil)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Naka-pause)
+tray-settings = Mga Setting
+tray-enabled = Naka-enable
+tray-about = Tungkol
+tray-exit = Lumabas
+toast-save-failed = Hindi nai-save ang kagustuhan.
+toast-hotkey-conflict = Ginagamit na ng ibang app ang shortcut na Ctrl+Alt+Shift+Space.
+toast-startup-failed = Hindi ma-update ang kagustuhan sa pagsisimula kasama ang Windows.
+toast-replace-copied = Nakopya sa clipboard ang binagong teksto. Pindutin ang Ctrl+V para i-paste.
+toast-replace-failed = Hindi mapalitan o makopya ang teksto.
+toast-plain-copied = Nakopya ang simpleng teksto sa clipboard.
+toast-plain-failed = Hindi makopya ang teksto sa clipboard.
+toast-lang-preflight-failed = Hindi ma-verify ang napiling language pack. Pananatilihin ang kasalukuyang wika.
+toast-lang-restart-failed = Hindi awtomatikong mai-restart ang Context Actions. Ibinalik ang dating wika.
+
+# Toolbar & Radial Wheel Actions
+action-cut = I-cut
+action-copy = Kopyahin
+action-copied = Nakopya
+action-paste = I-paste
+action-delete = Burahin
+action-search = Hanapin
+action-translate = Isalin
+action-transform = Baguhin
+action-more = Higit pa
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Bumalik
+panel-prev = ‹ Nakaraan
+panel-next = Susunod ›
+panel-copy-plain = Kopyahin bilang simpleng teksto
+panel-copy-plain-radial =
+    Simpleng
+    kopya
+panel-transform-more = Baguhin ›
+panel-open-link = Buksan ang link
+panel-open-link-radial =
+    Buksan
+    ang link
+panel-translate-online = Isalin (online)
+panel-settings = Mga Setting
+panel-stats = { $words } salita · { $chars } titik · { $lines } linya
+panel-stats-radial =
+    { $words } salita
+    { $chars } tk · { $lines } ln
+
+# Settings Window
+settings-window-title = Context Actions · Mga Setting
+settings-section-toolbar = Toolbar
+settings-section-appearance = Hitsura
+settings-section-behavior = Gawi
+settings-section-visible = Mga nakikitang aksyon
+settings-section-preview = Preview
+settings-auto-saved = Awtomatikong sine-save
+settings-backdrop = Likuran
+settings-field-theme = Tema
+settings-field-language = Wika
+settings-field-layout = Layout
+settings-field-content = Nilalaman ng button
+settings-field-size = Laki
+settings-field-search = Search engine
+settings-field-translation = Serbisyo at wika ng pagsasalin
+settings-field-transform = Button na Baguhin
+settings-theme-glass = Salamin ng Windows
+settings-theme-amoled = AMOLED na Itim
+settings-theme-white = Purong Puti
+settings-theme-mica = Malambot na Salamin (Mica)
+settings-theme-acrylic = Malabong Salamin (Acrylic)
+settings-theme-gray = Madilim na Abo
+settings-layout-horizontal = Pahalang
+settings-layout-radial = Paikot na gulong
+settings-content-both = Icon at teksto
+settings-content-icon = Icon lang
+settings-content-label = Teksto lang
+settings-size-xs = Napakaliit
+settings-size-sm = Maliit
+settings-size-md = Normal
+settings-size-lg = Malaki
+settings-size-xl = Napakalaki
+settings-search-ask = Magtanong palagi
+settings-translate-google-tr = Google Translate → Turkish
+settings-translate-google-en = Google Translate → English
+settings-translate-deepl-tr = DeepL → Turkish
+settings-translate-deepl-en = DeepL → English
+settings-transform-none = Wala (0) · I-customize
+settings-transform-all = Lahat ({ $total }) · I-customize
+settings-transform-selected = { $count } napili · { $first }
+settings-enabled = Naka-enable
+settings-startup = Simulan kasama ang Windows
+settings-restore = Ibalik sa default
+settings-about = Tungkol
+settings-exit = Lumabas
+
+# Global Language Picker & Continents
+lang-picker-title = Wika
+lang-picker-heading = Pandaigdigang Wika ({ $total })
+lang-picker-restart-note = Awtomatikong magre-restart ang app kapag nagpalit ng wika at ang wikang iyon lamang ang ilo-load.
+lang-picker-system = System (Awtomatiko)
+lang-picker-system-detected = System · { $name }
+lang-picker-close = Isara
+lang-picker-active-badge = Aktibo
+lang-picker-rtl-badge = RTL
+continent-all = Lahat
+continent-europe = Europa
+continent-americas = Amerika
+continent-asia = Asya
+continent-africa = Aprika
+continent-oceania = Oceania
+
+# Transform Picker Dialog
+picker-title = Mga opsyon sa pagbabago
+picker-heading = Baguhin ({ $count }/{ $total })
+picker-select-all = Piliin lahat
+picker-deselect-all = Alisin lahat
+picker-reset-order = I-reset ang ayos
+picker-hint-empty = Pumili ng kahit 1 · 1: direkta · 2+: menu
+picker-hint-default = 1 direkta · 2+ menu · Alt+↑↓ baguhin ang ayos
+picker-done = Tapos na
+
+# Text Transforms
+transform-upper = MALALAKING TITIK
+transform-lower = maliliit na titik
+transform-title = Ayos ng Pamagat
+transform-sentence = Ayos ng pangungusap
+transform-swap = Baliktarin ang laki ng titik
+transform-trim = Alisin ang sobrang espasyo sa gilid
+transform-collapse = Pagsamahin ang paulit-ulit na espasyo
+transform-remove-blank-lines = Alisin ang mga blangkong linya
+transform-remove-breaks = Alisin ang mga line break
+transform-join-lines = Pagsamahin ang mga linya
+transform-unique-lines = Alisin ang mga dobleng linya
+transform-sort-lines = Ayusin ang mga linya
+transform-reverse-lines = Baliktarin ang ayos ng linya
+transform-normalize = I-normalize ang Unicode (NFC)
+transform-url-encode = I-encode ang URL
+transform-url-decode = I-decode ang URL
+transform-html-escape = I-escape ang HTML
+transform-html-unescape = I-unescape ang HTML
+transform-base64-encode = I-encode sa Base64
+transform-base64-decode = I-decode mula sa Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Tungkol at Legal
+about-heading = Tungkol at Legal
+about-subtitle = Opisyal na pagkakakilanlan ng kumpanya, mga legal na link, at pangako sa seguridad ng datos ng Vellium Teknoloji Anonim Şirketi
+about-entity = Legal na Entidad
+about-website = Opisyal na Website
+about-github = Opisyal na GitHub
+about-channel = Channel ng Pamamahagi
+about-sponsor = Suportahan ang Proyekto
+about-msix-publisher = Tagapaglathala ng Windows MSIX
+about-version = Bersyon ng App
+about-copy = Kopyahin
+about-copied = Nakopya
+about-privacy-title = Privacy at Lokal na Seguridad
+about-privacy-body = Tumatakbo ang app na ito nang lokal at offline bilang default. Walang background network request, telemetry, keystroke logging, screenshot, o clipboard history. Nananatiling nakatago ang mga field ng password sa awtomatikong pagpili. Ang Hanapin at Isalin ay nagbubukas lamang ng browser kapag na-click.
+about-store-source-title = Microsoft Store at Opisyal na Legal na Pinagmulan
+about-store-source-link = Impormasyon ng Kumpanya (Opisyal) →
+about-contacts-title = Mga Opisyal na Contact Email
+about-contact-0 = Pangkalahatang pakikipag-ugnayan at pakikipagtulungan
+about-contact-1 = Suporta at tulong sa gumagamit
+about-contact-2 = Patakaran sa privacy, mga kahilingang KVKK at GDPR
+about-contact-3 = Mga tuntunin ng paggamit, EULA, copyright at trademark
+about-contact-4 = Patakaran sa seguridad at pag-uulat ng kahinaan
+about-contact-5 = Pagsingil, pagbabayad at subscription
+about-legal-title = Mga Live na Legal na Dokumento (vellium.dev)
+about-legal-0 = Legal Hub
+about-legal-1 = Impormasyon ng Kumpanya
+about-legal-2 = Patakaran sa Privacy
+about-legal-3 = Mga Tuntunin ng Serbisyo (EULA)
+about-legal-4 = Patakaran sa Suporta
+about-legal-5 = Diskarte sa Seguridad
+about-legal-6 = Pagbubunyag ng Seguridad
+about-legal-7 = Paunawa sa Privacy ng KVKK
+about-legal-8 = Patakaran sa Cookie
+about-legal-9 = Katanggap-tanggap na Paggamit
+about-legal-10 = Paunawa sa Paggamit ng AI
+about-legal-11 = Patakaran sa Trademark
+about-legal-12 = Mga Kahilingan sa Personal na Datos
+about-legal-13 = Legal Hub ng Produkto
+about-legal-14 = Makipag-ugnayan
+about-social-title = Opisyal na Social Media at Komunidad
+about-msrefs-title = Mga Opisyal na Sanggunian ng Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D at DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API para sa Rust (windows-rs)
+about-licenses-title = Mga Open Source License ng Third-Party
+about-licenses-subtitle = Mga aktwal na dependency sa Rust at paunawa sa lisensya ng app na ito
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Pag-install ng Context Actions
+installer-uninstall-title = I-uninstall ang Context Actions
+installer-welcome-install = I-install ng Setup ang Context Actions { $ver } sa computer na ito.
+installer-welcome-upgrade = Ia-update ng Setup ang Context Actions mula bersyon { $old } patungong { $ver }.
+installer-cta-install = I-install
+installer-cta-update = I-update
+installer-options-btn = Mga Opsyon
+installer-hide-btn = Itago
+installer-footer-caption = 100% lokal na pagtakbo · Walang telemetry at buong privacy.
+installer-language-label = Wika
+installer-dir-label = Folder ng pag-install
+installer-browse-btn = Palitan...
+installer-opt-desktop = Gumawa ng shortcut sa desktop
+installer-opt-start-menu = Gumawa ng shortcut sa Start menu
+installer-opt-autostart = Simulan ang Context Actions kapag nag-sign in
+installer-options-hint = Maaari mong baguhin ang mga ito sa Mga Setting sa loob ng app.
+installer-disk-space = Nangangailangan ang Context Actions ng halos { $mb } MB na espasyo.
+installer-installing-title = Ini-install ang Context Actions...
+installer-updating-title = Ina-update ang Context Actions...
+installer-uninstalling-title = Tinatanggal ang Context Actions...
+installer-stage-validate = Sinusuri ang patutunguhang folder...
+installer-stage-stop = Isinasara ang tumatakbong app...
+installer-stage-copy = Kinokopya ang mga file ng app...
+installer-stage-shortcuts = Gumagawa ng mga shortcut at Windows registration...
+installer-stage-finalize = Tinatapos ang pag-install...
+installer-stage-remove-shortcuts = Tinatanggal ang mga shortcut at Windows registration...
+installer-stage-remove-files = Nililinis ang mga file ng app...
+installer-done-title = Handa na ang Context Actions
+installer-done-desc = Tapos na ang pag-install. Pumili ng anumang teksto para magamit agad ang floating toolbar.
+installer-close-btn = Isara
+installer-launch-btn = Buksan ang Context Actions
+installer-uninstall-heading = I-uninstall ang Context Actions
+installer-uninstall-desc = Tatanggalin nito ang Context Actions { $ver } at mga shortcut sa desktop at Start menu.
+installer-uninstall-data-label = Burahin din ang aking mga naka-save na kagustuhan at setting
+installer-uninstall-data-hint = Nakaimbak sa HKCU\Software\Vellium\Context Actions Native. Panatilihin kung muling mag-i-install.
+installer-cancel-btn = Kanselahin
+installer-uninstall-btn = I-uninstall
+installer-uninstalled-title = Natanggal na ang Context Actions
+installer-uninstalled-kept-desc = Natanggal na ang app. Napanatili ang iyong mga kagustuhan para sa muling pag-install.
+installer-uninstalled-deleted-desc = Natanggal na ang app at lahat ng lokal mong kagustuhan sa computer na ito.
+installer-failed-install-title = Hindi nakumpleto ang pag-install
+installer-failed-uninstall-title = Hindi nakumpleto ang pag-uninstall
+installer-copy-details-btn = Kopyahin ang detalye
+installer-copied-btn = Nakopya
+installer-err-dir-access = Hindi makagawa o makasulat sa napiling folder. Pumili ng ibang folder at subukan muli.
+installer-err-copy-files = Hindi makopya ang mga file ng app. Isara ang Context Actions kung bukas at subukan muli.
+installer-err-shortcuts = Hindi ma-update ang mga shortcut o Windows registration. Ibinalik ang mga pagbabago.
+installer-err-remove-files = Hindi matanggal ang mga file. Maaaring ginagamit ang file o walang pahintulot.
+installer-err-generic-install = Hindi nakumpleto ang pag-install dahil sa error ng system.
+installer-val-empty = Hindi maaaring walang laman ang folder ng pag-install.
+installer-val-control = Hindi maaaring maglaman ng control characters ang path.
+installer-val-absolute = Dapat absolute path ang folder ng pag-install.
+installer-val-local-drive = Dapat lokal na drive path ang folder (hal. C:\...).
+installer-val-relative = Hindi maaaring maglaman ng relative segments (. o ..) ang path.
+installer-val-trailing = Hindi maaaring magtapos sa tuldok o espasyo ang pangalan ng folder.
+installer-val-illegal-chars = Naglalaman ang folder ng hindi wastong Windows path characters.
+installer-val-reserved-device = Hindi maaaring maglaman ng reserved Windows device names ang path.
+installer-val-system-dir = Hindi maaaring gamitin ang mga system directory bilang destinasyon.
+installer-val-subfolder = Pumili ng sariling subfolder ng app sa halip na drive root.
+installer-val-reparse = Hindi maaaring dumaan ang destinasyon sa symbolic link o directory junction.

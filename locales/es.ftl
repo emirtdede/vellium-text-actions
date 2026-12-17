@@ -1,0 +1,267 @@
+# Context Actions - Español (es)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (En pausa)
+tray-settings = Configuración
+tray-enabled = Activado
+tray-about = Acerca de
+tray-exit = Salir
+toast-save-failed = No se pudo guardar la preferencia.
+toast-hotkey-conflict = El atajo Ctrl+Alt+Mayús+Espacio ya está en uso por otra aplicación.
+toast-startup-failed = No se pudo actualizar la preferencia de inicio con Windows.
+toast-replace-copied = Texto convertido copiado al portapapeles. Pulsa Ctrl+V para pegar.
+toast-replace-failed = No se pudo reemplazar ni copiar el texto.
+toast-plain-copied = Texto sin formato copiado al portapapeles.
+toast-plain-failed = No se pudo copiar el texto al portapapeles.
+toast-lang-preflight-failed = No se pudo verificar el paquete de idioma seleccionado. Se mantiene el idioma actual.
+toast-lang-restart-failed = No se pudo reiniciar Context Actions automáticamente. Se restauró el idioma anterior.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Cortar
+action-copy = Copiar
+action-copied = Copiado
+action-paste = Pegar
+action-delete = Eliminar
+action-search = Buscar
+action-translate = Traducir
+action-transform = Transformar
+action-more = Más
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Atrás
+panel-prev = ‹ Anterior
+panel-next = Siguiente ›
+panel-copy-plain = Copiar texto sin formato
+panel-copy-plain-radial =
+    Copiar texto
+    sin formato
+panel-transform-more = Transformar ›
+panel-open-link = Abrir enlace
+panel-open-link-radial =
+    Abrir
+    enlace
+panel-translate-online = Traducir (en línea)
+panel-settings = Configuración
+panel-stats = { $words } { $words ->
+    [one] palabra
+   *[other] palabras
+} · { $chars } { $chars ->
+    [one] carácter
+   *[other] caracteres
+} · { $lines } { $lines ->
+    [one] línea
+   *[other] líneas
+}
+panel-stats-radial =
+    { $words } { $words ->
+        [one] palabra
+       *[other] palabras
+    }
+    { $chars } car. · { $lines } lín.
+
+# Settings Window
+settings-window-title = Context Actions · Configuración
+settings-section-toolbar = Barra de herramientas
+settings-section-appearance = Apariencia
+settings-section-behavior = Comportamiento
+settings-section-visible = Acciones visibles
+settings-section-preview = Vista previa
+settings-auto-saved = Guardado automático
+settings-backdrop = Fondo
+settings-field-theme = Tema
+settings-field-language = Idioma
+settings-field-layout = Diseño
+settings-field-content = Contenido de los botones
+settings-field-size = Tamaño
+settings-field-search = Buscador
+settings-field-translation = Servicio e idioma de traducción
+settings-field-transform = Botón Transformar
+settings-theme-glass = Cristal Windows
+settings-theme-amoled = Negro AMOLED
+settings-theme-white = Blanco puro
+settings-theme-mica = Cristal mate (Mica)
+settings-theme-acrylic = Cristal esmerilado (Acrylic)
+settings-theme-gray = Gris oscuro
+settings-layout-horizontal = Horizontal
+settings-layout-radial = Rueda radial
+settings-content-both = Icono y texto
+settings-content-icon = Solo icono
+settings-content-label = Solo texto
+settings-size-xs = Muy pequeño
+settings-size-sm = Pequeño
+settings-size-md = Normal
+settings-size-lg = Grande
+settings-size-xl = Muy grande
+settings-search-ask = Preguntar siempre
+settings-translate-google-tr = Google Traductor → Turco
+settings-translate-google-en = Google Traductor → Inglés
+settings-translate-deepl-tr = DeepL → Turco
+settings-translate-deepl-en = DeepL → Inglés
+settings-transform-none = Ninguna (0) · Personalizar
+settings-transform-all = Todas ({ $total }) · Personalizar
+settings-transform-selected = { $count } seleccionadas · { $first }
+settings-enabled = Activado
+settings-startup = Iniciar con Windows
+settings-restore = Restablecer valores
+settings-about = Acerca de
+settings-exit = Salir
+
+# Global Language Picker & Continents
+lang-picker-title = Idioma
+lang-picker-heading = Idioma global ({ $total })
+lang-picker-restart-note = Al cambiar el idioma, la aplicación se reinicia automáticamente y carga solo ese idioma.
+lang-picker-system = Sistema (Automático)
+lang-picker-system-detected = Sistema · { $name }
+lang-picker-close = Cerrar
+lang-picker-active-badge = Activo
+lang-picker-rtl-badge = RTL
+continent-all = Todos
+continent-europe = Europa
+continent-americas = América
+continent-asia = Asia
+continent-africa = África
+continent-oceania = Oceanía
+
+# Transform Picker Dialog
+picker-title = Opciones de transformación
+picker-heading = Transformar ({ $count }/{ $total })
+picker-select-all = Seleccionar todo
+picker-deselect-all = Quitar selección
+picker-reset-order = Restablecer orden
+picker-hint-empty = Elige al menos 1 opción · 1: directo · 2+: menú
+picker-hint-default = 1 ejecuta directo · 2+ abre menú · Alt+↑↓ reordenar
+picker-done = Listo
+
+# Text Transforms
+transform-upper = MAYÚSCULAS
+transform-lower = minúsculas
+transform-title = Formato de título
+transform-sentence = Formato de oración
+transform-swap = Invertir mayúsculas y minúsculas
+transform-trim = Quitar espacios laterales
+transform-collapse = Compactar espacios repetidos
+transform-remove-blank-lines = Eliminar líneas vacías
+transform-remove-breaks = Eliminar saltos de línea
+transform-join-lines = Unir líneas
+transform-unique-lines = Eliminar líneas duplicadas
+transform-sort-lines = Ordenar líneas
+transform-reverse-lines = Invertir orden de líneas
+transform-normalize = Normalizar Unicode (NFC)
+transform-url-encode = Codificar URL
+transform-url-decode = Decodificar URL
+transform-html-escape = Escapar HTML
+transform-html-unescape = Desescapar HTML
+transform-base64-encode = Codificar Base64
+transform-base64-decode = Decodificar Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Acerca de y aviso legal
+about-heading = Acerca de y aviso legal
+about-subtitle = Identidad corporativa oficial, enlaces legales y compromiso de seguridad de datos de Vellium Teknoloji Anonim Şirketi
+about-entity = Entidad legal
+about-website = Sitio web oficial
+about-github = GitHub oficial
+about-channel = Canal de distribución
+about-sponsor = Apoyar el proyecto
+about-msix-publisher = Editor de Windows MSIX
+about-version = Versión de la aplicación
+about-copy = Copiar
+about-copied = Copiado
+about-privacy-title = Privacidad y seguridad local
+about-privacy-body = Esta aplicación funciona de forma local y sin conexión de manera predeterminada. No realiza solicitudes de red en segundo plano, telemetría, registro de teclas, capturas de pantalla ni historial del portapapeles. Los campos de contraseña permanecen ocultos al seleccionar texto. Buscar y Traducir abren tu navegador solo al hacer clic.
+about-store-source-title = Microsoft Store y fuente legal oficial
+about-store-source-link = Información de la empresa (oficial) →
+about-contacts-title = Direcciones de contacto oficiales
+about-contact-0 = Contacto corporativo general y alianzas
+about-contact-1 = Soporte técnico y ayuda a usuarios
+about-contact-2 = Privacidad, solicitudes KVKK y RGPD
+about-contact-3 = Términos de uso, EULA, derechos de autor y marca
+about-contact-4 = Política de seguridad y aviso de vulnerabilidades
+about-contact-5 = Facturación, pagos y suscripciones
+about-legal-title = Documentos legales en línea (vellium.dev)
+about-legal-0 = Centro legal
+about-legal-1 = Información de la empresa
+about-legal-2 = Política de privacidad
+about-legal-3 = Términos de servicio (EULA)
+about-legal-4 = Política de soporte
+about-legal-5 = Enfoque de seguridad
+about-legal-6 = Divulgación de seguridad
+about-legal-7 = Aviso de privacidad KVKK
+about-legal-8 = Política de cookies
+about-legal-9 = Uso aceptable
+about-legal-10 = Aviso sobre uso de IA
+about-legal-11 = Política de marcas
+about-legal-12 = Solicitudes de datos personales
+about-legal-13 = Centro legal de productos
+about-legal-14 = Contacto
+about-social-title = Redes sociales oficiales y comunidad
+about-msrefs-title = Recursos oficiales de Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Capa visual de Windows Composition
+about-msref-2 = Microsoft Learn · Direct2D y DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · API de Windows para Rust (windows-rs)
+about-licenses-title = Licencias de código abierto de terceros
+about-licenses-subtitle = Dependencias reales de Rust y avisos de licencia de esta aplicación
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Instalación de Context Actions
+installer-uninstall-title = Desinstalar Context Actions
+installer-welcome-install = El instalador instalará Context Actions { $ver } en este equipo.
+installer-welcome-upgrade = El instalador actualizará Context Actions de la versión { $old } a { $ver }.
+installer-cta-install = Instalar
+installer-cta-update = Actualizar
+installer-options-btn = Opciones
+installer-hide-btn = Ocultar
+installer-footer-caption = Ejecución 100 % local · Cero telemetría y privacidad total.
+installer-language-label = Idioma
+installer-dir-label = Carpeta de instalación
+installer-browse-btn = Cambiar...
+installer-opt-desktop = Crear acceso directo en el escritorio
+installer-opt-start-menu = Crear acceso directo en el menú Inicio
+installer-opt-autostart = Iniciar Context Actions al iniciar sesión
+installer-options-hint = Puedes cambiar estas preferencias más adelante en la Configuración de la app.
+installer-disk-space = Context Actions necesita unos { $mb } MB de espacio en disco.
+installer-installing-title = Instalando Context Actions...
+installer-updating-title = Actualizando Context Actions...
+installer-uninstalling-title = Eliminando Context Actions...
+installer-stage-validate = Validando carpeta de destino...
+installer-stage-stop = Cerrando la instancia en ejecución...
+installer-stage-copy = Copiando archivos de la aplicación...
+installer-stage-shortcuts = Creando accesos directos y registro en Windows...
+installer-stage-finalize = Finalizando instalación...
+installer-stage-remove-shortcuts = Eliminando accesos directos y registro...
+installer-stage-remove-files = Limpiando archivos de la aplicación...
+installer-done-title = Context Actions está listo
+installer-done-desc = Instalación completada. Selecciona cualquier texto para usar la barra flotante al instante.
+installer-close-btn = Cerrar
+installer-launch-btn = Iniciar Context Actions
+installer-uninstall-heading = Desinstalar Context Actions
+installer-uninstall-desc = Esto eliminará Context Actions { $ver } y los accesos directos del escritorio y menú Inicio.
+installer-uninstall-data-label = Eliminar también mis preferencias y ajustes guardados
+installer-uninstall-data-hint = Guardados en HKCU\Software\Vellium\Context Actions Native. Consérvalos si planeas reinstalar.
+installer-cancel-btn = Cancelar
+installer-uninstall-btn = Desinstalar
+installer-uninstalled-title = Context Actions se ha eliminado
+installer-uninstalled-kept-desc = La aplicación fue eliminada. Tus preferencias se conservaron para futuras instalaciones.
+installer-uninstalled-deleted-desc = La aplicación y todas tus preferencias locales fueron eliminadas de este equipo.
+installer-failed-install-title = No se completó la instalación
+installer-failed-uninstall-title = No se completó la desinstalación
+installer-copy-details-btn = Copiar detalles
+installer-copied-btn = Copiado
+installer-err-dir-access = No se pudo crear ni escribir en la carpeta de destino. Elige otra carpeta.
+installer-err-copy-files = No se pudieron copiar los archivos. Cierra Context Actions si está abierto y reintenta.
+installer-err-shortcuts = No se pudieron actualizar los accesos directos o el registro. Se revirtieron los cambios.
+installer-err-remove-files = No se pudieron eliminar los archivos. Puede que estén en uso o sin permisos.
+installer-err-generic-install = La instalación no se pudo completar debido a un error del sistema.
+installer-val-empty = La carpeta de instalación no puede estar vacía.
+installer-val-control = La ruta de instalación no puede contener caracteres de control.
+installer-val-absolute = La carpeta de instalación debe ser una ruta absoluta.
+installer-val-local-drive = La carpeta de instalación debe estar en una unidad local (p. ej. C:\...).
+installer-val-relative = La ruta no puede contener segmentos relativos (. o ..).
+installer-val-trailing = Los nombres de carpeta no pueden terminar con un punto o espacio.
+installer-val-illegal-chars = La carpeta contiene caracteres no válidos en rutas de Windows.
+installer-val-reserved-device = La ruta no puede contener nombres de dispositivos reservados de Windows.
+installer-val-system-dir = No se pueden usar carpetas del sistema como destino de instalación.
+installer-val-subfolder = Elige una subcarpeta propia de la aplicación en lugar de la raíz de la unidad.
+installer-val-reparse = El destino de instalación no puede atravesar un enlace simbólico o punto de unión.

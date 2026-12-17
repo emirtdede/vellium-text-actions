@@ -1,0 +1,255 @@
+# Context Actions - اردو (ur)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (موقوف)
+tray-settings = ترتیبات
+tray-enabled = فعال
+tray-about = تعارف
+tray-exit = باہر نکلیں
+toast-save-failed = ترجیح محفوظ نہیں کی جا سکی۔
+toast-hotkey-conflict = شارٹ کٹ Ctrl+Alt+Shift+Space پہلے سے کسی اور ایپ کے زیر استعمال ہے۔
+toast-startup-failed = ونڈوز کے ساتھ خودکار آغاز کی ترتیب اپ ڈیٹ نہیں ہو سکی۔
+toast-replace-copied = تبدیل شدہ متن کلپ بورڈ میں کاپی ہو گیا۔ پیسٹ کرنے کے لیے Ctrl+V دبائیں۔
+toast-replace-failed = متن تبدیل یا کاپی نہیں کیا جا سکا۔
+toast-plain-copied = سادہ متن کلپ بورڈ میں کاپی ہو گیا۔
+toast-plain-failed = متن کلپ بورڈ میں کاپی نہیں ہو سکا۔
+toast-lang-preflight-failed = منتخب زبان کا پیک تصدیق نہیں ہو سکا۔ موجودہ زبان برقرار ہے۔
+toast-lang-restart-failed = Context Actions خودکار طور پر دوبارہ شروع نہیں ہو سکا۔ پچھلی زبان بحال کر دی گئی۔
+
+# Toolbar & Radial Wheel Actions
+action-cut = کٹ
+action-copy = کاپی
+action-copied = کاپی ہوا
+action-paste = پیسٹ
+action-delete = حذف
+action-search = تلاش
+action-translate = ترجمہ
+action-transform = تبدیلی
+action-more = مزید
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ واپس
+panel-prev = ‹ پچھلا
+panel-next = اگلا ›
+panel-copy-plain = سادہ متن کے طور پر کاپی کریں
+panel-copy-plain-radial =
+    سادہ متن
+    کاپی کریں
+panel-transform-more = تبدیلی ›
+panel-open-link = لنک کھولیں
+panel-open-link-radial =
+    لنک
+    کھولیں
+panel-translate-online = ترجمہ (آن لائن)
+panel-settings = ترتیبات
+panel-stats = { $words } الفاظ · { $chars } حروف · { $lines } سطریں
+panel-stats-radial =
+    { $words } الفاظ
+    { $chars } ح. · { $lines } س.
+
+# Settings Window
+settings-window-title = Context Actions · ترتیبات
+settings-section-toolbar = ٹول بار
+settings-section-appearance = ظاہری شکل
+settings-section-behavior = طرز عمل
+settings-section-visible = نظر آنے والے اعمال
+settings-section-preview = پیش نظارہ
+settings-auto-saved = خودکار محفوظ ہوتا ہے
+settings-backdrop = پس منظر
+settings-field-theme = تھیم
+settings-field-language = زبان
+settings-field-layout = لے آؤٹ
+settings-field-content = بٹن کا مواد
+settings-field-size = سائز
+settings-field-search = سرچ انجن
+settings-field-translation = ترجمہ سروس اور زبان
+settings-field-transform = تبدیلی کا بٹن
+settings-theme-glass = ونڈوز گلاس
+settings-theme-amoled = AMOLED سیاہ
+settings-theme-white = خالص سفید
+settings-theme-mica = نرم شیشہ (Mica)
+settings-theme-acrylic = دھندلا شیشہ (Acrylic)
+settings-theme-gray = گہرا سرمئی
+settings-layout-horizontal = افقی
+settings-layout-radial = دائروی چکر
+settings-content-both = آئیکن اور تحریر
+settings-content-icon = صرف آئیکن
+settings-content-label = صرف تحریر
+settings-size-xs = بہت چھوٹا
+settings-size-sm = چھوٹا
+settings-size-md = عام
+settings-size-lg = بڑا
+settings-size-xl = بہت بڑا
+settings-search-ask = ہر بار پوچھیں
+settings-translate-google-tr = گوگل ترجمہ ← ترکی
+settings-translate-google-en = گوگل ترجمہ ← انگریزی
+settings-translate-deepl-tr = DeepL ← ترکی
+settings-translate-deepl-en = DeepL ← انگریزی
+settings-transform-none = کوئی نہیں (0) · ترتیب دیں
+settings-transform-all = سب ({ $total }) · ترتیب دیں
+settings-transform-selected = { $count } منتخب · { $first }
+settings-enabled = فعال
+settings-startup = ونڈوز کے ساتھ شروع کریں
+settings-restore = پہلے جیسا بحال کریں
+settings-about = تعارف
+settings-exit = باہر نکلیں
+
+# Global Language Picker & Continents
+lang-picker-title = زبان
+lang-picker-heading = عالمی زبانیں ({ $total })
+lang-picker-restart-note = زبان تبدیل کرنے پر ایپ خودکار طور پر دوبارہ شروع ہوتی ہے اور صرف وہی زبان لوڈ کرتی ہے۔
+lang-picker-system = سسٹم (خودکار)
+lang-picker-system-detected = سسٹم · { $name }
+lang-picker-close = بند کریں
+lang-picker-active-badge = فعال
+lang-picker-rtl-badge = دائیں سے بائیں
+continent-all = تمام
+continent-europe = یورپ
+continent-americas = امریکہ
+continent-asia = ایشیا
+continent-africa = افریقہ
+continent-oceania = اوشیانا
+
+# Transform Picker Dialog
+picker-title = تبدیلی کے اختیارات
+picker-heading = تبدیلی ({ $count }/{ $total })
+picker-select-all = سب منتخب کریں
+picker-deselect-all = سب ہٹائیں
+picker-reset-order = ترتیب بحال کریں
+picker-hint-empty = کم از کم 1 منتخب کریں · 1: براہ راست · 2+: مینو
+picker-hint-default = 1 براہ راست · 2+ مینو · Alt+↑↓ ترتیب بدلیں
+picker-done = مکمل
+
+# Text Transforms
+transform-upper = بڑے حروف (UPPERCASE)
+transform-lower = چھوٹے حروف (lowercase)
+transform-title = عنوان کا انداز
+transform-sentence = جملے کا انداز
+transform-swap = حروف کی حالت الٹیں
+transform-trim = کناروں کے خالی حصے ہٹائیں
+transform-collapse = اضافی خالی جگہیں یکجا کریں
+transform-remove-blank-lines = خالی سطریں ہٹائیں
+transform-remove-breaks = سطر کے وقفے ہٹائیں
+transform-join-lines = سطریں ملائیں
+transform-unique-lines = دہری سطریں ہٹائیں
+transform-sort-lines = سطریں ترتیب دیں
+transform-reverse-lines = سطروں کی ترتیب الٹیں
+transform-normalize = Unicode نارملائز (NFC)
+transform-url-encode = URL انکوڈ
+transform-url-decode = URL ڈیکوڈ
+transform-html-escape = HTML اسکیپ
+transform-html-unescape = HTML ان اسکیپ
+transform-base64-encode = Base64 انکوڈ
+transform-base64-decode = Base64 ڈیکوڈ
+
+# About & Legal Dialog
+about-window-title = Context Actions · تعارف اور قانونی معلومات
+about-heading = تعارف اور قانونی معلومات
+about-subtitle = Vellium Teknoloji Anonim Şirketi کی سرکاری کارپوریٹ شناخت، قانونی روابط اور ڈیٹا سیکیورٹی عہد
+about-entity = قانونی ادارہ
+about-website = سرکاری ویب سائٹ
+about-github = سرکاری GitHub
+about-channel = تقسیم کا ذریعہ
+about-sponsor = منصوبے کی معاونت کریں
+about-msix-publisher = Windows MSIX ناشر
+about-version = ایپ ورژن
+about-copy = کاپی
+about-copied = کاپی ہوا
+about-privacy-title = رازداری اور مقامی سیکیورٹی
+about-privacy-body = یہ ایپ بطور ڈیفالٹ مقامی اور آف لائن چلتی ہے۔ اس میں پس منظر کی نیٹ ورک درخواستیں، ٹیلی میٹری، کلید ریکارڈنگ، اسکرین شاٹس یا کلپ بورڈ تاریخ نہیں ہے۔ خودکار انتخاب کے دوران پاس ورڈ فیلڈز پوشیدہ رہتے ہیں۔ تلاش اور ترجمہ صرف آپ کے کلک پر براؤزر کھولتے ہیں۔
+about-store-source-title = Microsoft Store اور مستند قانونی ماخذ
+about-store-source-link = کمپنی کی معلومات (مستند) →
+about-contacts-title = سرکاری رابطہ ای میل پتے
+about-contact-0 = عمومی کارپوریٹ رابطہ اور شراکت داری
+about-contact-1 = صارف کی معاونت اور مدد
+about-contact-2 = رازداری کی پالیسی، KVKK اور GDPR درخواستیں
+about-contact-3 = استعمال کی شرائط، EULA، کاپی رائٹ اور ٹریڈ مارک
+about-contact-4 = سیکیورٹی پالیسی اور کمزوری کی اطلاع
+about-contact-5 = بلنگ، ادائیگی اور سبسکرپشن
+about-legal-title = آن لائن قانونی دستاویزات (vellium.dev)
+about-legal-0 = قانونی مرکز
+about-legal-1 = کمپنی کی معلومات
+about-legal-2 = رازداری کی پالیسی
+about-legal-3 = سروس کی شرائط (EULA)
+about-legal-4 = معاونت کی پالیسی
+about-legal-5 = سیکیورٹی حکمت عملی
+about-legal-6 = سیکیورٹی انکشاف
+about-legal-7 = KVKK رازداری نوٹس
+about-legal-8 = کوکی پالیسی
+about-legal-9 = قابل قبول استعمال
+about-legal-10 = AI استعمال کا نوٹس
+about-legal-11 = ٹریڈ مارک پالیسی
+about-legal-12 = ذاتی ڈیٹا کی درخواستیں
+about-legal-13 = مصنوعات کا قانونی مرکز
+about-legal-14 = رابطہ
+about-social-title = سرکاری سوشل میڈیا اور کمیونٹی
+about-msrefs-title = سرکاری Microsoft حوالہ جات
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition بصری تہہ
+about-msref-2 = Microsoft Learn · Direct2D اور DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Rust کے لیے Windows API (windows-rs)
+about-licenses-title = فریق ثالث اوپن سورس لائسنس
+about-licenses-subtitle = اس ایپ میں استعمال ہونے والی اصل Rust لائبریریاں اور لائسنس نوٹس
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions انسٹالیشن
+installer-uninstall-title = Context Actions ان انسٹال کریں
+installer-welcome-install = سیٹ اپ اس کمپیوٹر پر Context Actions { $ver } انسٹال کرے گا۔
+installer-welcome-upgrade = سیٹ اپ Context Actions کو ورژن { $old } سے { $ver } پر اپ ڈیٹ کرے گا۔
+installer-cta-install = انسٹال کریں
+installer-cta-update = اپ ڈیٹ کریں
+installer-options-btn = اختیارات
+installer-hide-btn = چھپائیں
+installer-footer-caption = 100% مقامی عمل · صفر ٹیلی میٹری اور مکمل رازداری۔
+installer-language-label = زبان
+installer-dir-label = انسٹال فولڈر
+installer-browse-btn = تبدیل کریں...
+installer-opt-desktop = ڈیسک ٹاپ شارٹ کٹ بنائیں
+installer-opt-start-menu = اسٹارٹ مینو شارٹ کٹ بنائیں
+installer-opt-autostart = سائن ان کرنے پر Context Actions شروع کریں
+installer-options-hint = آپ بعد میں ایپ کی ترتیبات میں ان اختیارات کو تبدیل کر سکتے ہیں۔
+installer-disk-space = Context Actions کو تقریباً { $mb } MB ڈسک اسپیس درکار ہے۔
+installer-installing-title = Context Actions انسٹال ہو رہا ہے...
+installer-updating-title = Context Actions اپ ڈیٹ ہو رہا ہے...
+installer-uninstalling-title = Context Actions ہٹایا جا رہا ہے...
+installer-stage-validate = ہدف فولڈر کی تصدیق ہو رہی ہے...
+installer-stage-stop = چلنے والی ایپ بند کی جا رہی ہے...
+installer-stage-copy = ایپ کی فائلیں کاپی ہو رہی ہیں...
+installer-stage-shortcuts = شارٹ کٹس اور ونڈوز رجسٹریشن بنائی جا رہی ہے...
+installer-stage-finalize = انسٹالیشن مکمل کی جا رہی ہے...
+installer-stage-remove-shortcuts = شارٹ کٹس اور رجسٹری اندراجات ہٹائے جا رہے ہیں...
+installer-stage-remove-files = ایپ کی فائلیں صاف کی جا رہی ہیں...
+installer-done-title = Context Actions تیار ہے
+installer-done-desc = انسٹالیشن مکمل ہو گئی۔ فوری استعمال کے لیے کوئی بھی متن منتخب کریں۔
+installer-close-btn = بند کریں
+installer-launch-btn = Context Actions شروع کریں
+installer-uninstall-heading = Context Actions ان انسٹال کریں
+installer-uninstall-desc = یہ اس کمپیوٹر سے Context Actions { $ver } اور ڈیسک ٹاپ و اسٹارٹ مینو شارٹ کٹس ہٹا دے گا۔
+installer-uninstall-data-label = میری محفوظ شدہ ترجیحات اور ایپ ترتیبات بھی حذف کریں
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native میں محفوظ ہیں۔ دوبارہ انسٹال کے لیے محفوظ رکھیں۔
+installer-cancel-btn = منسوخ کریں
+installer-uninstall-btn = ان انسٹال کریں
+installer-uninstalled-title = Context Actions ہٹا دیا گیا
+installer-uninstalled-kept-desc = ایپ ہٹا دی گئی۔ دوبارہ انسٹالیشن کے لیے آپ کی ترتیبات محفوظ رکھی گئیں۔
+installer-uninstalled-deleted-desc = ایپ اور تمام مقامی ترتیبات اس کمپیوٹر سے ہٹا دی گئی ہیں۔
+installer-failed-install-title = انسٹالیشن مکمل نہیں ہو سکی
+installer-failed-uninstall-title = ان انسٹالیشن مکمل نہیں ہو سکی
+installer-copy-details-btn = تفصیلات کاپی کریں
+installer-copied-btn = کاپی ہوا
+installer-err-dir-access = ہدف فولڈر بنایا یا لکھا نہیں جا سکا۔ دوسرا فولڈر منتخب کر کے دوبارہ کوشش کریں۔
+installer-err-copy-files = ایپ کی فائلیں کاپی نہیں ہو سکیں۔ اگر Context Actions کھلا ہے تو بند کر کے دوبارہ کوشش کریں۔
+installer-err-shortcuts = شارٹ کٹس یا ونڈوز رجسٹریشن اپ ڈیٹ نہیں ہو سکی۔ تبدیلیاں واپس لے لی گئیں۔
+installer-err-remove-files = فائلیں ہٹائی نہیں جا سکیں۔ کوئی فائل استعمال میں ہو سکتی ہے یا اجازت نہیں ہے۔
+installer-err-generic-install = سسٹم خرابی کی وجہ سے انسٹالیشن مکمل نہیں ہو سکی۔
+installer-val-empty = انسٹال فولڈر خالی نہیں ہو سکتا۔
+installer-val-control = انسٹال پاتھ میں کنٹرول حروف شامل نہیں ہو سکتے۔
+installer-val-absolute = انسٹال فولڈر ایک مکمل پاتھ ہونا چاہیے۔
+installer-val-local-drive = انسٹال فولڈر مقامی ڈرائیو پر ہونا چاہیے (مثلاً C:\...)۔
+installer-val-relative = پاتھ میں اضافی حصے (. یا ..) شامل نہیں ہو سکتے۔
+installer-val-trailing = فولڈر کے نام نقطہ یا خالی جگہ پر ختم نہیں ہو سکتے۔
+installer-val-illegal-chars = فولڈر میں غیر قانونی ونڈوز پاتھ حروف ہیں۔
+installer-val-reserved-device = پاتھ میں ونڈوز کے مخصوص ڈیوائس نام شامل نہیں ہو سکتے۔
+installer-val-system-dir = سسٹم فولڈرز کو انسٹال ہدف کے طور پر استعمال نہیں کیا جا سکتا۔
+installer-val-subfolder = ڈرائیو روٹ کے بجائے ایپ کے لیے مخصوص ذیلی فولڈر منتخب کریں۔
+installer-val-reparse = انسٹال ہدف کسی سمبولک لنک یا ڈائریکٹری جنکشن سے نہیں گزر سکتا۔

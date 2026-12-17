@@ -1,0 +1,267 @@
+# Context Actions - Nederlands (nl)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Gepauzeerd)
+tray-settings = Instellingen
+tray-enabled = Ingeschakeld
+tray-about = Over
+tray-exit = Afsluiten
+toast-save-failed = De voorkeur kon niet worden opgeslagen.
+toast-hotkey-conflict = De sneltoets Ctrl+Alt+Shift+Spatie wordt al door een andere app gebruikt.
+toast-startup-failed = De Windows-opstartvoorkeur kon niet worden bijgewerkt.
+toast-replace-copied = Geconverteerde tekst naar klembord gekopieerd. Druk op Ctrl+V om te plakken.
+toast-replace-failed = De tekst kon niet worden vervangen of gekopieerd.
+toast-plain-copied = Platte tekst naar klembord gekopieerd.
+toast-plain-failed = Kon tekst niet naar klembord kopiëren.
+toast-lang-preflight-failed = Het geselecteerde taalpakket kon niet worden geverifieerd. Huidige taal blijft actief.
+toast-lang-restart-failed = Context Actions kon niet automatisch opnieuw starten. Vorige taal hersteld.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Knippen
+action-copy = Kopiëren
+action-copied = Gekopieerd
+action-paste = Plakken
+action-delete = Verwijderen
+action-search = Zoeken
+action-translate = Vertalen
+action-transform = Omzetten
+action-more = Meer
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Terug
+panel-prev = ‹ Vorige
+panel-next = Volgende ›
+panel-copy-plain = Kopieer platte tekst
+panel-copy-plain-radial =
+    Platte tekst
+    kopiëren
+panel-transform-more = Omzetten ›
+panel-open-link = Link openen
+panel-open-link-radial =
+    Link
+    openen
+panel-translate-online = Vertalen (online)
+panel-settings = Instellingen
+panel-stats = { $words } { $words ->
+    [one] woord
+   *[other] woorden
+} · { $chars } { $chars ->
+    [one] teken
+   *[other] tekens
+} · { $lines } { $lines ->
+    [one] regel
+   *[other] regels
+}
+panel-stats-radial =
+    { $words } { $words ->
+        [one] woord
+       *[other] woorden
+    }
+    { $chars } tek. · { $lines } reg.
+
+# Settings Window
+settings-window-title = Context Actions · Instellingen
+settings-section-toolbar = Werkbalk
+settings-section-appearance = Weergave
+settings-section-behavior = Gedrag
+settings-section-visible = Zichtbare acties
+settings-section-preview = Voorbeeld
+settings-auto-saved = Automatisch opgeslagen
+settings-backdrop = Achtergrond
+settings-field-theme = Thema
+settings-field-language = Taal
+settings-field-layout = Indeling
+settings-field-content = Knopinhoud
+settings-field-size = Grootte
+settings-field-search = Zoekmachine
+settings-field-translation = Vertaaldienst en taal
+settings-field-transform = Knop Omzetten
+settings-theme-glass = Windows-glas
+settings-theme-amoled = AMOLED-zwart
+settings-theme-white = Zuiver wit
+settings-theme-mica = Mat glas (Mica)
+settings-theme-acrylic = Melkglas (Acrylic)
+settings-theme-gray = Donkergrijs
+settings-layout-horizontal = Horizontaal
+settings-layout-radial = Cirkelmenu
+settings-content-both = Pictogram en tekst
+settings-content-icon = Alleen pictogram
+settings-content-label = Alleen tekst
+settings-size-xs = Zeer klein
+settings-size-sm = Klein
+settings-size-md = Normaal
+settings-size-lg = Groot
+settings-size-xl = Zeer groot
+settings-search-ask = Elke keer vragen
+settings-translate-google-tr = Google Translate → Turks
+settings-translate-google-en = Google Translate → Engels
+settings-translate-deepl-tr = DeepL → Turks
+settings-translate-deepl-en = DeepL → Engels
+settings-transform-none = Geen (0) · Aanpassen
+settings-transform-all = Alle ({ $total }) · Aanpassen
+settings-transform-selected = { $count } geselecteerd · { $first }
+settings-enabled = Ingeschakeld
+settings-startup = Starten met Windows
+settings-restore = Standaard herstellen
+settings-about = Over
+settings-exit = Afsluiten
+
+# Global Language Picker & Continents
+lang-picker-title = Taal
+lang-picker-heading = Wereldtalen ({ $total })
+lang-picker-restart-note = Bij het wijzigen van de taal start de app automatisch opnieuw en laadt alleen die taal.
+lang-picker-system = Systeem (Automatisch)
+lang-picker-system-detected = Systeem · { $name }
+lang-picker-close = Sluiten
+lang-picker-active-badge = Actief
+lang-picker-rtl-badge = RTL
+continent-all = Alle
+continent-europe = Europa
+continent-americas = Amerika
+continent-asia = Azië
+continent-africa = Afrika
+continent-oceania = Oceanië
+
+# Transform Picker Dialog
+picker-title = Omzetopties
+picker-heading = Omzetten ({ $count }/{ $total })
+picker-select-all = Alles selecteren
+picker-deselect-all = Niets selecteren
+picker-reset-order = Volgorde herstellen
+picker-hint-empty = Kies minstens 1 optie · 1: direct · 2+: menu
+picker-hint-default = 1 voert direct uit · 2+ opent menu · Alt+↑↓ herschikken
+picker-done = Gereed
+
+# Text Transforms
+transform-upper = HOOFDLETTERS
+transform-lower = kleine letters
+transform-title = Titelopmaak
+transform-sentence = Zinsopmaak
+transform-swap = Hoofd-/kleine letters omkeren
+transform-trim = Randspaties verwijderen
+transform-collapse = Herhaalde spaties samenvoegen
+transform-remove-blank-lines = Lege regels verwijderen
+transform-remove-breaks = Regeleinden verwijderen
+transform-join-lines = Regels samenvoegen
+transform-unique-lines = Dubbele regels verwijderen
+transform-sort-lines = Regels sorteren
+transform-reverse-lines = Regelvolgorde omkeren
+transform-normalize = Unicode normaliseren (NFC)
+transform-url-encode = URL coderen
+transform-url-decode = URL decoderen
+transform-html-escape = HTML escapen
+transform-html-unescape = HTML unescapen
+transform-base64-encode = Base64 coderen
+transform-base64-decode = Base64 decoderen
+
+# About & Legal Dialog
+about-window-title = Context Actions · Over en juridisch
+about-heading = Over en juridisch
+about-subtitle = Officiële bedrijfsidentiteit, juridische links en gegevensbeveiliging van Vellium Teknoloji Anonim Şirketi
+about-entity = Rechtspersoon
+about-website = Officiële website
+about-github = Officiële GitHub
+about-channel = Distributiekanaal
+about-sponsor = Steun het project
+about-msix-publisher = Windows MSIX-uitgever
+about-version = App-versie
+about-copy = Kopiëren
+about-copied = Gekopieerd
+about-privacy-title = Privacy en lokale beveiliging
+about-privacy-body = Deze app werkt standaard lokaal en offline. Er zijn geen netwerkverzoeken op de achtergrond, geen telemetrie, toetsregistratie, schermafbeeldingen of klembordgeschiedenis. Wachtwoordvelden blijven verborgen bij automatische selectie. Zoeken en Vertalen openen je browser alleen na een klik.
+about-store-source-title = Microsoft Store en officiële juridische bron
+about-store-source-link = Bedrijfsinformatie (officieel) →
+about-contacts-title = Officiële contactadressen
+about-contact-0 = Algemeen zakelijk contact en samenwerkingen
+about-contact-1 = Gebruikersondersteuning en hulp
+about-contact-2 = Privacybeleid, KVKK- en AVG-verzoeken
+about-contact-3 = Gebruiksvoorwaarden, EULA, auteursrecht en merk
+about-contact-4 = Beveiligingsbeleid en kwetsbaarheden melden
+about-contact-5 = Facturering, betalingen en abonnementen
+about-legal-title = Actuele juridische documenten (vellium.dev)
+about-legal-0 = Juridisch centrum
+about-legal-1 = Bedrijfsinformatie
+about-legal-2 = Privacybeleid
+about-legal-3 = Gebruiksvoorwaarden (EULA)
+about-legal-4 = Ondersteuningsbeleid
+about-legal-5 = Beveiligingsaanpak
+about-legal-6 = Melding van kwetsbaarheden
+about-legal-7 = KVKK-privacyverklaring
+about-legal-8 = Cookiebeleid
+about-legal-9 = Aanvaardbaar gebruik
+about-legal-10 = AI-gebruiksmelding
+about-legal-11 = Handelsmerkbeleid
+about-legal-12 = Verzoeken om persoonsgegevens
+about-legal-13 = Juridisch productcentrum
+about-legal-14 = Contact
+about-social-title = Officiële sociale media en community
+about-msrefs-title = Officiële Microsoft-referenties
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D en DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API voor Rust (windows-rs)
+about-licenses-title = Open-sourcelicenties van derden
+about-licenses-subtitle = Werkelijke Rust-afhankelijkheden en licentiemeldingen in deze app
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions-installatie
+installer-uninstall-title = Context Actions verwijderen
+installer-welcome-install = Setup installeert Context Actions { $ver } op deze computer.
+installer-welcome-upgrade = Setup werkt Context Actions bij van versie { $old } naar { $ver }.
+installer-cta-install = Installeren
+installer-cta-update = Bijwerken
+installer-options-btn = Opties
+installer-hide-btn = Verbergen
+installer-footer-caption = 100% lokale uitvoering · Geen telemetrie en volledige privacy.
+installer-language-label = Taal
+installer-dir-label = Installatiemap
+installer-browse-btn = Wijzigen...
+installer-opt-desktop = Snelkoppeling op bureaublad maken
+installer-opt-start-menu = Snelkoppeling in Startmenu maken
+installer-opt-autostart = Context Actions starten bij aanmelden
+installer-options-hint = Je kunt deze voorkeuren later aanpassen in de Instellingen van de app.
+installer-disk-space = Context Actions heeft ongeveer { $mb } MB schijfruimte nodig.
+installer-installing-title = Context Actions installeren...
+installer-updating-title = Context Actions bijwerken...
+installer-uninstalling-title = Context Actions verwijderen...
+installer-stage-validate = Doelmap valideren...
+installer-stage-stop = Actieve instantie sluiten...
+installer-stage-copy = Toepassingsbestanden kopiëren...
+installer-stage-shortcuts = Snelkoppelingen en Windows-registratie maken...
+installer-stage-finalize = Installatie voltooien...
+installer-stage-remove-shortcuts = Snelkoppelingen en registratie verwijderen...
+installer-stage-remove-files = Toepassingsbestanden opschonen...
+installer-done-title = Context Actions is gereed
+installer-done-desc = De installatie is voltooid. Selecteer tekst om de zwevende werkbalk direct te gebruiken.
+installer-close-btn = Sluiten
+installer-launch-btn = Context Actions starten
+installer-uninstall-heading = Context Actions verwijderen
+installer-uninstall-desc = Hiermee worden Context Actions { $ver } en snelkoppelingen van deze computer verwijderd.
+installer-uninstall-data-label = Ook mijn opgeslagen voorkeuren en instellingen verwijderen
+installer-uninstall-data-hint = Opgeslagen in HKCU\Software\Vellium\Context Actions Native. Bewaar ze bij herinstallatie.
+installer-cancel-btn = Annuleren
+installer-uninstall-btn = Verwijderen
+installer-uninstalled-title = Context Actions is verwijderd
+installer-uninstalled-kept-desc = De app is verwijderd. Je voorkeuren zijn bewaard voor herinstallatie.
+installer-uninstalled-deleted-desc = De app en alle lokale voorkeuren zijn van deze computer verwijderd.
+installer-failed-install-title = Installatie niet voltooid
+installer-failed-uninstall-title = Verwijderen niet voltooid
+installer-copy-details-btn = Details kopiëren
+installer-copied-btn = Gekopieerd
+installer-err-dir-access = Kon de doelmap niet maken of beschrijven. Kies een andere map.
+installer-err-copy-files = Kon bestanden niet kopiëren. Sluit Context Actions als deze actief is en probeer opnieuw.
+installer-err-shortcuts = Kon snelkoppelingen of Windows-registratie niet bijwerken. Wijzigingen zijn teruggedraaid.
+installer-err-remove-files = Kon bestanden niet verwijderen. Een bestand is mogelijk in gebruik of toegang geweigerd.
+installer-err-generic-install = Installatie kon niet worden voltooid door een systeemfout.
+installer-val-empty = De installatiemap mag niet leeg zijn.
+installer-val-control = Het installatiepad mag geen stuurtekens bevatten.
+installer-val-absolute = De installatiemap moet een absoluut pad zijn.
+installer-val-local-drive = De installatiemap moet een lokaal stationspad zijn (bijv. C:\...).
+installer-val-relative = Het pad mag geen relatieve (. of ..) segmenten bevatten.
+installer-val-trailing = Mapnamen mogen niet eindigen op een punt of spatie.
+installer-val-illegal-chars = De map bevat ongeldige Windows-padtekens.
+installer-val-reserved-device = Het pad mag geen gereserveerde Windows-apparaatnamen bevatten.
+installer-val-system-dir = Systeemmappen kunnen niet als installatiedoel worden gebruikt.
+installer-val-subfolder = Kies een eigen toepassingsmap in plaats van de hoofdmap van een station.
+installer-val-reparse = De installatiebestemming mag geen symbolische koppeling of mapkoppeling doorkruisen.

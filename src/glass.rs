@@ -286,6 +286,8 @@ impl Glass {
                 }
             };
             let write_init = (|| -> Result<TextFormats> {
+                let locale_w = crate::i18n::bcp47_wide();
+                let rtl = crate::i18n::is_rtl();
                 let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
                 let format = write.CreateTextFormat(
                     w!("Segoe UI Variable"),
@@ -294,10 +296,13 @@ impl Glass {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     12.0,
-                    w!(""),
+                    windows::core::PCWSTR(locale_w.as_ptr()),
                 )?;
                 format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
                 format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                if rtl {
+                    let _ = format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 let hub_format = write.CreateTextFormat(
                     w!("Segoe UI Variable"),
                     None,
@@ -305,11 +310,14 @@ impl Glass {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     11.5,
-                    w!(""),
+                    windows::core::PCWSTR(locale_w.as_ptr()),
                 )?;
                 hub_format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
                 hub_format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
                 hub_format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                if rtl {
+                    let _ = hub_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 let hub_ellipsis = write.CreateEllipsisTrimmingSign(&hub_format)?;
                 hub_format.SetTrimming(
                     &DWRITE_TRIMMING {
@@ -326,10 +334,13 @@ impl Glass {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     13.0,
-                    w!(""),
+                    windows::core::PCWSTR(locale_w.as_ptr()),
                 )?;
                 menu_format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
                 menu_format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                if rtl {
+                    let _ = menu_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 let pager_format = write.CreateTextFormat(
                     w!("Segoe UI Variable"),
                     None,
@@ -337,11 +348,15 @@ impl Glass {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     12.0,
-                    w!(""),
+                    windows::core::PCWSTR(locale_w.as_ptr()),
                 )?;
                 pager_format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
                 pager_format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
                 pager_format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                if rtl {
+                    let _ =
+                        pager_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 let subwheel_format = create_subwheel_format(&write)?;
                 let subhub_sub_format = create_subhub_sub_format(&write)?;
                 Ok(TextFormats {
@@ -413,13 +428,7 @@ impl Glass {
         let _ = self.compositor.Close();
     }
 
-    pub(super) fn draw(
-        &mut self,
-        toolbar: &Surface,
-        width: i32,
-        height: i32,
-        tr: bool,
-    ) -> Result<()> {
+    pub(super) fn draw(&mut self, toolbar: &Surface, width: i32, height: i32) -> Result<()> {
         if width <= 0 || height <= 0 {
             return Ok(());
         }
@@ -513,7 +522,6 @@ impl Glass {
                 logical_w,
                 logical_h,
                 offset,
-                tr,
                 use_backdrop,
             );
             let finish = interop.EndDraw();
@@ -530,7 +538,6 @@ impl Glass {
         logical_w: f32,
         logical_h: f32,
         offset: POINT,
-        tr: bool,
         use_backdrop: bool,
     ) -> Result<()> {
         let light = toolbar.light;
@@ -612,7 +619,6 @@ impl Glass {
                     toolbar,
                     logical_w,
                     logical_h,
-                    tr,
                     use_backdrop,
                     high_contrast,
                 );
@@ -876,7 +882,7 @@ impl Glass {
                     } else {
                         ink_enabled
                     });
-                    let hub_label: Vec<_> = active.label(tr, confirmed).encode_utf16().collect();
+                    let hub_label: Vec<_> = active.label(confirmed).encode_utf16().collect();
                     dc.DrawText(
                         &hub_label,
                         &self.hub_format,
@@ -971,7 +977,7 @@ impl Glass {
                     }
                 }
                 if toolbar.content != 1 {
-                    let label: Vec<_> = action.label(tr, confirmed).encode_utf16().collect();
+                    let label: Vec<_> = action.label(confirmed).encode_utf16().collect();
                     let (text_top, text_bottom) = if toolbar.content == 2 {
                         if wheel_mode { (0.0, 62.0) } else { (0.0, 64.0) }
                     } else if wheel_mode {
@@ -1276,7 +1282,7 @@ unsafe fn draw_pagination(
             DWRITE_MEASURING_MODE_NATURAL,
         );
 
-        for button in [pager.previous, pager.next] {
+        for button in [&pager.previous, &pager.next] {
             let is_hover = button.enabled && hovered == Some(button.hit);
             let box_rect = rect(
                 button.left as f32,
@@ -1454,7 +1460,6 @@ unsafe fn draw_subwheel(
     toolbar: &Surface,
     logical_w: f32,
     logical_h: f32,
-    tr: bool,
     use_backdrop: bool,
     high_contrast: bool,
 ) {
@@ -1711,9 +1716,7 @@ unsafe fn draw_subwheel(
         brush.SetColor(&hub_rim);
         target.DrawEllipse(&hub, brush, if back_hovered { 1.6 } else { 1.0 }, None);
 
-        let back_label: Vec<u16> = if tr { "‹ Geri" } else { "‹ Back" }
-            .encode_utf16()
-            .collect();
+        let back_label: Vec<u16> = crate::i18n::t("panel-back").encode_utf16().collect();
         let back_color = if high_contrast && back_hovered {
             colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0)
         } else {
@@ -1872,7 +1875,7 @@ mod tests {
                 toolbar.transparent = transparency_enabled();
                 toolbar.actions = vec![Action::Cut, Action::Copy, Action::Paste, Action::Delete];
                 toolbar.enabled = vec![Action::Copy];
-                let first = surface.draw(&toolbar, 320, 64, true);
+                let first = surface.draw(&toolbar, 320, 64);
                 toolbar.panel = Some(super::super::Panel {
                     kind: 4,
                     items: vec![(2, "Düz metin olarak kopyala".into())],
@@ -1886,13 +1889,13 @@ mod tests {
                     width: 320,
                     radial_subwheel: false,
                 });
-                let second = surface.draw(&toolbar, 320, 110, true);
+                let second = surface.draw(&toolbar, 320, 110);
                 toolbar.radial = true;
                 toolbar.panel = None;
-                let small_wheel = surface.draw(&toolbar, 183, 183, true);
-                let large_wheel = surface.draw(&toolbar, 239, 239, true);
+                let small_wheel = surface.draw(&toolbar, 183, 183);
+                let large_wheel = surface.draw(&toolbar, 239, 239);
                 toolbar.high_contrast = true;
-                let high_contrast_wheel = surface.draw(&toolbar, 239, 239, true);
+                let high_contrast_wheel = surface.draw(&toolbar, 239, 239);
                 toolbar.high_contrast = false;
                 toolbar.panel = Some(super::super::Panel {
                     kind: 4,
@@ -1907,7 +1910,7 @@ mod tests {
                     width: 260,
                     radial_subwheel: true,
                 });
-                let subwheel = surface.draw(&toolbar, 260, 260, true);
+                let subwheel = surface.draw(&toolbar, 260, 260);
                 surface.detach();
                 first
                     .and(second)

@@ -2,7 +2,7 @@
 //! identity, official contact addresses, bilingual live legal links, social links,
 //! Microsoft platform references, and real Rust dependency license notices.
 use super::{
-    menu,
+    i18n, menu,
     ui_common::{
         DibBuffer, apply_amoled_chrome, colorref_to_d2d, draw_app_emblem, high_contrast_enabled,
         rgba_u8 as rgba,
@@ -78,144 +78,121 @@ const VELLIUM_SVG_PATH: &str = "M53 8745 c-34 -24 -29 -64 12 -112 52 -61 101 -80
 struct ContactEntry {
     email: &'static str,
     mailto: &'static str,
-    tr_desc: &'static str,
-    en_desc: &'static str,
+    desc_key: &'static str,
 }
 
 const CONTACTS: [ContactEntry; 6] = [
     ContactEntry {
         email: "contact@vellium.dev",
         mailto: "mailto:contact@vellium.dev",
-        tr_desc: "Genel kurumsal iletişim ve iş birliği",
-        en_desc: "General corporate contact & partnerships",
+        desc_key: "about-contact-0",
     },
     ContactEntry {
         email: "support@vellium.dev",
         mailto: "mailto:support@vellium.dev",
-        tr_desc: "Kullanıcı desteği ve yardım talepleri",
-        en_desc: "User support & help inquiries",
+        desc_key: "about-contact-1",
     },
     ContactEntry {
         email: "privacy@vellium.dev",
         mailto: "mailto:privacy@vellium.dev",
-        tr_desc: "Gizlilik politikası, KVKK ve GDPR talepleri",
-        en_desc: "Privacy policy, KVKK & GDPR requests",
+        desc_key: "about-contact-2",
     },
     ContactEntry {
         email: "legal@vellium.dev",
         mailto: "mailto:legal@vellium.dev",
-        tr_desc: "Kullanım koşulları, EULA, telif ve marka",
-        en_desc: "Terms of use, EULA, copyright & trademark",
+        desc_key: "about-contact-3",
     },
     ContactEntry {
         email: "security@vellium.dev",
         mailto: "mailto:security@vellium.dev",
-        tr_desc: "Güvenlik politikası ve açık bildirimi",
-        en_desc: "Security policy & vulnerability disclosure",
+        desc_key: "about-contact-4",
     },
     ContactEntry {
         email: "billing@vellium.dev",
         mailto: "mailto:billing@vellium.dev",
-        tr_desc: "Faturalama, ödeme ve abonelik talepleri",
-        en_desc: "Billing, payment & subscription inquiries",
+        desc_key: "about-contact-5",
     },
 ];
 
 struct LegalEntry {
-    tr_label: &'static str,
-    en_label: &'static str,
+    label_key: &'static str,
     tr_url: &'static str,
     en_url: &'static str,
 }
 
 const LEGAL_LINKS: [LegalEntry; 15] = [
     LegalEntry {
-        tr_label: "Yasal Merkez",
-        en_label: "Legal Hub",
+        label_key: "about-legal-0",
         tr_url: "https://vellium.dev/tr/yasal",
         en_url: "https://vellium.dev/en/legal",
     },
     LegalEntry {
-        tr_label: "Şirket Bilgileri (Yetkili Kaynak)",
-        en_label: "Company Information",
+        label_key: "about-legal-1",
         tr_url: "https://vellium.dev/tr/yasal/sirket-bilgileri",
         en_url: "https://vellium.dev/en/legal/company-information",
     },
     LegalEntry {
-        tr_label: "Gizlilik Politikası",
-        en_label: "Privacy Policy",
+        label_key: "about-legal-2",
         tr_url: "https://vellium.dev/tr/yasal/gizlilik-politikasi",
         en_url: "https://vellium.dev/en/legal/privacy",
     },
     LegalEntry {
-        tr_label: "Hizmet Koşulları (Terms / EULA)",
-        en_label: "Terms of Service (EULA)",
+        label_key: "about-legal-3",
         tr_url: "https://vellium.dev/tr/yasal/hizmet-kosullari",
         en_url: "https://vellium.dev/en/legal/terms",
     },
     LegalEntry {
-        tr_label: "Destek Politikası",
-        en_label: "Support Policy",
+        label_key: "about-legal-4",
         tr_url: "https://vellium.dev/tr/yasal/destek-politikasi",
         en_url: "https://vellium.dev/en/legal/support",
     },
     LegalEntry {
-        tr_label: "Güvenlik Yaklaşımı",
-        en_label: "Security Approach",
+        label_key: "about-legal-5",
         tr_url: "https://vellium.dev/tr/yasal/guvenlik-yaklasimi",
         en_url: "https://vellium.dev/en/legal/security",
     },
     LegalEntry {
-        tr_label: "Güvenlik Açığı Bildirimi",
-        en_label: "Security Disclosure",
+        label_key: "about-legal-6",
         tr_url: "https://vellium.dev/tr/yasal/guvenlik-acigi-bildirimi",
         en_url: "https://vellium.dev/en/legal/security-disclosure",
     },
     LegalEntry {
-        tr_label: "KVKK Aydınlatma Metni",
-        en_label: "KVKK Privacy Notice",
+        label_key: "about-legal-7",
         tr_url: "https://vellium.dev/tr/yasal/kvkk-aydinlatma-metni",
         en_url: "https://vellium.dev/en/legal/kvkk-notice",
     },
     LegalEntry {
-        tr_label: "Çerez Politikası",
-        en_label: "Cookie Policy",
+        label_key: "about-legal-8",
         tr_url: "https://vellium.dev/tr/yasal/cerez-politikasi",
         en_url: "https://vellium.dev/en/legal/cookies",
     },
     LegalEntry {
-        tr_label: "Kabul Edilebilir Kullanım",
-        en_label: "Acceptable Use",
+        label_key: "about-legal-9",
         tr_url: "https://vellium.dev/tr/yasal/kabul-edilebilir-kullanim",
         en_url: "https://vellium.dev/en/legal/acceptable-use",
     },
     LegalEntry {
-        tr_label: "Yapay Zeka Kullanım Bildirimi",
-        en_label: "AI Usage Notice",
+        label_key: "about-legal-10",
         tr_url: "https://vellium.dev/tr/yasal/yapay-zeka-kullanim-bildirimi",
         en_url: "https://vellium.dev/en/legal/ai-usage",
     },
     LegalEntry {
-        tr_label: "Ticari Marka Politikası",
-        en_label: "Trademark Policy",
+        label_key: "about-legal-11",
         tr_url: "https://vellium.dev/tr/yasal/ticari-marka-politikasi",
         en_url: "https://vellium.dev/en/legal/trademark",
     },
     LegalEntry {
-        tr_label: "Kişisel Veri Başvuruları",
-        en_label: "Personal Data Requests",
+        label_key: "about-legal-12",
         tr_url: "https://vellium.dev/tr/yasal/kisisel-veri-basvurulari",
         en_url: "https://vellium.dev/en/legal/data-requests",
     },
     LegalEntry {
-        tr_label: "Ürün Bazlı Yasal Merkez",
-        en_label: "Product Legal Hub",
+        label_key: "about-legal-13",
         tr_url: "https://vellium.dev/tr/yasal/urunler",
         en_url: "https://vellium.dev/en/legal/products",
     },
     LegalEntry {
-        tr_label: "İletişim",
-        en_label: "Contact",
+        label_key: "about-legal-14",
         tr_url: "https://vellium.dev/tr/iletisim",
         en_url: "https://vellium.dev/en/contact",
     },
@@ -262,35 +239,29 @@ const SOCIAL_LINKS: [SocialEntry; 8] = [
 ];
 
 struct RefEntry {
-    tr_label: &'static str,
-    en_label: &'static str,
+    label_key: &'static str,
     url: &'static str,
 }
 
 const MICROSOFT_REFS: [RefEntry; 5] = [
     RefEntry {
-        tr_label: "Microsoft Learn · Windows UI Automation",
-        en_label: "Microsoft Learn · Windows UI Automation",
+        label_key: "about-msref-0",
         url: "https://learn.microsoft.com/windows/win32/winauto/entry-uiauto-win32",
     },
     RefEntry {
-        tr_label: "Microsoft Learn · Windows Composition Görsel Katmanı",
-        en_label: "Microsoft Learn · Windows Composition Visual Layer",
+        label_key: "about-msref-1",
         url: "https://learn.microsoft.com/windows/apps/desktop/modernize/ui/visual-layer-in-desktop-apps",
     },
     RefEntry {
-        tr_label: "Microsoft Learn · Direct2D ve DirectWrite",
-        en_label: "Microsoft Learn · Direct2D & DirectWrite",
+        label_key: "about-msref-2",
         url: "https://learn.microsoft.com/windows/win32/direct2d/direct2d-portal",
     },
     RefEntry {
-        tr_label: "Microsoft Learn · Desktop Window Manager (DWM)",
-        en_label: "Microsoft Learn · Desktop Window Manager (DWM)",
+        label_key: "about-msref-3",
         url: "https://learn.microsoft.com/windows/win32/dwm/dwm-overview",
     },
     RefEntry {
-        tr_label: "Microsoft Learn · Rust için Windows API (windows-rs)",
-        en_label: "Microsoft Learn · Windows API for Rust (windows-rs)",
+        label_key: "about-msref-4",
         url: "https://learn.microsoft.com/windows/dev-environment/rust/overview",
     },
 ];
@@ -303,7 +274,7 @@ struct LicenseEntry {
     url: Option<&'static str>,
 }
 
-const LICENSES: [LicenseEntry; 8] = [
+const LICENSES: [LicenseEntry; 10] = [
     LicenseEntry {
         name: "windows",
         version: "v0.62.2",
@@ -324,6 +295,20 @@ const LICENSES: [LicenseEntry; 8] = [
         license: "MIT / Apache-2.0",
         author: "© Microsoft Corporation",
         url: Some("https://crates.io/crates/windows-numerics"),
+    },
+    LicenseEntry {
+        name: "fluent-bundle",
+        version: "v0.16.0",
+        license: "MIT / Apache-2.0",
+        author: "© Project Fluent Contributors",
+        url: Some("https://crates.io/crates/fluent-bundle"),
+    },
+    LicenseEntry {
+        name: "unic-langid",
+        version: "v0.9.6",
+        license: "MIT / Apache-2.0",
+        author: "© UNIC Contributors",
+        url: Some("https://crates.io/crates/unic-langid"),
     },
     LicenseEntry {
         name: "base64",
@@ -426,7 +411,7 @@ struct Layout {
     social_cards: [LogicalRect; 8],
     ms_panel: LogicalRect,
     ms_rows: [LogicalRect; 5],
-    license_cards: [LogicalRect; 8],
+    license_cards: [LogicalRect; 10],
     contacts_title_y: f32,
     legal_title_y: f32,
     social_title_y: f32,
@@ -524,7 +509,7 @@ fn compute_layout() -> Layout {
     let col4_w = (total_w - col4_gap * 3.0) / 4.0;
     let lic_h = 72.0;
     let lic_row_gap = 10.0;
-    let mut license_cards = [LogicalRect::new(0.0, 0.0, 0.0, 0.0); 8];
+    let mut license_cards = [LogicalRect::new(0.0, 0.0, 0.0, 0.0); 10];
     for (i, slot) in license_cards.iter_mut().enumerate() {
         let col = (i % 4) as f32;
         let row = (i / 4) as f32;
@@ -533,7 +518,8 @@ fn compute_layout() -> Layout {
         *slot = LogicalRect::new(x, y, col4_w, lic_h);
     }
 
-    let content_height = licenses_top + 2.0 * lic_h + lic_row_gap + 24.0;
+    let lic_rows = LICENSES.len().div_ceil(4) as f32;
+    let content_height = licenses_top + lic_rows * lic_h + (lic_rows - 1.0) * lic_row_gap + 24.0;
     Layout {
         hero_left,
         hero_right,
@@ -675,7 +661,7 @@ pub(super) fn open(owner: HWND) {
                 work.top + ((work.bottom - work.top - win_h) / 2).max(0),
             )
         };
-        let title = menu::wide(window_title(menu::tr()));
+        let title = menu::wide(&i18n::t("about-window-title"));
 
         STATE.with(|cell| {
             let mut st = cell.borrow_mut();
@@ -728,7 +714,7 @@ pub(super) fn open(owner: HWND) {
 pub(super) fn refresh_language() {
     let hwnd = DIALOG.with(Cell::get);
     if !hwnd.is_invalid() {
-        let title = menu::wide(window_title(menu::tr()));
+        let title = menu::wide(&i18n::t("about-window-title"));
         // SAFETY: Updates only our owned About HWND on the UI thread.
         unsafe {
             let _ = SetWindowTextW(hwnd, PCWSTR(title.as_ptr()));
@@ -742,14 +728,6 @@ pub(super) fn close() {
     if !hwnd.is_invalid() {
         // SAFETY: Destroys only our owned About HWND on the UI thread.
         let _ = unsafe { DestroyWindow(hwnd) };
-    }
-}
-
-fn window_title(tr: bool) -> &'static str {
-    if tr {
-        "Context Actions · Hakkında ve Yasal Bilgiler"
-    } else {
-        "Context Actions · About & Legal"
     }
 }
 
@@ -912,7 +890,7 @@ fn scroll_hit_into_view(scroll: f32, viewport_h: f32, hit: Hit) -> f32 {
 }
 
 fn trigger_hit(hwnd: HWND, hit: Hit) {
-    let tr = menu::tr();
+    let tr = i18n::uses_turkish_legal_urls();
     match hit {
         Hit::SiteLink => menu::open_external(hwnd, SITE_URL),
         Hit::GitHubLink => menu::open_external(hwnd, GITHUB_ORG_URL),
@@ -1506,6 +1484,8 @@ impl AboutPainter {
                 },
                 None,
             )?;
+            let locale_w = i18n::bcp47_wide();
+            let rtl = i18n::is_rtl();
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let make = |family: PCWSTR,
                         size: f32,
@@ -1520,9 +1500,12 @@ impl AboutPainter {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     size,
-                    w!(""),
+                    PCWSTR(locale_w.as_ptr()),
                 )?;
                 fmt.SetTextAlignment(align)?;
+                if rtl {
+                    let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                }
                 fmt.SetParagraphAlignment(if wrap {
                     DWRITE_PARAGRAPH_ALIGNMENT_NEAR
                 } else {
@@ -1941,14 +1924,7 @@ impl AboutPainter {
         }
     }
 
-    fn draw_copy_pill(
-        &self,
-        bounds: D2D_RECT_F,
-        hovered: bool,
-        copied: bool,
-        tr: bool,
-        p: &Palette,
-    ) {
+    fn draw_copy_pill(&self, bounds: D2D_RECT_F, hovered: bool, copied: bool, p: &Palette) {
         let (fill, border, text_color) = if copied {
             (p.copied_bg, p.copied_border, p.copied_text)
         } else if hovered {
@@ -1957,14 +1933,8 @@ impl AboutPainter {
             (p.inset, p.border, p.muted)
         };
         self.round_box(bounds, 6.0, fill, border);
-        let label = if copied {
-            if tr { "Kopyalandı" } else { "Copied" }
-        } else if tr {
-            "Kopyala"
-        } else {
-            "Copy"
-        };
-        self.text(label, &self.center_small_fmt, bounds, text_color);
+        let label = i18n::t(if copied { "about-copied" } else { "about-copy" });
+        self.text(&label, &self.center_small_fmt, bounds, text_color);
     }
 
     fn paint(&mut self, dc: HDC, client: RECT) -> bool {
@@ -1995,7 +1965,6 @@ impl AboutPainter {
                 st.viewport_h,
             )
         });
-        let tr = menu::tr();
         let p = current_palette();
         let l = layout();
 
@@ -2016,21 +1985,13 @@ impl AboutPainter {
 
             // Header
             self.text(
-                if tr {
-                    "Hakkında ve Yasal Bilgiler"
-                } else {
-                    "About & Legal"
-                },
+                &i18n::t("about-heading"),
                 &self.title_fmt,
                 d2d_rect(PAD_X, 16.0 - scroll, CONTENT_RIGHT, 44.0 - scroll),
                 p.text,
             );
             self.text(
-                if tr {
-                    "Vellium Teknoloji Anonim Şirketi resmi kurumsal kimliği, yasal bağlantılar ve veri güvenliği taahhüdü"
-                } else {
-                    "Official corporate identity, legal links, and data security commitment of Vellium Teknoloji Anonim Şirketi"
-                },
+                &i18n::t("about-subtitle"),
                 &self.small_fmt,
                 d2d_rect(PAD_X, 46.0 - scroll, CONTENT_RIGHT, 66.0 - scroll),
                 p.muted,
@@ -2069,11 +2030,7 @@ impl AboutPainter {
             let c2 = hl.left + 272.0;
             // Row A
             self.text(
-                if tr {
-                    "Şirket Ünvanı"
-                } else {
-                    "Legal Entity"
-                },
+                &i18n::t("about-entity"),
                 &self.small_fmt,
                 d2d_rect(c1, hl.top + 72.0, c2 - 12.0, hl.top + 88.0),
                 p.subtle,
@@ -2085,11 +2042,7 @@ impl AboutPainter {
                 p.text,
             );
             self.text(
-                if tr {
-                    "Resmi Web Sitesi"
-                } else {
-                    "Official Website"
-                },
+                &i18n::t("about-website"),
                 &self.small_fmt,
                 d2d_rect(c2, hl.top + 72.0, hl.right - 18.0, hl.top + 88.0),
                 p.subtle,
@@ -2109,11 +2062,7 @@ impl AboutPainter {
 
             // Row B
             self.text(
-                if tr {
-                    "Resmi Kuruluş Deposu"
-                } else {
-                    "Official GitHub"
-                },
+                &i18n::t("about-github"),
                 &self.small_fmt,
                 d2d_rect(c1, hl.top + 118.0, c2 - 12.0, hl.top + 134.0),
                 p.subtle,
@@ -2133,11 +2082,7 @@ impl AboutPainter {
 
             if menu::is_msix_packaged() {
                 self.text(
-                    if tr {
-                        "Dağıtım Kanalı"
-                    } else {
-                        "Distribution Channel"
-                    },
+                    &i18n::t("about-channel"),
                     &self.small_fmt,
                     d2d_rect(c2, hl.top + 118.0, hl.right - 18.0, hl.top + 134.0),
                     p.subtle,
@@ -2150,11 +2095,7 @@ impl AboutPainter {
                 );
             } else {
                 self.text(
-                    if tr {
-                        "Projeyi Destekle"
-                    } else {
-                        "Support the Project"
-                    },
+                    &i18n::t("about-sponsor"),
                     &self.small_fmt,
                     d2d_rect(c2, hl.top + 118.0, hl.right - 18.0, hl.top + 134.0),
                     p.subtle,
@@ -2175,11 +2116,7 @@ impl AboutPainter {
 
             // Row C
             self.text(
-                if tr {
-                    "Windows MSIX Yayıncı"
-                } else {
-                    "Windows MSIX Publisher"
-                },
+                &i18n::t("about-msix-publisher"),
                 &self.small_fmt,
                 d2d_rect(c1, hl.top + 164.0, c2 - 12.0, hl.top + 180.0),
                 p.subtle,
@@ -2198,11 +2135,7 @@ impl AboutPainter {
             );
 
             self.text(
-                if tr {
-                    "Uygulama Sürümü"
-                } else {
-                    "Application Version"
-                },
+                &i18n::t("about-version"),
                 &self.small_fmt,
                 d2d_rect(c2, hl.top + 164.0, hl.right - 18.0, hl.top + 180.0),
                 p.subtle,
@@ -2248,7 +2181,6 @@ impl AboutPainter {
                 l.copy_sig.to_d2d(scroll),
                 hover == Some(Hit::CopySignature),
                 copied_key == Some(0),
-                tr,
                 &p,
             );
 
@@ -2257,11 +2189,7 @@ impl AboutPainter {
             self.round_box(hr, 12.0, p.card, p.border);
             self.draw_shield_icon(hr.left + 16.0, hr.top + 18.0, p.accent);
             self.text(
-                if tr {
-                    "Gizlilik ve Yerel Güvenlik Mimarisi"
-                } else {
-                    "Privacy & Local Security"
-                },
+                &i18n::t("about-privacy-title"),
                 &self.small_bold_fmt,
                 d2d_rect(
                     hr.left + 35.0,
@@ -2272,13 +2200,14 @@ impl AboutPainter {
                 p.text,
             );
             self.text(
-                if tr {
-                    "Bu uygulama yerel ve çevrimdışı öncelikli çalışır. Arka planda ağ isteği, telemetri, tuş kaydı, ekran görüntüsü veya pano geçmişi yoktur. Parola alanlarında otomatik araç çubuğu kapatılır ve parola okunmaz. Ara ve Çevir işlemleri yalnızca siz tıkladığınızda varsayılan tarayıcınızda açılır."
-                } else {
-                    "This application runs local-first and offline by default. It performs no background network requests, telemetry, keystroke logging, screenshots, or clipboard history. Password fields stay hidden during automatic selection without reading passwords. Search and Translate open your default browser only on click."
-                },
+                &i18n::t("about-privacy-body"),
                 &self.body_wrap_fmt,
-                d2d_rect(hr.left + 16.0, hr.top + 44.0, hr.right - 16.0, hr.bottom - 82.0),
+                d2d_rect(
+                    hr.left + 16.0,
+                    hr.top + 44.0,
+                    hr.right - 16.0,
+                    hr.bottom - 82.0,
+                ),
                 p.muted,
             );
             let cb = l.company_box.to_d2d(scroll);
@@ -2295,21 +2224,13 @@ impl AboutPainter {
                 if cb_hover { p.hover_icon } else { p.accent },
             );
             self.text(
-                if tr {
-                    "Microsoft Store ve Yasal Yetkili Kaynak"
-                } else {
-                    "Microsoft Store & Legal Source"
-                },
+                &i18n::t("about-store-source-title"),
                 &self.small_bold_fmt,
                 d2d_rect(cb.left + 30.0, cb.top + 9.0, cb.right - 10.0, cb.top + 28.0),
                 if cb_hover { p.hover_text } else { p.text },
             );
             self.text(
-                if tr {
-                    "Şirket Bilgileri (Yetkili Kaynak) →"
-                } else {
-                    "Company Information (Authoritative) →"
-                },
+                &i18n::t("about-store-source-link"),
                 &self.small_fmt,
                 d2d_rect(
                     cb.left + 30.0,
@@ -2322,11 +2243,7 @@ impl AboutPainter {
 
             // Section 2: Official Corporate Contact Addresses (6 @vellium.dev)
             self.text(
-                if tr {
-                    "Resmi Kurumsal İletişim Adresleri"
-                } else {
-                    "Official Corporate Contact Addresses"
-                },
+                &i18n::t("about-contacts-title"),
                 &self.section_fmt,
                 d2d_rect(
                     PAD_X,
@@ -2371,11 +2288,10 @@ impl AboutPainter {
                     l.contact_copies[i].to_d2d(scroll),
                     copy_hovered,
                     copied_key == Some((i + 1) as u8),
-                    tr,
                     &p,
                 );
                 self.text(
-                    if tr { item.tr_desc } else { item.en_desc },
+                    &i18n::t(item.desc_key),
                     &self.small_fmt,
                     d2d_rect(
                         card.left + 12.0,
@@ -2393,11 +2309,7 @@ impl AboutPainter {
 
             // Section 3: Live Legal Documents (15 verified vellium.dev URLs)
             self.text(
-                if tr {
-                    "Canlı Yasal Belgeler (vellium.dev)"
-                } else {
-                    "Live Legal Documents (vellium.dev)"
-                },
+                &i18n::t("about-legal-title"),
                 &self.section_fmt,
                 d2d_rect(
                     PAD_X,
@@ -2417,7 +2329,7 @@ impl AboutPainter {
                     if hovered { p.border_hover } else { p.border },
                 );
                 self.text(
-                    if tr { item.tr_label } else { item.en_label },
+                    &i18n::t(item.label_key),
                     &self.body_fmt,
                     d2d_rect(card.left + 13.0, card.top, card.right - 28.0, card.bottom),
                     if hovered { p.hover_text } else { p.text },
@@ -2431,11 +2343,7 @@ impl AboutPainter {
 
             // Section 4: Social & Community (left) + Official Microsoft Reference Resources (right)
             self.text(
-                if tr {
-                    "Resmi Sosyal Medya ve Topluluk"
-                } else {
-                    "Official Social & Community"
-                },
+                &i18n::t("about-social-title"),
                 &self.section_fmt,
                 d2d_rect(
                     PAD_X,
@@ -2468,11 +2376,7 @@ impl AboutPainter {
             }
 
             self.text(
-                if tr {
-                    "Resmi Microsoft Başvuru Kaynakları"
-                } else {
-                    "Official Microsoft Reference Resources"
-                },
+                &i18n::t("about-msrefs-title"),
                 &self.section_fmt,
                 d2d_rect(
                     l.ms_panel.left,
@@ -2507,7 +2411,7 @@ impl AboutPainter {
                     );
                 }
                 self.text(
-                    if tr { item.tr_label } else { item.en_label },
+                    &i18n::t(item.label_key),
                     &self.small_fmt,
                     d2d_rect(row.left + 10.0, row.top, row.right - 26.0, row.bottom),
                     if hovered { p.hover_text } else { p.muted },
@@ -2521,11 +2425,7 @@ impl AboutPainter {
 
             // Section 5: Third-Party Open Source Licenses (real Rust dependencies + upstream notice)
             self.text(
-                if tr {
-                    "Üçüncü Taraf Açık Kaynak Lisansları"
-                } else {
-                    "Third-Party Open Source Licenses"
-                },
+                &i18n::t("about-licenses-title"),
                 &self.section_fmt,
                 d2d_rect(
                     PAD_X,
@@ -2536,11 +2436,7 @@ impl AboutPainter {
                 p.text,
             );
             self.text(
-                if tr {
-                    "Bu uygulamada kullanılan gerçek Rust bağımlılıkları ve lisans bildirimleri"
-                } else {
-                    "Actual Rust dependencies and license notices used in this application"
-                },
+                &i18n::t("about-licenses-subtitle"),
                 &self.small_fmt,
                 d2d_rect(
                     PAD_X,

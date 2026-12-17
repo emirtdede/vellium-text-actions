@@ -6,7 +6,9 @@ publish = false
 
 [dependencies]
 base64 = '=0.22.1'
+fluent-bundle = '=0.16.0'
 html-escape = '=0.2.13'
+unic-langid = '=0.9.6'
 unicode-normalization = '=0.1.26'
 unicode-segmentation = '=1.13.3'
 windows-core = '=0.62.2'

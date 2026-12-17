@@ -1,0 +1,258 @@
+# Context Actions - Svenska (sv)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Pausad)
+tray-settings = Inställningar
+tray-enabled = Aktiverad
+tray-about = Om
+tray-exit = Avsluta
+toast-save-failed = Inställningen kunde inte sparas.
+toast-hotkey-conflict = Kortkommandot Ctrl+Alt+Skift+Mellanslag används redan av en annan app.
+toast-startup-failed = Det gick inte att uppdatera Windows-autostart.
+toast-replace-copied = Omvandlad text kopierades till urklipp. Tryck Ctrl+V för att klistra in.
+toast-replace-failed = Texten kunde inte ersättas eller kopieras.
+toast-plain-copied = Oformaterad text kopierad till urklipp.
+toast-plain-failed = Kunde inte kopiera texten till urklipp.
+toast-lang-preflight-failed = Det valda språkpaketet kunde inte verifieras. Nuvarande språk behålls.
+toast-lang-restart-failed = Kunde inte starta om Context Actions automatiskt. Föregående språk återställdes.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Klipp ut
+action-copy = Kopiera
+action-copied = Kopierad
+action-paste = Klistra in
+action-delete = Ta bort
+action-search = Sök
+action-translate = Översätt
+action-transform = Omvandla
+action-more = Mer
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Tillbaka
+panel-prev = ‹ Föregående
+panel-next = Nästa ›
+panel-copy-plain = Kopiera som oformaterad text
+panel-copy-plain-radial =
+    Kopiera
+    ren text
+panel-transform-more = Omvandla ›
+panel-open-link = Öppna länk
+panel-open-link-radial =
+    Öppna
+    länk
+panel-translate-online = Översätt (online)
+panel-settings = Inställningar
+panel-stats = { $words } ord · { $chars } tecken · { $lines } { $lines ->
+    [one] rad
+   *[other] rader
+}
+panel-stats-radial =
+    { $words } ord
+    { $chars } tkn · { $lines } rad
+
+# Settings Window
+settings-window-title = Context Actions · Inställningar
+settings-section-toolbar = Verktygsfält
+settings-section-appearance = Utseende
+settings-section-behavior = Beteende
+settings-section-visible = Synliga åtgärder
+settings-section-preview = Förhandsgranskning
+settings-auto-saved = Sparas automatiskt
+settings-backdrop = Bakgrund
+settings-field-theme = Tema
+settings-field-language = Språk
+settings-field-layout = Layout
+settings-field-content = Knappinnehåll
+settings-field-size = Storlek
+settings-field-search = Sökmotor
+settings-field-translation = Översättningstjänst och språk
+settings-field-transform = Omvandla-knapp
+settings-theme-glass = Windows-glas
+settings-theme-amoled = AMOLED-svart
+settings-theme-white = Rent vitt
+settings-theme-mica = Matt glas (Mica)
+settings-theme-acrylic = Frostat glas (Acrylic)
+settings-theme-gray = Mörkgrå
+settings-layout-horizontal = Horisontell
+settings-layout-radial = Cirkelmeny
+settings-content-both = Ikon och text
+settings-content-icon = Endast ikon
+settings-content-label = Endast text
+settings-size-xs = Mycket liten
+settings-size-sm = Liten
+settings-size-md = Normal
+settings-size-lg = Stor
+settings-size-xl = Mycket stor
+settings-search-ask = Fråga varje gång
+settings-translate-google-tr = Google Översätt → Turkiska
+settings-translate-google-en = Google Översätt → Engelska
+settings-translate-deepl-tr = DeepL → Turkiska
+settings-translate-deepl-en = DeepL → Engelska
+settings-transform-none = Inga (0) · Anpassa
+settings-transform-all = Alla ({ $total }) · Anpassa
+settings-transform-selected = { $count } valda · { $first }
+settings-enabled = Aktiverad
+settings-startup = Starta med Windows
+settings-restore = Återställ standard
+settings-about = Om
+settings-exit = Avsluta
+
+# Global Language Picker & Continents
+lang-picker-title = Språk
+lang-picker-heading = Globala språk ({ $total })
+lang-picker-restart-note = När du byter språk startas appen om automatiskt och laddar endast det valda språket.
+lang-picker-system = System (Automatiskt)
+lang-picker-system-detected = System · { $name }
+lang-picker-close = Stäng
+lang-picker-active-badge = Aktivt
+lang-picker-rtl-badge = RTL
+continent-all = Alla
+continent-europe = Europa
+continent-americas = Amerika
+continent-asia = Asien
+continent-africa = Afrika
+continent-oceania = Oceanien
+
+# Transform Picker Dialog
+picker-title = Omvandlingsalternativ
+picker-heading = Omvandla ({ $count }/{ $total })
+picker-select-all = Markera alla
+picker-deselect-all = Avmarkera alla
+picker-reset-order = Återställ ordning
+picker-hint-empty = Välj minst 1 alternativ · 1: direkt · 2+: meny
+picker-hint-default = 1 körs direkt · 2+ öppnar meny · Alt+↑↓ ändra ordning
+picker-done = Klar
+
+# Text Transforms
+transform-upper = VERSALER
+transform-lower = gemener
+transform-title = Rubrikformat
+transform-sentence = Meningsformat
+transform-swap = Byt skiftläge
+transform-trim = Ta bort kantblanksteg
+transform-collapse = Komprimera upprepade blanksteg
+transform-remove-blank-lines = Ta bort tomma rader
+transform-remove-breaks = Ta bort radbrytningar
+transform-join-lines = Slå samman rader
+transform-unique-lines = Ta bort dubblettrader
+transform-sort-lines = Sortera rader
+transform-reverse-lines = Omvänd radordning
+transform-normalize = Normalisera Unicode (NFC)
+transform-url-encode = URL-koda
+transform-url-decode = URL-avkoda
+transform-html-escape = HTML-escape
+transform-html-unescape = HTML-unescape
+transform-base64-encode = Base64-koda
+transform-base64-decode = Base64-avkoda
+
+# About & Legal Dialog
+about-window-title = Context Actions · Om och juridisk information
+about-heading = Om och juridisk information
+about-subtitle = Officiell företagsidentitet, juridiska länkar och datasäkerhetsåtagande från Vellium Teknoloji Anonim Şirketi
+about-entity = Juridisk person
+about-website = Officiell webbplats
+about-github = Officiell GitHub
+about-channel = Distributionskanal
+about-sponsor = Stöd projektet
+about-msix-publisher = Windows MSIX-utgivare
+about-version = Appversion
+about-copy = Kopiera
+about-copied = Kopierad
+about-privacy-title = Integritet och lokal säkerhet
+about-privacy-body = Appen körs lokalt och offline som standard. Den gör inga bakgrundsförfrågningar via nätverk, ingen telemetri, tangentloggning, skärmdumpar eller urklippshistorik. Lösenordsfält förblir dolda vid automatisk markering. Sök och Översätt öppnar din webbläsare först när du klickar.
+about-store-source-title = Microsoft Store och officiell källa
+about-store-source-link = Företagsinformation (officiell) →
+about-contacts-title = Officiella kontaktadresser
+about-contact-0 = Allmän företagskontakt och partnerskap
+about-contact-1 = Användarsupport och hjälp
+about-contact-2 = Integritetspolicy, KVKK- och GDPR-förfrågningar
+about-contact-3 = Användarvillkor, EULA, upphovsrätt och varumärken
+about-contact-4 = Säkerhetspolicy och sårbarhetsrapportering
+about-contact-5 = Fakturering, betalningar och prenumerationer
+about-legal-title = Aktuella juridiska dokument (vellium.dev)
+about-legal-0 = Juridiskt nav
+about-legal-1 = Företagsinformation
+about-legal-2 = Integritetspolicy
+about-legal-3 = Användarvillkor (EULA)
+about-legal-4 = Supportpolicy
+about-legal-5 = Säkerhetsarbete
+about-legal-6 = Sårbarhetsrapportering
+about-legal-7 = KVKK-integritetsmeddelande
+about-legal-8 = Cookiepolicy
+about-legal-9 = Godtagbar användning
+about-legal-10 = Meddelande om AI-användning
+about-legal-11 = Varumärkespolicy
+about-legal-12 = Begäran om personuppgifter
+about-legal-13 = Produktens juridiska nav
+about-legal-14 = Kontakt
+about-social-title = Officiella sociala medier och community
+about-msrefs-title = Officiella Microsoft-resurser
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D och DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API för Rust (windows-rs)
+about-licenses-title = Öppen källkod från tredje part
+about-licenses-subtitle = Faktiska Rust-beroenden och licensmeddelanden i denna app
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Installation av Context Actions
+installer-uninstall-title = Avinstallera Context Actions
+installer-welcome-install = Installationsprogrammet installerar Context Actions { $ver } på den här datorn.
+installer-welcome-upgrade = Installationsprogrammet uppdaterar Context Actions från version { $old } till { $ver }.
+installer-cta-install = Installera
+installer-cta-update = Uppdatera
+installer-options-btn = Alternativ
+installer-hide-btn = Dölj
+installer-footer-caption = 100 % lokal körning · Noll telemetri och full integritet.
+installer-language-label = Språk
+installer-dir-label = Installationsmapp
+installer-browse-btn = Ändra...
+installer-opt-desktop = Skapa genväg på skrivbordet
+installer-opt-start-menu = Skapa genväg i Start-menyn
+installer-opt-autostart = Starta Context Actions när jag loggar in
+installer-options-hint = Du kan ändra dessa val senare under Inställningar i appen.
+installer-disk-space = Context Actions behöver cirka { $mb } MB diskutrymme.
+installer-installing-title = Installerar Context Actions...
+installer-updating-title = Uppdaterar Context Actions...
+installer-uninstalling-title = Tar bort Context Actions...
+installer-stage-validate = Validerar målmappen...
+installer-stage-stop = Stänger körande appinstans...
+installer-stage-copy = Kopierar programfiler...
+installer-stage-shortcuts = Skapar genvägar och Windows-registrering...
+installer-stage-finalize = Slutför installationen...
+installer-stage-remove-shortcuts = Tar bort genvägar och registerposter...
+installer-stage-remove-files = Rensar programfiler...
+installer-done-title = Context Actions är klart
+installer-done-desc = Installationen är klar. Markera valfri text för att använda verktygsfältet direkt.
+installer-close-btn = Stäng
+installer-launch-btn = Starta Context Actions
+installer-uninstall-heading = Avinstallera Context Actions
+installer-uninstall-desc = Detta tar bort Context Actions { $ver } samt genvägar på skrivbordet och i Start-menyn.
+installer-uninstall-data-label = Ta även bort mina sparade inställningar och val
+installer-uninstall-data-hint = Sparas i HKCU\Software\Vellium\Context Actions Native. Behåll dem vid ominstallation.
+installer-cancel-btn = Avbryt
+installer-uninstall-btn = Avinstallera
+installer-uninstalled-title = Context Actions har tagits bort
+installer-uninstalled-kept-desc = Appen har tagits bort. Dina inställningar behölls för framtida ominstallation.
+installer-uninstalled-deleted-desc = Appen och alla lokala inställningar har tagits bort från datorn.
+installer-failed-install-title = Installationen slutfördes inte
+installer-failed-uninstall-title = Avinstallationen slutfördes inte
+installer-copy-details-btn = Kopiera detaljer
+installer-copied-btn = Kopierad
+installer-err-dir-access = Kunde inte skapa eller skriva till målmappen. Välj en annan mapp.
+installer-err-copy-files = Kunde inte kopiera programfiler. Stäng Context Actions och försök igen.
+installer-err-shortcuts = Kunde inte uppdatera genvägar eller Windows-registrering. Ändringar återställdes.
+installer-err-remove-files = Kunde inte ta bort programfiler. En fil kan användas eller sakna behörighet.
+installer-err-generic-install = Installationen kunde inte slutföras på grund av ett systemfel.
+installer-val-empty = Installationsmappen får inte vara tom.
+installer-val-control = Installationssökvägen får inte innehålla kontrolltecken.
+installer-val-absolute = Installationsmappen måste vara en absolut sökväg.
+installer-val-local-drive = Installationsmappen måste vara en lokal enhetssökväg (t.ex. C:\...).
+installer-val-relative = Sökvägen får inte innehålla relativa segment (. eller ..).
+installer-val-trailing = Mappnamn får inte sluta med punkt eller mellanslag.
+installer-val-illegal-chars = Mappen innehåller ogiltiga Windows-sökvägstecken.
+installer-val-reserved-device = Sökvägen får inte innehålla reserverade Windows-enhetsnamn.
+installer-val-system-dir = Systemkataloger kan inte användas som installationsmål.
+installer-val-subfolder = Välj en egen programundermapp i stället för enhetsroten.
+installer-val-reparse = Installationsmålet får inte passera en symbolisk länk eller mappkoppling.

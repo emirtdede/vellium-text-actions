@@ -190,6 +190,7 @@ struct UiState {
     pressed: Option<Hit>,
     focused_hit: Option<Hit>,
     lang_focus_idx: usize,
+    lang_scroll: usize,
     locale_changed: bool,
     worker_busy: bool,
     fast_timer: bool,
@@ -213,7 +214,11 @@ impl UiState {
             .or_else(|| existing.as_ref().map(|e| e.install_dir.clone()))
             .unwrap_or_else(default_install_dir);
         let locale = Locale::detect_system();
-        let lang_focus_idx = LOCALES.iter().position(|&l| l == locale).unwrap_or(0);
+        let lang_focus_idx = LOCALES
+            .iter()
+            .position(|l| l.tag == locale.tag())
+            .unwrap_or(0);
+        let lang_scroll = clamp_lang_scroll(0, lang_focus_idx);
         Self {
             mode,
             screen: match mode {
@@ -253,6 +258,7 @@ impl UiState {
             pressed: None,
             focused_hit: None,
             lang_focus_idx,
+            lang_scroll,
             locale_changed: false,
             worker_busy: false,
             fast_timer: false,
@@ -401,7 +407,7 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
             Mode::Setup => initial_state.locale.strings().setup_window_title,
             Mode::Uninstall => initial_state.locale.strings().uninstall_window_title,
         };
-        let title_w = crate::menu::wide(title_str);
+        let title_w = crate::menu::wide(&title_str);
 
         // Center on the monitor containing the cursor.
         let mut cursor = POINT::default();
@@ -621,13 +627,27 @@ fn lang_dropdown_anchor(st: &UiState) -> Option<RectF> {
     }
 }
 
-fn lang_option_rect(anchor: RectF, index: usize) -> RectF {
-    let row_h = 28.0;
-    let menu_w = anchor.r - anchor.l;
+const LANG_VISIBLE_ROWS: usize = 8;
+
+fn clamp_lang_scroll(scroll: usize, focus_idx: usize) -> usize {
+    let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
+    let mut next = scroll.min(max_scroll);
+    if focus_idx < next {
+        next = focus_idx;
+    } else if focus_idx >= next + LANG_VISIBLE_ROWS {
+        next = focus_idx + 1 - LANG_VISIBLE_ROWS;
+    }
+    next.min(max_scroll)
+}
+
+fn lang_option_rect(anchor: RectF, visible_slot: usize) -> RectF {
+    let row_h = 26.0;
+    let menu_w = (anchor.r - anchor.l).max(196.0);
+    let left = anchor.l.min(CARD_W - menu_w - 10.0).max(10.0);
     let menu_top = anchor.b + 4.0;
     RectF::new(
-        anchor.l,
-        menu_top + 4.0 + index as f32 * row_h,
+        left,
+        menu_top + 4.0 + visible_slot as f32 * row_h,
         menu_w,
         row_h,
     )
@@ -646,8 +666,12 @@ fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
     if st.lang_menu_open
         && let Some(anchor) = lang_dropdown_anchor(st)
     {
-        for i in 0..LOCALES.len() {
-            if lang_option_rect(anchor, i).contains(cx, cy) {
+        let start = st
+            .lang_scroll
+            .min(LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS));
+        let end = (start + LANG_VISIBLE_ROWS).min(LOCALES.len());
+        for (slot, i) in (start..end).enumerate() {
+            if lang_option_rect(anchor, slot).contains(cx, cy) {
                 return Some(Hit::LangOption(i));
             }
         }
@@ -854,7 +878,7 @@ fn update_window_title(hwnd: HWND, st: &UiState) {
         Mode::Setup => st.locale.strings().setup_window_title,
         Mode::Uninstall => st.locale.strings().uninstall_window_title,
     };
-    let wide = crate::menu::wide(title);
+    let wide = crate::menu::wide(&title);
     // SAFETY: Updates window title on our owned HWND.
     let _ = unsafe { SetWindowTextW(hwnd, PCWSTR(wide.as_ptr())) };
 }
@@ -890,14 +914,21 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             Hit::LangDropdown => {
                 st.lang_menu_open = !st.lang_menu_open;
                 if st.lang_menu_open {
-                    st.lang_focus_idx = LOCALES.iter().position(|&l| l == st.locale).unwrap_or(0);
+                    st.lang_focus_idx = LOCALES
+                        .iter()
+                        .position(|l| l.tag == st.locale.tag())
+                        .unwrap_or(0);
+                    st.lang_scroll = clamp_lang_scroll(st.lang_scroll, st.lang_focus_idx);
                 }
             }
             Hit::LangOption(idx) => {
-                if let Some(&loc) = LOCALES.get(idx) {
+                if let Some(info) = LOCALES.get(idx) {
+                    let loc = Locale(info);
+                    loc.activate();
                     st.locale = loc;
                     st.locale_changed = true;
                     st.lang_focus_idx = idx;
+                    st.lang_scroll = clamp_lang_scroll(st.lang_scroll, idx);
                     st.lang_menu_open = false;
                     update_window_title(hwnd, st);
                 }
@@ -1220,6 +1251,31 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
+            WM_MOUSEWHEEL => {
+                let delta = ((wp.0 >> 16) as u16) as i16;
+                let moved = STATE.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(st) = guard.as_mut() else {
+                        return false;
+                    };
+                    if !st.lang_menu_open {
+                        return false;
+                    }
+                    let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
+                    let next = if delta > 0 {
+                        st.lang_scroll.saturating_sub(2)
+                    } else {
+                        (st.lang_scroll + 2).min(max_scroll)
+                    };
+                    let changed = next != st.lang_scroll;
+                    st.lang_scroll = next;
+                    changed
+                });
+                if moved {
+                    render_layered(hwnd);
+                }
+                LRESULT(0)
+            }
             WM_KEYDOWN => {
                 let vk = wp.0 as u16;
                 let lang_open =
@@ -1236,6 +1292,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         STATE.with(|cell| {
                             if let Some(st) = cell.borrow_mut().as_mut() {
                                 st.lang_focus_idx = (st.lang_focus_idx + 1) % LOCALES.len();
+                                st.lang_scroll =
+                                    clamp_lang_scroll(st.lang_scroll, st.lang_focus_idx);
                             }
                         });
                         render_layered(hwnd);
@@ -1244,6 +1302,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             if let Some(st) = cell.borrow_mut().as_mut() {
                                 st.lang_focus_idx =
                                     (st.lang_focus_idx + LOCALES.len() - 1) % LOCALES.len();
+                                st.lang_scroll =
+                                    clamp_lang_scroll(st.lang_scroll, st.lang_focus_idx);
                             }
                         });
                         render_layered(hwnd);
@@ -2582,9 +2642,12 @@ impl InstallerPainter {
 
     fn draw_lang_popup(&self, anchor: RectF, st: &UiState, pal: &InstallerPalette) {
         let rtl = st.locale.is_rtl();
-        let row_h = 28.0;
-        let menu_h = 8.0 + LOCALES.len() as f32 * row_h;
-        let menu_rect = RectF::new(anchor.l, anchor.b + 4.0, anchor.r - anchor.l, menu_h).d2d();
+        let row_h = 26.0;
+        let visible_count = LANG_VISIBLE_ROWS.min(LOCALES.len());
+        let menu_w = (anchor.r - anchor.l).max(196.0);
+        let menu_left = anchor.l.min(CARD_W - menu_w - 10.0).max(10.0);
+        let menu_h = 8.0 + visible_count as f32 * row_h;
+        let menu_rect = RectF::new(menu_left, anchor.b + 4.0, menu_w, menu_h).d2d();
         if !pal.hc {
             // Drop shadow + solid #141417 dropdown panel.
             self.fill_rr(
@@ -2600,16 +2663,22 @@ impl InstallerPainter {
         }
         self.fill_rr(menu_rect, 10.0, pal.popup_bg);
         self.stroke_rr(menu_rect, 10.0, pal.border, if pal.hc { 1.5 } else { 1.0 });
-        for (i, &loc) in LOCALES.iter().enumerate() {
-            let row = lang_option_rect(anchor, i).d2d();
-            let active = loc == st.locale;
+
+        let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
+        let start = st.lang_scroll.min(max_scroll);
+        let end = (start + visible_count).min(LOCALES.len());
+        let sb_reserve = if max_scroll > 0 { 10.0 } else { 0.0 };
+        for (slot, i) in (start..end).enumerate() {
+            let loc = &LOCALES[i];
+            let row = lang_option_rect(anchor, slot).d2d();
+            let active = loc.tag == st.locale.tag();
             let hovered = st.hover == Some(Hit::LangOption(i)) || st.lang_focus_idx == i;
             if hovered || active {
                 self.fill_rr(
                     D2D_RECT_F {
                         left: row.left + 4.0,
                         top: row.top + 1.0,
-                        right: row.right - 4.0,
+                        right: row.right - 4.0 - sb_reserve,
                         bottom: row.bottom - 1.0,
                     },
                     6.0,
@@ -2620,11 +2689,6 @@ impl InstallerPainter {
                     },
                 );
             }
-            let text = if st.screen == Screen::Uninstall {
-                loc.compact_name()
-            } else {
-                loc.display_name()
-            };
             let fg = if pal.hc && (hovered || active) {
                 pal.text_on_hover
             } else if active || hovered {
@@ -2633,17 +2697,55 @@ impl InstallerPainter {
                 pal.text_body
             };
             self.draw_text_dir(
-                text,
+                loc.autonym,
                 &self.input_fmt,
                 D2D_RECT_F {
                     left: row.left + 10.0,
                     top: row.top,
-                    right: row.right - 10.0,
+                    right: row.right - 10.0 - sb_reserve,
                     bottom: row.bottom,
                 },
                 fg,
                 rtl,
                 true,
+            );
+        }
+        // Minimal scrollbar indicator for scrolling through all 33 global locales.
+        if max_scroll > 0 {
+            let track_top = menu_rect.top + 6.0;
+            let track_bottom = menu_rect.bottom - 6.0;
+            let track_h = (track_bottom - track_top).max(1.0);
+            let thumb_h = ((visible_count as f32 / LOCALES.len() as f32) * track_h).max(20.0);
+            let ratio = start as f32 / max_scroll as f32;
+            let thumb_top = track_top + ratio * (track_h - thumb_h);
+            let sb_x = menu_rect.right - 8.0;
+            self.fill_rr(
+                D2D_RECT_F {
+                    left: sb_x,
+                    top: track_top,
+                    right: sb_x + 4.0,
+                    bottom: track_bottom,
+                },
+                2.0,
+                if pal.hc {
+                    pal.popup_bg
+                } else {
+                    rgba(32, 32, 38, 1.0)
+                },
+            );
+            self.fill_rr(
+                D2D_RECT_F {
+                    left: sb_x,
+                    top: thumb_top,
+                    right: sb_x + 4.0,
+                    bottom: thumb_top + thumb_h,
+                },
+                2.0,
+                if pal.hc {
+                    pal.text_primary
+                } else {
+                    rgba(112, 112, 126, 1.0)
+                },
             );
         }
     }
@@ -2738,9 +2840,9 @@ impl InstallerPainter {
                 }
 
                 // 42px Frameless Titlebar.
-                let title_text = match st.mode {
-                    Mode::Setup => s.setup_window_title,
-                    Mode::Uninstall => s.uninstall_window_title,
+                let title_text: &str = match st.mode {
+                    Mode::Setup => &s.setup_window_title,
+                    Mode::Uninstall => &s.uninstall_window_title,
                 };
                 let title_rect = RectF::new(20.0, 0.0, 360.0, TITLEBAR_H).mirror(rtl).d2d();
                 self.draw_text_dir(
@@ -2857,11 +2959,9 @@ impl InstallerPainter {
                             false,
                         );
                         let desc = if let Some(ref old) = st.existing {
-                            s.welcome_upgrade_desc
-                                .replace("{old}", &old.version)
-                                .replace("{ver}", APP_VERSION)
+                            st.locale.welcome_upgrade_desc(&old.version, APP_VERSION)
                         } else {
-                            s.welcome_install_desc.replace("{ver}", APP_VERSION)
+                            st.locale.welcome_install_desc(APP_VERSION)
                         };
                         self.draw_text_dir(
                             &desc,
@@ -2872,9 +2972,9 @@ impl InstallerPainter {
                             false,
                         );
                         let cta_label = if st.existing.is_some() {
-                            s.cta_update
+                            &s.cta_update
                         } else {
-                            s.cta_install
+                            &s.cta_install
                         };
                         self.draw_primary_pill(
                             welcome_cta_rect(),
@@ -2905,7 +3005,7 @@ impl InstallerPainter {
                         );
                         let text_off = if rtl { 8.0 } else { -8.0 };
                         self.draw_text_dir(
-                            s.options_btn,
+                            &s.options_btn,
                             &self.link_fmt,
                             RectF::new(
                                 opt_r.l + text_off,
@@ -2931,7 +3031,7 @@ impl InstallerPainter {
                         );
 
                         self.draw_text_dir(
-                            s.footer_caption,
+                            &s.footer_caption,
                             &self.footer_fmt,
                             RectF::new(32.0, 384.0, CARD_W - 64.0, 20.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
@@ -2947,11 +3047,11 @@ impl InstallerPainter {
                     Screen::Progress => {
                         self.draw_app_logo(CARD_W * 0.5, 148.0 + fade_dy, 84.0, fade_alpha, &pal);
                         let title = if st.progress_is_uninstall {
-                            s.uninstalling_title
+                            &s.uninstalling_title
                         } else if st.existing.is_some() {
-                            s.updating_title
+                            &s.updating_title
                         } else {
-                            s.installing_title
+                            &s.installing_title
                         };
                         self.draw_text_dir(
                             title,
@@ -2962,13 +3062,13 @@ impl InstallerPainter {
                             false,
                         );
                         let stage_text = match st.progress_stage {
-                            ProgressStage::Validate => s.stage_validate,
-                            ProgressStage::StopRunning => s.stage_stop,
-                            ProgressStage::CopyFiles => s.stage_copy,
-                            ProgressStage::Shortcuts => s.stage_shortcuts,
-                            ProgressStage::Finalize => s.stage_finalize,
-                            ProgressStage::RemoveShortcuts => s.stage_remove_shortcuts,
-                            ProgressStage::RemoveFiles => s.stage_remove_files,
+                            ProgressStage::Validate => &s.stage_validate,
+                            ProgressStage::StopRunning => &s.stage_stop,
+                            ProgressStage::CopyFiles => &s.stage_copy,
+                            ProgressStage::Shortcuts => &s.stage_shortcuts,
+                            ProgressStage::Finalize => &s.stage_finalize,
+                            ProgressStage::RemoveShortcuts => &s.stage_remove_shortcuts,
+                            ProgressStage::RemoveFiles => &s.stage_remove_files,
                         };
                         self.draw_text_dir(
                             stage_text,
@@ -3070,7 +3170,7 @@ impl InstallerPainter {
                             &pal,
                         );
                         self.draw_text_dir(
-                            s.done_title,
+                            &s.done_title,
                             &self.h2_fmt,
                             RectF::new(40.0, 188.0 + fade_dy, CARD_W - 80.0, 32.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
@@ -3078,7 +3178,7 @@ impl InstallerPainter {
                             false,
                         );
                         self.draw_text_dir(
-                            s.done_desc,
+                            &s.done_desc,
                             &self.desc_fmt,
                             RectF::new(85.0, 226.0 + fade_dy, 470.0, 48.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
@@ -3087,7 +3187,7 @@ impl InstallerPainter {
                         );
                         self.draw_soft_pill(
                             done_secondary_rect(rtl),
-                            s.close_btn,
+                            &s.close_btn,
                             st.hover == Some(Hit::SecondaryCta),
                             st.focused_hit == Some(Hit::SecondaryCta),
                             fade_alpha,
@@ -3096,7 +3196,7 @@ impl InstallerPainter {
                         );
                         self.draw_primary_pill(
                             done_primary_rect(rtl),
-                            s.launch_btn,
+                            &s.launch_btn,
                             st.hover == Some(Hit::PrimaryCta),
                             st.focused_hit == Some(Hit::PrimaryCta),
                             false,
@@ -3108,14 +3208,14 @@ impl InstallerPainter {
                     Screen::Uninstall => {
                         self.draw_app_logo(CARD_W * 0.5, 92.0 + fade_dy, 72.0, fade_alpha, &pal);
                         self.draw_text_dir(
-                            s.uninstall_title,
+                            &s.uninstall_title,
                             &self.h2_fmt,
                             RectF::new(40.0, 136.0 + fade_dy, CARD_W - 80.0, 30.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
                             false,
                         );
-                        let udesc = s.uninstall_desc.replace("{ver}", APP_VERSION);
+                        let udesc = st.locale.uninstall_desc(APP_VERSION);
                         self.draw_text_dir(
                             &udesc,
                             &self.desc_fmt,
@@ -3179,7 +3279,7 @@ impl InstallerPainter {
                         .mirror(rtl)
                         .d2d();
                         self.draw_text_dir(
-                            s.uninstall_data_label,
+                            &s.uninstall_data_label,
                             &self.label_bold_fmt,
                             label_r,
                             with_alpha(
@@ -3202,7 +3302,7 @@ impl InstallerPainter {
                         .mirror(rtl)
                         .d2d();
                         self.draw_text_dir(
-                            s.uninstall_data_hint,
+                            &s.uninstall_data_hint,
                             &self.hint_fmt,
                             hint_r,
                             with_alpha(
@@ -3218,7 +3318,7 @@ impl InstallerPainter {
                         );
                         self.draw_soft_pill(
                             uninstall_cancel_rect(rtl),
-                            s.cancel_btn,
+                            &s.cancel_btn,
                             st.hover == Some(Hit::SecondaryCta),
                             st.focused_hit == Some(Hit::SecondaryCta),
                             fade_alpha,
@@ -3227,7 +3327,7 @@ impl InstallerPainter {
                         );
                         self.draw_primary_pill(
                             uninstall_confirm_rect(rtl),
-                            s.uninstall_btn,
+                            &s.uninstall_btn,
                             st.hover == Some(Hit::PrimaryCta),
                             st.focused_hit == Some(Hit::PrimaryCta),
                             false,
@@ -3245,7 +3345,7 @@ impl InstallerPainter {
                             &pal,
                         );
                         self.draw_text_dir(
-                            s.uninstalled_title,
+                            &s.uninstalled_title,
                             &self.h2_fmt,
                             RectF::new(40.0, 190.0 + fade_dy, CARD_W - 80.0, 32.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
@@ -3253,9 +3353,9 @@ impl InstallerPainter {
                             false,
                         );
                         let msg = if st.deleted_data_result {
-                            s.uninstalled_deleted_desc
+                            &s.uninstalled_deleted_desc
                         } else {
-                            s.uninstalled_kept_desc
+                            &s.uninstalled_kept_desc
                         };
                         self.draw_text_dir(
                             msg,
@@ -3267,7 +3367,7 @@ impl InstallerPainter {
                         );
                         self.draw_primary_pill(
                             uninstalled_close_rect(),
-                            s.close_btn,
+                            &s.close_btn,
                             st.hover == Some(Hit::PrimaryCta),
                             st.focused_hit == Some(Hit::PrimaryCta),
                             false,
@@ -3311,9 +3411,9 @@ impl InstallerPainter {
                             false,
                         );
                         let ftitle = if st.error_is_uninstall {
-                            s.failed_uninstall_title
+                            &s.failed_uninstall_title
                         } else {
-                            s.failed_install_title
+                            &s.failed_install_title
                         };
                         self.draw_text_dir(
                             ftitle,
@@ -3354,9 +3454,9 @@ impl InstallerPainter {
                         self.draw_soft_pill(
                             failed_copy_rect(rtl),
                             if st.error_copied {
-                                s.copied_btn
+                                &s.copied_btn
                             } else {
-                                s.copy_details_btn
+                                &s.copy_details_btn
                             },
                             st.hover == Some(Hit::CopyError),
                             st.focused_hit == Some(Hit::CopyError),
@@ -3366,7 +3466,7 @@ impl InstallerPainter {
                         );
                         self.draw_primary_pill(
                             failed_close_rect(rtl),
-                            s.close_btn,
+                            &s.close_btn,
                             st.hover == Some(Hit::PrimaryCta),
                             st.focused_hit == Some(Hit::PrimaryCta),
                             false,
@@ -3532,7 +3632,7 @@ impl InstallerPainter {
 
         // Header row: "Seçenekler" (17px/700) + "Gizle v".
         self.draw_text_dir(
-            s.options_btn,
+            &s.options_btn,
             &self.sheet_title_fmt,
             RectF::new(24.0, sheet_y + 12.0, 260.0, 28.0)
                 .mirror(rtl)
@@ -3562,7 +3662,7 @@ impl InstallerPainter {
             hide_r.b - hide_r.t,
         );
         self.draw_text_dir(
-            s.hide_btn,
+            &s.hide_btn,
             &self.link_fmt,
             hide_text_r.d2d(),
             hide_col,
@@ -3583,7 +3683,7 @@ impl InstallerPainter {
 
         // Row 1: Language horizontal row.
         self.draw_text_dir(
-            s.language_label,
+            &s.language_label,
             &self.label_bold_fmt,
             RectF::new(24.0, sheet_y + 52.0, 260.0, 34.0)
                 .mirror(rtl)
@@ -3604,7 +3704,7 @@ impl InstallerPainter {
 
         // Row 2: Install folder vertical group (label + path input + "Değiştir...").
         self.draw_text_dir(
-            s.install_dir_label,
+            &s.install_dir_label,
             &self.label_small_fmt,
             RectF::new(24.0, sheet_y + 94.0, CARD_W - 48.0, 18.0)
                 .mirror(rtl)
@@ -3695,7 +3795,7 @@ impl InstallerPainter {
             self.draw_focus_ring(browse_r, 9.0, pal);
         }
         self.draw_text_dir(
-            s.browse_btn,
+            &s.browse_btn,
             &self.label_small_fmt,
             browse_r,
             if pal.hc && browse_hover {
@@ -3709,13 +3809,17 @@ impl InstallerPainter {
 
         // Row 3: 3 Checkboxes (Desktop, Start menu, Autostart - NO CLI checkbox).
         let checks = [
-            (Hit::CheckDesktop, st.desktop_shortcut, s.opt_desktop),
+            (
+                Hit::CheckDesktop,
+                st.desktop_shortcut,
+                s.opt_desktop.as_str(),
+            ),
             (
                 Hit::CheckStartMenu,
                 st.start_menu_shortcut,
-                s.opt_start_menu,
+                s.opt_start_menu.as_str(),
             ),
-            (Hit::CheckAutostart, st.autostart, s.opt_autostart),
+            (Hit::CheckAutostart, st.autostart, s.opt_autostart.as_str()),
         ];
         for (i, (hit, checked, label)) in checks.into_iter().enumerate() {
             let row = options_check_rect(rtl, sheet_y, i);
@@ -3734,7 +3838,7 @@ impl InstallerPainter {
 
         // Row 4: Hint line.
         self.draw_text_dir(
-            s.options_hint,
+            &s.options_hint,
             &self.hint_fmt,
             RectF::new(24.0, sheet_y + 252.0, CARD_W - 48.0, 32.0)
                 .mirror(rtl)
@@ -3763,9 +3867,7 @@ impl InstallerPainter {
                 None,
             );
         }
-        let disk_note = s
-            .disk_space_note
-            .replace("{mb}", &estimated_size_mb().to_string());
+        let disk_note = st.locale.disk_space_note(estimated_size_mb());
         self.draw_text_dir(
             &disk_note,
             &self.check_fmt,
@@ -3777,9 +3879,9 @@ impl InstallerPainter {
             true,
         );
         let cta_label = if st.existing.is_some() {
-            s.cta_update
+            &s.cta_update
         } else {
-            s.cta_install
+            &s.cta_install
         };
         self.draw_primary_pill(
             options_cta_rect(rtl, sheet_y),
@@ -3830,6 +3932,9 @@ mod tests {
 
     #[test]
     fn installer_state_machine_covers_all_six_screens_and_rtl_hit_testing() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut st = UiState::new_with(Mode::Setup, None, None, false);
         st.reduced_motion = true;
         assert_eq!(st.screen, Screen::Welcome);
@@ -3850,7 +3955,7 @@ mod tests {
 
         // Options sheet open + Arabic RTL mirroring
         st.set_options_open(true);
-        st.locale = Locale::Ar;
+        st.locale = Locale::by_tag("ar");
         assert!(st.locale.is_rtl());
         let rtl_cta = options_cta_rect(true, TITLEBAR_H);
         assert!(rtl_cta.l < 100.0);
@@ -3888,7 +3993,7 @@ mod tests {
         );
 
         // Uninstall screen has titlebar language selector and unchecked data card
-        st.locale = Locale::Tr;
+        st.locale = Locale::by_tag("tr");
         st.set_screen(Screen::Uninstall);
         let tlang = title_lang_rect(false);
         assert_eq!(
@@ -3930,100 +4035,62 @@ mod tests {
 
     #[test]
     fn install_dir_validator_blocks_unsafe_and_relative_paths() {
-        assert!(validate_install_dir(std::path::Path::new(""), Locale::Tr).is_err());
-        assert!(validate_install_dir(std::path::Path::new("relative\\dir"), Locale::En).is_err());
-        assert!(validate_install_dir(std::path::Path::new(r"C:\"), Locale::En).is_err());
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tr = Locale::by_tag("tr");
+        let en = Locale::by_tag("en");
+        assert!(validate_install_dir(std::path::Path::new(""), tr).is_err());
+        assert!(validate_install_dir(std::path::Path::new("relative\\dir"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"C:\"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"C:\ContextActions"), en).is_err());
         assert!(
-            validate_install_dir(std::path::Path::new(r"C:\ContextActions"), Locale::En).is_err()
+            validate_install_dir(std::path::Path::new(r"C:\Windows\System32\App"), tr).is_err()
+        );
+        assert!(validate_install_dir(std::path::Path::new("C:/Windows/System32/App"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"\\server\share\dir\App"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"\\?\C:\Users\Test\App"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"C:\Users\..\Temp\App"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"C:\Users\.\Temp\App"), en).is_err());
+        assert!(
+            validate_install_dir(std::path::Path::new(r"C:\Windows.\System32.\App"), tr).is_err()
+        );
+        assert!(validate_install_dir(std::path::Path::new(r"C:\Users\Public\App."), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"C:\Users\Public \App"), en).is_err());
+        assert!(
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\CON\App"), en).is_err()
         );
         assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Windows\System32\App"), Locale::Tr)
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\NUL.txt\App"), en).is_err()
+        );
+        assert!(
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\CON .txt\App"), en)
                 .is_err()
         );
         assert!(
-            validate_install_dir(std::path::Path::new("C:/Windows/System32/App"), Locale::En)
-                .is_err()
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\COM1\App"), en).is_err()
         );
         assert!(
-            validate_install_dir(std::path::Path::new(r"\\server\share\dir\App"), Locale::En)
-                .is_err()
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\App:ads"), en).is_err()
         );
         assert!(
-            validate_install_dir(std::path::Path::new(r"\\?\C:\Users\Test\App"), Locale::En)
-                .is_err()
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\App<bad>"), en).is_err()
         );
-        assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Users\..\Temp\App"), Locale::En)
-                .is_err()
-        );
-        assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Users\.\Temp\App"), Locale::En).is_err()
-        );
-        assert!(
-            validate_install_dir(
-                std::path::Path::new(r"C:\Windows.\System32.\App"),
-                Locale::Tr
-            )
-            .is_err()
-        );
-        assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Users\Public\App."), Locale::En)
-                .is_err()
-        );
-        assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Users\Public \App"), Locale::En)
-                .is_err()
-        );
-        assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Users\Public\CON\App"), Locale::En)
-                .is_err()
-        );
-        assert!(
-            validate_install_dir(
-                std::path::Path::new(r"C:\Users\Public\NUL.txt\App"),
-                Locale::En
-            )
-            .is_err()
-        );
-        assert!(
-            validate_install_dir(
-                std::path::Path::new(r"C:\Users\Public\CON .txt\App"),
-                Locale::En
-            )
-            .is_err()
-        );
-        assert!(
-            validate_install_dir(
-                std::path::Path::new(r"C:\Users\Public\COM1\App"),
-                Locale::En
-            )
-            .is_err()
-        );
-        assert!(
-            validate_install_dir(std::path::Path::new(r"C:\Users\Public\App:ads"), Locale::En)
-                .is_err()
-        );
-        assert!(
-            validate_install_dir(
-                std::path::Path::new(r"C:\Users\Public\App<bad>"),
-                Locale::En
-            )
-            .is_err()
-        );
-        let normalized = validate_install_dir(
-            std::path::Path::new("C:/Users/Public/ContextActions"),
-            Locale::En,
-        )
-        .expect("forward-slash valid path must normalize");
+        let normalized =
+            validate_install_dir(std::path::Path::new("C:/Users/Public/ContextActions"), en)
+                .expect("forward-slash valid path must normalize");
         assert_eq!(
             normalized.to_string_lossy(),
             r"C:\Users\Public\ContextActions"
         );
-        assert!(validate_install_dir(&default_install_dir(), Locale::Tr).is_ok());
+        assert!(validate_install_dir(&default_install_dir(), tr).is_ok());
     }
 
     #[test]
     fn installer_focus_cycle_covers_controls_forward_and_backward() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut st = UiState::new_with(Mode::Setup, None, None, false);
         st.reduced_motion = true;
         assert_eq!(st.focused_hit, None);
@@ -4050,6 +4117,9 @@ mod tests {
 
     #[test]
     fn self_cleanup_cmd_deletes_exe_and_folder_with_spaces() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let dir = std::env::temp_dir().join(format!(
             "Vellium Context Actions !TEMP! Cleanup Test ({})",
             std::process::id()
@@ -4059,7 +4129,7 @@ mod tests {
         let exe = dir.join(ops::EXE_NAME);
         std::fs::write(&exe, b"test-exe-placeholder").expect("write placeholder exe");
         assert!(
-            validate_install_dir(&dir, Locale::En).is_ok(),
+            validate_install_dir(&dir, Locale::by_tag("en")).is_ok(),
             "temp dir must pass validator: {}",
             dir.display()
         );
@@ -4091,15 +4161,20 @@ mod tests {
 
     #[test]
     fn locale_detection_maps_supported_languages_and_falls_back_to_english() {
-        assert_eq!(Locale::from_primary_lang_id(0x1f), Locale::Tr);
-        assert_eq!(Locale::from_primary_lang_id(0x09), Locale::En);
-        assert_eq!(Locale::from_primary_lang_id(0x01), Locale::Ar);
-        assert_eq!(Locale::from_primary_lang_id(0x29), Locale::Fa);
-        assert_eq!(Locale::from_primary_lang_id(0x99), Locale::En);
-        assert!(Locale::Ar.is_rtl());
-        assert!(Locale::Fa.is_rtl());
-        assert!(!Locale::Tr.is_rtl());
-        assert!(!Locale::En.is_rtl());
+        assert_eq!(Locale::from_primary_lang_id(0x1f).tag(), "tr");
+        assert_eq!(Locale::from_primary_lang_id(0x09).tag(), "en");
+        assert_eq!(Locale::from_primary_lang_id(0x01).tag(), "ar");
+        assert_eq!(Locale::from_primary_lang_id(0x29).tag(), "fa");
+        assert_eq!(Locale::from_primary_lang_id(0x11).tag(), "ja");
+        assert_eq!(Locale::from_primary_lang_id(0x41).tag(), "sw");
+        assert_eq!(Locale::from_primary_lang_id(0x81).tag(), "mi");
+        assert_eq!(Locale::from_primary_lang_id(0x99).tag(), "en");
+        assert!(Locale::by_tag("ar").is_rtl());
+        assert!(Locale::by_tag("fa").is_rtl());
+        assert!(Locale::by_tag("he").is_rtl());
+        assert!(Locale::by_tag("ur").is_rtl());
+        assert!(!Locale::by_tag("tr").is_rtl());
+        assert!(!Locale::by_tag("en").is_rtl());
     }
 
     #[test]
@@ -4170,9 +4245,12 @@ mod tests {
 
     #[test]
     fn hovering_language_option_syncs_focus_so_only_one_item_highlights() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut st = UiState::new_with(Mode::Setup, None, None, false);
         st.reduced_motion = true;
-        st.locale = Locale::Tr;
+        st.locale = Locale::by_tag("tr");
         st.lang_focus_idx = 0;
         st.set_options_open(true);
         st.lang_menu_open = true;
@@ -4188,6 +4266,9 @@ mod tests {
 
     #[test]
     fn mouse_leave_clears_pressed_state_preventing_accidental_cta_trigger() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut st = UiState::new_with(Mode::Uninstall, None, None, false);
         st.hover = Some(Hit::PrimaryCta);
         st.pressed = Some(Hit::PrimaryCta);
@@ -4199,6 +4280,9 @@ mod tests {
 
     #[test]
     fn idle_options_sheet_suppresses_hidden_backdrop_timer_redraws() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut st = UiState::new_with(Mode::Setup, None, None, false);
         st.reduced_motion = false;
         st.high_contrast = false;
@@ -4216,9 +4300,13 @@ mod tests {
 
     #[test]
     fn op_error_separates_localized_user_copy_from_technical_diagnostics() {
-        for loc in LOCALES {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for loc_info in LOCALES {
+            let loc = Locale(loc_info);
             let s = loc.strings();
-            let err = ops::OpError::system(s.err_shortcuts, "IPersistFile failed: 0x80070005");
+            let err = ops::OpError::system(&s.err_shortcuts, "IPersistFile failed: 0x80070005");
             assert!(!err.user_message.contains("IPersistFile"));
             assert!(!err.user_message.contains("0x80070005"));
             assert!(err.technical_detail.contains("IPersistFile"));
