@@ -54,7 +54,7 @@
           EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask
             TaskId="ContextActionsStartup"
-            Enabled="false"
+            Enabled="true"
             DisplayName="Context Actions" />
         </desktop:Extension>
       </Extensions>

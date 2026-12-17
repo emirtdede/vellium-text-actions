@@ -88,6 +88,29 @@ const SECTIONS: [(i32, i32, i32, i32); 6] = [
     (16, 436, 664, 676),
     (16, 686, 664, 770),
 ];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FooterControlRects {
+    enabled: (i32, i32, i32, i32),
+    startup: (i32, i32, i32, i32),
+    restore: (i32, i32, i32, i32),
+    about: (i32, i32, i32, i32),
+    exit: (i32, i32, i32, i32),
+}
+
+const fn footer_control_rects() -> FooterControlRects {
+    // Inside SECTIONS[5] = (16, 686, 664, 770) with 16 DIP side / 9 DIP vertical padding:
+    // Row 1: 2 equal-width toggle buttons spanning 32..648 (303 + 10 + 303 = 616).
+    // Row 2: 3 equal-width action buttons spanning 32..648 (198 + 11 + 198 + 11 + 198 = 616).
+    // Both rows share identical 29 DIP height with 8 DIP vertical gap (9 + 29 + 8 + 29 + 9 = 84).
+    FooterControlRects {
+        enabled: (32, 695, 303, 29),
+        startup: (345, 695, 303, 29),
+        restore: (32, 732, 198, 29),
+        about: (241, 732, 198, 29),
+        exit: (450, 732, 198, 29),
+    }
+}
 const PREVIEW_STYLE: WINDOW_STYLE = WINDOW_STYLE(0x000D);
 const SS_RIGHT_STYLE: WINDOW_STYLE = WINDOW_STYLE(0x0002);
 const SS_NOTIFY_STYLE: WINDOW_STYLE = WINDOW_STYLE(0x0100);
@@ -487,7 +510,9 @@ fn populate(hwnd: HWND) -> Result<()> {
                     Some(ControlFace::Picker)
                 } else if id == 301 {
                     Some(ControlFace::Swatches)
-                } else if id == ID_ENABLED || id == ID_STARTUP || (200..208).contains(&id) {
+                } else if id == ID_ENABLED || id == ID_STARTUP {
+                    Some(ControlFace::ToggleButton)
+                } else if (200..208).contains(&id) {
                     Some(ControlFace::Check)
                 } else if (ID_RESTORE..=ID_EXIT).contains(&id) {
                     Some(ControlFace::Button)
@@ -657,12 +682,13 @@ fn populate(hwnd: HWND) -> Result<()> {
         )?;
         register_tooltip_tool(hwnd, swatch_ctrl, &swatch_label);
         control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 474, 616, 188))?;
+        let footer = footer_control_rects();
         let enabled = control(
             w!("BUTTON"),
             &i18n::t("settings-enabled"),
             ID_ENABLED,
             check,
-            (32, 696, 196, 24),
+            footer.enabled,
         )?;
         set_check(
             enabled,
@@ -673,7 +699,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-startup"),
             ID_STARTUP,
             check,
-            (240, 696, 408, 24),
+            footer.startup,
         )?;
         set_check(startup, menu::has_startup_entry());
         let push_style = WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32);
@@ -682,21 +708,21 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-restore"),
             ID_RESTORE,
             push_style,
-            (32, 729, 286, 29),
+            footer.restore,
         )?;
         control(
             w!("BUTTON"),
             &i18n::t("settings-about"),
             ID_ABOUT,
             push_style,
-            (370, 729, 148, 29),
+            footer.about,
         )?;
         control(
             w!("BUTTON"),
             &i18n::t("settings-exit"),
             ID_EXIT,
             push_style,
-            (528, 729, 120, 29),
+            footer.exit,
         )?;
     }
     Ok(())
@@ -2336,6 +2362,7 @@ enum ControlFace {
     Picker,
     Swatches,
     Check,
+    ToggleButton,
     Button,
     Label,
 }
@@ -2706,6 +2733,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
         let is_combo = id == ControlFace::Combo as usize;
         let is_picker = id == ControlFace::Picker as usize;
         let is_check = id == ControlFace::Check as usize;
+        let is_toggle_button = id == ControlFace::ToggleButton as usize;
         let state = if !is_combo {
             SendMessageW(hwnd, BM_GETSTATE, None, None).0
         } else {
@@ -2940,6 +2968,74 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         d2d_rect(22.0 * scale, 0.0, width - 8.0 * scale, height)
                     } else {
                         d2d_rect(8.0 * scale, 0.0, width - 22.0 * scale, height)
+                    };
+                    renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
+                } else if is_toggle_button {
+                    let edge = 15.0 * scale;
+                    let pad = 10.0 * scale;
+                    let left = if rtl { width - pad - edge } else { pad };
+                    let top = (height - edge) * 0.5;
+                    let box_rect = d2d_rect(left, top, left + edge, top + edge);
+                    let hc_active = colors.high_contrast && (hovered || pressed);
+                    let box_fill = if hc_active {
+                        if selected {
+                            colors.accent_text
+                        } else {
+                            colors.accent
+                        }
+                    } else if selected {
+                        colors.accent
+                    } else if colors.high_contrast {
+                        colors.background
+                    } else {
+                        rgba(12, 12, 16, 1.0)
+                    };
+                    let (box_border, box_stroke) = if hc_active {
+                        (colors.accent_text, 1.5)
+                    } else if colors.high_contrast {
+                        if selected {
+                            (colors.text, 1.5)
+                        } else {
+                            (colors.check_outline, 1.25)
+                        }
+                    } else if selected || hovered || pressed {
+                        (colors.accent, 1.15)
+                    } else {
+                        (colors.check_outline, 1.0)
+                    };
+                    renderer.fill_round_rect(
+                        box_rect,
+                        4.0 * scale,
+                        box_fill,
+                        box_border,
+                        box_stroke,
+                    );
+                    if selected {
+                        let p0 = Vector2 {
+                            X: left + edge * 0.24,
+                            Y: top + edge * 0.52,
+                        };
+                        let p1 = Vector2 {
+                            X: left + edge * 0.43,
+                            Y: top + edge * 0.72,
+                        };
+                        let p2 = Vector2 {
+                            X: left + edge * 0.77,
+                            Y: top + edge * 0.30,
+                        };
+                        let mark_w = (1.75 * scale).max(1.25);
+                        let mark_color = if hc_active {
+                            colors.accent
+                        } else {
+                            colors.accent_text
+                        };
+                        renderer.draw_line(p0, p1, mark_color, mark_w);
+                        renderer.draw_line(p1, p2, mark_color, mark_w);
+                    }
+                    let text_bounds = if rtl {
+                        d2d_rect(pad, 0.0, (left - 8.0 * scale).max(pad), height)
+                    } else {
+                        d2d_rect(left + edge + 8.0 * scale, 0.0, width - pad, height)
                     };
                     renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else {
@@ -3649,5 +3745,46 @@ mod tests {
         }
         // Visible actions 4-column grid aligns symmetrically with 32..648 section content bounds.
         assert_eq!(32 + 156 * 3 + 148, 648);
+    }
+
+    #[test]
+    fn footer_controls_span_full_card_in_equal_two_plus_three_rows() {
+        let f = footer_control_rects();
+        let (card_l, card_t, card_r, card_b) = SECTIONS[5];
+        let inner_l = card_l + 16;
+        let inner_r = card_r - 16;
+        // Row 1: 2 equal-width toggle buttons spanning inner_l..inner_r.
+        assert_eq!(f.enabled.0, inner_l);
+        assert_eq!(f.enabled.2, f.startup.2);
+        assert_eq!(f.startup.0 + f.startup.2, inner_r);
+        assert_eq!(f.enabled.1, f.startup.1);
+        assert_eq!(f.enabled.3, f.startup.3);
+        assert!(f.startup.0 > f.enabled.0 + f.enabled.2);
+        // Row 2: 3 equal-width action buttons spanning inner_l..inner_r with identical gaps.
+        assert_eq!(f.restore.0, inner_l);
+        assert_eq!(f.restore.2, f.about.2);
+        assert_eq!(f.about.2, f.exit.2);
+        assert_eq!(f.exit.0 + f.exit.2, inner_r);
+        let gap1 = f.about.0 - (f.restore.0 + f.restore.2);
+        let gap2 = f.exit.0 - (f.about.0 + f.about.2);
+        assert_eq!(gap1, gap2);
+        assert!(gap1 >= 8);
+        // Both rows share identical button height and symmetric top/bottom padding inside card.
+        assert_eq!(f.restore.1, f.about.1);
+        assert_eq!(f.about.1, f.exit.1);
+        assert_eq!(f.restore.3, f.about.3);
+        assert_eq!(f.about.3, f.exit.3);
+        assert_eq!(f.enabled.3, f.restore.3);
+        let top_pad = f.enabled.1 - card_t;
+        let bottom_pad = card_b - (f.restore.1 + f.restore.3);
+        let row_gap = f.restore.1 - (f.enabled.1 + f.enabled.3);
+        assert_eq!(top_pad, bottom_pad);
+        assert!(row_gap >= 6);
+        // RTL mirroring preserves exact bounds and symmetry.
+        let rtl_x = |r: (i32, i32, i32, i32)| WIDTH - r.0 - r.2;
+        assert_eq!(rtl_x(f.startup), inner_l);
+        assert_eq!(rtl_x(f.enabled) + f.enabled.2, inner_r);
+        assert_eq!(rtl_x(f.exit), inner_l);
+        assert_eq!(rtl_x(f.restore) + f.restore.2, inner_r);
     }
 }

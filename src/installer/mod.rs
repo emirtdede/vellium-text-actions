@@ -202,10 +202,15 @@ struct UiState {
     fast_timer: bool,
 }
 
+fn default_autostart_for_install(has_existing: bool, has_startup_entry: bool) -> bool {
+    !has_existing || has_startup_entry
+}
+
 impl UiState {
     fn new(mode: Mode, initial_dir: Option<PathBuf>) -> Self {
         let existing = detect_existing_install();
-        let autostart = existing.is_some() && crate::menu::has_startup_entry();
+        let autostart =
+            default_autostart_for_install(existing.is_some(), crate::menu::has_startup_entry());
         Self::new_with(mode, initial_dir, existing, autostart)
     }
 
@@ -4054,10 +4059,18 @@ mod tests {
         let _guard = crate::i18n::I18N_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let mut st = UiState::new_with(Mode::Setup, None, None, false);
+        assert!(default_autostart_for_install(false, false));
+        assert!(!default_autostart_for_install(true, false));
+        assert!(default_autostart_for_install(true, true));
+        let mut st = UiState::new_with(
+            Mode::Setup,
+            None,
+            None,
+            default_autostart_for_install(false, false),
+        );
         st.reduced_motion = true;
         assert_eq!(st.screen, Screen::Welcome);
-        assert!(st.desktop_shortcut && st.start_menu_shortcut && !st.autostart);
+        assert!(st.desktop_shortcut && st.start_menu_shortcut && st.autostart);
         assert!(!st.delete_user_data);
 
         // Welcome hit targets (LTR)

@@ -276,7 +276,7 @@ struct MsixStartupQueue {
 }
 
 static MSIX_PACKAGED: OnceLock<bool> = OnceLock::new();
-static MSIX_STARTUP_ENABLED: AtomicBool = AtomicBool::new(false);
+static MSIX_STARTUP_ENABLED: AtomicBool = AtomicBool::new(true);
 static MSIX_STARTUP_QUEUE: Mutex<MsixStartupQueue> = Mutex::new(MsixStartupQueue {
     running: false,
     pending: None,
@@ -992,10 +992,12 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
         enqueue_msix_startup(MsixStartupOp::Set {
             notify_hwnd: notify_hwnd.0 as isize,
             notify_msg,
-            enable: false,
+            enable: true,
         });
-    } else if has_startup_entry() {
-        toggle_startup(hwnd, true);
+    } else if write_startup_entry_for_current_exe() {
+        mark_startup_default_applied();
+    } else {
+        show_tray_toast(hwnd, &i18n::t("toast-startup-failed"), true);
     }
     lang_saved && i18n::resolve_preference(i18n::SYSTEM_PREF).tag != prev_active
 }
@@ -1108,6 +1110,68 @@ fn validate_transform_order(raw: &[u8]) -> Option<[u8; TRANSFORM_COUNT]> {
 const SETTINGS_KEY: PCWSTR = w!(r"Software\Vellium\Context Actions Native");
 const STARTUP_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 const STARTUP_NAME: PCWSTR = w!("Context Actions Native");
+const STARTUP_DEFAULT_APPLIED: PCWSTR = w!("StartupDefaultApplied");
+
+fn should_apply_default_startup(applied_flag: Option<u32>, has_entry: bool) -> bool {
+    applied_flag.is_none() && !has_entry
+}
+
+fn mark_startup_default_applied() {
+    let applied = 1_u32;
+    // SAFETY: Writes strictly one DWORD flag under this application's HKCU settings key.
+    unsafe {
+        let _ = RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            STARTUP_DEFAULT_APPLIED,
+            REG_DWORD.0,
+            Some((&applied as *const u32).cast()),
+            size_of::<u32>() as u32,
+        );
+    }
+}
+
+fn write_startup_entry_for_current_exe() -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let path: Vec<_> = [u16::from(b'"')]
+        .into_iter()
+        .chain(exe.as_os_str().encode_wide())
+        .chain("\" --background".encode_utf16())
+        .chain([0])
+        .collect();
+    // SAFETY: Writes strictly this application's per-user Run entry under HKCU.
+    unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            STARTUP_KEY,
+            STARTUP_NAME,
+            REG_SZ.0,
+            Some(path.as_ptr().cast()),
+            (path.len() * size_of::<u16>()) as u32,
+        ) == ERROR_SUCCESS
+    }
+}
+
+pub(super) fn ensure_default_startup() {
+    if is_msix_packaged() {
+        refresh_msix_startup_async(HWND::default(), 0);
+        return;
+    }
+    let applied = read_dword(SETTINGS_KEY, STARTUP_DEFAULT_APPLIED);
+    if applied.is_none() {
+        let ok = if should_apply_default_startup(applied, has_startup_entry()) {
+            write_startup_entry_for_current_exe()
+        } else {
+            true
+        };
+        if ok {
+            mark_startup_default_applied();
+        }
+    }
+}
 
 pub(super) fn load_settings() {
     if let Some(value) = read_dword(SETTINGS_KEY, w!("Preferences")) {
@@ -1523,31 +1587,15 @@ pub(super) fn toggle_startup(hwnd: HWND, enabled: bool) {
         toggle_startup_async(hwnd, HWND::default(), 0, enabled);
         return;
     }
-    use std::os::windows::ffi::OsStrExt;
     // SAFETY: Only this application's per-user value is touched, on a menu click.
-    let success = unsafe {
-        if enabled {
-            RegDeleteKeyValueW(HKEY_CURRENT_USER, STARTUP_KEY, STARTUP_NAME) == ERROR_SUCCESS
-        } else if let Ok(exe) = std::env::current_exe() {
-            let path: Vec<_> = [u16::from(b'"')]
-                .into_iter()
-                .chain(exe.as_os_str().encode_wide())
-                .chain("\" --background".encode_utf16())
-                .chain([0])
-                .collect();
-            RegSetKeyValueW(
-                HKEY_CURRENT_USER,
-                STARTUP_KEY,
-                STARTUP_NAME,
-                REG_SZ.0,
-                Some(path.as_ptr().cast()),
-                (path.len() * size_of::<u16>()) as u32,
-            ) == ERROR_SUCCESS
-        } else {
-            false
-        }
+    let success = if enabled {
+        unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, STARTUP_KEY, STARTUP_NAME) == ERROR_SUCCESS }
+    } else {
+        write_startup_entry_for_current_exe()
     };
-    if !success {
+    if success {
+        mark_startup_default_applied();
+    } else {
         show_tray_toast(hwnd, &i18n::t("toast-startup-failed"), true);
     }
 }
@@ -1897,5 +1945,13 @@ mod tests {
             (14, 132)
         );
         assert!(rtl_unmirrored.align_right);
+    }
+
+    #[test]
+    fn default_startup_enables_only_once_on_first_run() {
+        assert!(should_apply_default_startup(None, false));
+        assert!(!should_apply_default_startup(None, true));
+        assert!(!should_apply_default_startup(Some(1), false));
+        assert!(!should_apply_default_startup(Some(1), true));
     }
 }

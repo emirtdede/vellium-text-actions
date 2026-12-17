@@ -678,6 +678,8 @@ pub(super) fn run_install(
         let _ = fs::remove_file(&backup_pak);
     }
 
+    let _ = set_reg_dword(PREFS_KEY, w!("StartupDefaultApplied"), 1);
+
     if cfg.write_language_pref {
         menu::load_settings();
         let _ = menu::save_language_preference(cfg.locale.tag());
