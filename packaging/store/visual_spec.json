@@ -12,17 +12,13 @@
   "promotional": {
     "eyebrow": "",
     "showPosterPublisher": false,
-    "heroLead": "Select text in any Windows app to copy, search, translate, and format instantly from a floating glass toolbar or radial wheel.",
-    "featureChips": [
-      "WINDOWS GLASS",
-      "RADIAL WHEEL",
-      "27 TRANSFORMS",
-      "100% LOCAL",
-      "ZERO TELEMETRY"
-    ],
-    "posterSubtitle": "Instant floating text actions and radial wheel for Windows 11.",
-    "boxArtTagline": "FLOATING TEXT ACTIONS FOR WINDOWS",
+    "heroHeadline": "Text actions right under your cursor.",
+    "heroLead": "Select text in any app to copy, search, translate, and format instantly with a floating glass bar or radial wheel.",
+    "featureChips": [],
+    "posterSubtitle": "Floating glass toolbar and radial action wheel.",
+    "boxArtTagline": "FLOATING TEXT ACTIONS",
     "heroPrimaryImage": "../../dist/store-raw/01-radial-wheel-glass.png",
+    "heroHorizontalBarImage": "../../dist/store-raw/hero-horizontal-bar.png",
     "superHeroPrimaryImage": "../../dist/store-raw/01-radial-wheel-glass.png",
     "posterPortraitImage": "../../dist/store-raw/portrait-wheel-glass.png"
   },
@@ -32,7 +28,7 @@
       "image": "../../dist/store-raw/01-radial-wheel-glass.png",
       "kicker": "RADIAL ACTION WHEEL",
       "headline": "Every text action right under your cursor.",
-      "subtitle": "Select text anywhere on Windows 11 to summon a live translucent glass wheel for instant copy, paste, search, translate, and formatting."
+      "subtitle": "Select text in any app to summon a live translucent glass wheel for instant copy, paste, search, translate, and formatting."
     },
     {
       "layout": "framed-window",
@@ -49,42 +45,36 @@
       "subtitle": "Open plain-text copy, word counts, web links, search, translate, and settings inside a pure circular second wheel."
     },
     {
-      "layout": "dual-stage",
-      "primaryImage": "../../dist/store-raw/05-transform-manager.png",
-      "secondaryImage": "../../dist/store-raw/04-settings-amoled-radial.png",
-      "leftLabel": "TRANSFORM ORDER",
-      "leftBadge": "27 TOOLS",
-      "rightLabel": "SETTINGS & LIVE PREVIEW",
-      "rightBadge": "AMOLED",
+      "layout": "framed-window",
+      "image": "../../dist/store-raw/04-desktop-settings-and-transforms.png",
       "kicker": "CUSTOMIZE EVERY DETAIL",
       "headline": "Choose your layout, size, and favorite transforms.",
-      "subtitle": "Preview six surface materials across five backdrops and reorder exactly which text transforms appear on your toolbar."
+      "subtitle": "Preview surface materials live across backdrops and reorder exactly which text transforms appear on your toolbar."
     },
     {
       "layout": "framed-window",
-      "accent": "indigo",
-      "image": "../../dist/store-raw/06-settings-pure-white-bar.png",
-      "kicker": "SIX THEMES & FIVE SIZES",
+      "image": "../../dist/store-raw/05-desktop-settings-pure-white.png",
+      "kicker": "THEMES & SIZES",
       "headline": "From luminous glass to crisp high-contrast surfaces.",
-      "subtitle": "Pick Windows Glass, Soft Glass (Mica), Frosted Glass (Acrylic), AMOLED Black, Pure White, or Dark Gray in five size presets."
+      "subtitle": "Pick Windows Glass, Mica, Acrylic, AMOLED Black, Pure White, or Dark Gray across multiple size presets."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/08-dark-gray-icon-wheel.png",
+      "image": "../../dist/store-raw/06-dark-gray-icon-wheel.png",
       "kicker": "MINIMAL ICON-ONLY MODE",
       "headline": "Stay focused with clean compact controls.",
       "subtitle": "Hide text labels for a sleek icon-only wheel that stays out of your way while reading, writing, or coding."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/07-language-picker-73.png",
-      "kicker": "73 GLOBAL LANGUAGES",
+      "image": "../../dist/store-raw/07-desktop-language-picker.png",
+      "kicker": "GLOBAL LANGUAGES",
       "headline": "Localized worldwide with zero bloat.",
-      "subtitle": "Switch across 73 languages with continent filters and full RTL support while loading strictly your active language into memory."
+      "subtitle": "Switch languages globally with continent filters and full RTL support while loading strictly your active language into memory."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/09-horizontal-acrylic-bar.png",
+      "image": "../../dist/store-raw/08-horizontal-acrylic-bar.png",
       "kicker": "BUILT FOR PRIVACY",
       "headline": "100% local processing with zero telemetry.",
       "subtitle": "No background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields."
