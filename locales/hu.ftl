@@ -1,0 +1,255 @@
+# Context Actions - Magyar (hu)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Szüneteltetve)
+tray-settings = Beállítások
+tray-enabled = Engedélyezve
+tray-about = Névjegy
+tray-exit = Kilépés
+toast-save-failed = A beállítás mentése nem sikerült.
+toast-hotkey-conflict = A Ctrl+Alt+Shift+Space billentyűparancsot már másik alkalmazás használja.
+toast-startup-failed = A Windows-indítási beállítás frissítése nem sikerült.
+toast-replace-copied = Az átalakított szöveg a vágólapra került. Beillesztéshez nyomja meg a Ctrl+V kombinációt.
+toast-replace-failed = A szöveg cseréje vagy másolása nem sikerült.
+toast-plain-copied = Az egyszerű szöveg a vágólapra került.
+toast-plain-failed = A szöveg másolása a vágólapra nem sikerült.
+toast-lang-preflight-failed = A kiválasztott nyelvi csomag nem ellenőrizhető. A jelenlegi nyelv marad aktív.
+toast-lang-restart-failed = A Context Actions automatikus újraindítása nem sikerült. Az előző nyelv visszaállt.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Kivágás
+action-copy = Másolás
+action-copied = Másolva
+action-paste = Beillesztés
+action-delete = Törlés
+action-search = Keresés
+action-translate = Fordítás
+action-transform = Átalakítás
+action-more = Továbbiak
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Vissza
+panel-prev = ‹ Előző
+panel-next = Következő ›
+panel-copy-plain = Egyszerű szöveg másolása
+panel-copy-plain-radial =
+    Egyszerű
+    másolás
+panel-transform-more = Átalakítás ›
+panel-open-link = Hivatkozás megnyitása
+panel-open-link-radial =
+    Hivatkozás
+    megnyitása
+panel-translate-online = Fordítás (online)
+panel-settings = Beállítások
+panel-stats = { $words } szó · { $chars } karakter · { $lines } sor
+panel-stats-radial =
+    { $words } szó
+    { $chars } kar · { $lines } sor
+
+# Settings Window
+settings-window-title = Context Actions · Beállítások
+settings-section-toolbar = Eszköztár
+settings-section-appearance = Megjelenés
+settings-section-behavior = Viselkedés
+settings-section-visible = Látható műveletek
+settings-section-preview = Előnézet
+settings-auto-saved = Automatikusan mentve
+settings-backdrop = Háttér
+settings-field-theme = Téma
+settings-field-language = Nyelv
+settings-field-layout = Elrendezés
+settings-field-content = Gomb tartalma
+settings-field-size = Méret
+settings-field-search = Keresőmotor
+settings-field-translation = Fordítószolgáltatás és nyelv
+settings-field-transform = Átalakítás gomb
+settings-theme-glass = Windows Üveg
+settings-theme-amoled = AMOLED Fekete
+settings-theme-white = Tiszta Fehér
+settings-theme-mica = Lágy Üveg (Mica)
+settings-theme-acrylic = Matt Üveg (Acrylic)
+settings-theme-gray = Sötétszürke
+settings-layout-horizontal = Vízszintes
+settings-layout-radial = Kör alakú
+settings-content-both = Ikon és szöveg
+settings-content-icon = Csak ikon
+settings-content-label = Csak szöveg
+settings-size-xs = Nagyon kicsi
+settings-size-sm = Kicsi
+settings-size-md = Normál
+settings-size-lg = Nagy
+settings-size-xl = Nagyon nagy
+settings-search-ask = Mindig kérdezzen rá
+settings-translate-google-tr = Google Fordító → Török
+settings-translate-google-en = Google Fordító → Angol
+settings-translate-deepl-tr = DeepL → Török
+settings-translate-deepl-en = DeepL → Angol
+settings-transform-none = Nincs (0) · Testreszabás
+settings-transform-all = Mind ({ $total }) · Testreszabás
+settings-transform-selected = { $count } kiválasztva · { $first }
+settings-enabled = Engedélyezve
+settings-startup = Indítás a Windows rendszerrel
+settings-restore = Alaphelyzet
+settings-about = Névjegy
+settings-exit = Kilépés
+
+# Global Language Picker & Continents
+lang-picker-title = Nyelv
+lang-picker-heading = Globális nyelv ({ $total })
+lang-picker-restart-note = A nyelvváltás automatikusan újraindítja az alkalmazást, és csak a kiválasztott nyelvet tölti be.
+lang-picker-system = Rendszer (Automatikus)
+lang-picker-system-detected = Rendszer · { $name }
+lang-picker-close = Bezárás
+lang-picker-active-badge = Aktív
+lang-picker-rtl-badge = RTL
+continent-all = Mind
+continent-europe = Európa
+continent-americas = Amerika
+continent-asia = Ázsia
+continent-africa = Afrika
+continent-oceania = Óceánia
+
+# Transform Picker Dialog
+picker-title = Átalakítási lehetőségek
+picker-heading = Átalakítás ({ $count }/{ $total })
+picker-select-all = Összes kijelölése
+picker-deselect-all = Kijelölés törlése
+picker-reset-order = Sorrend visszaállítása
+picker-hint-empty = Válasszon legalább 1 lehetőséget · 1: közvetlen · 2+: menü
+picker-hint-default = 1 közvetlenül fut · 2+ menüt nyit · Alt+↑↓ átrendezés
+picker-done = Kész
+
+# Text Transforms
+transform-upper = NAGYBETŰS
+transform-lower = kisbetűs
+transform-title = Kezdőbetűk Nagyok
+transform-sentence = Mondatkezdő nagybetű
+transform-swap = Kis- és nagybetű csere
+transform-trim = Szélső szóközök eltávolítása
+transform-collapse = Ismétlődő szóközök összevonása
+transform-remove-blank-lines = Üres sorok törlése
+transform-remove-breaks = Sortörések eltávolítása
+transform-join-lines = Sorok egyesítése
+transform-unique-lines = Ismétlődő sorok eltávolítása
+transform-sort-lines = Sorok rendezése
+transform-reverse-lines = Sorok sorrendjének megfordítása
+transform-normalize = Unicode normalizálása (NFC)
+transform-url-encode = URL-kódolás
+transform-url-decode = URL-dekódolás
+transform-html-escape = HTML-escape
+transform-html-unescape = HTML-unescape
+transform-base64-encode = Base64-kódolás
+transform-base64-decode = Base64-dekódolás
+
+# About & Legal Dialog
+about-window-title = Context Actions · Névjegy és jogi tudnivalók
+about-heading = Névjegy és jogi információk
+about-subtitle = A Vellium Teknoloji Anonim Şirketi hivatalos vállalati adatai, jogi hivatkozásai és adatbiztonsági kötelezettségvállalása
+about-entity = Jogi személy
+about-website = Hivatalos webhely
+about-github = Hivatalos GitHub
+about-channel = Terjesztési csatorna
+about-sponsor = Projekt támogatása
+about-msix-publisher = Windows MSIX közzétevő
+about-version = Alkalmazás verziója
+about-copy = Másolás
+about-copied = Másolva
+about-privacy-title = Adatvédelem és helyi biztonság
+about-privacy-body = Ez az alkalmazás alapértelmezés szerint helyben és offline fut. Nem végez háttérbeli hálózati kéréseket, telemetriát, billentyűnaplózást, képernyőmentést vagy vágólap-előzményt. A jelszómezők automatikus kijelöléskor védettek maradnak. A Keresés és a Fordítás csak kattintáskor nyitja meg a böngészőt.
+about-store-source-title = Microsoft Store és jogi forrás
+about-store-source-link = Vállalati információk (Hivatalos) →
+about-contacts-title = Hivatalos vállalati elérhetőségek
+about-contact-0 = Általános vállalati kapcsolat és partnerségek
+about-contact-1 = Felhasználói támogatás és segítségkérés
+about-contact-2 = Adatvédelmi irányelvek, KVKK és GDPR kérelmek
+about-contact-3 = Használati feltételek, EULA, szerzői jog és védjegyek
+about-contact-4 = Biztonsági irányelvek és sebezhetőségek bejelentése
+about-contact-5 = Számlázás, fizetés és előfizetések
+about-legal-title = Élő jogi dokumentumok (vellium.dev)
+about-legal-0 = Jogi központ
+about-legal-1 = Vállalati információk
+about-legal-2 = Adatvédelmi szabályzat
+about-legal-3 = Szolgáltatási feltételek (EULA)
+about-legal-4 = Támogatási szabályzat
+about-legal-5 = Biztonsági megközelítés
+about-legal-6 = Sebezhetőségek bejelentése
+about-legal-7 = KVKK adatvédelmi tájékoztató
+about-legal-8 = Cookie szabályzat
+about-legal-9 = Elfogadható használat
+about-legal-10 = AI-használati tájékoztató
+about-legal-11 = Védjegyszabályzat
+about-legal-12 = Személyes adatkérelmek
+about-legal-13 = Termék jogi központ
+about-legal-14 = Kapcsolat
+about-social-title = Hivatalos közösségi oldalak
+about-msrefs-title = Hivatalos Microsoft referenciaforrások
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Harmadik féltől származó nyílt forráskódú licencek
+about-licenses-subtitle = Az alkalmazásban használt tényleges Rust-függőségek és licencértesítések
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions telepítő
+installer-uninstall-title = Context Actions eltávolítása
+installer-welcome-install = A telepítő feltelepíti a Context Actions { $ver } verzióját erre a számítógépre.
+installer-welcome-upgrade = A telepítő frissíti a Context Actions alkalmazást { $old } verzióról { $ver } verzióra.
+installer-cta-install = Telepítés
+installer-cta-update = Frissítés
+installer-options-btn = Beállítások
+installer-hide-btn = Elrejtés
+installer-footer-caption = 100% helyi futás · Nulla telemetria és teljes adatvédelem.
+installer-language-label = Nyelv
+installer-dir-label = Telepítési mappa
+installer-browse-btn = Módosítás...
+installer-opt-desktop = Asztali parancsikon létrehozása
+installer-opt-start-menu = Start menü parancsikon létrehozása
+installer-opt-autostart = Context Actions indítása bejelentkezéskor
+installer-options-hint = Ezeket a beállításokat később az alkalmazás Beállításaiban is módosíthatja.
+installer-disk-space = A Context Actions körülbelül { $mb } MB lemezterületet igényel.
+installer-installing-title = A Context Actions telepítése...
+installer-updating-title = A Context Actions frissítése...
+installer-uninstalling-title = A Context Actions eltávolítása...
+installer-stage-validate = Célmappa ellenőrzése...
+installer-stage-stop = Futó alkalmazáspéldány bezárása...
+installer-stage-copy = Alkalmazásfájlok másolása...
+installer-stage-shortcuts = Parancsikonok és Windows-regisztráció létrehozása...
+installer-stage-finalize = Telepítés véglegesítése...
+installer-stage-remove-shortcuts = Parancsikonok és Windows-regisztráció eltávolítása...
+installer-stage-remove-files = Alkalmazásfájlok törlése...
+installer-done-title = A Context Actions készen áll
+installer-done-desc = A telepítés befejeződött. Jelöljön ki bármilyen szöveget a lebegő eszköztár azonnali használatához.
+installer-close-btn = Bezárás
+installer-launch-btn = Context Actions indítása
+installer-uninstall-heading = Context Actions eltávolítása
+installer-uninstall-desc = Ez eltávolítja a Context Actions { $ver } alkalmazást, valamint az asztali és Start menü parancsikonokat.
+installer-uninstall-data-label = A mentett beállítások és preferenciák törlése is
+installer-uninstall-data-hint = Tárolási hely: HKCU\Software\Vellium\Context Actions Native. Tartsa meg, ha később újratelepíti.
+installer-cancel-btn = Mégse
+installer-uninstall-btn = Eltávolítás
+installer-uninstalled-title = A Context Actions el lett távolítva
+installer-uninstalled-kept-desc = Az alkalmazás eltávolítása megtörtént. Beállításai megmaradtak egy későbbi telepítéshez.
+installer-uninstalled-deleted-desc = Az alkalmazás és minden helyi beállítás el lett távolítva erről a számítógépről.
+installer-failed-install-title = A telepítés nem fejeződött be
+installer-failed-uninstall-title = Az eltávolítás nem fejeződött be
+installer-copy-details-btn = Részletek másolása
+installer-copied-btn = Másolva
+installer-err-dir-access = A célmappa nem hozható létre vagy nem írható. Válasszon másik mappát, és próbálja újra.
+installer-err-copy-files = Az alkalmazásfájlok másolása nem sikerült. Zárja be a futó Context Actions példányt, és próbálja újra.
+installer-err-shortcuts = A parancsikonok vagy a Windows-regisztráció frissítése nem sikerült. A módosítások visszavonva.
+installer-err-remove-files = Az alkalmazásfájlok eltávolítása nem sikerült. Egy fájl használatban lehet vagy a hozzáférés megtagadva.
+installer-err-generic-install = A telepítés rendszerhiba miatt nem fejeződhetett be.
+installer-val-empty = A telepítési mappa nem lehet üres.
+installer-val-control = A telepítési mappa nem tartalmazhat vezérlőkaraktereket.
+installer-val-absolute = A telepítési mappának abszolút elérési útnak kell lennie.
+installer-val-local-drive = A telepítési mappának helyi meghajtón kell lennie (pl. C:\...).
+installer-val-relative = A telepítési mappa nem tartalmazhat relatív (. vagy ..) részeket.
+installer-val-trailing = A mappanevek nem végződhetnek ponttal vagy szóközzel.
+installer-val-illegal-chars = A telepítési mappa érvénytelen Windows elérésiút-karaktereket tartalmaz.
+installer-val-reserved-device = A telepítési mappa nem tartalmazhat fenntartott Windows eszközneveket.
+installer-val-system-dir = Rendszermappák nem használhatók telepítési célként.
+installer-val-subfolder = Meghajtó gyökere helyett válasszon külön alkalmazás-almappát.
+installer-val-reparse = A telepítési cél nem haladhat át szimbolikus linken vagy könyvtárkapcsolaton.

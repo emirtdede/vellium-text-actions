@@ -1,6 +1,6 @@
 //! Thin installer adapter over the central lazy-loading `crate::i18n` Fluent engine.
 //!
-//! Guarantees that the 640x420 Setup & Uninstall wizard shares the exact same 33 global locales
+//! Guarantees that the 640x420 Setup & Uninstall wizard shares the exact same 73 global locales
 //! across all 5 continents, never pre-loads other languages, and loads ONLY the active locale.
 use crate::i18n::{self, LocaleInfo, SUPPORTED_LOCALES};
 use fluent_bundle::FluentValue;

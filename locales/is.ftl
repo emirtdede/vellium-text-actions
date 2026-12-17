@@ -1,0 +1,261 @@
+# Context Actions - Íslenska (is)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Í bið)
+tray-settings = Stillingar
+tray-enabled = Virkt
+tray-about = Um forritið
+tray-exit = Hætta
+toast-save-failed = Ekki tókst að vista stillinguna.
+toast-hotkey-conflict = Flýtilykillinn Ctrl+Alt+Shift+Space er þegar í notkun hjá öðru forriti.
+toast-startup-failed = Ekki tókst að uppfæra ræsingu með Windows.
+toast-replace-copied = Breyttur texti afritaður á klippiborð. Ýttu á Ctrl+V til að líma.
+toast-replace-failed = Ekki tókst að skipta út eða afrita textann.
+toast-plain-copied = Hreinn texti afritaður á klippiborð.
+toast-plain-failed = Ekki tókst að afrita texta á klippiborð.
+toast-lang-preflight-failed = Ekki tókst að staðfesta valinn tungumálapakka. Núverandi tungumál helst.
+toast-lang-restart-failed = Ekki tókst að endurræsa Context Actions sjálfkrafa. Fyrra tungumál var endurheimt.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Klippa
+action-copy = Afrita
+action-copied = Afritað
+action-paste = Líma
+action-delete = Eyða
+action-search = Leita
+action-translate = Þýða
+action-transform = Umbreyta
+action-more = Meira
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Til baka
+panel-prev = ‹ Fyrri
+panel-next = Næsta ›
+panel-copy-plain = Afrita hreinan texta
+panel-copy-plain-radial =
+    Afrita
+    hreinan
+panel-transform-more = Umbreyta ›
+panel-open-link = Opna tengil
+panel-open-link-radial =
+    Opna
+    tengil
+panel-translate-online = Þýða (á netinu)
+panel-settings = Stillingar
+panel-stats = { $words } orð · { $chars } { $chars ->
+    [one] stafur
+   *[other] stafir
+} · { $lines } { $lines ->
+    [one] lína
+   *[other] línur
+}
+panel-stats-radial =
+    { $words } orð
+    { $chars } st · { $lines } ln
+
+# Settings Window
+settings-window-title = Context Actions · Stillingar
+settings-section-toolbar = Tækjastika
+settings-section-appearance = Útlit
+settings-section-behavior = Hegðun
+settings-section-visible = Sýnilegar aðgerðir
+settings-section-preview = Forskoðun
+settings-auto-saved = Vistast sjálfkrafa
+settings-backdrop = Bakgrunnur
+settings-field-theme = Þema
+settings-field-language = Tungumál
+settings-field-layout = Uppsetning
+settings-field-content = Innihald hnapps
+settings-field-size = Stærð
+settings-field-search = Leitarvél
+settings-field-translation = Þýðingarþjónusta og tungumál
+settings-field-transform = Umbreytingarhnappur
+settings-theme-glass = Windows Gler
+settings-theme-amoled = AMOLED Svart
+settings-theme-white = Hreint Hvítt
+settings-theme-mica = Mjúkt Gler (Mica)
+settings-theme-acrylic = Matt Gler (Acrylic)
+settings-theme-gray = Dökkgrátt
+settings-layout-horizontal = Lárétt
+settings-layout-radial = Hringlaga
+settings-content-both = Tákn og texti
+settings-content-icon = Aðeins tákn
+settings-content-label = Aðeins texti
+settings-size-xs = Mjög lítið
+settings-size-sm = Lítið
+settings-size-md = Venjulegt
+settings-size-lg = Stórt
+settings-size-xl = Mjög stórt
+settings-search-ask = Spyrja í hvert sinn
+settings-translate-google-tr = Google Þýðandi → Tyrkneska
+settings-translate-google-en = Google Þýðandi → Enska
+settings-translate-deepl-tr = DeepL → Tyrkneska
+settings-translate-deepl-en = DeepL → Enska
+settings-transform-none = Engin (0) · Sérsníða
+settings-transform-all = Allt ({ $total }) · Sérsníða
+settings-transform-selected = { $count } valið · { $first }
+settings-enabled = Virkt
+settings-startup = Ræsa með Windows
+settings-restore = Endurstilla sjálfgefið
+settings-about = Um forritið
+settings-exit = Hætta
+
+# Global Language Picker & Continents
+lang-picker-title = Tungumál
+lang-picker-heading = Alþjóðleg tungumál ({ $total })
+lang-picker-restart-note = Breyting á tungumáli endurræsir forritið sjálfkrafa og hleður aðeins völdu tungumáli.
+lang-picker-system = Kerfi (Sjálfvirkt)
+lang-picker-system-detected = Kerfi · { $name }
+lang-picker-close = Loka
+lang-picker-active-badge = Virkt
+lang-picker-rtl-badge = RTL
+continent-all = Öll
+continent-europe = Evrópa
+continent-americas = Ameríka
+continent-asia = Asía
+continent-africa = Afríka
+continent-oceania = Eyjaálfa
+
+# Transform Picker Dialog
+picker-title = Umbreytingarvalkostir
+picker-heading = Umbreyta ({ $count }/{ $total })
+picker-select-all = Velja allt
+picker-deselect-all = Afvelja allt
+picker-reset-order = Endurstilla röð
+picker-hint-empty = Veldu að minnsta kosti 1 valkost · 1: beint · 2+: valmynd
+picker-hint-default = 1 keyrir beint · 2+ opnar valmynd · Alt+↑↓ endurraða
+picker-done = Lokið
+
+# Text Transforms
+transform-upper = HÁSTAFIR
+transform-lower = lágstafir
+transform-title = Titilstafir
+transform-sentence = Stór stafur í setningu
+transform-swap = Víxla há- og lágstöfum
+transform-trim = Fjarlægja jaðarbil
+transform-collapse = Þjappa endurteknum bilum
+transform-remove-blank-lines = Fjarlægja auðar línur
+transform-remove-breaks = Fjarlægja línuskil
+transform-join-lines = Sameina línur
+transform-unique-lines = Fjarlægja tvíteknar línur
+transform-sort-lines = Raða línum
+transform-reverse-lines = Snúa línuröð við
+transform-normalize = Staðla Unicode (NFC)
+transform-url-encode = URL-kóða
+transform-url-decode = URL-afkóða
+transform-html-escape = HTML-varnarstafa
+transform-html-unescape = Afkóða HTML-varnarstafi
+transform-base64-encode = Base64-kóða
+transform-base64-decode = Base64-afkóða
+
+# About & Legal Dialog
+about-window-title = Context Actions · Um og lagalegt
+about-heading = Um forritið og lagalegar upplýsingar
+about-subtitle = Opinber fyrirtækisauðkenni, lagalegir tenglar og gagnaöryggisskuldbinding Vellium Teknoloji Anonim Şirketi
+about-entity = Lögaðili
+about-website = Opinber vefsíða
+about-github = Opinber GitHub
+about-channel = Dreifingarleið
+about-sponsor = Styðja verkefnið
+about-msix-publisher = Windows MSIX útgefandi
+about-version = Útgáfa forrits
+about-copy = Afrita
+about-copied = Afritað
+about-privacy-title = Persónuvernd og staðbundið öryggi
+about-privacy-body = Þetta forrit keyrir staðbundið og utan nets sjálfgefið. Það sendir engar bakgrunnsnetbeiðnir, fjarmælingar, ásláttarskráningu, skjáskot eða klippiborðsferil. Lykilorðareitir eru verndaðir við sjálfvirkt val. Leit og Þýðing opna vafra aðeins við smell.
+about-store-source-title = Microsoft Store og lagaleg heimild
+about-store-source-link = Fyrirtækisupplýsingar (Opinbert) →
+about-contacts-title = Opinber netföng fyrirtækisins
+about-contact-0 = Almenn fyrirtækissamskipti og samstarf
+about-contact-1 = Notendaaðstoð og hjálparbeiðnir
+about-contact-2 = Persónuverndarstefna, KVKK og GDPR beiðnir
+about-contact-3 = Notkunarskilmálar, EULA, höfundarréttur og vörumerki
+about-contact-4 = Öryggisstefna og tilkynningar um veikleika
+about-contact-5 = Reikningar, greiðslur og áskriftir
+about-legal-title = Virk lagaskjöl (vellium.dev)
+about-legal-0 = Lagamiðstöð
+about-legal-1 = Fyrirtækisupplýsingar
+about-legal-2 = Persónuverndarstefna
+about-legal-3 = Þjónustuskilmálar (EULA)
+about-legal-4 = Stuðningsstefna
+about-legal-5 = Öryggisnálgun
+about-legal-6 = Tilkynning um veikleika
+about-legal-7 = KVKK persónuverndartilkynning
+about-legal-8 = Vafrakökustefna
+about-legal-9 = Ásættanleg notkun
+about-legal-10 = Tilkynning um gervigreind
+about-legal-11 = Vörumerkjastefna
+about-legal-12 = Beiðnir um persónuupplýsingar
+about-legal-13 = Lagamiðstöð vöru
+about-legal-14 = Hafa samband
+about-social-title = Opinberir samfélagsmiðlar
+about-msrefs-title = Opinberar heimildir Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Opin hugbúnaðarleyfi þriðja aðila
+about-licenses-subtitle = Raunveruleg Rust-tengsl og leyfistilkynningar sem notaðar eru í þessu forriti
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Uppsetning Context Actions
+installer-uninstall-title = Fjarlægja Context Actions
+installer-welcome-install = Uppsetningarforritið setur upp Context Actions { $ver } á þessari tölvu.
+installer-welcome-upgrade = Uppsetningarforritið uppfærir Context Actions úr útgáfu { $old } í { $ver }.
+installer-cta-install = Setja upp
+installer-cta-update = Uppfæra
+installer-options-btn = Valkostir
+installer-hide-btn = Fela
+installer-footer-caption = 100% staðbundin keyrsla · Núll fjarmæling og full persónuvernd.
+installer-language-label = Tungumál
+installer-dir-label = Uppsetningarmappa
+installer-browse-btn = Breyta...
+installer-opt-desktop = Búa til flýtileið á skjáborði
+installer-opt-start-menu = Búa til flýtileið í Start-valmynd
+installer-opt-autostart = Ræsa Context Actions við innskráningu
+installer-options-hint = Þú getur breytt þessum stillingum síðar í Stillingum forritsins.
+installer-disk-space = Context Actions þarf um { $mb } MB af diskplássi.
+installer-installing-title = Set upp Context Actions...
+installer-updating-title = Uppfæri Context Actions...
+installer-uninstalling-title = Fjarlægi Context Actions...
+installer-stage-validate = Staðfesti áfangamöppu...
+installer-stage-stop = Loka keyrandi eintaki forritsins...
+installer-stage-copy = Afrita skrár forritsins...
+installer-stage-shortcuts = Bý til flýtileiðir og Windows-skráningu...
+installer-stage-finalize = Ljúka uppsetningu...
+installer-stage-remove-shortcuts = Fjarlægi flýtileiðir og Windows-skráningu...
+installer-stage-remove-files = Hreinsa skrár forritsins...
+installer-done-title = Context Actions er tilbúið
+installer-done-desc = Uppsetningu er lokið. Veldu hvaða texta sem er til að nota fljótandi tækjastikuna strax.
+installer-close-btn = Loka
+installer-launch-btn = Ræsa Context Actions
+installer-uninstall-heading = Fjarlægja Context Actions
+installer-uninstall-desc = Þetta fjarlægir Context Actions { $ver } og flýtileiðir af skjáborði og í Start-valmynd.
+installer-uninstall-data-label = Eyða einnig vistuðum stillingum og kjörstillingum
+installer-uninstall-data-hint = Vistað í HKCU\Software\Vellium\Context Actions Native. Haltu þeim ef þú setur upp aftur.
+installer-cancel-btn = Hætta við
+installer-uninstall-btn = Fjarlægja
+installer-uninstalled-title = Context Actions var fjarlægt
+installer-uninstalled-kept-desc = Forritið var fjarlægt. Stillingar þínar voru geymdar fyrir síðari uppsetningu.
+installer-uninstalled-deleted-desc = Forritið og allar staðbundnar stillingar voru fjarlægðar af þessari tölvu.
+installer-failed-install-title = Uppsetningu lauk ekki
+installer-failed-uninstall-title = Fjarlægingu lauk ekki
+installer-copy-details-btn = Afrita nánar
+installer-copied-btn = Afritað
+installer-err-dir-access = Ekki tókst að búa til eða skrifa í áfangamöppu. Veldu aðra möppu og reyndu aftur.
+installer-err-copy-files = Ekki tókst að afrita skrár forritsins. Lokaðu Context Actions ef það keyrir og reyndu aftur.
+installer-err-shortcuts = Ekki tókst að uppfæra flýtileiðir eða Windows-skráningu. Breytingar voru afturkallaðar.
+installer-err-remove-files = Ekki tókst að fjarlægja skrár forritsins. Skrá gæti verið í notkun eða aðgangi hafnað.
+installer-err-generic-install = Ekki tókst að ljúka uppsetningu vegna kerfisvillu.
+installer-val-empty = Uppsetningarmappa má ekki vera tóm.
+installer-val-control = Uppsetningarmappa má ekki innihalda stýritákn.
+installer-val-absolute = Uppsetningarmappa verður að vera full slóð.
+installer-val-local-drive = Uppsetningarmappa verður að vera á staðbundnu drifi (t.d. C:\...).
+installer-val-relative = Uppsetningarmappa má ekki innihalda hlutfallslega hluta (. eða ..).
+installer-val-trailing = Möppunöfn mega ekki enda á punkti eða bili.
+installer-val-illegal-chars = Uppsetningarmappa inniheldur ólögleg Windows-slóðartákn.
+installer-val-reserved-device = Uppsetningarmappa má ekki innihalda frátekna Windows-tækjaheiti.
+installer-val-system-dir = Kerfismöppur má ekki nota sem uppsetningarstað.
+installer-val-subfolder = Veldu sérstaka undirmöppu forrits í stað drifrótar.
+installer-val-reparse = Uppsetningarstaður má ekki fara í gegnum táknrænan tengil eða möppumót.

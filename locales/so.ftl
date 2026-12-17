@@ -1,0 +1,255 @@
+# Context Actions - Soomaali (so)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Waa la hakiyay)
+tray-settings = Dejinta
+tray-enabled = Waa shidan yahay
+tray-about = Ku saabsan
+tray-exit = Ka bax
+toast-save-failed = Lama keydin karin dookha.
+toast-hotkey-conflict = Gaabiyaha Ctrl+Alt+Shift+Space waxaa hore u isticmaalaya barnaamij kale.
+toast-startup-failed = Lama cusboonaysiin karin bilowga Windows.
+toast-replace-copied = Qoraalka la beddelay waa la koobiyeeyay. Riix Ctrl+V si aad u dhejiso.
+toast-replace-failed = Qoraalka lama beddeli karin lamana koobiyeyn karin.
+toast-plain-copied = Qoraal caadi ah ayaa la koobiyeeyay.
+toast-plain-failed = Qoraalka lama koobiyeyn karin.
+toast-lang-preflight-failed = Xirmada luqadda la doortay lama xaqiijin karin. Luqadda hadda jirta ayaa sii soconaysa.
+toast-lang-restart-failed = Context Actions si toos ah dib uma bilaaban karin. Luqaddii hore ayaa la soo celiyay.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Jar
+action-copy = Koobiyee
+action-copied = Waa la koobiyeeyay
+action-paste = Dheji
+action-delete = Tirtir
+action-search = Raadi
+action-translate = Turjun
+action-transform = Beddel
+action-more = Wax kale
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Dib
+panel-prev = ‹ Hore
+panel-next = Xiga ›
+panel-copy-plain = Koobiyee qoraal caadi ah
+panel-copy-plain-radial =
+    Koobiyee
+    caadi ah
+panel-transform-more = Beddel ›
+panel-open-link = Fur xiriiriyaha
+panel-open-link-radial =
+    Fur
+    xiriiriyaha
+panel-translate-online = Turjun (khadka)
+panel-settings = Dejinta
+panel-stats = { $words } erey · { $chars } xaraf · { $lines } sadar
+panel-stats-radial =
+    { $words } erey
+    { $chars } xr · { $lines } sd
+
+# Settings Window
+settings-window-title = Context Actions · Dejinta
+settings-section-toolbar = Baarka qalabka
+settings-section-appearance = Muuqaalka
+settings-section-behavior = Dhaqanka
+settings-section-visible = Hawlaha muuqda
+settings-section-preview = Horudhac
+settings-auto-saved = Si toos ah ayaa loo keydiyaa
+settings-backdrop = Asalka
+settings-field-theme = Mawduuca
+settings-field-language = Luqadda
+settings-field-layout = Qaab-dhismeedka
+settings-field-content = Nuxurka badhanka
+settings-field-size = Cabbirka
+settings-field-search = Mashiinka raadinta
+settings-field-translation = Adeegga turjumaadda iyo luqadda
+settings-field-transform = Badhanka Beddelka
+settings-theme-glass = Muraayadda Windows
+settings-theme-amoled = Madow AMOLED
+settings-theme-white = Caddaan Saafi ah
+settings-theme-mica = Muraayad Jilicsan (Mica)
+settings-theme-acrylic = Muraayad Qabow (Acrylic)
+settings-theme-gray = Cawl Madow
+settings-layout-horizontal = Jiif
+settings-layout-radial = Wareeg
+settings-content-both = Astaan iyo qoraal
+settings-content-icon = Astaan kaliya
+settings-content-label = Qoraal kaliya
+settings-size-xs = Aad u yar
+settings-size-sm = Yar
+settings-size-md = Caadi
+settings-size-lg = Weyn
+settings-size-xl = Aad u weyn
+settings-search-ask = Waydii mar walba
+settings-translate-google-tr = Google Turjun → Turki
+settings-translate-google-en = Google Turjun → Ingiriisi
+settings-translate-deepl-tr = DeepL → Turki
+settings-translate-deepl-en = DeepL → Ingiriisi
+settings-transform-none = Midna (0) · Habee
+settings-transform-all = Dhammaan ({ $total }) · Habee
+settings-transform-selected = { $count } la doortay · { $first }
+settings-enabled = Waa shidan yahay
+settings-startup = La billow Windows
+settings-restore = Soo celi kuwii hore
+settings-about = Ku saabsan
+settings-exit = Ka bax
+
+# Global Language Picker & Continents
+lang-picker-title = Luqadda
+lang-picker-heading = Luqadda Caalamiga ah ({ $total })
+lang-picker-restart-note = Beddelidda luqaddu waxay barnaamijka si toos ah dib ugu billaabaysaa iyadoo raranaysa luqaddaas kaliya.
+lang-picker-system = Nidaamka (Toos)
+lang-picker-system-detected = Nidaamka · { $name }
+lang-picker-close = Xir
+lang-picker-active-badge = Firfircoon
+lang-picker-rtl-badge = RTL
+continent-all = Dhammaan
+continent-europe = Yurub
+continent-americas = Ameerika
+continent-asia = Aasiya
+continent-africa = Afrika
+continent-oceania = Ooshiyaaniya
+
+# Transform Picker Dialog
+picker-title = Xulashooyinka beddelka
+picker-heading = Beddel ({ $count }/{ $total })
+picker-select-all = Dooro dhammaan
+picker-deselect-all = Ka saar xulashada
+picker-reset-order = Dib u habee nidaamka
+picker-hint-empty = Dooro ugu yaraan 1 xulasho · 1: toos · 2+: liis
+picker-hint-default = 1 si toos ah ayay u shaqeysaa · 2+ liis ayay furtaa · Alt+↑↓ habee
+picker-done = Dhammaaday
+
+# Text Transforms
+transform-upper = XARFO WAAWEYN
+transform-lower = xarfo yaryar
+transform-title = Xarafka Koowaad Weyn
+transform-sentence = Xarafka Bilowga Weedha
+transform-swap = Rog weynida xarfaha
+transform-trim = Jar meelaha bannaan ee geesaha
+transform-collapse = Yaree meelaha bannaan ee soo noqnoqda
+transform-remove-blank-lines = Ka saar sadarrada bannaan
+transform-remove-breaks = Ka saar kala-go'a sadarrada
+transform-join-lines = Isku dar sadarrada
+transform-unique-lines = Ka saar sadarrada soo noqnoqda
+transform-sort-lines = Kala sooc sadarrada
+transform-reverse-lines = Rog nidaamka sadarrada
+transform-normalize = Caadi ka dhig Unicode (NFC)
+transform-url-encode = Koodee URL
+transform-url-decode = Fur koodka URL
+transform-html-escape = Ilaali HTML
+transform-html-unescape = Fur ilaalinta HTML
+transform-base64-encode = Koodee Base64
+transform-base64-decode = Fur koodka Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Ku saabsan iyo Sharci
+about-heading = Ku saabsan iyo Macluumaadka Sharciga
+about-subtitle = Aqoonsiga rasmiga ah ee shirkadda, xiriiriyeyaasha sharciga iyo ballanqaadka amniga xogta ee Vellium Teknoloji Anonim Şirketi
+about-entity = Hay'adda Sharciga
+about-website = Mareegta Rasmiga ah
+about-github = GitHub Rasmiga ah
+about-channel = Kanaalka Qaybinta
+about-sponsor = Taageer Mashruuca
+about-msix-publisher = Daabacaha Windows MSIX
+about-version = Nooca Barnaamijka
+about-copy = Koobiyee
+about-copied = Waa la koobiyeeyay
+about-privacy-title = Asturnaanta iyo Amniga Gudaha
+about-privacy-body = Barnaamijkan wuxuu si caadi ah ugu shaqeeyaa gudaha isagoo aan internet u baahnayn. Ma sameeyo codsiyo shabakad oo qarsoon, telemetri, duubista furayaasha, sawirro shaashad ama taariikhda koobiga. Goobaha erayga sirta ah way ilaalsan yihiin. Raadin iyo Turjun waxay furan biraawsarka markaad gujiso kaliya.
+about-store-source-title = Microsoft Store iyo Isha Sharciga
+about-store-source-link = Macluumaadka Shirkadda (Rasmi) →
+about-contacts-title = Cinwaannada Xiriirka Rasmiga ah
+about-contact-0 = Xiriirka guud ee shirkadda iyo iskaashiga
+about-contact-1 = Taageerada isticmaalaha iyo caawinta
+about-contact-2 = Siyaasadda asturnaanta, codsiyada KVKK iyo GDPR
+about-contact-3 = Shuruudaha isticmaalka, EULA, xuquuqda daabacaadda iyo calaamadaha
+about-contact-4 = Siyaasadda amniga iyo warbixinta nuglaanta
+about-contact-5 = Biilasha, lacag bixinta iyo rukummada
+about-legal-title = Dukumentiyada Sharciga ee Tooska ah (vellium.dev)
+about-legal-0 = Xarunta Sharciga
+about-legal-1 = Macluumaadka Shirkadda
+about-legal-2 = Siyaasadda Asturnaanta
+about-legal-3 = Shuruudaha Adeegga (EULA)
+about-legal-4 = Siyaasadda Taageerada
+about-legal-5 = Habka Amniga
+about-legal-6 = Shaacinta Amniga
+about-legal-7 = Ogeysiiska Asturnaanta KVKK
+about-legal-8 = Siyaasadda Kukiyada
+about-legal-9 = Isticmaalka la Aqbali Karo
+about-legal-10 = Ogeysiiska Isticmaalka AI
+about-legal-11 = Siyaasadda Calaamadda Ganacsiga
+about-legal-12 = Codsiyada Xogta Shakhsiyeed
+about-legal-13 = Xarunta Sharciga Alaabta
+about-legal-14 = Xiriir
+about-social-title = Baraha Bulshada ee Rasmiga ah
+about-msrefs-title = Ilaha Tixraaca Rasmiga ah ee Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Shatiyada Isha Furan ee Qolo Saddexaad
+about-licenses-subtitle = Ku-tiirsanaanta dhabta ah ee Rust iyo ogeysiisyada shatiyada ee barnaamijkan
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Rakibidda Context Actions
+installer-uninstall-title = Ka saar Context Actions
+installer-welcome-install = Rakibuhu wuxuu kombiyuutarkan ku rakibi doonaa Context Actions { $ver }.
+installer-welcome-upgrade = Rakibuhu wuxuu Context Actions ka cusboonaysiin doonaa nooca { $old } ilaa { $ver }.
+installer-cta-install = Rakib
+installer-cta-update = Cusboonaysii
+installer-options-btn = Xulashooyin
+installer-hide-btn = Qari
+installer-footer-caption = 100% fulin gudaha ah · Eber telemetri iyo asturnaan buuxda.
+installer-language-label = Luqadda
+installer-dir-label = Galka rakibidda
+installer-browse-btn = Beddel...
+installer-opt-desktop = Samee gaabiye shaashadda sare
+installer-opt-start-menu = Samee gaabiye liiska Start
+installer-opt-autostart = Billow Context Actions marka aan galo
+installer-options-hint = Waxaad dookhyadan hadhow ka beddeli kartaa Dejinta barnaamijka.
+installer-disk-space = Context Actions wuxuu u baahan yahay ku dhowaad { $mb } MB meel banaan.
+installer-installing-title = Waxaa la rakibayaa Context Actions...
+installer-updating-title = Waxaa la cusboonaysiinayaa Context Actions...
+installer-uninstalling-title = Waxaa laga saarayaa Context Actions...
+installer-stage-validate = Waxaa la hubinayaa galka loo socdo...
+installer-stage-stop = Waxaa la xirayaa barnaamijka shaqeynaya...
+installer-stage-copy = Waxaa la koobiyeynayaa faylasha barnaamijka...
+installer-stage-shortcuts = Waxaa la samaynayaa gaabiyeyaasha iyo diiwaangelinta Windows...
+installer-stage-finalize = Waxaa la dhammaystirayaa rakibidda...
+installer-stage-remove-shortcuts = Waxaa laga saarayaa gaabiyeyaasha iyo diiwaangelinta Windows...
+installer-stage-remove-files = Waxaa la nadiifinayaa faylasha barnaamijka...
+installer-done-title = Context Actions waa diyaar
+installer-done-desc = Rakibiddii way dhammaatay. Dooro qoraal kasta si aad isla markiiba u isticmaasho baarka sabbaynaya.
+installer-close-btn = Xir
+installer-launch-btn = Fur Context Actions
+installer-uninstall-heading = Ka saar Context Actions
+installer-uninstall-desc = Tani waxay ka saari doontaa Context Actions { $ver } iyo gaabiyeyaasha shaashadda iyo Start.
+installer-uninstall-data-label = Sidoo kale tirtir dookhyadayda iyo dejinta barnaamijka ee keydsan
+installer-uninstall-data-hint = Waxaa lagu keydiyay HKCU\Software\Vellium\Context Actions Native. Hayso haddii aad dib u rakibayso.
+installer-cancel-btn = Jooji
+installer-uninstall-btn = Ka saar
+installer-uninstalled-title = Context Actions waa laga saaray
+installer-uninstalled-kept-desc = Barnaamijka waa laga saaray. Dookhyadaada waa la keydiyay si mustaqbalka loo rakibo.
+installer-uninstalled-deleted-desc = Barnaamijka iyo dhammaan dookhyadaada gudaha waa laga saaray kombiyuutarkan.
+installer-failed-install-title = Rakibiddii ma dhammaan
+installer-failed-uninstall-title = Ka saariddii ma dhammaan
+installer-copy-details-btn = Koobiyee faahfaahinta
+installer-copied-btn = Waa la koobiyeeyay
+installer-err-dir-access = Lama samayn karin lamana qori karin galka. Dooro gal kale oo isku day mar kale.
+installer-err-copy-files = Lama koobiyeyn karin faylasha barnaamijka. Xir Context Actions haddii uu furan yahay oo isku day mar kale.
+installer-err-shortcuts = Lama cusboonaysiin karin gaabiyeyaasha ama diiwaangelinta Windows. Isbeddellada waa la noqday.
+installer-err-remove-files = Lama saari karin faylasha barnaamijka. Fayl ayaa laga yaabaa inuu furan yahay ama oggolaansho la diiday.
+installer-err-generic-install = Rakibidda lama dhammaystiri karin cilad nidaam awgeed.
+installer-val-empty = Galka rakibiddu ma bannaanaan karo.
+installer-val-control = Galka rakibiddu ma yeelan karo xarfo xakameyn ah.
+installer-val-absolute = Galka rakibiddu waa inuu noqdaa waddo dhammaystiran.
+installer-val-local-drive = Galka rakibiddu waa inuu ku yaallaa disk gudaha ah (tusaale C:\...).
+installer-val-relative = Galka rakibiddu ma yeelan karo qaybo qaraabo ah (. ama ..).
+installer-val-trailing = Magacyada galka kuma dhammaan karaan dhibic ama meel bannaan.
+installer-val-illegal-chars = Galka rakibiddu wuxuu ka kooban yahay xarfo waddo Windows oo aan la oggolayn.
+installer-val-reserved-device = Galka rakibiddu ma yeelan karo magacyo qalab oo Windows u gaar ah.
+installer-val-system-dir = Galalka nidaamka looma isticmaali karo meel rakibid.
+installer-val-subfolder = Dooro gal hoosaad u gaar ah barnaamijka halkii aad ka dooran lahayd xididka diska.
+installer-val-reparse = Meesha rakibiddu ma mari karto xiriiriye astaan ah ama isku-xirka galka.

@@ -1,0 +1,255 @@
+# Context Actions - Қазақша (kk)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Тоқтатылған)
+tray-settings = Баптаулар
+tray-enabled = Қосулы
+tray-about = Бағдарлама туралы
+tray-exit = Шығу
+toast-save-failed = Баптауды сақтау мүмкін болмады.
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space перне тіркесімін басқа қолданба пайдаланып жатыр.
+toast-startup-failed = Windows-пен бірге іске қосу баптауын жаңарту сәтсіз аяқталды.
+toast-replace-copied = Түрлендірілген мәтін алмасу буферіне көшірілді. Қою үшін Ctrl+V басыңыз.
+toast-replace-failed = Мәтінді ауыстыру немесе көшіру мүмкін болмады.
+toast-plain-copied = Қарапайым мәтін алмасу буферіне көшірілді.
+toast-plain-failed = Мәтінді алмасу буферіне көшіру мүмкін болмады.
+toast-lang-preflight-failed = Таңдалған тіл бумасын тексеру сәтсіз болды. Ағымдағы тіл сақталды.
+toast-lang-restart-failed = Context Actions автоматты түрде қайта іске қосылмады. Алдыңғы тіл қалпына келтірілді.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Қию
+action-copy = Көшіру
+action-copied = Көшірілді
+action-paste = Қою
+action-delete = Жою
+action-search = Іздеу
+action-translate = Аудару
+action-transform = Түрлендіру
+action-more = Көбірек
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Артқа
+panel-prev = ‹ Алдыңғы
+panel-next = Келесі ›
+panel-copy-plain = Қарапайым мәтін ретінде көшіру
+panel-copy-plain-radial =
+    Қарапайым
+    көшіру
+panel-transform-more = Түрлендіру ›
+panel-open-link = Сілтемені ашу
+panel-open-link-radial =
+    Сілтемені
+    ашу
+panel-translate-online = Аудару (онлайн)
+panel-settings = Баптаулар
+panel-stats = { $words } сөз · { $chars } таңба · { $lines } жол
+panel-stats-radial =
+    { $words } сөз
+    { $chars } тңб · { $lines } жл
+
+# Settings Window
+settings-window-title = Context Actions · Баптаулар
+settings-section-toolbar = Құралдар тақтасы
+settings-section-appearance = Сыртқы түрі
+settings-section-behavior = Әрекеті
+settings-section-visible = Көрінетін әрекеттер
+settings-section-preview = Алдын ала қарау
+settings-auto-saved = Автоматты сақталады
+settings-backdrop = Фон
+settings-field-theme = Тақырып
+settings-field-language = Тіл
+settings-field-layout = Орналасу
+settings-field-content = Батырма мазмұны
+settings-field-size = Өлшем
+settings-field-search = Іздеу жүйесі
+settings-field-translation = Аударма қызметі мен тілі
+settings-field-transform = Түрлендіру батырмасы
+settings-theme-glass = Windows Әйнегі
+settings-theme-amoled = AMOLED Қара
+settings-theme-white = Таза Ақ
+settings-theme-mica = Жұмсақ Әйнек (Mica)
+settings-theme-acrylic = Күңгірт Әйнек (Acrylic)
+settings-theme-gray = Қою Сұр
+settings-layout-horizontal = Көлденең
+settings-layout-radial = Дөңгелек
+settings-content-both = Белгіше және мәтін
+settings-content-icon = Тек белгіше
+settings-content-label = Тек мәтін
+settings-size-xs = Өте кіші
+settings-size-sm = Кіші
+settings-size-md = Қалыпты
+settings-size-lg = Үлкен
+settings-size-xl = Өте үлкен
+settings-search-ask = Әрқашан сұрау
+settings-translate-google-tr = Google Аудармашы → Түрікше
+settings-translate-google-en = Google Аудармашы → Ағылшынша
+settings-translate-deepl-tr = DeepL → Түрікше
+settings-translate-deepl-en = DeepL → Ағылшынша
+settings-transform-none = Жоқ (0) · Баптау
+settings-transform-all = Барлығы ({ $total }) · Баптау
+settings-transform-selected = { $count } таңдалды · { $first }
+settings-enabled = Қосулы
+settings-startup = Windows-пен бірге іске қосу
+settings-restore = Әдепкіге қайтару
+settings-about = Туралы
+settings-exit = Шығу
+
+# Global Language Picker & Continents
+lang-picker-title = Тіл
+lang-picker-heading = Жаһандық тіл ({ $total })
+lang-picker-restart-note = Тілді өзгерту қолданбаны автоматты қайта іске қосады және тек таңдалған тілді жүктейді.
+lang-picker-system = Жүйе (Автоматты)
+lang-picker-system-detected = Жүйе · { $name }
+lang-picker-close = Жабу
+lang-picker-active-badge = Белсенді
+lang-picker-rtl-badge = RTL
+continent-all = Барлығы
+continent-europe = Еуропа
+continent-americas = Америка
+continent-asia = Азия
+continent-africa = Африка
+continent-oceania = Океания
+
+# Transform Picker Dialog
+picker-title = Түрлендіру опциялары
+picker-heading = Түрлендіру ({ $count }/{ $total })
+picker-select-all = Барлығын таңдау
+picker-deselect-all = Таңдауды алу
+picker-reset-order = Ретті қалпына келтіру
+picker-hint-empty = Кемінде 1 опция таңдаңыз · 1: тікелей · 2+: мәзір
+picker-hint-default = 1 тікелей орындайды · 2+ мәзір ашады · Alt+↑↓ реттеу
+picker-done = Дайын
+
+# Text Transforms
+transform-upper = БАС ӘРІПТЕР
+transform-lower = кіші әріптер
+transform-title = Әр Сөз Бас Әріппен
+transform-sentence = Сөйлем басы бас әріп
+transform-swap = Регистрді ауыстыру
+transform-trim = Шеткі бос орындарды жою
+transform-collapse = Қайталанатын бос орындарды біріктіру
+transform-remove-blank-lines = Бос жолдарды жою
+transform-remove-breaks = Жол үзілімдерін жою
+transform-join-lines = Жолдарды біріктіру
+transform-unique-lines = Қайталанатын жолдарды жою
+transform-sort-lines = Жолдарды сұрыптау
+transform-reverse-lines = Жолдар ретін кері бұру
+transform-normalize = Unicode қалыпқа келтіру (NFC)
+transform-url-encode = URL кодтау
+transform-url-decode = URL декодтау
+transform-html-escape = HTML экрандау
+transform-html-unescape = HTML экрандауды ашу
+transform-base64-encode = Base64 кодтау
+transform-base64-decode = Base64 декодтау
+
+# About & Legal Dialog
+about-window-title = Context Actions · Туралы және құқықтық
+about-heading = Туралы және құқықтық ақпарат
+about-subtitle = Vellium Teknoloji Anonim Şirketi ресми корпоративтік сәйкестігі, құқықтық сілтемелері және деректер қауіпсіздігі міндеттемесі
+about-entity = Заңды тұлға
+about-website = Ресми веб-сайт
+about-github = Ресми GitHub
+about-channel = Тарату арнасы
+about-sponsor = Жобаны қолдау
+about-msix-publisher = Windows MSIX жариялаушысы
+about-version = Қолданба нұсқасы
+about-copy = Көшіру
+about-copied = Көшірілді
+about-privacy-title = Құпиялылық және жергілікті қауіпсіздік
+about-privacy-body = Бұл қолданба әдепкі бойынша жергілікті және офлайн жұмыс істейді. Фондық желілік сұраулар, телеметрия, перне жазу, скриншот немесе алмасу буфері тарихын жүргізбейді. Құпиясөз өрістері автоматты таңдау кезінде қорғалады. Іздеу мен Аудару браузерді тек басқанда ашады.
+about-store-source-title = Microsoft Store және құқықтық дереккөз
+about-store-source-link = Компания туралы ақпарат (Ресми) →
+about-contacts-title = Ресми корпоративтік байланыс мекенжайлары
+about-contact-0 = Жалпы корпоративтік байланыс және серіктестік
+about-contact-1 = Пайдаланушыларды қолдау және көмек
+about-contact-2 = Құпиялылық саясаты, KVKK және GDPR сұраулары
+about-contact-3 = Пайдалану шарттары, EULA, авторлық құқық және тауар белгілері
+about-contact-4 = Қауіпсіздік саясаты және осалдық туралы хабарлау
+about-contact-5 = Есепшоттар, төлемдер және жазылымдар
+about-legal-title = Қолданыстағы құқықтық құжаттар (vellium.dev)
+about-legal-0 = Құқықтық орталық
+about-legal-1 = Компания туралы ақпарат
+about-legal-2 = Құпиялылық саясаты
+about-legal-3 = Қызмет көрсету шарттары (EULA)
+about-legal-4 = Қолдау саясаты
+about-legal-5 = Қауіпсіздік тәсілі
+about-legal-6 = Қауіпсіздік хабарламасы
+about-legal-7 = KVKK құпиялылық хабарламасы
+about-legal-8 = Cookie саясаты
+about-legal-9 = Рұқсат етілген пайдалану
+about-legal-10 = ЖИ пайдалану хабарламасы
+about-legal-11 = Тауар белгілері саясаты
+about-legal-12 = Жеке деректер сұраулары
+about-legal-13 = Өнімнің құқықтық орталығы
+about-legal-14 = Байланыс
+about-social-title = Ресми әлеуметтік желілер
+about-msrefs-title = Ресми Microsoft анықтамалық ресурстары
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Үшінші тарап ашық бастапқы код лицензиялары
+about-licenses-subtitle = Осы қолданбада қолданылатын нақты Rust тәуелділіктері мен лицензия ескертулері
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions орнату
+installer-uninstall-title = Context Actions жою
+installer-welcome-install = Орнатушы осы компьютерге Context Actions { $ver } нұсқасын орнатады.
+installer-welcome-upgrade = Орнатушы Context Actions қолданбасын { $old } нұсқасынан { $ver } нұсқасына жаңартады.
+installer-cta-install = Орнату
+installer-cta-update = Жаңарту
+installer-options-btn = Опциялар
+installer-hide-btn = Жасыру
+installer-footer-caption = 100% жергілікті жұмыс · Нөл телеметрия және толық құпиялылық.
+installer-language-label = Тіл
+installer-dir-label = Орнату қалтасы
+installer-browse-btn = Өзгерту...
+installer-opt-desktop = Жұмыс үстелінде таңбаша жасау
+installer-opt-start-menu = Бастау мәзірінде таңбаша жасау
+installer-opt-autostart = Жүйеге кіргенде Context Actions іске қосу
+installer-options-hint = Бұл параметрлерді кейінірек қолданбаның Баптаулар бөлімінде өзгерте аласыз.
+installer-disk-space = Context Actions шамамен { $mb } МБ диск орнын қажет етеді.
+installer-installing-title = Context Actions орнатылуда...
+installer-updating-title = Context Actions жаңартылуда...
+installer-uninstalling-title = Context Actions жойылуда...
+installer-stage-validate = Мақсатты қалта тексерілуде...
+installer-stage-stop = Жұмыс істеп тұрған дана жабылуда...
+installer-stage-copy = Қолданба файлдары көшірілуде...
+installer-stage-shortcuts = Таңбашалар мен Windows тіркеуі жасалуда...
+installer-stage-finalize = Орнату аяқталуда...
+installer-stage-remove-shortcuts = Таңбашалар мен Windows тіркеуі жойылуда...
+installer-stage-remove-files = Қолданба файлдары тазалануда...
+installer-done-title = Context Actions дайын
+installer-done-desc = Орнату аяқталды. Қалқымалы панельді бірден қолдану үшін кез келген мәтінді таңдаңыз.
+installer-close-btn = Жабу
+installer-launch-btn = Context Actions ашу
+installer-uninstall-heading = Context Actions жою
+installer-uninstall-desc = Бұл Context Actions { $ver } қолданбасын және жұмыс үстелі мен Бастау мәзіріндегі таңбашаларды жояды.
+installer-uninstall-data-label = Сақталған баптаулар мен қолданба параметрлерін де жою
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native ішінде сақталады. Қайта орнатсаңыз қалдырыңыз.
+installer-cancel-btn = Болдырмау
+installer-uninstall-btn = Жою
+installer-uninstalled-title = Context Actions жойылды
+installer-uninstalled-kept-desc = Қолданба жойылды. Баптауларыңыз болашақта қайта орнату үшін сақталды.
+installer-uninstalled-deleted-desc = Қолданба және барлық жергілікті баптаулар осы компьютерден жойылды.
+installer-failed-install-title = Орнату аяқталмады
+installer-failed-uninstall-title = Жою аяқталмады
+installer-copy-details-btn = Мәліметтерді көшіру
+installer-copied-btn = Көшірілді
+installer-err-dir-access = Мақсатты қалтаны жасау немесе оған жазу мүмкін болмады. Басқа қалта таңдап қайта көріңіз.
+installer-err-copy-files = Қолданба файлдарын көшіру мүмкін болмады. Context Actions іске қосулы болса жауып қайта көріңіз.
+installer-err-shortcuts = Таңбашаларды немесе Windows тіркеуін жаңарту сәтсіз болды. Өзгерістер қайтарылды.
+installer-err-remove-files = Қолданба файлдарын жою мүмкін болмады. Файл қолданыста болуы немесе рұқсат болмауы мүмкін.
+installer-err-generic-install = Жүйелік қатеге байланысты орнату аяқталмады.
+installer-val-empty = Орнату қалтасы бос болмауы керек.
+installer-val-control = Орнату қалтасында басқару таңбалары болмауы керек.
+installer-val-absolute = Орнату қалтасы абсолютті жол болуы керек.
+installer-val-local-drive = Орнату қалтасы жергілікті дискіде болуы керек (мыс., C:\...).
+installer-val-relative = Орнату қалтасында салыстырмалы бөліктер (. немесе ..) болмауы керек.
+installer-val-trailing = Қалта атаулары нүктемен немесе бос орынмен аяқталмауы керек.
+installer-val-illegal-chars = Орнату қалтасында жарамсыз Windows жол таңбалары бар.
+installer-val-reserved-device = Орнату қалтасында Windows резервтелген құрылғы атаулары болмауы керек.
+installer-val-system-dir = Жүйелік қалталарды орнату орны ретінде пайдалануға болмайды.
+installer-val-subfolder = Диск түбірінің орнына бөлек қолданба ішкі қалтасын таңдаңыз.
+installer-val-reparse = Орнату орны символдық сілтеме немесе қалта байланысы арқылы өтпеуі керек.

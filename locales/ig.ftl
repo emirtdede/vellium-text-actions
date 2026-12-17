@@ -1,0 +1,255 @@
+# Context Actions - Igbo (ig)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Kwụsịtụrụ)
+tray-settings = Ntọala
+tray-enabled = Agbanyere
+tray-about = Banyere
+tray-exit = Pụọ
+toast-save-failed = Enweghị ike ịchekwa nhọrọ ahụ.
+toast-hotkey-conflict = Ngwa ọzọ na-eji ụzọ mkpirisi Ctrl+Alt+Shift+Space ugbu a.
+toast-startup-failed = Enweghị ike imelite nhọrọ mmalite Windows.
+toast-replace-copied = Edeturu ederede agbanwere na bọọdụ nchekwa. Pịa Ctrl+V ka ị mado ya.
+toast-replace-failed = Enweghị ike dochie ma ọ bụ detuo ederede ahụ.
+toast-plain-copied = Edeturu ederede nkịtị na bọọdụ nchekwa.
+toast-plain-failed = Enweghị ike detuo ederede na bọọdụ nchekwa.
+toast-lang-preflight-failed = Enweghị ike nyochaa ngwugwu asụsụ a họọrọ. A na-ejigide asụsụ dị ugbu a.
+toast-lang-restart-failed = Enweghị ike ịmalitegharị Context Actions na akpaghị aka. E weghachiri asụsụ gara aga.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Bee
+action-copy = Detuo
+action-copied = Edeturu
+action-paste = Mado
+action-delete = Hichapụ
+action-search = Chọọ
+action-translate = Tụgharịa
+action-transform = Gbanwee
+action-more = Ọzọ
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Azụ
+panel-prev = ‹ Gara aga
+panel-next = Ọzọ ›
+panel-copy-plain = Detuo ederede nkịtị
+panel-copy-plain-radial =
+    Detuo
+    nkịtị
+panel-transform-more = Gbanwee ›
+panel-open-link = Mepee njikọ
+panel-open-link-radial =
+    Mepee
+    njikọ
+panel-translate-online = Tụgharịa (ịntanetị)
+panel-settings = Ntọala
+panel-stats = { $words } okwu · { $chars } mkpụrụedemede · { $lines } ahịrị
+panel-stats-radial =
+    { $words } okwu
+    { $chars } mkp · { $lines } ah
+
+# Settings Window
+settings-window-title = Context Actions · Ntọala
+settings-section-toolbar = Ogwe ngwaọrụ
+settings-section-appearance = Ọdịdị
+settings-section-behavior = Omume
+settings-section-visible = Omume a na-ahụ anya
+settings-section-preview = Nlele mbụ
+settings-auto-saved = Chekwara na akpaghị aka
+settings-backdrop = Azụ
+settings-field-theme = Isiokwu
+settings-field-language = Asụsụ
+settings-field-layout = Nhazi
+settings-field-content = Ọdịnaya bọtịnụ
+settings-field-size = Nha
+settings-field-search = Igwe nchọta
+settings-field-translation = Ọrụ ntụgharị na asụsụ
+settings-field-transform = Bọtịnụ Gbanwee
+settings-theme-glass = Ugegbe Windows
+settings-theme-amoled = Ojii AMOLED
+settings-theme-white = Ọcha Dị Ọcha
+settings-theme-mica = Ugegbe Dị Nro (Mica)
+settings-theme-acrylic = Ugegbe Ntu oyi (Acrylic)
+settings-theme-gray = Ntụ Gbara Ọchịchịrị
+settings-layout-horizontal = Kwụ ọtọ
+settings-layout-radial = Okirikiri
+settings-content-both = Akara na ederede
+settings-content-icon = Akara naanị
+settings-content-label = Ederede naanị
+settings-size-xs = Obere nke ukwuu
+settings-size-sm = Obere
+settings-size-md = Nkịtị
+settings-size-lg = Nnukwu
+settings-size-xl = Nnukwu nke ukwuu
+settings-search-ask = Jụọ oge ọ bụla
+settings-translate-google-tr = Google Ntụgharị → Turkish
+settings-translate-google-en = Google Ntụgharị → Bekee
+settings-translate-deepl-tr = DeepL → Turkish
+settings-translate-deepl-en = DeepL → Bekee
+settings-transform-none = Ọ dịghị (0) · Hazie
+settings-transform-all = Niile ({ $total }) · Hazie
+settings-transform-selected = { $count } ahọpụtara · { $first }
+settings-enabled = Agbanyere
+settings-startup = Bido na Windows
+settings-restore = Weghachite ndabara
+settings-about = Banyere
+settings-exit = Pụọ
+
+# Global Language Picker & Continents
+lang-picker-title = Asụsụ
+lang-picker-heading = Asụsụ Ụwa ({ $total })
+lang-picker-restart-note = Ịgbanwe asụsụ na-amalitegharị ngwa ahụ na akpaghị aka ma buru naanị asụsụ ahọpụtara.
+lang-picker-system = Sistemụ (Akpaghị aka)
+lang-picker-system-detected = Sistemụ · { $name }
+lang-picker-close = Mechie
+lang-picker-active-badge = Na-arụ ọrụ
+lang-picker-rtl-badge = RTL
+continent-all = Niile
+continent-europe = Yuroopu
+continent-americas = Amerịka
+continent-asia = Eshịa
+continent-africa = Afrịka
+continent-oceania = Oshianịa
+
+# Transform Picker Dialog
+picker-title = Nhọrọ mgbanwe
+picker-heading = Gbanwee ({ $count }/{ $total })
+picker-select-all = Họrọ niile
+picker-deselect-all = Wepụ nhọrọ niile
+picker-reset-order = Tọgharịa usoro
+picker-hint-empty = Họrọ opekata mpe nhọrọ 1 · 1: ozugbo · 2+: menu
+picker-hint-default = 1 na-agba ozugbo · 2+ na-emeghe menu · Alt+↑↓ hazigharịa
+picker-done = Emechaala
+
+# Text Transforms
+transform-upper = MKPỤRỤEDEMEDE UKWU
+transform-lower = mkpụrụedemede obere
+transform-title = Mkpụrụedemede Isiokwu
+transform-sentence = Mkpụrụedemede ahịrịokwu
+transform-swap = Tụgharịa nha mkpụrụedemede
+transform-trim = Belata oghere akụkụ
+transform-collapse = Belata oghere ugboro ugboro
+transform-remove-blank-lines = Wepụ ahịrị efu
+transform-remove-breaks = Wepụ nkwụsị ahịrị
+transform-join-lines = Jikọọ ahịrị
+transform-unique-lines = Wepụ ahịrị oyiri
+transform-sort-lines = Hazie ahịrị
+transform-reverse-lines = Tụgharịa usoro ahịrị
+transform-normalize = Hazie Unicode (NFC)
+transform-url-encode = Tinye koodu URL
+transform-url-decode = Kọwaa URL
+transform-html-escape = Chebe HTML
+transform-html-unescape = Mepee HTML
+transform-base64-encode = Tinye koodu Base64
+transform-base64-decode = Kọwaa Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Banyere na Iwu
+about-heading = Banyere na Ozi Iwu
+about-subtitle = Njirimara ụlọ ọrụ gọọmentị, njikọ iwu na nkwa nchekwa data nke Vellium Teknoloji Anonim Şirketi
+about-entity = Ụlọ Ọrụ Iwu
+about-website = Webụsaịtị Gọọmentị
+about-github = GitHub Gọọmentị
+about-channel = Ọwa Nkesa
+about-sponsor = Kwado Ọrụ ahụ
+about-msix-publisher = Onye Mbipụta Windows MSIX
+about-version = Ụdị Ngwa
+about-copy = Detuo
+about-copied = Edeturu
+about-privacy-title = Nzuzo na Nchekwa Mpaghara
+about-privacy-body = Ngwa a na-arụ ọrụ na mpaghara na enweghị ịntanetị site na ndabara. Ọ naghị eme arịrịọ netwọkụ azụ, telemetri, ndekọ igodo, nseta ihuenyo ma ọ bụ akụkọ bọọdụ nchekwa. A na-echekwa mpaghara okwuntughe n'oge nhọrọ akpaghị aka. Ọchụchọ na Ntụgharị na-emeghe ihe nchọgharị naanị mgbe ịpịrị.
+about-store-source-title = Microsoft Store na Isi Iyi Iwu
+about-store-source-link = Ozi Ụlọ Ọrụ (Gọọmentị) →
+about-contacts-title = Adreesị Kpọtụrụ Ụlọ Ọrụ Gọọmentị
+about-contact-0 = Nkpọtụrụ ụlọ ọrụ izugbe na mmekọrịta
+about-contact-1 = Nkwado onye ọrụ na enyemaka
+about-contact-2 = Amụma nzuzo, arịrịọ KVKK na GDPR
+about-contact-3 = Usoro ojiji, EULA, ikike nwebisiinka na akara ahịa
+about-contact-4 = Amụma nchekwa na mkpesa adịghị ike
+about-contact-5 = Ịkwụ ụgwọ, ụgwọ na ndenye aha
+about-legal-title = Akwụkwọ Iwu Dị Ndụ (vellium.dev)
+about-legal-0 = Ebe Iwu
+about-legal-1 = Ozi Ụlọ Ọrụ
+about-legal-2 = Amụma Nzuzo
+about-legal-3 = Usoro Ọrụ (EULA)
+about-legal-4 = Amụma Nkwado
+about-legal-5 = Ụzọ Nchekwa
+about-legal-6 = Nkpughe Nchekwa
+about-legal-7 = Ọkwa Nzuzo KVKK
+about-legal-8 = Amụma Kuki
+about-legal-9 = Ojiji A Nabata
+about-legal-10 = Ọkwa Ojiji AI
+about-legal-11 = Amụma Akara Ahịa
+about-legal-12 = Arịrịọ Data Onwe Onye
+about-legal-13 = Ebe Iwu Ngwaahịa
+about-legal-14 = Kpọtụrụ
+about-social-title = Mgbasa Ozi Ọha Gọọmentị
+about-msrefs-title = Akụrụngwa Ntụaka Gọọmentị Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Ikikere Isi Iyi Mepee nke Ndị Ọzọ
+about-licenses-subtitle = Ndabere Rust n'ezie na ọkwa ikikere ejiri na ngwa a
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Nwụnye Context Actions
+installer-uninstall-title = Wepụ Context Actions
+installer-welcome-install = Onye nrụnye ga-etinye Context Actions { $ver } na kọmputa a.
+installer-welcome-upgrade = Onye nrụnye ga-emelite Context Actions site na ụdị { $old } gaa na { $ver }.
+installer-cta-install = Tinye
+installer-cta-update = Melite
+installer-options-btn = Nhọrọ
+installer-hide-btn = Zoo
+installer-footer-caption = 100% mpaghara ọrụ · Enweghị telemetri na nzuzo zuru oke.
+installer-language-label = Asụsụ
+installer-dir-label = Folda nwụnye
+installer-browse-btn = Gbanwee...
+installer-opt-desktop = Mepụta ụzọ mkpirisi desktọpụ
+installer-opt-start-menu = Mepụta ụzọ mkpirisi menu Start
+installer-opt-autostart = Bido Context Actions mgbe m banyere
+installer-options-hint = Ị nwere ike ịgbanwe nhọrọ ndị a emechaa na Ntọala ngwa ahụ.
+installer-disk-space = Context Actions chọrọ ihe dịka { $mb } MB ohere diski.
+installer-installing-title = Na-etinye Context Actions...
+installer-updating-title = Na-emelite Context Actions...
+installer-uninstalling-title = Na-ewepụ Context Actions...
+installer-stage-validate = Na-enyocha folda ebe a ga-etinye...
+installer-stage-stop = Na-emechi ngwa na-agba ọsọ...
+installer-stage-copy = Na-edetu faịlụ ngwa...
+installer-stage-shortcuts = Na-emepụta ụzọ mkpirisi na ndebanye Windows...
+installer-stage-finalize = Na-emecha nwụnye...
+installer-stage-remove-shortcuts = Na-ewepụ ụzọ mkpirisi na ndebanye Windows...
+installer-stage-remove-files = Na-ehicha faịlụ ngwa...
+installer-done-title = Context Actions dị njikere
+installer-done-desc = Nwụnye ezuola. Họrọ ederede ọ bụla ka ị jiri ogwe ngwaọrụ na-ese n'elu ozugbo.
+installer-close-btn = Mechie
+installer-launch-btn = Mepee Context Actions
+installer-uninstall-heading = Wepụ Context Actions
+installer-uninstall-desc = Nke a ga-ewepụ Context Actions { $ver } na ụzọ mkpirisi desktọpụ na menu Start.
+installer-uninstall-data-label = Hichapụkwa nhọrọ na ntọala ngwa m echekwara
+installer-uninstall-data-hint = Echekwara na HKCU\Software\Vellium\Context Actions Native. Debe ha ma ọ bụrụ na ị ga-etinyeghachi.
+installer-cancel-btn = Kagbuo
+installer-uninstall-btn = Wepụ
+installer-uninstalled-title = Ewepụla Context Actions
+installer-uninstalled-kept-desc = Ewepụla ngwa ahụ. Echekwara nhọrọ gị maka nwụnye ọzọ n'ọdịnihu.
+installer-uninstalled-deleted-desc = Ewepụla ngwa ahụ na nhọrọ mpaghara gị niile na kọmputa a.
+installer-failed-install-title = Nwụnye agwụghị
+installer-failed-uninstall-title = Mwepụ agwụghị
+installer-copy-details-btn = Detuo nkọwa
+installer-copied-btn = Edeturu
+installer-err-dir-access = Enweghị ike mepụta ma ọ bụ dee na folda ahụ. Họrọ folda ọzọ ma nwaa ọzọ.
+installer-err-copy-files = Enweghị ike detuo faịlụ ngwa. Mechie Context Actions ma ọ bụrụ na ọ na-agba ma nwaa ọzọ.
+installer-err-shortcuts = Enweghị ike melite ụzọ mkpirisi ma ọ bụ ndebanye Windows. E weghachiri mgbanwe.
+installer-err-remove-files = Enweghị ike wepụ faịlụ ngwa. Faịlụ nwere ike ịdị na ojiji ma ọ bụ enweghị ikike.
+installer-err-generic-install = Enweghị ike mezue nwụnye n'ihi njehie sistemụ.
+installer-val-empty = Folda nwụnye enweghị ike ịbụ efu.
+installer-val-control = Folda nwụnye enweghị ike ịnwe mkpụrụedemede njikwa.
+installer-val-absolute = Folda nwụnye ga-abụrịrị ụzọ zuru oke.
+installer-val-local-drive = Folda nwụnye ga-anọrịrị na draịvụ mpaghara (dịka C:\...).
+installer-val-relative = Folda nwụnye enweghị ike ịnwe akụkụ dị nso (. ma ọ bụ ..).
+installer-val-trailing = Aha folda enweghị ike ịkwụsị na ntụpọ ma ọ bụ oghere.
+installer-val-illegal-chars = Folda nwụnye nwere mkpụrụedemede ụzọ Windows na-abaghị uru.
+installer-val-reserved-device = Folda nwụnye enweghị ike ịnwe aha ngwaọrụ echekwara nke Windows.
+installer-val-system-dir = Enweghị ike iji folda sistemụ dị ka ebe nwụnye.
+installer-val-subfolder = Họrọ obere folda ngwa pụrụ iche kama mgbọrọgwụ draịvụ.
+installer-val-reparse = Ebe nwụnye enweghị ike ịgafe njikọ ihe nnọchianya ma ọ bụ nkwụsị folda.

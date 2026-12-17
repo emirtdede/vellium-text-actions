@@ -77,7 +77,7 @@ $localesDst = Join-Path $stageDir "locales"
 if (-not (Test-Path -LiteralPath $localesSrc)) { throw "Missing locales directory: $localesSrc" }
 New-Item -ItemType Directory -Path $localesDst -Force | Out-Null
 $ftlFiles = @(Get-ChildItem -LiteralPath $localesSrc -Filter "*.ftl" -File)
-if ($ftlFiles.Count -lt 33) { throw "Expected at least 33 FTL locale bundles in $localesSrc, found $($ftlFiles.Count)." }
+if ($ftlFiles.Count -lt 73) { throw "Expected at least 73 FTL locale bundles in $localesSrc, found $($ftlFiles.Count)." }
 foreach ($ftl in $ftlFiles) {
     Copy-Item -LiteralPath $ftl.FullName -Destination (Join-Path $localesDst $ftl.Name) -Force
 }

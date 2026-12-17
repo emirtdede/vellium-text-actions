@@ -1,0 +1,264 @@
+# Context Actions - Latviešu (lv)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Pauzēts)
+tray-settings = Iestatījumi
+tray-enabled = Iespējots
+tray-about = Par lietotni
+tray-exit = Iziet
+toast-save-failed = Neizdevās saglabāt iestatījumu.
+toast-hotkey-conflict = Saīsni Ctrl+Alt+Shift+Space jau izmanto cita lietotne.
+toast-startup-failed = Neizdevās atjaunināt palaišanu kopā ar Windows.
+toast-replace-copied = Pārveidotais teksts nokopēts starpliktuvē. Nospiediet Ctrl+V, lai ielīmētu.
+toast-replace-failed = Tekstu neizdevās aizstāt vai nokopēt.
+toast-plain-copied = Vienkāršs teksts nokopēts starpliktuvē.
+toast-plain-failed = Neizdevās nokopēt tekstu starpliktuvē.
+toast-lang-preflight-failed = Neizdevās pārbaudīt izvēlēto valodas pakotni. Tiek saglabāta pašreizējā valoda.
+toast-lang-restart-failed = Neizdevās automātiski restartēt Context Actions. Atjaunota iepriekšējā valoda.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Izgriezt
+action-copy = Kopēt
+action-copied = Nokopēts
+action-paste = Ielīmēt
+action-delete = Dzēst
+action-search = Meklēt
+action-translate = Tulkot
+action-transform = Pārveidot
+action-more = Vairāk
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Atpakaļ
+panel-prev = ‹ Iepriekšējais
+panel-next = Nākamais ›
+panel-copy-plain = Kopēt vienkāršu tekstu
+panel-copy-plain-radial =
+    Kopēt
+    tīru tekstu
+panel-transform-more = Pārveidot ›
+panel-open-link = Atvērt saiti
+panel-open-link-radial =
+    Atvērt
+    saiti
+panel-translate-online = Tulkot (tiešsaistē)
+panel-settings = Iestatījumi
+panel-stats = { $words } { $words ->
+    [one] vārds
+   *[other] vārdi
+} · { $chars } { $chars ->
+    [one] rakstzīme
+   *[other] rakstzīmes
+} · { $lines } { $lines ->
+    [one] rinda
+   *[other] rindas
+}
+panel-stats-radial =
+    { $words } v.
+    { $chars } z. · { $lines } r.
+
+# Settings Window
+settings-window-title = Context Actions · Iestatījumi
+settings-section-toolbar = Rīkjosla
+settings-section-appearance = Izskats
+settings-section-behavior = Uzvedība
+settings-section-visible = Redzamās darbības
+settings-section-preview = Priekšskatījums
+settings-auto-saved = Saglabāts automātiski
+settings-backdrop = Fons
+settings-field-theme = Tēma
+settings-field-language = Valoda
+settings-field-layout = Izkārtojums
+settings-field-content = Pogas saturs
+settings-field-size = Izmērs
+settings-field-search = Meklētājprogramma
+settings-field-translation = Tulkošanas pakalpojums un valoda
+settings-field-transform = Pārveidošanas poga
+settings-theme-glass = Windows Stikls
+settings-theme-amoled = AMOLED Melna
+settings-theme-white = Tīri Balta
+settings-theme-mica = Maigs Stikls (Mica)
+settings-theme-acrylic = Matēts Stikls (Acrylic)
+settings-theme-gray = Tumši pelēka
+settings-layout-horizontal = Horizontāls
+settings-layout-radial = Apļveida
+settings-content-both = Ikona un teksts
+settings-content-icon = Tikai ikona
+settings-content-label = Tikai teksts
+settings-size-xs = Ļoti mazs
+settings-size-sm = Mazs
+settings-size-md = Normāls
+settings-size-lg = Liels
+settings-size-xl = Ļoti liels
+settings-search-ask = Jautāt katru reizi
+settings-translate-google-tr = Google Tulkotājs → Turku
+settings-translate-google-en = Google Tulkotājs → Angļu
+settings-translate-deepl-tr = DeepL → Turku
+settings-translate-deepl-en = DeepL → Angļu
+settings-transform-none = Neviena (0) · Pielāgot
+settings-transform-all = Visas ({ $total }) · Pielāgot
+settings-transform-selected = Atlasītas { $count } · { $first }
+settings-enabled = Iespējots
+settings-startup = Palaist kopā ar Windows
+settings-restore = Atjaunot noklusējumu
+settings-about = Par lietotni
+settings-exit = Iziet
+
+# Global Language Picker & Continents
+lang-picker-title = Valoda
+lang-picker-heading = Globālā valoda ({ $total })
+lang-picker-restart-note = Mainot valodu, lietotne automātiski restartējas un ielādē tikai izvēlēto valodu.
+lang-picker-system = Sistēma (Automātiski)
+lang-picker-system-detected = Sistēma · { $name }
+lang-picker-close = Aizvērt
+lang-picker-active-badge = Aktīva
+lang-picker-rtl-badge = RTL
+continent-all = Visas
+continent-europe = Eiropa
+continent-americas = Amerika
+continent-asia = Āzija
+continent-africa = Āfrika
+continent-oceania = Okeānija
+
+# Transform Picker Dialog
+picker-title = Pārveidošanas opcijas
+picker-heading = Pārveidot ({ $count }/{ $total })
+picker-select-all = Atlasīt visu
+picker-deselect-all = Noņemt atlasi
+picker-reset-order = Atiestatīt secību
+picker-hint-empty = Atlasiet vismaz 1 opciju · 1: tieši · 2+: izvēlne
+picker-hint-default = 1 izpilda tieši · 2+ atver izvēlni · Alt+↑↓ mainīt secību
+picker-done = Gatavs
+
+# Text Transforms
+transform-upper = LIELIE BURTI
+transform-lower = mazie burti
+transform-title = Katrs Vārds Ar Lielo
+transform-sentence = Teikuma pirmais lielais
+transform-swap = Apvērst burtu reģistru
+transform-trim = Noņemt malu atstarpes
+transform-collapse = Apvienot atkārtotas atstarpes
+transform-remove-blank-lines = Noņemt tukšās rindas
+transform-remove-breaks = Noņemt rindu pārtraukumus
+transform-join-lines = Savienot rindas
+transform-unique-lines = Noņemt dublikātu rindas
+transform-sort-lines = Kārtot rindas
+transform-reverse-lines = Apvērst rindu secību
+transform-normalize = Normalizēt Unicode (NFC)
+transform-url-encode = Kodēt URL
+transform-url-decode = Dekodēt URL
+transform-html-escape = Aizsargāt HTML
+transform-html-unescape = Atkodēt HTML
+transform-base64-encode = Kodēt Base64
+transform-base64-decode = Dekodēt Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Par un juridiskā informācija
+about-heading = Par lietotni un juridiskā informācija
+about-subtitle = Oficiālā korporatīvā identitāte, juridiskās saites un datu drošības saistības · Vellium Teknoloji Anonim Şirketi
+about-entity = Juridiskā persona
+about-website = Oficiālā vietne
+about-github = Oficiālais GitHub
+about-channel = Izplatīšanas kanāls
+about-sponsor = Atbalstīt projektu
+about-msix-publisher = Windows MSIX izdevējs
+about-version = Lietotnes versija
+about-copy = Kopēt
+about-copied = Nokopēts
+about-privacy-title = Privātums un lokālā drošība
+about-privacy-body = Šī lietotne pēc noklusējuma darbojas lokāli un bezsaistē. Tā neveic fona tīkla pieprasījumus, telemetriju, taustiņu reģistrēšanu, ekrānuzņēmumus vai starpliktuves vēsturi. Paroļu lauki automātiskās atlases laikā paliek aizsargāti. Meklēšana un Tulkošana atver pārlūku tikai pēc klikšķa.
+about-store-source-title = Microsoft Store un juridiskais avots
+about-store-source-link = Uzņēmuma informācija (Oficiāla) →
+about-contacts-title = Oficiālās korporatīvās kontaktadreses
+about-contact-0 = Vispārējie korporatīvie kontakti un partnerības
+about-contact-1 = Lietotāju atbalsts un palīdzība
+about-contact-2 = Privātuma politika, KVKK un VDAR pieprasījumi
+about-contact-3 = Lietošanas noteikumi, EULA, autortiesības un preču zīmes
+about-contact-4 = Drošības politika un ievainojamību ziņošana
+about-contact-5 = Norēķini, maksājumi un abonementi
+about-legal-title = Aktuālie juridiskie dokumenti (vellium.dev)
+about-legal-0 = Juridiskais centrs
+about-legal-1 = Uzņēmuma informācija
+about-legal-2 = Privātuma politika
+about-legal-3 = Pakalpojuma noteikumi (EULA)
+about-legal-4 = Atbalsta politika
+about-legal-5 = Drošības pieeja
+about-legal-6 = Ziņošana par ievainojamībām
+about-legal-7 = KVKK privātuma paziņojums
+about-legal-8 = Sīkdatņu politika
+about-legal-9 = Pieņemama lietošana
+about-legal-10 = Paziņojums par MI lietošanu
+about-legal-11 = Preču zīmju politika
+about-legal-12 = Personas datu pieprasījumi
+about-legal-13 = Produkta juridiskais centrs
+about-legal-14 = Kontakti
+about-social-title = Oficiālie sociālie tīkli un kopiena
+about-msrefs-title = Oficiālie Microsoft uzziņu resursi
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Trešo pušu atvērtā pirmkoda licences
+about-licenses-subtitle = Šajā lietotnē izmantotās faktiskās Rust atkarības un licenču paziņojumi
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions instalēšana
+installer-uninstall-title = Atinstalēt Context Actions
+installer-welcome-install = Instalētājs šajā datorā instalēs Context Actions { $ver }.
+installer-welcome-upgrade = Instalētājs atjauninās Context Actions no versijas { $old } uz { $ver }.
+installer-cta-install = Instalēt
+installer-cta-update = Atjaunināt
+installer-options-btn = Opcijas
+installer-hide-btn = Paslēpt
+installer-footer-caption = 100% lokāla darbība · Nulle telemetrijas un pilnīgs privātums.
+installer-language-label = Valoda
+installer-dir-label = Instalēšanas mape
+installer-browse-btn = Mainīt...
+installer-opt-desktop = Izveidot saīsni uz darbvirsmas
+installer-opt-start-menu = Izveidot saīsni izvēlnē Sākt
+installer-opt-autostart = Palaist Context Actions pie pieteikšanās
+installer-options-hint = Šos iestatījumus vēlāk varēsiet mainīt lietotnes Iestatījumos.
+installer-disk-space = Context Actions nepieciešami aptuveni { $mb } MB brīvas vietas diskā.
+installer-installing-title = Instalē Context Actions...
+installer-updating-title = Atjaunina Context Actions...
+installer-uninstalling-title = Noņem Context Actions...
+installer-stage-validate = Pārbauda mērķa mapi...
+installer-stage-stop = Aizver darbojošos lietotni...
+installer-stage-copy = Kopē lietotnes failus...
+installer-stage-shortcuts = Izveido saīsnes un Windows reģistrāciju...
+installer-stage-finalize = Pabeidz instalēšanu...
+installer-stage-remove-shortcuts = Noņem saīsnes un Windows reģistrāciju...
+installer-stage-remove-files = Attīra lietotnes failus...
+installer-done-title = Context Actions ir gatavs
+installer-done-desc = Instalēšana ir pabeigta. Atlasiet jebkuru tekstu, lai uzreiz izmantotu peldošo rīkjoslu.
+installer-close-btn = Aizvērt
+installer-launch-btn = Palaist Context Actions
+installer-uninstall-heading = Atinstalēt Context Actions
+installer-uninstall-desc = Tas noņems Context Actions { $ver }, kā arī darbvirsmas un izvēlnes Sākt saīsnes.
+installer-uninstall-data-label = Dzēst arī saglabātos iestatījumus un lietotnes preferences
+installer-uninstall-data-hint = Glabājas HKCU\Software\Vellium\Context Actions Native. Saglabājiet, ja plānojat pārinstalēt.
+installer-cancel-btn = Atcelt
+installer-uninstall-btn = Atinstalēt
+installer-uninstalled-title = Context Actions tika noņemts
+installer-uninstalled-kept-desc = Lietotne tika noņemta. Jūsu iestatījumi tika saglabāti turpmākai instalēšanai.
+installer-uninstalled-deleted-desc = Lietotne un visi lokālie iestatījumi tika noņemti no šī datora.
+installer-failed-install-title = Instalēšana netika pabeigta
+installer-failed-uninstall-title = Atinstalēšana netika pabeigta
+installer-copy-details-btn = Kopēt detaļas
+installer-copied-btn = Nokopēts
+installer-err-dir-access = Neizdevās izveidot vai rakstīt mērķa mapē. Izvēlieties citu mapi un mēģiniet vēlreiz.
+installer-err-copy-files = Neizdevās nokopēt lietotnes failus. Aizveriet Context Actions, ja tā darbojas, un mēģiniet vēlreiz.
+installer-err-shortcuts = Neizdevās atjaunināt saīsnes vai Windows reģistrāciju. Izmaiņas tika atsauktas.
+installer-err-remove-files = Neizdevās noņemt lietotnes failus. Fails var būt lietošanā vai piekļuve liegta.
+installer-err-generic-install = Instalēšanu nevarēja pabeigt sistēmas kļūdas dēļ.
+installer-val-empty = Instalēšanas mape nevar būt tukša.
+installer-val-control = Instalēšanas mape nevar saturēt vadības rakstzīmes.
+installer-val-absolute = Instalēšanas mapei jābūt absolūtam ceļam.
+installer-val-local-drive = Instalēšanas mapei jāatrodas lokālā diskā (piem., C:\...).
+installer-val-relative = Instalēšanas mape nevar saturēt relatīvus segmentus (. vai ..).
+installer-val-trailing = Mapju nosaukumi nevar beigties ar punktu vai atstarpi.
+installer-val-illegal-chars = Instalēšanas mape satur nederīgas Windows ceļa rakstzīmes.
+installer-val-reserved-device = Instalēšanas mape nevar saturēt rezervētos Windows ierīču nosaukumus.
+installer-val-system-dir = Sistēmas mapes nevar izmantot kā instalēšanas mērķi.
+installer-val-subfolder = Diska saknes vietā izvēlieties atsevišķu lietotnes apakšmapi.
+installer-val-reparse = Instalēšanas ceļš nedrīkst šķērsot simbolisko saiti vai mapju savienojumu.

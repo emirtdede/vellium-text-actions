@@ -1,0 +1,255 @@
+# Context Actions - தமிழ் (ta)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (இடைநிறுத்தப்பட்டது)
+tray-settings = அமைப்புகள்
+tray-enabled = இயக்கப்பட்டது
+tray-about = பற்றி
+tray-exit = வெளியேறு
+toast-save-failed = விருப்பத்தைச் சேமிக்க முடியவில்லை.
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space குறுக்குவழியை ஏற்கனவே வேறொரு செயலி பயன்படுத்துகிறது.
+toast-startup-failed = Windows தொடக்க விருப்பத்தைப் புதுப்பிக்க முடியவில்லை.
+toast-replace-copied = மாற்றப்பட்ட உரை நகலெடுக்கப்பட்டது. ஒட்ட Ctrl+V அழுத்தவும்.
+toast-replace-failed = உரையை மாற்றவோ நகலெடுக்கவோ முடியவில்லை.
+toast-plain-copied = எளிய உரை கிளிப்போர்டில் நகலெடுக்கப்பட்டது.
+toast-plain-failed = உரையை கிளிப்போர்டில் நகலெடுக்க முடியவில்லை.
+toast-lang-preflight-failed = தேர்ந்தெடுத்த மொழி தொகுப்பை சரிபார்க்க முடியவில்லை. தற்போதைய மொழி தொடர்கிறது.
+toast-lang-restart-failed = Context Actions தானாக மறுதொடக்கம் ஆகவில்லை. முந்தைய மொழி மீட்டெடுக்கப்பட்டது.
+
+# Toolbar & Radial Wheel Actions
+action-cut = வெட்டு
+action-copy = நகலெடு
+action-copied = நகலெடுக்கப்பட்டது
+action-paste = ஒட்டு
+action-delete = நீக்கு
+action-search = தேடு
+action-translate = மொழிபெயர்
+action-transform = மாற்று
+action-more = மேலும்
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ பின்
+panel-prev = ‹ முந்தைய
+panel-next = அடுத்து ›
+panel-copy-plain = எளிய உரையாக நகலெடு
+panel-copy-plain-radial =
+    எளிய
+    நகல்
+panel-transform-more = மாற்று ›
+panel-open-link = இணைப்பைத் திற
+panel-open-link-radial =
+    இணைப்பைத்
+    திற
+panel-translate-online = மொழிபெயர் (இணையம்)
+panel-settings = அமைப்புகள்
+panel-stats = { $words } சொல் · { $chars } எழுத்து · { $lines } வரி
+panel-stats-radial =
+    { $words } சொல்
+    { $chars } எ · { $lines } வ
+
+# Settings Window
+settings-window-title = Context Actions · அமைப்புகள்
+settings-section-toolbar = கருவிப்பட்டி
+settings-section-appearance = தோற்றம்
+settings-section-behavior = நடத்தை
+settings-section-visible = தெரியும் செயல்கள்
+settings-section-preview = முன்னோட்டம்
+settings-auto-saved = தானாகச் சேமிக்கப்படும்
+settings-backdrop = பின்னணி
+settings-field-theme = தீம்
+settings-field-language = மொழி
+settings-field-layout = அமைப்பு
+settings-field-content = பொத்தான் உள்ளடக்கம்
+settings-field-size = அளவு
+settings-field-search = தேடுபொறி
+settings-field-translation = மொழிபெயர்ப்பு சேவை & மொழி
+settings-field-transform = மாற்று பொத்தான்
+settings-theme-glass = Windows கண்ணாடி
+settings-theme-amoled = AMOLED கருப்பு
+settings-theme-white = தூய வெள்ளை
+settings-theme-mica = மென் கண்ணாடி (Mica)
+settings-theme-acrylic = பனி கண்ணாடி (Acrylic)
+settings-theme-gray = அடர் சாம்பல்
+settings-layout-horizontal = கிடைமட்டம்
+settings-layout-radial = வட்டம்
+settings-content-both = ஐகான் மற்றும் உரை
+settings-content-icon = ஐகான் மட்டும்
+settings-content-label = உரை மட்டும்
+settings-size-xs = மிகச் சிறியது
+settings-size-sm = சிறியது
+settings-size-md = இயல்பு
+settings-size-lg = பெரியது
+settings-size-xl = மிகப் பெரியது
+settings-search-ask = ஒவ்வொரு முறையும் கேள்
+settings-translate-google-tr = Google மொழிபெயர்ப்பு → துருக்கி
+settings-translate-google-en = Google மொழிபெயர்ப்பு → ஆங்கிலம்
+settings-translate-deepl-tr = DeepL → துருக்கி
+settings-translate-deepl-en = DeepL → ஆங்கிலம்
+settings-transform-none = எதுவுமில்லை (0) · தனிப்பயனாக்கு
+settings-transform-all = அனைத்தும் ({ $total }) · தனிப்பயனாக்கு
+settings-transform-selected = { $count } தேர்வு · { $first }
+settings-enabled = இயக்கப்பட்டது
+settings-startup = Windows உடன் தொடங்கு
+settings-restore = இயல்புநிலையை மீட்டமை
+settings-about = பற்றி
+settings-exit = வெளியேறு
+
+# Global Language Picker & Continents
+lang-picker-title = மொழி
+lang-picker-heading = உலகளாவிய மொழி ({ $total })
+lang-picker-restart-note = மொழியை மாற்றினால் செயலி தானாக மறுதொடக்கம் ஆகி அந்த மொழி மட்டுமே ஏற்றப்படும்.
+lang-picker-system = கணினி (தானியங்கி)
+lang-picker-system-detected = கணினி · { $name }
+lang-picker-close = மூடு
+lang-picker-active-badge = செயலில்
+lang-picker-rtl-badge = RTL
+continent-all = அனைத்தும்
+continent-europe = ஐரோப்பா
+continent-americas = அமெரிக்கா
+continent-asia = ஆசியா
+continent-africa = ஆப்பிரிக்கா
+continent-oceania = ஓசியானியா
+
+# Transform Picker Dialog
+picker-title = மாற்ற விருப்பங்கள்
+picker-heading = மாற்று ({ $count }/{ $total })
+picker-select-all = அனைத்தையும் தேர்ந்தெடு
+picker-deselect-all = தேர்வை நீக்கு
+picker-reset-order = வரிசையை மீட்டமை
+picker-hint-empty = குறைந்தது 1 விருப்பத்தைத் தேர்ந்தெடு · 1: நேரடி · 2+: பட்டியல்
+picker-hint-default = 1 நேரடியாக இயங்கும் · 2+ பட்டியல் திறக்கும் · Alt+↑↓ வரிசை
+picker-done = முடிந்தது
+
+# Text Transforms
+transform-upper = பெரிய எழுத்து
+transform-lower = சிறிய எழுத்து
+transform-title = தலைப்பு எழுத்து
+transform-sentence = வாக்கிய எழுத்து
+transform-swap = எழுத்து வடிவை மாற்று
+transform-trim = ஓர இடைவெளிகளை நீக்கு
+transform-collapse = தொடர் இடைவெளிகளைச் சுருக்கு
+transform-remove-blank-lines = வெற்று வரிகளை நீக்கு
+transform-remove-breaks = வரி முறிவுகளை நீக்கு
+transform-join-lines = வரிகளை இணை
+transform-unique-lines = நகல் வரிகளை நீக்கு
+transform-sort-lines = வரிகளை வரிசைப்படுத்து
+transform-reverse-lines = வரி வரிசையைத் திருப்பு
+transform-normalize = Unicode சீராக்கம் (NFC)
+transform-url-encode = URL குறியாக்கம்
+transform-url-decode = URL குறிவிலக்கம்
+transform-html-escape = HTML தப்பிப்பு
+transform-html-unescape = HTML மீட்பு
+transform-base64-encode = Base64 குறியாக்கம்
+transform-base64-decode = Base64 குறிவிலக்கம்
+
+# About & Legal Dialog
+about-window-title = Context Actions · பற்றி & சட்ட தகவல்
+about-heading = பற்றி & சட்ட தகவல்
+about-subtitle = Vellium Teknoloji Anonim Şirketi அதிகாரப்பூர்வ நிறுவன அடையாளம், சட்ட இணைப்புகள் மற்றும் தரவு பாதுகாப்பு உறுதிமொழி
+about-entity = சட்ட நிறுவனம்
+about-website = அதிகாரப்பூர்வ இணையதளம்
+about-github = அதிகாரப்பூர்வ GitHub
+about-channel = விநியோகத் தளம்
+about-sponsor = திட்டத்திற்கு ஆதரவளி
+about-msix-publisher = Windows MSIX வெளியீட்டாளர்
+about-version = செயலி பதிப்பு
+about-copy = நகலெடு
+about-copied = நகலெடுக்கப்பட்டது
+about-privacy-title = தனியுரிமை & உள்ளூர் பாதுகாப்பு
+about-privacy-body = இந்த செயலி இயல்பாக உள்ளூர் மற்றும் ஆஃப்லைனில் இயங்கும். பின்புல பிணைய கோரிக்கைகள், டெலிமெட்ரி, விசைப்பதிவு, திரைப்பிடிப்பு அல்லது கிளிப்போர்டு வரலாறு எதுவும் இல்லை. கடவுச்சொல் புலங்கள் தானியங்கி தேர்வில் பாதுகாக்கப்படும். தேடல் மற்றும் மொழிபெயர்ப்பு கிளிக் செய்தால் மட்டுமே உலாவியைத் திறக்கும்.
+about-store-source-title = Microsoft Store & சட்ட ஆதாரம்
+about-store-source-link = நிறுவன தகவல் (அதிகாரப்பூர்வம்) →
+about-contacts-title = அதிகாரப்பூர்வ நிறுவன தொடர்பு முகவரிகள்
+about-contact-0 = பொது நிறுவன தொடர்பு & கூட்டாண்மை
+about-contact-1 = பயனர் ஆதரவு & உதவி
+about-contact-2 = தனியுரிமைக் கொள்கை, KVKK & GDPR கோரிக்கைகள்
+about-contact-3 = பயன்பாட்டு விதிமுறைகள், EULA, பதிப்புரிமை & வணிகக்குறி
+about-contact-4 = பாதுகாப்புக் கொள்கை & குறைபாடு அறிக்கை
+about-contact-5 = கட்டணம், பில்லிங் & சந்தாக்கள்
+about-legal-title = நேரடி சட்ட ஆவணங்கள் (vellium.dev)
+about-legal-0 = சட்ட மையம்
+about-legal-1 = நிறுவன தகவல்
+about-legal-2 = தனியுரிமைக் கொள்கை
+about-legal-3 = சேவை விதிமுறைகள் (EULA)
+about-legal-4 = ஆதரவுக் கொள்கை
+about-legal-5 = பாதுகாப்பு அணுகுமுறை
+about-legal-6 = பாதுகாப்பு அறிவிப்பு
+about-legal-7 = KVKK தனியுரிமை அறிவிப்பு
+about-legal-8 = குக்கீ கொள்கை
+about-legal-9 = ஏற்கத்தக்க பயன்பாடு
+about-legal-10 = AI பயன்பாட்டு அறிவிப்பு
+about-legal-11 = வணிகக்குறி கொள்கை
+about-legal-12 = தனிப்பட்ட தரவு கோரிக்கைகள்
+about-legal-13 = தயாரிப்பு சட்ட மையம்
+about-legal-14 = தொடர்பு
+about-social-title = அதிகாரப்பூர்வ சமூக வலைத்தளங்கள்
+about-msrefs-title = அதிகாரப்பூர்வ Microsoft குறிப்பு ஆதாரங்கள்
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = மூன்றாம் தரப்பு திறந்த மூல உரிமங்கள்
+about-licenses-subtitle = இந்த செயலியில் பயன்படுத்தப்படும் உண்மையான Rust சார்புகள் மற்றும் உரிம அறிவிப்புகள்
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions அமைப்பு
+installer-uninstall-title = Context Actions நீக்குதல்
+installer-welcome-install = அமைப்பு இந்தக் கணினியில் Context Actions { $ver }-ஐ நிறுவும்.
+installer-welcome-upgrade = அமைப்பு Context Actions-ஐ பதிப்பு { $old }-இலிருந்து { $ver }-க்கு புதுப்பிக்கும்.
+installer-cta-install = நிறுவு
+installer-cta-update = புதுப்பி
+installer-options-btn = விருப்பங்கள்
+installer-hide-btn = மறை
+installer-footer-caption = 100% உள்ளூர் இயக்கம் · பூஜ்ஜிய டெலிமெட்ரி மற்றும் முழு தனியுரிமை.
+installer-language-label = மொழி
+installer-dir-label = நிறுவல் கோப்புறை
+installer-browse-btn = மாற்று...
+installer-opt-desktop = டெஸ்க்டாப் குறுக்குவழி உருவாக்கு
+installer-opt-start-menu = Start பட்டியல் குறுக்குவழி உருவாக்கு
+installer-opt-autostart = உள்நுழையும்போது Context Actions தொடங்கு
+installer-options-hint = இந்த விருப்பங்களைப் பின்னர் செயலியின் அமைப்புகளில் மாற்றலாம்.
+installer-disk-space = Context Actions-க்கு சுமார் { $mb } MB வட்டு இடம் தேவை.
+installer-installing-title = Context Actions நிறுவப்படுகிறது...
+installer-updating-title = Context Actions புதுப்பிக்கப்படுகிறது...
+installer-uninstalling-title = Context Actions அகற்றப்படுகிறது...
+installer-stage-validate = இலக்கு கோப்புறை சரிபார்க்கப்படுகிறது...
+installer-stage-stop = இயங்கும் செயலி மூடப்படுகிறது...
+installer-stage-copy = செயலி கோப்புகள் நகலெடுக்கப்படுகின்றன...
+installer-stage-shortcuts = குறுக்குவழிகள் மற்றும் Windows பதிவு உருவாக்கப்படுகிறது...
+installer-stage-finalize = நிறுவல் நிறைவடைகிறது...
+installer-stage-remove-shortcuts = குறுக்குவழிகள் மற்றும் Windows பதிவு அகற்றப்படுகிறது...
+installer-stage-remove-files = செயலி கோப்புகள் சுத்தம் செய்யப்படுகின்றன...
+installer-done-title = Context Actions தயார்
+installer-done-desc = நிறுவல் முடிந்தது. மிதக்கும் கருவிப்பட்டியைப் பயன்படுத்த எந்த உரையையும் தேர்ந்தெடுக்கவும்.
+installer-close-btn = மூடு
+installer-launch-btn = Context Actions திற
+installer-uninstall-heading = Context Actions நீக்குதல்
+installer-uninstall-desc = இது Context Actions { $ver } மற்றும் டெஸ்க்டாப், Start பட்டியல் குறுக்குவழிகளை அகற்றும்.
+installer-uninstall-data-label = சேமித்த விருப்பங்கள் மற்றும் செயலி அமைப்புகளையும் நீக்கு
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native-இல் சேமிக்கப்பட்டது. மீண்டும் நிறுவ வேண்டுமானால் வைத்திருக்கவும்.
+installer-cancel-btn = ரத்து செய்
+installer-uninstall-btn = நீக்கு
+installer-uninstalled-title = Context Actions அகற்றப்பட்டது
+installer-uninstalled-kept-desc = செயலி அகற்றப்பட்டது. எதிர்கால நிறுவலுக்காக உங்கள் விருப்பங்கள் பாதுகாக்கப்பட்டுள்ளன.
+installer-uninstalled-deleted-desc = செயலியும் அனைத்து உள்ளூர் விருப்பங்களும் இந்தக் கணினியிலிருந்து அகற்றப்பட்டன.
+installer-failed-install-title = நிறுவல் நிறைவடையவில்லை
+installer-failed-uninstall-title = நீக்குதல் நிறைவடையவில்லை
+installer-copy-details-btn = விவரங்களை நகலெடு
+installer-copied-btn = நகலெடுக்கப்பட்டது
+installer-err-dir-access = இலக்கு கோப்புறையை உருவாக்கவோ எழுதவோ முடியவில்லை. வேறொரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.
+installer-err-copy-files = செயலி கோப்புகளை நகலெடுக்க முடியவில்லை. Context Actions இயங்கினால் மூடிவிட்டு மீண்டும் முயலவும்.
+installer-err-shortcuts = குறுக்குவழிகள் அல்லது Windows பதிவைப் புதுப்பிக்க முடியவில்லை. மாற்றங்கள் திரும்பப் பெறப்பட்டன.
+installer-err-remove-files = செயலி கோப்புகளை அகற்ற முடியவில்லை. கோப்பு பயன்பாட்டில் இருக்கலாம் அல்லது அனுமதி மறுக்கப்பட்டது.
+installer-err-generic-install = கணினி பிழையால் நிறுவலை முடிக்க முடியவில்லை.
+installer-val-empty = நிறுவல் கோப்புறை காலியாக இருக்கக் கூடாது.
+installer-val-control = நிறுவல் கோப்புறையில் கட்டுப்பாட்டு எழுத்துகள் இருக்கக் கூடாது.
+installer-val-absolute = நிறுவல் கோப்புறை முழுமையான பாதையாக இருக்க வேண்டும்.
+installer-val-local-drive = நிறுவல் கோப்புறை உள்ளூர் இயக்ககத்தில் இருக்க வேண்டும் (எ.கா. C:\...).
+installer-val-relative = நிறுவல் கோப்புறையில் சார்புப் பகுதிகள் (. அல்லது ..) இருக்கக் கூடாது.
+installer-val-trailing = கோப்புறை பெயர்கள் புள்ளி அல்லது இடைவெளியுடன் முடியக் கூடாது.
+installer-val-illegal-chars = நிறுவல் கோப்புறையில் செல்லாத Windows பாதை எழுத்துகள் உள்ளன.
+installer-val-reserved-device = நிறுவல் கோப்புறையில் Windows ஒதுக்கப்பட்ட சாதனப் பெயர்கள் இருக்கக் கூடாது.
+installer-val-system-dir = கணினி கோப்புறைகளை நிறுவல் இலக்காகப் பயன்படுத்த முடியாது.
+installer-val-subfolder = இயக்கக வேருக்குப் பதிலாக செயலிக்குத் தனி துணைக்கோப்புறையைத் தேர்ந்தெடுக்கவும்.
+installer-val-reparse = நிறுவல் இலக்கு குறியீட்டு இணைப்பு அல்லது கோப்புறை சந்திப்பைக் கடக்கக் கூடாது.

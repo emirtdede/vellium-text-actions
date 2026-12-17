@@ -1,0 +1,255 @@
+# Context Actions - Azərbaycanca (az)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Dayandırılıb)
+tray-settings = Parametrlər
+tray-enabled = Aktiv
+tray-about = Haqqında
+tray-exit = Çıxış
+toast-save-failed = Seçim yadda saxlanıla bilmədi.
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space qısayolu artıq başqa tətbiq tərəfindən istifadə olunur.
+toast-startup-failed = Windows başlanğıc parametri yenilənə bilmədi.
+toast-replace-copied = Çevrilmiş mətn mübadilə buferinə kopyalandı. Yapışdırmaq üçün Ctrl+V basın.
+toast-replace-failed = Mətn əvəz edilə və ya kopyalana bilmədi.
+toast-plain-copied = Sadə mətn mübadilə buferinə kopyalandı.
+toast-plain-failed = Mətn mübadilə buferinə kopyalana bilmədi.
+toast-lang-preflight-failed = Seçilmiş dil paketi təsdiqlənə bilmədi. Cari dil saxlanılır.
+toast-lang-restart-failed = Context Actions avtomatik yenidən başladıla bilmədi. Əvvəlki dil bərpa olundu.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Kəs
+action-copy = Kopyala
+action-copied = Kopyalandı
+action-paste = Yapışdır
+action-delete = Sil
+action-search = Axtar
+action-translate = Tərcümə
+action-transform = Çevir
+action-more = Digər
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Geri
+panel-prev = ‹ Əvvəlki
+panel-next = Növbəti ›
+panel-copy-plain = Sadə mətn kimi kopyala
+panel-copy-plain-radial =
+    Sadə mətn
+    kopyala
+panel-transform-more = Çevir ›
+panel-open-link = Keçidi aç
+panel-open-link-radial =
+    Keçidi
+    aç
+panel-translate-online = Tərcümə et (onlayn)
+panel-settings = Parametrlər
+panel-stats = { $words } söz · { $chars } simvol · { $lines } sətir
+panel-stats-radial =
+    { $words } söz
+    { $chars } sim · { $lines } sət
+
+# Settings Window
+settings-window-title = Context Actions · Parametrlər
+settings-section-toolbar = Alət paneli
+settings-section-appearance = Görünüş
+settings-section-behavior = Davranış
+settings-section-visible = Görünən əməliyyatlar
+settings-section-preview = Önizləmə
+settings-auto-saved = Avtomatik yadda saxlanılır
+settings-backdrop = Arxa fon
+settings-field-theme = Tema
+settings-field-language = Dil
+settings-field-layout = Düzülüş
+settings-field-content = Düymə məzmunu
+settings-field-size = Ölçü
+settings-field-search = Axtarış mühərriki
+settings-field-translation = Tərcümə xidməti və dil
+settings-field-transform = Çevirmə düyməsi
+settings-theme-glass = Windows Şüşə
+settings-theme-amoled = AMOLED Qara
+settings-theme-white = Saf Ağ
+settings-theme-mica = Yumşaq Şüşə (Mica)
+settings-theme-acrylic = Buzlu Şüşə (Acrylic)
+settings-theme-gray = Tünd Boz
+settings-layout-horizontal = Üfüqi
+settings-layout-radial = Dairəvi
+settings-content-both = İkon və mətn
+settings-content-icon = Yalnız ikon
+settings-content-label = Yalnız mətn
+settings-size-xs = Çox kiçik
+settings-size-sm = Kiçik
+settings-size-md = Normal
+settings-size-lg = Böyük
+settings-size-xl = Çox böyük
+settings-search-ask = Hər dəfə soruş
+settings-translate-google-tr = Google Tərcümə → Türkcə
+settings-translate-google-en = Google Tərcümə → İngiliscə
+settings-translate-deepl-tr = DeepL → Türkcə
+settings-translate-deepl-en = DeepL → İngiliscə
+settings-transform-none = Heç biri (0) · Fərdiləşdir
+settings-transform-all = Hamısı ({ $total }) · Fərdiləşdir
+settings-transform-selected = { $count } seçili · { $first }
+settings-enabled = Aktiv
+settings-startup = Windows ilə başlat
+settings-restore = İlkin vəziyyətə qaytar
+settings-about = Haqqında
+settings-exit = Çıxış
+
+# Global Language Picker & Continents
+lang-picker-title = Dil
+lang-picker-heading = Qlobal Dil ({ $total })
+lang-picker-restart-note = Dil dəyişdirildikdə tətbiq avtomatik yenidən başlayır və yalnız seçilmiş dil yüklənir.
+lang-picker-system = Sistem (Avtomatik)
+lang-picker-system-detected = Sistem · { $name }
+lang-picker-close = Bağla
+lang-picker-active-badge = Aktiv
+lang-picker-rtl-badge = RTL
+continent-all = Hamısı
+continent-europe = Avropa
+continent-americas = Amerika
+continent-asia = Asiya
+continent-africa = Afrika
+continent-oceania = Okeaniya
+
+# Transform Picker Dialog
+picker-title = Çevirmə seçimləri
+picker-heading = Çevir ({ $count }/{ $total })
+picker-select-all = Hamısını seç
+picker-deselect-all = Seçimi ləğv et
+picker-reset-order = Sıranı sıfırla
+picker-hint-empty = Ən azı 1 seçim seçin · 1: birbaşa · 2+: menyu
+picker-hint-default = 1 birbaşa icra edir · 2+ menyu açır · Alt+↑↓ sırala
+picker-done = Hazır
+
+# Text Transforms
+transform-upper = BÖYÜK HƏRFLƏR
+transform-lower = kiçik hərflər
+transform-title = Başlıq Üslubu
+transform-sentence = Cümlə başı böyük
+transform-swap = Hərf registrini çevir
+transform-trim = Kənar boşluqları sil
+transform-collapse = Təkrar boşluqları birləşdir
+transform-remove-blank-lines = Boş sətirləri sil
+transform-remove-breaks = Sətir keçidlərini sil
+transform-join-lines = Sətirləri birləşdir
+transform-unique-lines = Təkrar sətirləri sil
+transform-sort-lines = Sətirləri sırala
+transform-reverse-lines = Sətir sırasını çevir
+transform-normalize = Unicode normallaşdır (NFC)
+transform-url-encode = URL kodlaşdır
+transform-url-decode = URL dekodlaşdır
+transform-html-escape = HTML ekranlaşdır
+transform-html-unescape = HTML ekranlaşdırmanı aç
+transform-base64-encode = Base64 kodlaşdır
+transform-base64-decode = Base64 dekodlaşdır
+
+# About & Legal Dialog
+about-window-title = Context Actions · Haqqında və Hüquqi
+about-heading = Haqqında və Hüquqi Məlumat
+about-subtitle = Vellium Teknoloji Anonim Şirketi rəsmi korporativ kimliyi, hüquqi keçidləri və məlumat təhlükəsizliyi öhdəliyi
+about-entity = Hüquqi Şəxs
+about-website = Rəsmi Veb Sayt
+about-github = Rəsmi GitHub
+about-channel = Paylama Kanalı
+about-sponsor = Layihəni Dəstəklə
+about-msix-publisher = Windows MSIX Nəşriyyatçısı
+about-version = Tətbiq Versiyası
+about-copy = Kopyala
+about-copied = Kopyalandı
+about-privacy-title = Məxfilik və Yerli Təhlükəsizlik
+about-privacy-body = Bu tətbiq standart olaraq yerli və oflayn işləyir. Arxa plan şəbəkə sorğuları, telemetriya, klaviatura qeydi, ekran görüntüsü və ya mübadilə buferi tarixçəsi toplamır. Parol sahələri avtomatik seçim zamanı qorunur. Axtarış və Tərcümə yalnız kliklədikdə brauzeri açır.
+about-store-source-title = Microsoft Store və Hüquqi Mənbə
+about-store-source-link = Şirkət Məlumatları (Rəsmi) →
+about-contacts-title = Rəsmi Korporativ Əlaqə Ünvanları
+about-contact-0 = Ümumi korporativ əlaqə və tərəfdaşlıq
+about-contact-1 = İstifadəçi dəstəyi və yardım sorğuları
+about-contact-2 = Məxfilik siyasəti, KVKK və GDPR sorğuları
+about-contact-3 = İstifadə şərtləri, EULA, müəllif hüququ və əmtəə nişanları
+about-contact-4 = Təhlükəsizlik siyasəti və boşluq bildirişləri
+about-contact-5 = Hesablaşma, ödənişlər və abunəliklər
+about-legal-title = Aktiv Hüquqi Sənədlər (vellium.dev)
+about-legal-0 = Hüquqi Mərkəz
+about-legal-1 = Şirkət Məlumatları
+about-legal-2 = Məxfilik Siyasəti
+about-legal-3 = Xidmət Şərtləri (EULA)
+about-legal-4 = Dəstək Siyasəti
+about-legal-5 = Təhlükəsizlik Yanaşması
+about-legal-6 = Təhlükəsizlik Bildirişi
+about-legal-7 = KVKK Məxfilik Bildirişi
+about-legal-8 = Kuki Siyasəti
+about-legal-9 = Qəbul Edilən İstifadə
+about-legal-10 = Süni İntellekt İstifadə Bildirişi
+about-legal-11 = Əmtəə Nişanı Siyasəti
+about-legal-12 = Şəxsi Məlumat Sorğuları
+about-legal-13 = Məhsul Hüquqi Mərkəzi
+about-legal-14 = Əlaqə
+about-social-title = Rəsmi Sosial Şəbəkələr
+about-msrefs-title = Rəsmi Microsoft İstinad Resursları
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Üçüncü Tərəf Açıq Mənbə Lisenziyaları
+about-licenses-subtitle = Bu tətbiqdə istifadə olunan real Rust asılılıqları və lisenziya bildirişləri
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions Quraşdırılması
+installer-uninstall-title = Context Actions Silinməsi
+installer-welcome-install = Quraşdırıcı bu kompüterə Context Actions { $ver } quraşdıracaq.
+installer-welcome-upgrade = Quraşdırıcı Context Actions tətbiqini { $old } versiyasından { $ver } versiyasına yeniləyəcək.
+installer-cta-install = Quraşdır
+installer-cta-update = Yenilə
+installer-options-btn = Seçimlər
+installer-hide-btn = Gizlət
+installer-footer-caption = 100% yerli icra · Sıfır telemetriya və tam məxfilik.
+installer-language-label = Dil
+installer-dir-label = Quraşdırma qovluğu
+installer-browse-btn = Dəyişdir...
+installer-opt-desktop = İş masasında qısayol yarat
+installer-opt-start-menu = Başlat menyusunda qısayol yarat
+installer-opt-autostart = Sistemə daxil olduqda Context Actions başlat
+installer-options-hint = Bu seçimləri sonra tətbiqin Parametrlər bölməsində dəyişə bilərsiniz.
+installer-disk-space = Context Actions təxminən { $mb } MB disk sahəsi tələb edir.
+installer-installing-title = Context Actions quraşdırılır...
+installer-updating-title = Context Actions yenilənir...
+installer-uninstalling-title = Context Actions silinir...
+installer-stage-validate = Hədəf qovluq yoxlanılır...
+installer-stage-stop = İşləyən tətbiq bağlanır...
+installer-stage-copy = Tətbiq faylları kopyalanır...
+installer-stage-shortcuts = Qısayollar və Windows qeydiyyatı yaradılır...
+installer-stage-finalize = Quraşdırma tamamlanır...
+installer-stage-remove-shortcuts = Qısayollar və Windows qeydiyyatı silinir...
+installer-stage-remove-files = Tətbiq faylları təmizlənir...
+installer-done-title = Context Actions hazırdır
+installer-done-desc = Quraşdırma tamamlandı. Üzən alət panelindən dərhal istifadə etmək üçün istənilən mətni seçin.
+installer-close-btn = Bağla
+installer-launch-btn = Context Actions aç
+installer-uninstall-heading = Context Actions Silinməsi
+installer-uninstall-desc = Bu əməliyyat Context Actions { $ver } tətbiqini, iş masası və Başlat menyusu qısayollarını siləcək.
+installer-uninstall-data-label = Saxlanmış seçimlərimi və tətbiq parametrlərini də sil
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native yolunda saxlanılır. Yenidən quraşdıracaqsınızsa saxlayın.
+installer-cancel-btn = Ləğv et
+installer-uninstall-btn = Sil
+installer-uninstalled-title = Context Actions silindi
+installer-uninstalled-kept-desc = Tətbiq silindi. Seçimləriniz gələcək quraşdırma üçün qorundu.
+installer-uninstalled-deleted-desc = Tətbiq və bütün yerli seçimləriniz bu kompüterdən silindi.
+installer-failed-install-title = Quraşdırma tamamlanmadı
+installer-failed-uninstall-title = Silinmə tamamlanmadı
+installer-copy-details-btn = Təfərrüatları kopyala
+installer-copied-btn = Kopyalandı
+installer-err-dir-access = Hədəf qovluq yaradıla və ya yazıla bilmədi. Başqa qovluq seçib yenidən cəhd edin.
+installer-err-copy-files = Tətbiq faylları kopyalana bilmədi. İşləyirsə Context Actions bağlayıb yenidən cəhd edin.
+installer-err-shortcuts = Qısayollar və ya Windows qeydiyyatı yenilənə bilmədi. Dəyişikliklər geri alındı.
+installer-err-remove-files = Tətbiq faylları silinə bilmədi. Fayl istifadədə ola bilər və ya icazə rədd edilib.
+installer-err-generic-install = Sistem xətası səbəbindən quraşdırma tamamlana bilmədi.
+installer-val-empty = Quraşdırma qovluğu boş ola bilməz.
+installer-val-control = Quraşdırma qovluğu idarəetmə simvolları ehtiva edə bilməz.
+installer-val-absolute = Quraşdırma qovluğu mütləq yol olmalıdır.
+installer-val-local-drive = Quraşdırma qovluğu yerli diskdə olmalıdır (məs. C:\...).
+installer-val-relative = Quraşdırma qovluğu nisbi hissələr (. və ya ..) ehtiva edə bilməz.
+installer-val-trailing = Qovluq adları nöqtə və ya boşluqla bitə bilməz.
+installer-val-illegal-chars = Quraşdırma qovluğu yanlış Windows yol simvolları ehtiva edir.
+installer-val-reserved-device = Quraşdırma qovluğu qorunan Windows cihaz adları ehtiva edə bilməz.
+installer-val-system-dir = Sistem qovluqları quraşdırma hədəfi kimi istifadə edilə bilməz.
+installer-val-subfolder = Disk kökündən əlavə tətbiqə məxsus alt qovluq seçin.
+installer-val-reparse = Quraşdırma hədəfi simvolik keçid və ya qovluq birləşməsindən keçə bilməz.

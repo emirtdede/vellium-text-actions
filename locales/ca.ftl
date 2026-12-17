@@ -1,0 +1,264 @@
+# Context Actions - Català (ca)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (En pausa)
+tray-settings = Configuració
+tray-enabled = Activat
+tray-about = Quant a
+tray-exit = Surt
+toast-save-failed = No s'ha pogut desar la preferència.
+toast-hotkey-conflict = La drecera Ctrl+Alt+Shift+Space ja l'està fent servir una altra aplicació.
+toast-startup-failed = No s'ha pogut actualitzar l'inici amb Windows.
+toast-replace-copied = El text convertit s'ha copiat al porta-retalls. Premeu Ctrl+V per enganxar-lo.
+toast-replace-failed = No s'ha pogut substituir ni copiar el text.
+toast-plain-copied = El text pla s'ha copiat al porta-retalls.
+toast-plain-failed = No s'ha pogut copiar el text al porta-retalls.
+toast-lang-preflight-failed = No s'ha pogut verificar el paquet d'idioma seleccionat. Es manté l'idioma actual.
+toast-lang-restart-failed = No s'ha pogut reiniciar Context Actions automàticament. S'ha restaurat l'idioma anterior.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Retalla
+action-copy = Copia
+action-copied = Copiat
+action-paste = Enganxa
+action-delete = Suprimeix
+action-search = Cerca
+action-translate = Tradueix
+action-transform = Transforma
+action-more = Més
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Enrere
+panel-prev = ‹ Anterior
+panel-next = Següent ›
+panel-copy-plain = Copia text pla
+panel-copy-plain-radial =
+    Copia text
+    pla
+panel-transform-more = Transforma ›
+panel-open-link = Obre l'enllaç
+panel-open-link-radial =
+    Obre
+    l'enllaç
+panel-translate-online = Tradueix (en línia)
+panel-settings = Configuració
+panel-stats = { $words } { $words ->
+    [one] paraula
+   *[other] paraules
+} · { $chars } { $chars ->
+    [one] caràcter
+   *[other] caràcters
+} · { $lines } { $lines ->
+    [one] línia
+   *[other] línies
+}
+panel-stats-radial =
+    { $words } par.
+    { $chars } car · { $lines } lín
+
+# Settings Window
+settings-window-title = Context Actions · Configuració
+settings-section-toolbar = Barra d'eines
+settings-section-appearance = Aparença
+settings-section-behavior = Comportament
+settings-section-visible = Accions visibles
+settings-section-preview = Previsualització
+settings-auto-saved = Es desa automàticament
+settings-backdrop = Fons
+settings-field-theme = Tema
+settings-field-language = Idioma
+settings-field-layout = Disposició
+settings-field-content = Contingut del botó
+settings-field-size = Mida
+settings-field-search = Cercador
+settings-field-translation = Servei i idioma de traducció
+settings-field-transform = Botó Transforma
+settings-theme-glass = Vidre Windows
+settings-theme-amoled = Negre AMOLED
+settings-theme-white = Blanc Pur
+settings-theme-mica = Vidre Suau (Mica)
+settings-theme-acrylic = Vidre Glaçat (Acrylic)
+settings-theme-gray = Gris Fosc
+settings-layout-horizontal = Horitzontal
+settings-layout-radial = Circular
+settings-content-both = Icona i text
+settings-content-icon = Només icona
+settings-content-label = Només text
+settings-size-xs = Molt petit
+settings-size-sm = Petit
+settings-size-md = Normal
+settings-size-lg = Gran
+settings-size-xl = Molt gran
+settings-search-ask = Pregunta sempre
+settings-translate-google-tr = Google Traductor → Turc
+settings-translate-google-en = Google Traductor → Anglès
+settings-translate-deepl-tr = DeepL → Turc
+settings-translate-deepl-en = DeepL → Anglès
+settings-transform-none = Cap (0) · Personalitza
+settings-transform-all = Totes ({ $total }) · Personalitza
+settings-transform-selected = { $count } seleccionades · { $first }
+settings-enabled = Activat
+settings-startup = Inicia amb Windows
+settings-restore = Restaura valors
+settings-about = Quant a
+settings-exit = Surt
+
+# Global Language Picker & Continents
+lang-picker-title = Idioma
+lang-picker-heading = Idioma global ({ $total })
+lang-picker-restart-note = Canviar l'idioma reinicia l'aplicació automàticament i carrega només aquest idioma.
+lang-picker-system = Sistema (Automàtic)
+lang-picker-system-detected = Sistema · { $name }
+lang-picker-close = Tanca
+lang-picker-active-badge = Actiu
+lang-picker-rtl-badge = RTL
+continent-all = Tots
+continent-europe = Europa
+continent-americas = Amèrica
+continent-asia = Àsia
+continent-africa = Àfrica
+continent-oceania = Oceania
+
+# Transform Picker Dialog
+picker-title = Opcions de transformació
+picker-heading = Transforma ({ $count }/{ $total })
+picker-select-all = Selecciona-ho tot
+picker-deselect-all = Desselecciona-ho tot
+picker-reset-order = Restableix l'ordre
+picker-hint-empty = Seleccioneu almenys 1 opció · 1: directe · 2+: menú
+picker-hint-default = 1 s'executa directament · 2+ obre menú · Alt+↑↓ reordena
+picker-done = Fet
+
+# Text Transforms
+transform-upper = MAJÚSCULES
+transform-lower = minúscules
+transform-title = Inicials En Majúscula
+transform-sentence = Majúscula inicial de frase
+transform-swap = Inverteix majúscules/minúscules
+transform-trim = Retalla espais extrems
+transform-collapse = Redueix espais repetits
+transform-remove-blank-lines = Suprimeix línies en blanc
+transform-remove-breaks = Suprimeix salts de línia
+transform-join-lines = Uneix línies
+transform-unique-lines = Suprimeix línies duplicades
+transform-sort-lines = Ordena línies
+transform-reverse-lines = Inverteix l'ordre de línies
+transform-normalize = Normalitza Unicode (NFC)
+transform-url-encode = Codifica URL
+transform-url-decode = Descodifica URL
+transform-html-escape = Escapa HTML
+transform-html-unescape = Desescapa HTML
+transform-base64-encode = Codifica Base64
+transform-base64-decode = Descodifica Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Quant a i legal
+about-heading = Quant a i informació legal
+about-subtitle = Identitat corporativa oficial, enllaços legals i compromís de seguretat de dades de Vellium Teknoloji Anonim Şirketi
+about-entity = Entitat jurídica
+about-website = Lloc web oficial
+about-github = GitHub oficial
+about-channel = Canal de distribució
+about-sponsor = Dóna suport al projecte
+about-msix-publisher = Editor Windows MSIX
+about-version = Versió de l'aplicació
+about-copy = Copia
+about-copied = Copiat
+about-privacy-title = Privadesa i seguretat local
+about-privacy-body = Aquesta aplicació funciona localment i fora de línia per defecte. No fa peticions de xarxa en segon pla, telemetria, registre de tecles, captures de pantalla ni historial del porta-retalls. Els camps de contrasenya romanen protegits durant la selecció automàtica. Cerca i Tradueix obren el navegador només en fer clic.
+about-store-source-title = Microsoft Store i font legal
+about-store-source-link = Informació de l'empresa (Oficial) →
+about-contacts-title = Adreces oficials de contacte corporatiu
+about-contact-0 = Contacte corporatiu general i col·laboracions
+about-contact-1 = Suport a usuaris i ajuda
+about-contact-2 = Política de privadesa, sol·licituds KVKK i RGPD
+about-contact-3 = Condicions d'ús, EULA, drets d'autor i marques
+about-contact-4 = Política de seguretat i comunicació de vulnerabilitats
+about-contact-5 = Facturació, pagaments i subscripcions
+about-legal-title = Documents legals en línia (vellium.dev)
+about-legal-0 = Centre legal
+about-legal-1 = Informació de l'empresa
+about-legal-2 = Política de privadesa
+about-legal-3 = Condicions del servei (EULA)
+about-legal-4 = Política de suport
+about-legal-5 = Enfocament de seguretat
+about-legal-6 = Divulgació de seguretat
+about-legal-7 = Avís de privadesa KVKK
+about-legal-8 = Política de galetes
+about-legal-9 = Ús acceptable
+about-legal-10 = Avís d'ús d'IA
+about-legal-11 = Política de marques registrades
+about-legal-12 = Sol·licituds de dades personals
+about-legal-13 = Centre legal del producte
+about-legal-14 = Contacte
+about-social-title = Xarxes socials i comunitat oficials
+about-msrefs-title = Recursos oficials de referència de Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Llicències de codi obert de tercers
+about-licenses-subtitle = Dependències Rust reals i avisos de llicència utilitzats en aquesta aplicació
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Instal·lació de Context Actions
+installer-uninstall-title = Desinstal·la Context Actions
+installer-welcome-install = L'assistent instal·larà Context Actions { $ver } en aquest ordinador.
+installer-welcome-upgrade = L'assistent actualitzarà Context Actions de la versió { $old } a la { $ver }.
+installer-cta-install = Instal·la
+installer-cta-update = Actualitza
+installer-options-btn = Opcions
+installer-hide-btn = Amaga
+installer-footer-caption = Execució 100% local · Zero telemetria i privadesa total.
+installer-language-label = Idioma
+installer-dir-label = Carpeta d'instal·lació
+installer-browse-btn = Canvia...
+installer-opt-desktop = Crea una drecera a l'escriptori
+installer-opt-start-menu = Crea una drecera al menú Inici
+installer-opt-autostart = Inicia Context Actions en iniciar sessió
+installer-options-hint = Podeu canviar aquestes preferències més tard a la Configuració de l'aplicació.
+installer-disk-space = Context Actions necessita uns { $mb } MB d'espai en disc.
+installer-installing-title = S'està instal·lant Context Actions...
+installer-updating-title = S'està actualitzant Context Actions...
+installer-uninstalling-title = S'està suprimint Context Actions...
+installer-stage-validate = S'està validant la carpeta de destinació...
+installer-stage-stop = S'està tancant la instància en execució...
+installer-stage-copy = S'estan copiant els fitxers de l'aplicació...
+installer-stage-shortcuts = S'estan creant dreceres i el registre de Windows...
+installer-stage-finalize = S'està finalitzant la instal·lació...
+installer-stage-remove-shortcuts = S'estan suprimint dreceres i el registre de Windows...
+installer-stage-remove-files = S'estan netejant els fitxers de l'aplicació...
+installer-done-title = Context Actions està a punt
+installer-done-desc = La instal·lació s'ha completat. Seleccioneu qualsevol text per usar la barra flotant immediatament.
+installer-close-btn = Tanca
+installer-launch-btn = Obre Context Actions
+installer-uninstall-heading = Desinstal·la Context Actions
+installer-uninstall-desc = Això suprimirà Context Actions { $ver } i les dreceres de l'escriptori i del menú Inici.
+installer-uninstall-data-label = Suprimeix també les preferències i la configuració desades
+installer-uninstall-data-hint = Desat a HKCU\Software\Vellium\Context Actions Native. Conserveu-ho si voleu reinstal·lar.
+installer-cancel-btn = Cancel·la
+installer-uninstall-btn = Desinstal·la
+installer-uninstalled-title = S'ha suprimit Context Actions
+installer-uninstalled-kept-desc = L'aplicació s'ha suprimit. Les vostres preferències s'han conservat per a futures instal·lacions.
+installer-uninstalled-deleted-desc = L'aplicació i totes les preferències locals s'han suprimit d'aquest ordinador.
+installer-failed-install-title = La instal·lació no s'ha completat
+installer-failed-uninstall-title = La desinstal·lació no s'ha completat
+installer-copy-details-btn = Copia els detalls
+installer-copied-btn = Copiat
+installer-err-dir-access = No s'ha pogut crear o escriure a la carpeta de destinació. Trieu-ne una altra i torneu-ho a provar.
+installer-err-copy-files = No s'han pogut copiar els fitxers. Tanqueu Context Actions si està obert i torneu-ho a provar.
+installer-err-shortcuts = No s'han pogut actualitzar les dreceres o el registre de Windows. Els canvis s'han revertit.
+installer-err-remove-files = No s'han pogut suprimir els fitxers. Un fitxer pot estar en ús o l'accés denegat.
+installer-err-generic-install = No s'ha pogut completar la instal·lació per un error del sistema.
+installer-val-empty = La carpeta d'instal·lació no pot estar buida.
+installer-val-control = La carpeta d'instal·lació no pot contenir caràcters de control.
+installer-val-absolute = La carpeta d'instal·lació ha de ser un camí absolut.
+installer-val-local-drive = La carpeta d'instal·lació ha d'estar en una unitat local (p. ex. C:\...).
+installer-val-relative = La carpeta d'instal·lació no pot contenir segments relatius (. o ..).
+installer-val-trailing = Els noms de carpeta no poden acabar amb punt ni espai.
+installer-val-illegal-chars = La carpeta d'instal·lació conté caràcters de camí no vàlids de Windows.
+installer-val-reserved-device = La carpeta d'instal·lació no pot contenir noms de dispositius reservats de Windows.
+installer-val-system-dir = Les carpetes del sistema no es poden usar com a destinació d'instal·lació.
+installer-val-subfolder = Trieu una subcarpeta dedicada en lloc de l'arrel d'una unitat.
+installer-val-reparse = La destinació d'instal·lació no pot travessar enllaços simbòlics ni punts d'unió.

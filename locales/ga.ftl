@@ -1,0 +1,264 @@
+# Context Actions - Gaeilge (ga)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Curtha ar sos)
+tray-settings = Socruithe
+tray-enabled = Cumasaithe
+tray-about = Maidir leis
+tray-exit = Scoir
+toast-save-failed = Níorbh fhéidir an rogha a shábháil.
+toast-hotkey-conflict = Tá aip eile ag úsáid an aicearra Ctrl+Alt+Shift+Space cheana féin.
+toast-startup-failed = Níorbh fhéidir rogha tosaithe Windows a nuashonrú.
+toast-replace-copied = Cóipeáladh an téacs tiontaithe chuig an ngearrthaisce. Brúigh Ctrl+V chun greamú.
+toast-replace-failed = Níorbh fhéidir an téacs a athsholáthar ná a chóipeáil.
+toast-plain-copied = Cóipeáladh gnáth-théacs chuig an ngearrthaisce.
+toast-plain-failed = Níorbh fhéidir an téacs a chóipeáil chuig an ngearrthaisce.
+toast-lang-preflight-failed = Níorbh fhéidir an pacáiste teanga roghnaithe a fhíorú. Coimeádtar an teanga reatha.
+toast-lang-restart-failed = Níorbh fhéidir Context Actions a atosú go huathoibríoch. Athchóiríodh an teanga roimhe seo.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Gearr
+action-copy = Cóipeáil
+action-copied = Cóipeáilte
+action-paste = Greamaigh
+action-delete = Scrios
+action-search = Cuardaigh
+action-translate = Aistrigh
+action-transform = Tiontaigh
+action-more = Tuilleadh
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Siar
+panel-prev = ‹ Roimhe
+panel-next = Ar aghaidh ›
+panel-copy-plain = Cóipeáil gnáth-théacs
+panel-copy-plain-radial =
+    Cóipeáil
+    gnáth-théacs
+panel-transform-more = Tiontaigh ›
+panel-open-link = Oscail nasc
+panel-open-link-radial =
+    Oscail
+    nasc
+panel-translate-online = Aistrigh (ar líne)
+panel-settings = Socruithe
+panel-stats = { $words } { $words ->
+    [one] focal
+   *[other] focal
+} · { $chars } { $chars ->
+    [one] carachtar
+   *[other] carachtar
+} · { $lines } { $lines ->
+    [one] líne
+   *[other] líne
+}
+panel-stats-radial =
+    { $words } foc
+    { $chars } car · { $lines } lín
+
+# Settings Window
+settings-window-title = Context Actions · Socruithe
+settings-section-toolbar = Barra uirlisí
+settings-section-appearance = Cuma
+settings-section-behavior = Iompar
+settings-section-visible = Gníomhartha infheicthe
+settings-section-preview = Réamhamharc
+settings-auto-saved = Sábháilte go huathoibríoch
+settings-backdrop = Cúlra
+settings-field-theme = Téama
+settings-field-language = Teanga
+settings-field-layout = Leagan amach
+settings-field-content = Ábhar cnaipe
+settings-field-size = Méid
+settings-field-search = Inneall cuardaigh
+settings-field-translation = Seirbhís agus teanga aistriúcháin
+settings-field-transform = Cnaipe Tiontaigh
+settings-theme-glass = Gloine Windows
+settings-theme-amoled = Dubh AMOLED
+settings-theme-white = Bán Glan
+settings-theme-mica = Gloine Bhog (Mica)
+settings-theme-acrylic = Gloine Shioctha (Acrylic)
+settings-theme-gray = Liath Dorcha
+settings-layout-horizontal = Cothrománach
+settings-layout-radial = Ciorclach
+settings-content-both = Deilbhín agus téacs
+settings-content-icon = Deilbhín amháin
+settings-content-label = Téacs amháin
+settings-size-xs = An-bheag
+settings-size-sm = Beag
+settings-size-md = Gnáth
+settings-size-lg = Mór
+settings-size-xl = An-mhór
+settings-search-ask = Fiafraigh gach uair
+settings-translate-google-tr = Google Aistritheoir → Tuircis
+settings-translate-google-en = Google Aistritheoir → Béarla
+settings-translate-deepl-tr = DeepL → Tuircis
+settings-translate-deepl-en = DeepL → Béarla
+settings-transform-none = Dada (0) · Saincheap
+settings-transform-all = Uile ({ $total }) · Saincheap
+settings-transform-selected = { $count } roghnaithe · { $first }
+settings-enabled = Cumasaithe
+settings-startup = Tosaigh le Windows
+settings-restore = Athshocraigh réamhshocruithe
+settings-about = Maidir leis
+settings-exit = Scoir
+
+# Global Language Picker & Continents
+lang-picker-title = Teanga
+lang-picker-heading = Teanga Dhomhanda ({ $total })
+lang-picker-restart-note = Atosaíonn athrú teanga an aip go huathoibríoch agus ní lódálann sé ach an teanga sin.
+lang-picker-system = Córas (Uathoibríoch)
+lang-picker-system-detected = Córas · { $name }
+lang-picker-close = Dún
+lang-picker-active-badge = Gníomhach
+lang-picker-rtl-badge = RTL
+continent-all = Uile
+continent-europe = An Eoraip
+continent-americas = Meiriceá
+continent-asia = An Áise
+continent-africa = An Afraic
+continent-oceania = An Aigéine
+
+# Transform Picker Dialog
+picker-title = Roghanna tiontaithe
+picker-heading = Tiontaigh ({ $count }/{ $total })
+picker-select-all = Roghnaigh uile
+picker-deselect-all = Díroghnaigh uile
+picker-reset-order = Athshocraigh ord
+picker-hint-empty = Roghnaigh 1 rogha ar a laghad · 1: díreach · 2+: roghchlár
+picker-hint-default = Ritheann 1 go díreach · Osclaíonn 2+ roghchlár · Alt+↑↓ athordaigh
+picker-done = Déanta
+
+# Text Transforms
+transform-upper = CEANNLITREACHA
+transform-lower = cás íochtair
+transform-title = Cás Teidil
+transform-sentence = Cás abairte
+transform-swap = Aisiompaigh cás litreach
+transform-trim = Bearr spásanna imeallacha
+transform-collapse = Laghdaigh spásanna athdhéanta
+transform-remove-blank-lines = Bain línte bána
+transform-remove-breaks = Bain briseadh líne
+transform-join-lines = Ceangail línte
+transform-unique-lines = Bain línte dúblacha
+transform-sort-lines = Sórtáil línte
+transform-reverse-lines = Aisiompaigh ord línte
+transform-normalize = Normalaigh Unicode (NFC)
+transform-url-encode = Ionchódaigh URL
+transform-url-decode = Díchódaigh URL
+transform-html-escape = Éalú HTML
+transform-html-unescape = Díchódaigh HTML
+transform-base64-encode = Ionchódaigh Base64
+transform-base64-decode = Díchódaigh Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Maidir leis agus Dlíthiúil
+about-heading = Maidir leis agus Eolas Dlíthiúil
+about-subtitle = Aitheantas corparáideach oifigiúil, naisc dhlíthiúla agus gealltanas slándála sonraí Vellium Teknoloji Anonim Şirketi
+about-entity = Aonán Dlíthiúil
+about-website = Suíomh Gréasáin Oifigiúil
+about-github = GitHub Oifigiúil
+about-channel = Cainéal Dáilte
+about-sponsor = Tacaigh leis an Tionscadal
+about-msix-publisher = Foilsitheoir Windows MSIX
+about-version = Leagan na hAipe
+about-copy = Cóipeáil
+about-copied = Cóipeáilte
+about-privacy-title = Príobháideacht agus Slándáil Áitiúil
+about-privacy-body = Ritheann an aip seo go háitiúil agus as líne de réir réamhshocraithe. Ní dhéanann sí iarratais líonra cúlra, teiliméadracht, taifeadadh eochracha, gabhálacha scáileáin ná stair gearrthaisce. Fanann réimsí pasfhocail cosanta le linn roghnú uathoibríoch. Osclaíonn Cuardach agus Aistriúchán an brabhsálaí ar chlic amháin.
+about-store-source-title = Microsoft Store agus Foinse Dhlíthiúil
+about-store-source-link = Eolas Cuideachta (Oifigiúil) →
+about-contacts-title = Seoltaí Teagmhála Oifigiúla
+about-contact-0 = Teagmháil chorparáideach ghinearálta agus comhpháirtíochtaí
+about-contact-1 = Tacaíocht úsáideoirí agus fiosrúcháin chabhrach
+about-contact-2 = Beartas príobháideachta, iarratais KVKK agus GDPR
+about-contact-3 = Téarmaí úsáide, EULA, cóipcheart agus trádmharcanna
+about-contact-4 = Beartas slándála agus tuairisciú leochaileachta
+about-contact-5 = Billeáil, íocaíochtaí agus síntiúis
+about-legal-title = Doiciméid Dhlíthiúla Bheo (vellium.dev)
+about-legal-0 = Mol Dlíthiúil
+about-legal-1 = Eolas Cuideachta
+about-legal-2 = Beartas Príobháideachta
+about-legal-3 = Téarmaí Seirbhíse (EULA)
+about-legal-4 = Beartas Tacaíochta
+about-legal-5 = Cur Chuige Slándála
+about-legal-6 = Nochtadh Slándála
+about-legal-7 = Fógra Príobháideachta KVKK
+about-legal-8 = Beartas Fianán
+about-legal-9 = Úsáid Inghlactha
+about-legal-10 = Fógra Úsáide IS
+about-legal-11 = Beartas Trádmharcanna
+about-legal-12 = Iarratais ar Shonraí Pearsanta
+about-legal-13 = Mol Dlíthiúil Táirge
+about-legal-14 = Teagmháil
+about-social-title = Meáin Shóisialta Oifigiúla
+about-msrefs-title = Acmhainní Tagartha Oifigiúla Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Ceadúnais Foinse Oscailte Tríú Páirtí
+about-licenses-subtitle = Spleáchais iarbhír Rust agus fógraí ceadúnais a úsáidtear san aip seo
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Socrú Context Actions
+installer-uninstall-title = Díshuiteáil Context Actions
+installer-welcome-install = Suiteálfaidh an socrú Context Actions { $ver } ar an ríomhaire seo.
+installer-welcome-upgrade = Nuashonróidh an socrú Context Actions ó leagan { $old } go { $ver }.
+installer-cta-install = Suiteáil
+installer-cta-update = Nuashonraigh
+installer-options-btn = Roghanna
+installer-hide-btn = Folaigh
+installer-footer-caption = Rith 100% áitiúil · Gan teiliméadracht agus príobháideacht iomlán.
+installer-language-label = Teanga
+installer-dir-label = Fillteán suiteála
+installer-browse-btn = Athraigh...
+installer-opt-desktop = Cruthaigh aicearra deisce
+installer-opt-start-menu = Cruthaigh aicearra sa roghchlár Tosaigh
+installer-opt-autostart = Tosaigh Context Actions nuair a shíním isteach
+installer-options-hint = Is féidir na roghanna seo a athrú níos déanaí i Socruithe na haipe.
+installer-disk-space = Teastaíonn thart ar { $mb } MB de spás diosca ó Context Actions.
+installer-installing-title = Ag suiteáil Context Actions...
+installer-updating-title = Ag nuashonrú Context Actions...
+installer-uninstalling-title = Ag baint Context Actions...
+installer-stage-validate = Ag fíorú an fhillteáin sprice...
+installer-stage-stop = Ag dúnadh an ásc atá ag rith...
+installer-stage-copy = Ag cóipeáil comhaid na haipe...
+installer-stage-shortcuts = Ag cruthú aicearraí agus clárú Windows...
+installer-stage-finalize = Ag críochnú na suiteála...
+installer-stage-remove-shortcuts = Ag baint aicearraí agus clárú Windows...
+installer-stage-remove-files = Ag glanadh comhaid na haipe...
+installer-done-title = Tá Context Actions réidh
+installer-done-desc = Tá an tsuiteáil críochnaithe. Roghnaigh aon téacs chun an barra uirlisí a úsáid láithreach.
+installer-close-btn = Dún
+installer-launch-btn = Oscail Context Actions
+installer-uninstall-heading = Díshuiteáil Context Actions
+installer-uninstall-desc = Bainfidh sé seo Context Actions { $ver } agus aicearraí deisce agus an roghchláir Tosaigh.
+installer-uninstall-data-label = Scrios mo roghanna agus socruithe sábháilte freisin
+installer-uninstall-data-hint = Stóráilte in HKCU\Software\Vellium\Context Actions Native. Coimeád iad má shuiteálann tú arís.
+installer-cancel-btn = Cealaigh
+installer-uninstall-btn = Díshuiteáil
+installer-uninstalled-title = Baineadh Context Actions
+installer-uninstalled-kept-desc = Baineadh an aip. Coimeádadh do shocruithe le haghaidh athshuiteála amach anseo.
+installer-uninstalled-deleted-desc = Baineadh an aip agus do shocruithe áitiúla go léir ón ríomhaire seo.
+installer-failed-install-title = Níor críochnaíodh an tsuiteáil
+installer-failed-uninstall-title = Níor críochnaíodh an díshuiteáil
+installer-copy-details-btn = Cóipeáil sonraí
+installer-copied-btn = Cóipeáilte
+installer-err-dir-access = Níorbh fhéidir an fillteán sprice a chruthú ná scríobh ann. Roghnaigh fillteán eile agus bain triail arís.
+installer-err-copy-files = Níorbh fhéidir comhaid na haipe a chóipeáil. Dún Context Actions má tá sé ag rith agus bain triail arís.
+installer-err-shortcuts = Níorbh fhéidir aicearraí ná clárú Windows a nuashonrú. Cuireadh na hathruithe ar ceal.
+installer-err-remove-files = Níorbh fhéidir comhaid na haipe a bhaint. B'fhéidir go bhfuil comhad in úsáid nó rochtain diúltaithe.
+installer-err-generic-install = Níorbh fhéidir an tsuiteáil a chríochnú mar gheall ar earráid chórais.
+installer-val-empty = Ní féidir leis an bhfillteán suiteála a bheith folamh.
+installer-val-control = Ní féidir carachtair rialaithe a bheith san fhillteán suiteála.
+installer-val-absolute = Ní mór don fhillteán suiteála a bheith ina chonair dhearfach.
+installer-val-local-drive = Ní mór don fhillteán suiteála a bheith ar thiomántán áitiúil (m.sh. C:\...).
+installer-val-relative = Ní féidir míreanna coibhneasta (. nó ..) a bheith san fhillteán suiteála.
+installer-val-trailing = Ní féidir le hainmneacha fillteán críochnú le ponc ná spás.
+installer-val-illegal-chars = Tá carachtair chonair neamhbhailí Windows san fhillteán suiteála.
+installer-val-reserved-device = Ní féidir ainmneacha gléasanna forchoimeádta Windows a bheith san fhillteán suiteála.
+installer-val-system-dir = Ní féidir fillteáin chórais a úsáid mar cheann scríbe suiteála.
+installer-val-subfolder = Roghnaigh fofhillteán tiomnaithe aipe in ionad fhréamh tiomántáin.
+installer-val-reparse = Ní féidir leis an gceann scríbe dul trí nasc siombalach ná acomhal eolaire.

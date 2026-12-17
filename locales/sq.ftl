@@ -1,0 +1,258 @@
+# Context Actions - Shqip (sq)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Në pauzë)
+tray-settings = Cilësimet
+tray-enabled = Aktivizuar
+tray-about = Rreth
+tray-exit = Dil
+toast-save-failed = Preferenca nuk u ruajt dot.
+toast-hotkey-conflict = Shkurtorja Ctrl+Alt+Shift+Space po përdoret tashmë nga një aplikacion tjetër.
+toast-startup-failed = Nisja me Windows nuk u përditësua dot.
+toast-replace-copied = Teksti i konvertuar u kopjua në kujtesën e përkohshme. Shtypni Ctrl+V për ta ngjitur.
+toast-replace-failed = Teksti nuk u zëvendësua apo kopjua dot.
+toast-plain-copied = Teksti i thjeshtë u kopjua në kujtesën e përkohshme.
+toast-plain-failed = Teksti nuk u kopjua dot në kujtesën e përkohshme.
+toast-lang-preflight-failed = Paketa e zgjedhur e gjuhës nuk u verifikua dot. Po mbahet gjuha aktuale.
+toast-lang-restart-failed = Context Actions nuk u rinis dot automatikisht. U rikthye gjuha e mëparshme.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Prit
+action-copy = Kopjo
+action-copied = U kopjua
+action-paste = Ngjit
+action-delete = Fshi
+action-search = Kërko
+action-translate = Përkthe
+action-transform = Shndërro
+action-more = Më shumë
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Prapa
+panel-prev = ‹ Para
+panel-next = Tjetra ›
+panel-copy-plain = Kopjo tekst të thjeshtë
+panel-copy-plain-radial =
+    Kopjo tekst
+    të thjeshtë
+panel-transform-more = Shndërro ›
+panel-open-link = Hap lidhjen
+panel-open-link-radial =
+    Hap
+    lidhjen
+panel-translate-online = Përkthe (online)
+panel-settings = Cilësimet
+panel-stats = { $words } fjalë · { $chars } { $chars ->
+    [one] karakter
+   *[other] karaktere
+} · { $lines } rreshta
+panel-stats-radial =
+    { $words } fjalë
+    { $chars } kar · { $lines } rr
+
+# Settings Window
+settings-window-title = Context Actions · Cilësimet
+settings-section-toolbar = Shiriti i veglave
+settings-section-appearance = Pamja
+settings-section-behavior = Sjellja
+settings-section-visible = Veprimet e dukshme
+settings-section-preview = Parapamja
+settings-auto-saved = Ruhet automatikisht
+settings-backdrop = Sfondi
+settings-field-theme = Tema
+settings-field-language = Gjuha
+settings-field-layout = Paraqitja
+settings-field-content = Përmbajtja e butonit
+settings-field-size = Madhësia
+settings-field-search = Motori i kërkimit
+settings-field-translation = Shërbimi dhe gjuha e përkthimit
+settings-field-transform = Butoni Shndërro
+settings-theme-glass = Xham Windows
+settings-theme-amoled = E Zezë AMOLED
+settings-theme-white = E Bardhë e Pastër
+settings-theme-mica = Xham i Butë (Mica)
+settings-theme-acrylic = Xham i Mjegullt (Acrylic)
+settings-theme-gray = Gri e Errët
+settings-layout-horizontal = Horizontale
+settings-layout-radial = Rrethore
+settings-content-both = Ikonë dhe tekst
+settings-content-icon = Vetëm ikonë
+settings-content-label = Vetëm tekst
+settings-size-xs = Shumë i vogël
+settings-size-sm = I vogël
+settings-size-md = Normal
+settings-size-lg = I madh
+settings-size-xl = Shumë i madh
+settings-search-ask = Pyet çdo herë
+settings-translate-google-tr = Google Përkthyes → Turqisht
+settings-translate-google-en = Google Përkthyes → Anglisht
+settings-translate-deepl-tr = DeepL → Turqisht
+settings-translate-deepl-en = DeepL → Anglisht
+settings-transform-none = Asnjë (0) · Personalizo
+settings-transform-all = Të gjitha ({ $total }) · Personalizo
+settings-transform-selected = { $count } të zgjedhura · { $first }
+settings-enabled = Aktivizuar
+settings-startup = Nis me Windows
+settings-restore = Rikthe parazgjedhjet
+settings-about = Rreth
+settings-exit = Dil
+
+# Global Language Picker & Continents
+lang-picker-title = Gjuha
+lang-picker-heading = Gjuhë Globale ({ $total })
+lang-picker-restart-note = Ndryshimi i gjuhës e rinis automatikisht aplikacionin dhe ngarkon vetëm gjuhën e zgjedhur.
+lang-picker-system = Sistemi (Automatik)
+lang-picker-system-detected = Sistemi · { $name }
+lang-picker-close = Mbyll
+lang-picker-active-badge = Aktive
+lang-picker-rtl-badge = RTL
+continent-all = Të gjitha
+continent-europe = Evropë
+continent-americas = Amerikë
+continent-asia = Azi
+continent-africa = Afrikë
+continent-oceania = Oqeani
+
+# Transform Picker Dialog
+picker-title = Opsionet e shndërrimit
+picker-heading = Shndërro ({ $count }/{ $total })
+picker-select-all = Zgjidh të gjitha
+picker-deselect-all = Çzgjidh të gjitha
+picker-reset-order = Rivendos rendin
+picker-hint-empty = Zgjidhni të paktën 1 opsion · 1: direkt · 2+: meny
+picker-hint-default = 1 ekzekutohet direkt · 2+ hap menynë · Alt+↑↓ renditja
+picker-done = Gati
+
+# Text Transforms
+transform-upper = SHKRONJA TË MËDHA
+transform-lower = shkronja të vogla
+transform-title = Shkronjë e Madhe Në Çdo Fjalë
+transform-sentence = Shkronjë e madhe e fjalisë
+transform-swap = Përmbys madhësinë e shkronjave
+transform-trim = Hiq hapësirat anësore
+transform-collapse = Bashko hapësirat e përsëritura
+transform-remove-blank-lines = Hiq rreshtat bosh
+transform-remove-breaks = Hiq ndërprerjet e rreshtit
+transform-join-lines = Bashko rreshtat
+transform-unique-lines = Hiq rreshtat e dubluar
+transform-sort-lines = Rendit rreshtat
+transform-reverse-lines = Përmbys rendin e rreshtave
+transform-normalize = Normalizo Unicode (NFC)
+transform-url-encode = Kodo URL
+transform-url-decode = Dekodo URL
+transform-html-escape = Mbulo HTML
+transform-html-unescape = Zbulo HTML
+transform-base64-encode = Kodo Base64
+transform-base64-decode = Dekodo Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Rreth dhe Ligjore
+about-heading = Rreth dhe Informacione Ligjore
+about-subtitle = Identiteti zyrtar i korporatës, lidhjet ligjore dhe angazhimi i sigurisë së të dhënave i Vellium Teknoloji Anonim Şirketi
+about-entity = Subjekti Juridik
+about-website = Faqja Zyrtare
+about-github = GitHub Zyrtar
+about-channel = Kanali i Shpërndarjes
+about-sponsor = Mbështet Projektin
+about-msix-publisher = Botuesi Windows MSIX
+about-version = Versioni i Aplikacionit
+about-copy = Kopjo
+about-copied = U kopjua
+about-privacy-title = Privatësia dhe Siguria Lokale
+about-privacy-body = Ky aplikacion funksionon lokalisht dhe jashtë linje si parazgjedhje. Nuk kryen kërkesa rrjeti në sfond, telemetri, regjistrim tastesh, pamje ekrani apo historik të kujtesës. Fushat e fjalëkalimeve mbeten të mbrojtura gjatë përzgjedhjes automatike. Kërkimi dhe Përkthimi hapin shfletuesin vetëm pas klikimit.
+about-store-source-title = Microsoft Store dhe Burimi Ligjor
+about-store-source-link = Informacioni i Kompanisë (Zyrtar) →
+about-contacts-title = Adresat Zyrtare të Kontaktit
+about-contact-0 = Kontakt i përgjithshëm dhe partneritete
+about-contact-1 = Mbështetje për përdoruesit dhe ndihmë
+about-contact-2 = Politika e privatësisë, kërkesa KVKK dhe GDPR
+about-contact-3 = Kushtet e përdorimit, EULA, të drejtat e autorit dhe markat
+about-contact-4 = Politika e sigurisë dhe raportimi i cenueshmërive
+about-contact-5 = Faturimi, pagesat dhe abonimet
+about-legal-title = Dokumentet Ligjore (vellium.dev)
+about-legal-0 = Qendra Ligjore
+about-legal-1 = Informacioni i Kompanisë
+about-legal-2 = Politika e Privatësisë
+about-legal-3 = Kushtet e Shërbimit (EULA)
+about-legal-4 = Politika e Mbështetjes
+about-legal-5 = Qasja e Sigurisë
+about-legal-6 = Raportimi i Sigurisë
+about-legal-7 = Njoftimi i Privatësisë KVKK
+about-legal-8 = Politika e Cookies
+about-legal-9 = Përdorimi i Pranueshëm
+about-legal-10 = Njoftimi i Përdorimit të AI
+about-legal-11 = Politika e Markave Tregtare
+about-legal-12 = Kërkesat për të Dhëna Personale
+about-legal-13 = Qendra Ligjore e Produktit
+about-legal-14 = Kontakt
+about-social-title = Rrjetet Sociale Zyrtare
+about-msrefs-title = Burimet Zyrtare të Referencës Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Licencat e Kodit të Hapur të Palëve të Treta
+about-licenses-subtitle = Varësitë reale Rust dhe njoftimet e licencave në këtë aplikacion
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Instalimi i Context Actions
+installer-uninstall-title = Çinstalo Context Actions
+installer-welcome-install = Instaluesi do të instalojë Context Actions { $ver } në këtë kompjuter.
+installer-welcome-upgrade = Instaluesi do të përditësojë Context Actions nga versioni { $old } në { $ver }.
+installer-cta-install = Instalo
+installer-cta-update = Përditëso
+installer-options-btn = Opsione
+installer-hide-btn = Fshih
+installer-footer-caption = Ekzekutim 100% lokal · Zero telemetri dhe privatësi e plotë.
+installer-language-label = Gjuha
+installer-dir-label = Dosja e instalimit
+installer-browse-btn = Ndrysho...
+installer-opt-desktop = Krijo shkurtore në desktop
+installer-opt-start-menu = Krijo shkurtore në menynë Start
+installer-opt-autostart = Nis Context Actions kur hyj në sistem
+installer-options-hint = Këto preferenca mund t'i ndryshoni më vonë te Cilësimet e aplikacionit.
+installer-disk-space = Context Actions kërkon rreth { $mb } MB hapësirë në disk.
+installer-installing-title = Po instalohet Context Actions...
+installer-updating-title = Po përditësohet Context Actions...
+installer-uninstalling-title = Po hiqet Context Actions...
+installer-stage-validate = Po verifikohet dosja e destinacionit...
+installer-stage-stop = Po mbyllet aplikacioni aktiv...
+installer-stage-copy = Po kopjohen skedarët e aplikacionit...
+installer-stage-shortcuts = Po krijohen shkurtoret dhe regjistrimi në Windows...
+installer-stage-finalize = Po përfundohet instalimi...
+installer-stage-remove-shortcuts = Po hiqen shkurtoret dhe regjistrimi në Windows...
+installer-stage-remove-files = Po pastrohen skedarët e aplikacionit...
+installer-done-title = Context Actions është gati
+installer-done-desc = Instalimi përfundoi. Zgjidhni çdo tekst për të përdorur menjëherë shiritin lundrues.
+installer-close-btn = Mbyll
+installer-launch-btn = Hap Context Actions
+installer-uninstall-heading = Çinstalo Context Actions
+installer-uninstall-desc = Kjo do të heqë Context Actions { $ver } dhe shkurtoret nga desktopi dhe menyja Start.
+installer-uninstall-data-label = Fshi gjithashtu preferencat dhe cilësimet e ruajtura
+installer-uninstall-data-hint = Ruhet në HKCU\Software\Vellium\Context Actions Native. Mbajini nëse riinstaloni më vonë.
+installer-cancel-btn = Anulo
+installer-uninstall-btn = Çinstalo
+installer-uninstalled-title = Context Actions u hoq
+installer-uninstalled-kept-desc = Aplikacioni u hoq. Preferencat tuaja u ruajtën për riinstalim të ardhshëm.
+installer-uninstalled-deleted-desc = Aplikacioni dhe të gjitha preferencat lokale u hoqën nga ky kompjuter.
+installer-failed-install-title = Instalimi nuk u përfundua
+installer-failed-uninstall-title = Çinstalimi nuk u përfundua
+installer-copy-details-btn = Kopjo detajet
+installer-copied-btn = U kopjua
+installer-err-dir-access = Dosja e destinacionit nuk u krijua ose nuk u shkrua dot. Zgjidhni një dosje tjetër dhe provoni sërish.
+installer-err-copy-files = Skedarët e aplikacionit nuk u kopjuan dot. Mbyllni Context Actions nëse punon dhe provoni sërish.
+installer-err-shortcuts = Shkurtoret ose regjistrimi i Windows nuk u përditësuan dot. Ndryshimet u rikthyen.
+installer-err-remove-files = Skedarët e aplikacionit nuk u hoqën dot. Një skedar mund të jetë në përdorim ose qasja u mohua.
+installer-err-generic-install = Instalimi nuk mundi të përfundonte për shkak të një gabimi sistemi.
+installer-val-empty = Dosja e instalimit nuk mund të jetë bosh.
+installer-val-control = Dosja e instalimit nuk mund të përmbajë karaktere kontrolli.
+installer-val-absolute = Dosja e instalimit duhet të jetë shteg absolut.
+installer-val-local-drive = Dosja e instalimit duhet të jetë në një disk lokal (p.sh. C:\...).
+installer-val-relative = Dosja e instalimit nuk mund të përmbajë segmente relative (. ose ..).
+installer-val-trailing = Emrat e dosjeve nuk mund të mbarojnë me pikë ose hapësirë.
+installer-val-illegal-chars = Dosja e instalimit përmban karaktere të pavlefshme shtegu të Windows.
+installer-val-reserved-device = Dosja e instalimit nuk mund të përmbajë emra të rezervuar pajisjesh Windows.
+installer-val-system-dir = Dosjet e sistemit nuk mund të përdoren si destinacion instalimi.
+installer-val-subfolder = Zgjidhni një nëndosje të dedikuar të aplikacionit në vend të rrënjës së diskut.
+installer-val-reparse = Destinacioni i instalimit nuk mund të kalojë nëpër lidhje simbolike ose nyjë dosjeje.

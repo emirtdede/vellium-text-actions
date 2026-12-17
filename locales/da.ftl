@@ -1,0 +1,258 @@
+# Context Actions - Dansk (da)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Sat på pause)
+tray-settings = Indstillinger
+tray-enabled = Aktiveret
+tray-about = Om
+tray-exit = Afslut
+toast-save-failed = Indstillingen kunne ikke gemmes.
+toast-hotkey-conflict = Genvejen Ctrl+Alt+Shift+Space bruges allerede af en anden app.
+toast-startup-failed = Kunne ikke opdatere opstart med Windows.
+toast-replace-copied = Konverteret tekst er kopieret til udklipsholderen. Tryk Ctrl+V for at indsætte.
+toast-replace-failed = Teksten kunne ikke erstattes eller kopieres.
+toast-plain-copied = Ren tekst er kopieret til udklipsholderen.
+toast-plain-failed = Kunne ikke kopiere teksten til udklipsholderen.
+toast-lang-preflight-failed = Den valgte sprogpakke kunne ikke verificeres. Beholder det nuværende sprog.
+toast-lang-restart-failed = Context Actions kunne ikke genstarte automatisk. Det forrige sprog blev gendannet.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Klip
+action-copy = Kopiér
+action-copied = Kopieret
+action-paste = Indsæt
+action-delete = Slet
+action-search = Søg
+action-translate = Oversæt
+action-transform = Omdan
+action-more = Mere
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Tilbage
+panel-prev = ‹ Forrige
+panel-next = Næste ›
+panel-copy-plain = Kopiér ren tekst
+panel-copy-plain-radial =
+    Kopiér ren
+    tekst
+panel-transform-more = Omdan ›
+panel-open-link = Åbn link
+panel-open-link-radial =
+    Åbn
+    link
+panel-translate-online = Oversæt (online)
+panel-settings = Indstillinger
+panel-stats = { $words } ord · { $chars } tegn · { $lines } { $lines ->
+    [one] linje
+   *[other] linjer
+}
+panel-stats-radial =
+    { $words } ord
+    { $chars } tegn · { $lines } ln
+
+# Settings Window
+settings-window-title = Context Actions · Indstillinger
+settings-section-toolbar = Værktøjslinje
+settings-section-appearance = Udseende
+settings-section-behavior = Adfærd
+settings-section-visible = Synlige handlinger
+settings-section-preview = Forhåndsvisning
+settings-auto-saved = Gemmes automatisk
+settings-backdrop = Baggrund
+settings-field-theme = Tema
+settings-field-language = Sprog
+settings-field-layout = Layout
+settings-field-content = Knapindhold
+settings-field-size = Størrelse
+settings-field-search = Søgemaskine
+settings-field-translation = Oversættelsestjeneste og sprog
+settings-field-transform = Omdan-knap
+settings-theme-glass = Windows Glas
+settings-theme-amoled = AMOLED Sort
+settings-theme-white = Ren Hvid
+settings-theme-mica = Blødt Glas (Mica)
+settings-theme-acrylic = Mat Glas (Acrylic)
+settings-theme-gray = Mørkegrå
+settings-layout-horizontal = Vandret
+settings-layout-radial = Cirkulær
+settings-content-both = Ikon og tekst
+settings-content-icon = Kun ikon
+settings-content-label = Kun tekst
+settings-size-xs = Meget lille
+settings-size-sm = Lille
+settings-size-md = Normal
+settings-size-lg = Stor
+settings-size-xl = Meget stor
+settings-search-ask = Spørg hver gang
+settings-translate-google-tr = Google Oversæt → Tyrkisk
+settings-translate-google-en = Google Oversæt → Engelsk
+settings-translate-deepl-tr = DeepL → Tyrkisk
+settings-translate-deepl-en = DeepL → Engelsk
+settings-transform-none = Ingen (0) · Tilpas
+settings-transform-all = Alle ({ $total }) · Tilpas
+settings-transform-selected = { $count } valgt · { $first }
+settings-enabled = Aktiveret
+settings-startup = Start med Windows
+settings-restore = Nulstil standard
+settings-about = Om
+settings-exit = Afslut
+
+# Global Language Picker & Continents
+lang-picker-title = Sprog
+lang-picker-heading = Globalt sprog ({ $total })
+lang-picker-restart-note = Sprogskift genstarter appen automatisk og indlæser kun det valgte sprog.
+lang-picker-system = System (Automatisk)
+lang-picker-system-detected = System · { $name }
+lang-picker-close = Luk
+lang-picker-active-badge = Aktiv
+lang-picker-rtl-badge = RTL
+continent-all = Alle
+continent-europe = Europa
+continent-americas = Amerika
+continent-asia = Asien
+continent-africa = Afrika
+continent-oceania = Oceanien
+
+# Transform Picker Dialog
+picker-title = Omdannelsesmuligheder
+picker-heading = Omdan ({ $count }/{ $total })
+picker-select-all = Vælg alle
+picker-deselect-all = Fravælg alle
+picker-reset-order = Nulstil rækkefølge
+picker-hint-empty = Vælg mindst 1 mulighed · 1: direkte · 2+: menu
+picker-hint-default = 1 kører direkte · 2+ åbner menu · Alt+↑↓ skift rækkefølge
+picker-done = Færdig
+
+# Text Transforms
+transform-upper = STORE BOGSTAVER
+transform-lower = små bogstaver
+transform-title = Stort Begyndelsesbogstav
+transform-sentence = Stort ved sætningsstart
+transform-swap = Omvend store/små bogstaver
+transform-trim = Fjern ydre mellemrum
+transform-collapse = Sammentræk gentagne mellemrum
+transform-remove-blank-lines = Fjern tomme linjer
+transform-remove-breaks = Fjern linjeskift
+transform-join-lines = Sammenføj linjer
+transform-unique-lines = Fjern dublerede linjer
+transform-sort-lines = Sortér linjer
+transform-reverse-lines = Vend linjerækkefølge
+transform-normalize = Normalisér Unicode (NFC)
+transform-url-encode = URL-kod
+transform-url-decode = URL-afkod
+transform-html-escape = HTML-escape
+transform-html-unescape = HTML-unescape
+transform-base64-encode = Base64-kod
+transform-base64-decode = Base64-afkod
+
+# About & Legal Dialog
+about-window-title = Context Actions · Om og juridisk
+about-heading = Om og juridiske oplysninger
+about-subtitle = Officiel virksomhedsidentitet, juridiske links og datasikkerhedsløfte for Vellium Teknoloji Anonim Şirketi
+about-entity = Juridisk enhed
+about-website = Officielt websted
+about-github = Officiel GitHub
+about-channel = Distributionskanal
+about-sponsor = Støt projektet
+about-msix-publisher = Windows MSIX-udgiver
+about-version = App-version
+about-copy = Kopiér
+about-copied = Kopieret
+about-privacy-title = Privatliv og lokal sikkerhed
+about-privacy-body = Denne app kører lokalt og offline som standard. Den udfører ingen baggrundsnetværksanmodninger, telemetri, tastelogning, skærmbilleder eller udklipsholderhistorik. Adgangskodefelter forbliver beskyttede under automatisk markering. Søg og Oversæt åbner kun browseren ved klik.
+about-store-source-title = Microsoft Store og juridisk kilde
+about-store-source-link = Virksomhedsoplysninger (Officiel) →
+about-contacts-title = Officielle virksomhedskontaktadresser
+about-contact-0 = Generel virksomhedskontakt og partnerskaber
+about-contact-1 = Brugersupport og hjælp
+about-contact-2 = Privatlivspolitik, KVKK- og GDPR-forespørgsler
+about-contact-3 = Brugsbetingelser, EULA, ophavsret og varemærker
+about-contact-4 = Sikkerhedspolitik og sårbarhedsrapportering
+about-contact-5 = Fakturering, betaling og abonnementer
+about-legal-title = Aktuelle juridiske dokumenter (vellium.dev)
+about-legal-0 = Juridisk center
+about-legal-1 = Virksomhedsoplysninger
+about-legal-2 = Privatlivspolitik
+about-legal-3 = Servicevilkår (EULA)
+about-legal-4 = Supportpolitik
+about-legal-5 = Sikkerhedstilgang
+about-legal-6 = Sårbarhedsrapportering
+about-legal-7 = KVKK-privatlivsmeddelelse
+about-legal-8 = Cookiepolitik
+about-legal-9 = Acceptabel brug
+about-legal-10 = Meddelelse om AI-brug
+about-legal-11 = Varemærkepolitik
+about-legal-12 = Forespørgsler om persondata
+about-legal-13 = Produktets juridiske center
+about-legal-14 = Kontakt
+about-social-title = Officielle sociale medier og fællesskab
+about-msrefs-title = Officielle Microsoft-referenceressourcer
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Open source-licenser fra tredjepart
+about-licenses-subtitle = Faktiske Rust-afhængigheder og licensmeddelelser brugt i denne app
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions-installation
+installer-uninstall-title = Afinstallér Context Actions
+installer-welcome-install = Installationsprogrammet installerer Context Actions { $ver } på denne computer.
+installer-welcome-upgrade = Installationsprogrammet opdaterer Context Actions fra version { $old } til { $ver }.
+installer-cta-install = Installér
+installer-cta-update = Opdatér
+installer-options-btn = Indstillinger
+installer-hide-btn = Skjul
+installer-footer-caption = 100% lokal kørsel · Nul telemetri og fuldt privatliv.
+installer-language-label = Sprog
+installer-dir-label = Installationsmappe
+installer-browse-btn = Skift...
+installer-opt-desktop = Opret genvej på skrivebordet
+installer-opt-start-menu = Opret genvej i menuen Start
+installer-opt-autostart = Start Context Actions ved logon
+installer-options-hint = Du kan ændre disse valg senere i appens Indstillinger.
+installer-disk-space = Context Actions kræver cirka { $mb } MB diskplads.
+installer-installing-title = Installerer Context Actions...
+installer-updating-title = Opdaterer Context Actions...
+installer-uninstalling-title = Fjerner Context Actions...
+installer-stage-validate = Validerer destinationsmappe...
+installer-stage-stop = Lukker kørende app-instans...
+installer-stage-copy = Kopierer app-filer...
+installer-stage-shortcuts = Opretter genveje og Windows-registrering...
+installer-stage-finalize = Færdiggør installationen...
+installer-stage-remove-shortcuts = Fjerner genveje og Windows-registrering...
+installer-stage-remove-files = Rydder op i app-filer...
+installer-done-title = Context Actions er klar
+installer-done-desc = Installationen er fuldført. Markér en tekst for straks at bruge den flydende værktøjslinje.
+installer-close-btn = Luk
+installer-launch-btn = Start Context Actions
+installer-uninstall-heading = Afinstallér Context Actions
+installer-uninstall-desc = Dette fjerner Context Actions { $ver } samt genveje på skrivebordet og i menuen Start.
+installer-uninstall-data-label = Slet også mine gemte præferencer og app-indstillinger
+installer-uninstall-data-hint = Gemt i HKCU\Software\Vellium\Context Actions Native. Behold dem ved senere geninstallation.
+installer-cancel-btn = Annuller
+installer-uninstall-btn = Afinstallér
+installer-uninstalled-title = Context Actions blev fjernet
+installer-uninstalled-kept-desc = Appen er blevet fjernet. Dine indstillinger er bevaret til fremtidig geninstallation.
+installer-uninstalled-deleted-desc = Appen og alle dine lokale indstillinger er blevet fjernet fra denne computer.
+installer-failed-install-title = Installationen blev ikke fuldført
+installer-failed-uninstall-title = Afinstallationen blev ikke fuldført
+installer-copy-details-btn = Kopiér detaljer
+installer-copied-btn = Kopieret
+installer-err-dir-access = Kunne ikke oprette eller skrive til destinationsmappen. Vælg en anden mappe og prøv igen.
+installer-err-copy-files = Kunne ikke kopiere app-filerne. Luk Context Actions hvis den kører, og prøv igen.
+installer-err-shortcuts = Kunne ikke opdatere genveje eller Windows-registrering. Ændringer blev rullet tilbage.
+installer-err-remove-files = Kunne ikke fjerne app-filerne. En fil kan være i brug eller adgang nægtet.
+installer-err-generic-install = Installationen kunne ikke fuldføres på grund af en systemfejl.
+installer-val-empty = Installationsmappen må ikke være tom.
+installer-val-control = Installationsmappen må ikke indeholde kontroltegn.
+installer-val-absolute = Installationsmappen skal være en absolut sti.
+installer-val-local-drive = Installationsmappen skal ligge på et lokalt drev (f.eks. C:\...).
+installer-val-relative = Installationsmappen må ikke indeholde relative segmenter (. eller ..).
+installer-val-trailing = Mappenavne må ikke slutte med punktum eller mellemrum.
+installer-val-illegal-chars = Installationsmappen indeholder ugyldige Windows-stitegn.
+installer-val-reserved-device = Installationsmappen må ikke indeholde reserverede Windows-enhedsnavne.
+installer-val-system-dir = Systemmapper kan ikke bruges som installationsdestination.
+installer-val-subfolder = Vælg en dedikeret app-undermappe i stedet for et drevs rodmappe.
+installer-val-reparse = Installationsdestinationen må ikke krydse et symbolsk link eller en mappeforbindelse.

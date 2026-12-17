@@ -1,0 +1,255 @@
+# Context Actions - Gagana Sāmoa (sm)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Taofi le tumau)
+tray-settings = Fa'atonuga
+tray-enabled = Fa'agaoioia
+tray-about = E uiga i le polokalame
+tray-exit = Alu ese
+toast-save-failed = E le'i mafai ona sefe le filifiliga.
+toast-hotkey-conflict = O le auala pupuu Ctrl+Alt+Shift+Space o lo'o fa'aaogaina e se isi polokalame.
+toast-startup-failed = E le'i mafai ona fa'afou le amata fa'atasi ma Windows.
+toast-replace-copied = Ua kopi le tusitusiga ua suia i le clipboard. Oomi Ctrl+V e fa'apipi'i ai.
+toast-replace-failed = E le'i mafai ona sui pe kopi le tusitusiga.
+toast-plain-copied = Ua kopi le tusitusiga masani i le clipboard.
+toast-plain-failed = E le'i mafai ona kopi le tusitusiga i le clipboard.
+toast-lang-preflight-failed = E le'i mafai ona fa'amaonia le gagana ua filifilia. O lo'o fa'aauau le gagana o iai nei.
+toast-lang-restart-failed = E le'i mafai ona toe amata otometi le Context Actions. Ua toe fa'afo'i le gagana muamua.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Tipi
+action-copy = Kopi
+action-copied = Ua kopi
+action-paste = Fa'apipi'i
+action-delete = Tape
+action-search = Su'e
+action-translate = Fa'aliliu
+action-transform = Suia
+action-more = Isi
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Toe fo'i
+panel-prev = ‹ Muamua
+panel-next = Soso'o ›
+panel-copy-plain = Kopi tusitusiga masani
+panel-copy-plain-radial =
+    Kopi
+    masani
+panel-transform-more = Suia ›
+panel-open-link = Tatala so'oga
+panel-open-link-radial =
+    Tatala
+    so'oga
+panel-translate-online = Fa'aliliu (luga ole initaneti)
+panel-settings = Fa'atonuga
+panel-stats = { $words } upu · { $chars } mata'itusi · { $lines } laina
+panel-stats-radial =
+    { $words } upu
+    { $chars } mt · { $lines } ln
+
+# Settings Window
+settings-window-title = Context Actions · Fa'atonuga
+settings-section-toolbar = Pa meafaigaluega
+settings-section-appearance = Foliga vaaia
+settings-section-behavior = Amioga
+settings-section-visible = Gaoioiga e va'aia
+settings-section-preview = Va'ai muamua
+settings-auto-saved = Sefe otometi
+settings-backdrop = Talaaga
+settings-field-theme = Autū
+settings-field-language = Gagana
+settings-field-layout = Fa'atulagaga
+settings-field-content = Mea i totonu o le fa'amau
+settings-field-size = Tele
+settings-field-search = Masini su'esu'e
+settings-field-translation = Auaunaga fa'aliliu ma gagana
+settings-field-transform = Fa'amau Suia
+settings-theme-glass = Tioata Windows
+settings-theme-amoled = Uliuli AMOLED
+settings-theme-white = Pa'epa'e Mama
+settings-theme-mica = Tioata Malū (Mica)
+settings-theme-acrylic = Tioata Puaoa (Acrylic)
+settings-theme-gray = Efuefu Pogisa
+settings-layout-horizontal = Fa'alava
+settings-layout-radial = Li'o
+settings-content-both = Ata ma upu
+settings-content-icon = Ata na'o
+settings-content-label = Upu na'o
+settings-size-xs = Laitiiti tele
+settings-size-sm = Laitiiti
+settings-size-md = Masani
+settings-size-lg = Tele
+settings-size-xl = Tele lava
+settings-search-ask = Fesili i taimi uma
+settings-translate-google-tr = Google Fa'aliliu → Take
+settings-translate-google-en = Google Fa'aliliu → Igilisi
+settings-translate-deepl-tr = DeepL → Take
+settings-translate-deepl-en = DeepL → Igilisi
+settings-transform-none = Leai se mea (0) · Fetu'una'i
+settings-transform-all = Uma ({ $total }) · Fetu'una'i
+settings-transform-selected = { $count } filifilia · { $first }
+settings-enabled = Fa'agaoioia
+settings-startup = Amata fa'atasi ma Windows
+settings-restore = Toe fa'afo'i tulaga masani
+settings-about = E uiga i
+settings-exit = Alu ese
+
+# Global Language Picker & Continents
+lang-picker-title = Gagana
+lang-picker-heading = Gagana o le Lalolagi ({ $total })
+lang-picker-restart-note = O le suia o le gagana e toe amata otometi ai le polokalame ma uta na'o le gagana ua filifilia.
+lang-picker-system = Faiga (Otometi)
+lang-picker-system-detected = Faiga · { $name }
+lang-picker-close = Tapuni
+lang-picker-active-badge = Gaoioi
+lang-picker-rtl-badge = RTL
+continent-all = Uma
+continent-europe = Europa
+continent-americas = Amerika
+continent-asia = Asia
+continent-africa = Aferika
+continent-oceania = Oseania
+
+# Transform Picker Dialog
+picker-title = Filifiliga o suiga
+picker-heading = Suia ({ $count }/{ $total })
+picker-select-all = Filifili uma
+picker-deselect-all = Aveese uma filifiliga
+picker-reset-order = Toe seti le fa'asologa
+picker-hint-empty = Filifili a itiiti mai 1 · 1: tu'usa'o · 2+: lisi
+picker-hint-default = 1 e alu tu'usa'o · 2+ tatala lisi · Alt+↑↓ toe fa'avasega
+picker-done = Ua uma
+
+# Text Transforms
+transform-upper = MATA'ITUSI TETELETELE
+transform-lower = mata'itusi laiti
+transform-title = Mata'itusi Ulutala
+transform-sentence = Mata'itusi o le fuaiupu
+transform-swap = Fesuia'i mata'itusi tetele/laiti
+transform-trim = Tipi avanoa i pito
+transform-collapse = Fa'aitiiti avanoa toe fai
+transform-remove-blank-lines = Aveese laina gaogao
+transform-remove-breaks = Aveese motuga o laina
+transform-join-lines = Tu'ufa'atasi laina
+transform-unique-lines = Aveese laina fa'alua
+transform-sort-lines = Fa'avasega laina
+transform-reverse-lines = Feliua'i fa'asologa o laina
+transform-normalize = Fa'amasani Unicode (NFC)
+transform-url-encode = Fa'ailoga URL
+transform-url-decode = Tatala fa'ailoga URL
+transform-html-escape = Puipui HTML
+transform-html-unescape = Tatala puipuiga HTML
+transform-base64-encode = Fa'ailoga Base64
+transform-base64-decode = Tatala fa'ailoga Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · E uiga i ma Tulafono
+about-heading = E uiga i ma Fa'amatalaga Fa'aletulafono
+about-subtitle = Fa'ailoga aloaia a le kamupani, so'oga fa'aletulafono ma le tautinoga o le puipuiga o fa'amaumauga a le Vellium Teknoloji Anonim Şirketi
+about-entity = Kamupani Fa'aletulafono
+about-website = Upega Tafa'ilagi Aloaia
+about-github = GitHub Aloaia
+about-channel = Auala e Tufatufa ai
+about-sponsor = Lagolago le Poloketi
+about-msix-publisher = Loia Lomitusi Windows MSIX
+about-version = Lomiga o le Polokalame
+about-copy = Kopi
+about-copied = Ua kopi
+about-privacy-title = Tulaga Lilo ma le Saogalemu i totonu
+about-privacy-body = O lenei polokalame e galue i totonu o le masini ma leai se initaneti e masani ai. E le faia ni talosaga i tua, telemetri, pueina o ki, ata o le lau po'o tala'aga o le clipboard. E puipuia avanoa upu fa'alilolilo. E tatala le Su'e ma le Fa'aliliu pe a na'o le kiliki.
+about-store-source-title = Microsoft Store ma Punavai Fa'aletulafono
+about-store-source-link = Fa'amatalaga a le Kamupani (Aloaia) →
+about-contacts-title = Tuatusi Fa'afeso'ota'i Aloaia
+about-contact-0 = Feso'ota'iga lautele ma pa'aga
+about-contact-1 = Lagolago ma fesoasoani i tagata fa'aaoga
+about-contact-2 = Faiga fa'avae tulaga lilo, talosaga KVKK ma GDPR
+about-contact-3 = Aiaiga o le fa'aaogaina, EULA, puletaofia ma fa'ailoga
+about-contact-4 = Faiga fa'avae saogalemu ma lipoti o vaivaiga
+about-contact-5 = Pili, totogi ma lesitala
+about-legal-title = Pepa Fa'aletulafono (vellium.dev)
+about-legal-0 = Nofoaga Fa'aletulafono
+about-legal-1 = Fa'amatalaga a le Kamupani
+about-legal-2 = Faiga Fa'avae Tulaga Lilo
+about-legal-3 = Aiaiga o Auaunaga (EULA)
+about-legal-4 = Faiga Fa'avae Lagolago
+about-legal-5 = Auala o le Saogalemu
+about-legal-6 = Fa'aaliga o le Saogalemu
+about-legal-7 = Fa'asilasilaga KVKK
+about-legal-8 = Faiga Fa'avae Kuki
+about-legal-9 = Fa'aaogaina Talafeagai
+about-legal-10 = Fa'asilasilaga o le AI
+about-legal-11 = Faiga Fa'avae Fa'ailoga
+about-legal-12 = Talosaga Fa'amaumauga Totino
+about-legal-13 = Nofoaga Fa'aletulafono o Oloa
+about-legal-14 = Fa'afeso'ota'i
+about-social-title = Ala o Faasalalauga Aloaia
+about-msrefs-title = Punavai Aloaia a Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Laisene Open Source a Isi Vaega
+about-licenses-subtitle = Fa'alagolago Rust moni ma fa'asilasilaga o laisene i lenei polokalame
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Fa'apipi'i Context Actions
+installer-uninstall-title = Aveese Context Actions
+installer-welcome-install = O le polokalame fa'apipi'i o le a tu'uina le Context Actions { $ver } i luga o lenei komepiuta.
+installer-welcome-upgrade = O le polokalame fa'apipi'i o le a fa'afouina le Context Actions mai le { $old } i le { $ver }.
+installer-cta-install = Fa'apipi'i
+installer-cta-update = Fa'afou
+installer-options-btn = Filifiliga
+installer-hide-btn = Natia
+installer-footer-caption = 100% galuega i totonu · Leai se telemetri ma le puipuiga atoatoa.
+installer-language-label = Gagana
+installer-dir-label = Pusa fa'apipi'i
+installer-browse-btn = Sui...
+installer-opt-desktop = Fausia auala pupuu i le desktop
+installer-opt-start-menu = Fausia auala pupuu i le lisi Start
+installer-opt-autostart = Amata Context Actions pe a ou saini i totonu
+installer-options-hint = E mafai ona e suia nei filifiliga mulimuli ane i Fa'atonuga o le polokalame.
+installer-disk-space = E mana'omia e Context Actions pe tusa ma le { $mb } MB o le avanoa.
+installer-installing-title = Fa'apipi'iina Context Actions...
+installer-updating-title = Fa'afouina Context Actions...
+installer-uninstalling-title = Aveeseina Context Actions...
+installer-stage-validate = Siakiina le pusa fa'amoemoe...
+installer-stage-stop = Tapuniina le polokalame o lo'o galue...
+installer-stage-copy = Kopiina faila o le polokalame...
+installer-stage-shortcuts = Fausiaina auala pupuu ma le resitalaina Windows...
+installer-stage-finalize = Fa'amae'aina le fa'apipi'iina...
+installer-stage-remove-shortcuts = Aveeseina auala pupuu ma le resitalaina Windows...
+installer-stage-remove-files = Fa'amamāina faila o le polokalame...
+installer-done-title = Ua saunia Context Actions
+installer-done-desc = Ua mae'a le fa'apipi'iina. Filifili so'o se tusitusiga e fa'aaoga vave ai le pa meafaigaluega.
+installer-close-btn = Tapuni
+installer-launch-btn = Tatala Context Actions
+installer-uninstall-heading = Aveese Context Actions
+installer-uninstall-desc = O le a aveesea ai Context Actions { $ver } ma auala pupuu i le desktop ma le Start.
+installer-uninstall-data-label = Tape fo'i a'u filifiliga ma fa'atonuga ua sefeina
+installer-uninstall-data-hint = Sefe i le HKCU\Software\Vellium\Context Actions Native. Taofi pe a toe fa'apipi'i mulimuli ane.
+installer-cancel-btn = Fa'aleaogaina
+installer-uninstall-btn = Aveese
+installer-uninstalled-title = Ua aveesea Context Actions
+installer-uninstalled-kept-desc = Ua aveesea le polokalame. Ua taofia au filifiliga mo se toe fa'apipi'i i le lumana'i.
+installer-uninstalled-deleted-desc = Ua aveesea le polokalame ma au filifiliga uma mai lenei komepiuta.
+installer-failed-install-title = E le'i mae'a le fa'apipi'iina
+installer-failed-uninstall-title = E le'i mae'a le aveeseina
+installer-copy-details-btn = Kopi fa'amatalaga
+installer-copied-btn = Ua kopi
+installer-err-dir-access = E le'i mafai ona fausia pe tusi i le pusa. Filifili se isi pusa ma toe taumafai.
+installer-err-copy-files = E le'i mafai ona kopi faila. Tapuni Context Actions pe a tatala ma toe taumafai.
+installer-err-shortcuts = E le'i mafai ona fa'afou auala pupuu po'o le resitala Windows. Ua toe fa'afo'i suiga.
+installer-err-remove-files = E le'i mafai ona aveese faila. Atonu o lo'o fa'aaogaina se faila pe leai se fa'atagaga.
+installer-err-generic-install = E le'i mafai ona mae'a le fa'apipi'iina ona o se mea sese o le faiga.
+installer-val-empty = E le mafai ona gaogao le pusa fa'apipi'i.
+installer-val-control = E le mafai ona iai ni mata'itusi fa'atonutonu i le pusa fa'apipi'i.
+installer-val-absolute = E tatau ona avea le pusa fa'apipi'i ma auala atoatoa.
+installer-val-local-drive = E tatau ona i ai le pusa fa'apipi'i i se tisiki i totonu (fa'ata'ita'iga C:\...).
+installer-val-relative = E le mafai ona iai ni vaega fa'atusa (. po'o ..) i le pusa fa'apipi'i.
+installer-val-trailing = E le mafai ona fa'ai'u igoa o pusa i se togi po'o se avanoa.
+installer-val-illegal-chars = O lo'o i ai mata'itusi le fa'atagaina a Windows i le pusa fa'apipi'i.
+installer-val-reserved-device = E le mafai ona iai ni igoa masini fa'asao a Windows i le pusa fa'apipi'i.
+installer-val-system-dir = E le mafai ona fa'aaogaina pusa o le faiga e fa'apipi'i ai.
+installer-val-subfolder = Filifili se pusa lalo fa'apitoa mo le polokalame nai lo le a'a o le tisiki.
+installer-val-reparse = E le mafai ona ui atu le pusa fa'apipi'i i se so'oga fa'ailoga po'o se feso'ota'iga pusa.

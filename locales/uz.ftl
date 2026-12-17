@@ -1,0 +1,255 @@
+# Context Actions - Oʻzbekcha (uz)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Toʻxtatilgan)
+tray-settings = Sozlamalar
+tray-enabled = Yoqilgan
+tray-about = Ilova haqida
+tray-exit = Chiqish
+toast-save-failed = Sozlamani saqlab boʻlmadi.
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space tugmalar birikmasi boshqa ilova tomonidan band.
+toast-startup-failed = Windows bilan ishga tushish sozlamasini yangilab boʻlmadi.
+toast-replace-copied = Oʻzgartirilgan matn buferga nusxalandi. Joylashtirish uchun Ctrl+V bosing.
+toast-replace-failed = Matnni almashtirib yoki nusxalab boʻlmadi.
+toast-plain-copied = Oddiy matn buferga nusxalandi.
+toast-plain-failed = Matnni buferga nusxalab boʻlmadi.
+toast-lang-preflight-failed = Tanlangan til paketini tekshirib boʻlmadi. Joriy til saqlanadi.
+toast-lang-restart-failed = Context Actions avtomatik qayta ishga tushmadi. Oldingi til tiklandi.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Kesish
+action-copy = Nusxalash
+action-copied = Nusxalandi
+action-paste = Joylashtirish
+action-delete = Oʻchirish
+action-search = Qidirish
+action-translate = Tarjima
+action-transform = Oʻzgartirish
+action-more = Yana
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Orqaga
+panel-prev = ‹ Oldingi
+panel-next = Keyingi ›
+panel-copy-plain = Oddiy matn sifatida nusxalash
+panel-copy-plain-radial =
+    Oddiy matn
+    nusxalash
+panel-transform-more = Oʻzgartirish ›
+panel-open-link = Havolani ochish
+panel-open-link-radial =
+    Havolani
+    ochish
+panel-translate-online = Tarjima (onlayn)
+panel-settings = Sozlamalar
+panel-stats = { $words } soʻz · { $chars } belgi · { $lines } qator
+panel-stats-radial =
+    { $words } soʻz
+    { $chars } blg · { $lines } qtr
+
+# Settings Window
+settings-window-title = Context Actions · Sozlamalar
+settings-section-toolbar = Asboblar paneli
+settings-section-appearance = Koʻrinish
+settings-section-behavior = Xulq-atvor
+settings-section-visible = Koʻrinadigan amallar
+settings-section-preview = Oldindan koʻrish
+settings-auto-saved = Avtomatik saqlanadi
+settings-backdrop = Orqa fon
+settings-field-theme = Mavzu
+settings-field-language = Til
+settings-field-layout = Joylashuv
+settings-field-content = Tugma tarkibi
+settings-field-size = Oʻlcham
+settings-field-search = Qidiruv tizimi
+settings-field-translation = Tarjima xizmati va tili
+settings-field-transform = Oʻzgartirish tugmasi
+settings-theme-glass = Windows Shisha
+settings-theme-amoled = AMOLED Qora
+settings-theme-white = Sof Oq
+settings-theme-mica = Yumshoq Shisha (Mica)
+settings-theme-acrylic = Xira Shisha (Acrylic)
+settings-theme-gray = Toʻq Kulrang
+settings-layout-horizontal = Gorizontal
+settings-layout-radial = Doirasimon
+settings-content-both = Belgicha va matn
+settings-content-icon = Faqat belgicha
+settings-content-label = Faqat matn
+settings-size-xs = Juda kichik
+settings-size-sm = Kichik
+settings-size-md = Oddiy
+settings-size-lg = Katta
+settings-size-xl = Juda katta
+settings-search-ask = Har safar soʻrash
+settings-translate-google-tr = Google Tarjimon → Turkcha
+settings-translate-google-en = Google Tarjimon → Inglizcha
+settings-translate-deepl-tr = DeepL → Turkcha
+settings-translate-deepl-en = DeepL → Inglizcha
+settings-transform-none = Hech biri (0) · Moslash
+settings-transform-all = Barchasi ({ $total }) · Moslash
+settings-transform-selected = { $count } tanlandi · { $first }
+settings-enabled = Yoqilgan
+settings-startup = Windows bilan ishga tushirish
+settings-restore = Standartga qaytarish
+settings-about = Haqida
+settings-exit = Chiqish
+
+# Global Language Picker & Continents
+lang-picker-title = Til
+lang-picker-heading = Global til ({ $total })
+lang-picker-restart-note = Tilni almashtirish ilovani avtomatik qayta ishga tushiradi va faqat tanlangan tilni yuklaydi.
+lang-picker-system = Tizim (Avtomatik)
+lang-picker-system-detected = Tizim · { $name }
+lang-picker-close = Yopish
+lang-picker-active-badge = Faol
+lang-picker-rtl-badge = RTL
+continent-all = Barchasi
+continent-europe = Yevropa
+continent-americas = Amerika
+continent-asia = Osiyo
+continent-africa = Afrika
+continent-oceania = Okeaniya
+
+# Transform Picker Dialog
+picker-title = Oʻzgartirish parametrlari
+picker-heading = Oʻzgartirish ({ $count }/{ $total })
+picker-select-all = Barchasini tanlash
+picker-deselect-all = Tanlovni bekor qilish
+picker-reset-order = Tartibni tiklash
+picker-hint-empty = Kamida 1 parametr tanlang · 1: bevosita · 2+: menyu
+picker-hint-default = 1 bevosita bajaradi · 2+ menyu ochadi · Alt+↑↓ tartiblash
+picker-done = Tayyor
+
+# Text Transforms
+transform-upper = KATTA HARFLAR
+transform-lower = kichik harflar
+transform-title = Sarlavha Uslubi
+transform-sentence = Gap boshi katta harf
+transform-swap = Harf registrini almashtirish
+transform-trim = Chetdagi boʻshliqlarni olish
+transform-collapse = Takroriy boʻshliqlarni birlashtirish
+transform-remove-blank-lines = Boʻsh qatorlarni oʻchirish
+transform-remove-breaks = Qator uzilishlarini oʻchirish
+transform-join-lines = Qatorlarni birlashtirish
+transform-unique-lines = Takroriy qatorlarni oʻchirish
+transform-sort-lines = Qatorlarni saralash
+transform-reverse-lines = Qatorlar tartibini teskari qilish
+transform-normalize = Unicode meʼyorlash (NFC)
+transform-url-encode = URL kodlash
+transform-url-decode = URL dekodlash
+transform-html-escape = HTML ekranlash
+transform-html-unescape = HTML ekranlashni ochish
+transform-base64-encode = Base64 kodlash
+transform-base64-decode = Base64 dekodlash
+
+# About & Legal Dialog
+about-window-title = Context Actions · Haqida va huquqiy
+about-heading = Haqida va huquqiy maʼlumotlar
+about-subtitle = Vellium Teknoloji Anonim Şirketi rasmiy korporativ maʼlumotlari, huquqiy havolalari va maʼlumotlar xavfsizligi majburiyati
+about-entity = Yuridik shaxs
+about-website = Rasmiy veb-sayt
+about-github = Rasmiy GitHub
+about-channel = Tarqatish kanali
+about-sponsor = Loyihani qoʻllab-quvvatlash
+about-msix-publisher = Windows MSIX nashriyotchisi
+about-version = Ilova versiyasi
+about-copy = Nusxalash
+about-copied = Nusxalandi
+about-privacy-title = Maxfiylik va mahalliy xavfsizlik
+about-privacy-body = Ushbu ilova sukut boʻyicha mahalliy va oflayn ishlaydi. Fon tarmoq soʻrovlari, telemetriya, tugma qayd etish, skrinshotlar yoki bufer tarixini yigʻmaydi. Parol maydonlari avtomatik tanlashda himoyalanadi. Qidiruv va Tarjima brauzerni faqat bosilganda ochadi.
+about-store-source-title = Microsoft Store va huquqiy manba
+about-store-source-link = Kompaniya maʼlumotlari (Rasmiy) →
+about-contacts-title = Rasmiy korporativ aloqa manzillari
+about-contact-0 = Umumiy korporativ aloqa va hamkorlik
+about-contact-1 = Foydalanuvchi yordami va soʻrovlar
+about-contact-2 = Maxfiylik siyosati, KVKK va GDPR soʻrovlari
+about-contact-3 = Foydalanish shartlari, EULA, mualliflik huquqi va savdo belgilari
+about-contact-4 = Xavfsizlik siyosati va zaiflik haqida xabar berish
+about-contact-5 = Hisob-kitob, toʻlovlar va obunalar
+about-legal-title = Amaldagi huquqiy hujjatlar (vellium.dev)
+about-legal-0 = Huquqiy markaz
+about-legal-1 = Kompaniya maʼlumotlari
+about-legal-2 = Maxfiylik siyosati
+about-legal-3 = Xizmat shartlari (EULA)
+about-legal-4 = Yordam siyosati
+about-legal-5 = Xavfsizlik yondashuvi
+about-legal-6 = Xavfsizlik xabarnomasi
+about-legal-7 = KVKK maxfiylik xabarnomasi
+about-legal-8 = Cookie siyosati
+about-legal-9 = Maqbul foydalanish
+about-legal-10 = Sunʼiy intellektdan foydalanish xabari
+about-legal-11 = Savdo belgisi siyosati
+about-legal-12 = Shaxsiy maʼlumotlar soʻrovlari
+about-legal-13 = Mahsulot huquqiy markazi
+about-legal-14 = Aloqa
+about-social-title = Rasmiy ijtimoiy tarmoqlar
+about-msrefs-title = Rasmiy Microsoft maʼlumot manbalari
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Uchinchi tomon ochiq kodli litsenziyalari
+about-licenses-subtitle = Ushbu ilovada ishlatilgan haqiqiy Rust bogʻliqliklari va litsenziya bildirishnomalari
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions oʻrnatish
+installer-uninstall-title = Context Actions oʻchirish
+installer-welcome-install = Oʻrnatuvchi ushbu kompyuterga Context Actions { $ver } versiyasini oʻrnatadi.
+installer-welcome-upgrade = Oʻrnatuvchi Context Actions ilovasini { $old } versiyasidan { $ver } versiyasiga yangilaydi.
+installer-cta-install = Oʻrnatish
+installer-cta-update = Yangilash
+installer-options-btn = Parametrlar
+installer-hide-btn = Yashirish
+installer-footer-caption = 100% mahalliy ishlash · Nol telemetriya va toʻliq maxfiylik.
+installer-language-label = Til
+installer-dir-label = Oʻrnatish jildi
+installer-browse-btn = Oʻzgartirish...
+installer-opt-desktop = Ish stolida yorliq yaratish
+installer-opt-start-menu = Boshlash menyusida yorliq yaratish
+installer-opt-autostart = Tizimga kirganda Context Actions ishga tushirish
+installer-options-hint = Ushbu sozlamalarni keyinroq ilova Sozlamalarida oʻzgartirishingiz mumkin.
+installer-disk-space = Context Actions taxminan { $mb } MB disk joyini talab qiladi.
+installer-installing-title = Context Actions oʻrnatilmoqda...
+installer-updating-title = Context Actions yangilanmoqda...
+installer-uninstalling-title = Context Actions oʻchirilmoqda...
+installer-stage-validate = Manzil jildi tekshirilmoqda...
+installer-stage-stop = Ishlayotgan ilova yopilmoqda...
+installer-stage-copy = Ilova fayllari nusxalanmoqda...
+installer-stage-shortcuts = Yorliqlar va Windows roʻyxatga olish yaratilmoqda...
+installer-stage-finalize = Oʻrnatish yakunlanmoqda...
+installer-stage-remove-shortcuts = Yorliqlar va Windows roʻyxatga olish oʻchirilmoqda...
+installer-stage-remove-files = Ilova fayllari tozalanmoqda...
+installer-done-title = Context Actions tayyor
+installer-done-desc = Oʻrnatish yakunlandi. Suzuvchi paneldan darhol foydalanish uchun istalgan matnni belgilang.
+installer-close-btn = Yopish
+installer-launch-btn = Context Actions ochish
+installer-uninstall-heading = Context Actions oʻchirish
+installer-uninstall-desc = Bu Context Actions { $ver } ilovasini hamda ish stoli va Boshlash menyusi yorliqlarini oʻchiradi.
+installer-uninstall-data-label = Saqlangan sozlamalar va parametrlarimni ham oʻchirish
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native joyida saqlanadi. Qayta oʻrnatsangiz qoldiring.
+installer-cancel-btn = Bekor qilish
+installer-uninstall-btn = Oʻchirish
+installer-uninstalled-title = Context Actions oʻchirildi
+installer-uninstalled-kept-desc = Ilova oʻchirildi. Sozlamalaringiz keyingi oʻrnatish uchun saqlab qolindi.
+installer-uninstalled-deleted-desc = Ilova va barcha mahalliy sozlamalar ushbu kompyuterdan oʻchirildi.
+installer-failed-install-title = Oʻrnatish yakunlanmadi
+installer-failed-uninstall-title = Oʻchirish yakunlanmadi
+installer-copy-details-btn = Tafsilotlarni nusxalash
+installer-copied-btn = Nusxalandi
+installer-err-dir-access = Manzil jildini yaratib yoki unga yozib boʻlmadi. Boshqa jild tanlab qayta urinib koʻring.
+installer-err-copy-files = Ilova fayllarini nusxalab boʻlmadi. Context Actions ishlayotgan boʻlsa yopib qayta urining.
+installer-err-shortcuts = Yorliqlar yoki Windows roʻyxatini yangilab boʻlmadi. Oʻzgarishlar bekor qilindi.
+installer-err-remove-files = Ilova fayllarini oʻchirib boʻlmadi. Fayl band boʻlishi yoki ruxsat rad etilgan boʻlishi mumkin.
+installer-err-generic-install = Tizim xatosi sababli oʻrnatish yakunlanmadi.
+installer-val-empty = Oʻrnatish jildi boʻsh boʻlishi mumkin emas.
+installer-val-control = Oʻrnatish jildida boshqaruv belgilari boʻlishi mumkin emas.
+installer-val-absolute = Oʻrnatish jildi mutlaq yoʻl boʻlishi kerak.
+installer-val-local-drive = Oʻrnatish jildi mahalliy diskda boʻlishi kerak (mas., C:\...).
+installer-val-relative = Oʻrnatish jildida nisbiy qismlar (. yoki ..) boʻlishi mumkin emas.
+installer-val-trailing = Jild nomlari nuqta yoki boʻshliq bilan tugashi mumkin emas.
+installer-val-illegal-chars = Oʻrnatish jildida notoʻgʻri Windows yoʻl belgilari mavjud.
+installer-val-reserved-device = Oʻrnatish jildida zaxiralangan Windows qurilma nomlari boʻlishi mumkin emas.
+installer-val-system-dir = Tizim jildlarini oʻrnatish manzili sifatida ishlatib boʻlmaydi.
+installer-val-subfolder = Disk ildizi oʻrniga alohida ilova ichki jildini tanlang.
+installer-val-reparse = Oʻrnatish manzili ramziy havola yoki jild bogʻlanishi orqali oʻta olmaydi.

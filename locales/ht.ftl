@@ -1,0 +1,255 @@
+# Context Actions - Kreyòl ayisyen (ht)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (An poz)
+tray-settings = Paramèt
+tray-enabled = Aktive
+tray-about = Konsènan
+tray-exit = Kite
+toast-save-failed = Pa t kapab anrejistre preferans la.
+toast-hotkey-conflict = Yon lòt aplikasyon deja ap itilize rakousi Ctrl+Alt+Shift+Space la.
+toast-startup-failed = Pa t kapab mete ajou demaraj ak Windows.
+toast-replace-copied = Tèks konvèti a kopye nan prèspapye a. Peze Ctrl+V pou kole.
+toast-replace-failed = Pa t kapab ranplase ni kopye tèks la.
+toast-plain-copied = Tèks senp kopye nan prèspapye a.
+toast-plain-failed = Pa t kapab kopye tèks la nan prèspapye a.
+toast-lang-preflight-failed = Pa t kapab verifye pake lang chwazi a. Lang aktyèl la rete.
+toast-lang-restart-failed = Pa t kapab redemare Context Actions otomatikman. Lang anvan an retabli.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Koupe
+action-copy = Kopye
+action-copied = Kopye
+action-paste = Kole
+action-delete = Efase
+action-search = Chèche
+action-translate = Tradui
+action-transform = Transfòme
+action-more = Plis
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Retounen
+panel-prev = ‹ Anvan
+panel-next = Apre ›
+panel-copy-plain = Kopye tèks senp
+panel-copy-plain-radial =
+    Kopye tèks
+    senp
+panel-transform-more = Transfòme ›
+panel-open-link = Ouvri lyen
+panel-open-link-radial =
+    Ouvri
+    lyen
+panel-translate-online = Tradui (sou entènèt)
+panel-settings = Paramèt
+panel-stats = { $words } mo · { $chars } karaktè · { $lines } liy
+panel-stats-radial =
+    { $words } mo
+    { $chars } kar · { $lines } liy
+
+# Settings Window
+settings-window-title = Context Actions · Paramèt
+settings-section-toolbar = Ba zouti
+settings-section-appearance = Aparans
+settings-section-behavior = Konpòtman
+settings-section-visible = Aksyon vizib
+settings-section-preview = Apèsi
+settings-auto-saved = Anrejistre otomatikman
+settings-backdrop = Fonn ekran
+settings-field-theme = Tèm
+settings-field-language = Lang
+settings-field-layout = Dispozisyon
+settings-field-content = Kontni bouton
+settings-field-size = Gwosè
+settings-field-search = Motè rechèch
+settings-field-translation = Sèvis ak lang tradiksyon
+settings-field-transform = Bouton Transfòme
+settings-theme-glass = Vè Windows
+settings-theme-amoled = Nwa AMOLED
+settings-theme-white = Blan Pi
+settings-theme-mica = Vè Dous (Mica)
+settings-theme-acrylic = Vè Glase (Acrylic)
+settings-theme-gray = Gri Fonse
+settings-layout-horizontal = Orizontal
+settings-layout-radial = Sikilè
+settings-content-both = Ikòn ak tèks
+settings-content-icon = Ikòn sèlman
+settings-content-label = Tèks sèlman
+settings-size-xs = Trè piti
+settings-size-sm = Piti
+settings-size-md = Nòmal
+settings-size-lg = Gwo
+settings-size-xl = Trè gwo
+settings-search-ask = Mande chak fwa
+settings-translate-google-tr = Google Tradiksyon → Tik
+settings-translate-google-en = Google Tradiksyon → Anglè
+settings-translate-deepl-tr = DeepL → Tik
+settings-translate-deepl-en = DeepL → Anglè
+settings-transform-none = Okenn (0) · Pèsonalize
+settings-transform-all = Tout ({ $total }) · Pèsonalize
+settings-transform-selected = { $count } chwazi · { $first }
+settings-enabled = Aktive
+settings-startup = Demare ak Windows
+settings-restore = Retabli pa defo
+settings-about = Konsènan
+settings-exit = Kite
+
+# Global Language Picker & Continents
+lang-picker-title = Lang
+lang-picker-heading = Lang Mondyal ({ $total })
+lang-picker-restart-note = Chanje lang redemare aplikasyon an otomatikman epi chaje sèlman lang sa a.
+lang-picker-system = Sistèm (Otomatik)
+lang-picker-system-detected = Sistèm · { $name }
+lang-picker-close = Fèmen
+lang-picker-active-badge = Aktif
+lang-picker-rtl-badge = RTL
+continent-all = Tout
+continent-europe = Ewòp
+continent-americas = Amerik
+continent-asia = Azi
+continent-africa = Afrik
+continent-oceania = Oseyani
+
+# Transform Picker Dialog
+picker-title = Opsyon transfòmasyon
+picker-heading = Transfòme ({ $count }/{ $total })
+picker-select-all = Chwazi tout
+picker-deselect-all = Dechwazi tout
+picker-reset-order = Reyinisyalize lòd
+picker-hint-empty = Chwazi omwen 1 opsyon · 1: dirèk · 2+: meni
+picker-hint-default = 1 kouri dirèk · 2+ ouvri meni · Alt+↑↓ reòdone
+picker-done = Fini
+
+# Text Transforms
+transform-upper = MAJISKIL
+transform-lower = miniskil
+transform-title = Majiskil Chak Mo
+transform-sentence = Majiskil Kòmansman Fraz
+transform-swap = Envèse majiskil/miniskil
+transform-trim = Koupe espas sou kote
+transform-collapse = Redui espas ki repete
+transform-remove-blank-lines = Retire liy vid
+transform-remove-breaks = Retire sote liy
+transform-join-lines = Kole liy yo
+transform-unique-lines = Retire liy double
+transform-sort-lines = Triye liy yo
+transform-reverse-lines = Envèse lòd liy yo
+transform-normalize = Nòmalize Unicode (NFC)
+transform-url-encode = Kode URL
+transform-url-decode = Dekode URL
+transform-html-escape = Pwoteje HTML
+transform-html-unescape = Depwoteje HTML
+transform-base64-encode = Kode Base64
+transform-base64-decode = Dekode Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Konsènan ak Legal
+about-heading = Konsènan ak Enfòmasyon Legal
+about-subtitle = Idantite ofisyèl antrepriz la, lyen legal yo ak angajman sekirite done Vellium Teknoloji Anonim Şirketi
+about-entity = Antite Legal
+about-website = Sit Entènèt Ofisyèl
+about-github = GitHub Ofisyèl
+about-channel = Chanèl Distribisyon
+about-sponsor = Sipòte Pwojè a
+about-msix-publisher = Editè Windows MSIX
+about-version = Vèsyon Aplikasyon an
+about-copy = Kopye
+about-copied = Kopye
+about-privacy-title = Konfidansyalite ak Sekirite Lokal
+about-privacy-body = Aplikasyon sa a fonksyone lokalman epi san entènèt pa defo. Li pa fè okenn demann rezo an aryèplan, telemetri, anrejistreman klavye, kapti ekran ni istwa prèspapye. Chan modpas yo rete pwoteje pandan seleksyon otomatik. Chèche ak Tradui ouvri navigatè ou sèlman lè ou klike.
+about-store-source-title = Microsoft Store ak Sous Legal
+about-store-source-link = Enfòmasyon Konpayi (Ofisyèl) →
+about-contacts-title = Adrès Kontak Ofisyèl Antrepriz la
+about-contact-0 = Kontak jeneral ak patenarya
+about-contact-1 = Sipò itilizatè ak èd
+about-contact-2 = Règleman konfidansyalite, demann KVKK ak GDPR
+about-contact-3 = Kondisyon itilizasyon, EULA, dwa otè ak mak
+about-contact-4 = Règleman sekirite ak rapò vilnerabilite
+about-contact-5 = Faktirasyon, peman ak abònman
+about-legal-title = Dokiman Legal Aktif (vellium.dev)
+about-legal-0 = Sant Legal
+about-legal-1 = Enfòmasyon Konpayi
+about-legal-2 = Règleman Konfidansyalite
+about-legal-3 = Kondisyon Sèvis (EULA)
+about-legal-4 = Règleman Sipò
+about-legal-5 = Apwòch Sekirite
+about-legal-6 = Rapò Sekirite
+about-legal-7 = Avi Konfidansyalite KVKK
+about-legal-8 = Règleman Bonbon
+about-legal-9 = Itilizasyon Akseptab
+about-legal-10 = Avi Itilizasyon AI
+about-legal-11 = Règleman Mak Komèsyal
+about-legal-12 = Demann Done Pèsonèl
+about-legal-13 = Sant Legal Pwodwi
+about-legal-14 = Kontak
+about-social-title = Rezo Sosyal Ofisyèl
+about-msrefs-title = Resous Referans Ofisyèl Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Lisans Kòd Ouvè Twazyèm Pati
+about-licenses-subtitle = Depandans reyèl Rust ak avi lisans yo itilize nan aplikasyon sa a
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Enstalasyon Context Actions
+installer-uninstall-title = Dezenstale Context Actions
+installer-welcome-install = Enstalatè a pral enstale Context Actions { $ver } sou òdinatè sa a.
+installer-welcome-upgrade = Enstalatè a pral mete ajou Context Actions soti nan vèsyon { $old } pou { $ver }.
+installer-cta-install = Enstale
+installer-cta-update = Mete ajou
+installer-options-btn = Opsyon
+installer-hide-btn = Kache
+installer-footer-caption = Egzekisyon 100% lokal · Zewo telemetri ak konfidansyalite total.
+installer-language-label = Lang
+installer-dir-label = Dosye enstalasyon
+installer-browse-btn = Chanje...
+installer-opt-desktop = Kreye rakousi sou biwo a
+installer-opt-start-menu = Kreye rakousi nan meni Demare
+installer-opt-autostart = Demare Context Actions lè m konekte
+installer-options-hint = Ou ka chanje preferans sa yo pita nan Paramèt aplikasyon an.
+installer-disk-space = Context Actions bezwen anviwon { $mb } MB espas sou disk.
+installer-installing-title = Ap enstale Context Actions...
+installer-updating-title = Ap mete ajou Context Actions...
+installer-uninstalling-title = Ap retire Context Actions...
+installer-stage-validate = Ap verifye dosye destinasyon an...
+installer-stage-stop = Ap fèmen aplikasyon k ap kouri a...
+installer-stage-copy = Ap kopye fichye aplikasyon an...
+installer-stage-shortcuts = Ap kreye rakousi ak anrejistreman Windows...
+installer-stage-finalize = Ap fini enstalasyon an...
+installer-stage-remove-shortcuts = Ap retire rakousi ak anrejistreman Windows...
+installer-stage-remove-files = Ap netwaye fichye aplikasyon an...
+installer-done-title = Context Actions pare
+installer-done-desc = Enstalasyon an fini. Chwazi nenpòt tèks pou itilize ba zouti flotan an touswit.
+installer-close-btn = Fèmen
+installer-launch-btn = Ouvri Context Actions
+installer-uninstall-heading = Dezenstale Context Actions
+installer-uninstall-desc = Sa pral retire Context Actions { $ver } ak rakousi sou biwo a ak meni Demare.
+installer-uninstall-data-label = Efase tou preferans ak paramèt mwen anrejistre yo
+installer-uninstall-data-hint = Anrejistre nan HKCU\Software\Vellium\Context Actions Native. Kenbe yo si w ap reenstale.
+installer-cancel-btn = Anile
+installer-uninstall-btn = Dezenstale
+installer-uninstalled-title = Context Actions te retire
+installer-uninstalled-kept-desc = Aplikasyon an te retire. Preferans ou yo konsève pou yon reenstalasyon pita.
+installer-uninstalled-deleted-desc = Aplikasyon an ak tout preferans lokal ou yo te retire sou òdinatè sa a.
+installer-failed-install-title = Enstalasyon an pa fini
+installer-failed-uninstall-title = Dezenstalasyon an pa fini
+installer-copy-details-btn = Kopye detay yo
+installer-copied-btn = Kopye
+installer-err-dir-access = Pa t kapab kreye ni ekri nan dosye destinasyon an. Chwazi yon lòt dosye epi eseye ankò.
+installer-err-copy-files = Pa t kapab kopye fichye aplikasyon yo. Fèmen Context Actions si l ap kouri epi eseye ankò.
+installer-err-shortcuts = Pa t kapab mete ajou rakousi oswa anrejistreman Windows. Chanjman yo anile.
+installer-err-remove-files = Pa t kapab retire fichye yo. Yon fichye ka an itilizasyon oswa aksè refize.
+installer-err-generic-install = Enstalasyon an pa t kapab fini akoz yon erè sistèm.
+installer-val-empty = Dosye enstalasyon an pa ka vid.
+installer-val-control = Dosye enstalasyon an pa ka gen karaktè kontwòl.
+installer-val-absolute = Dosye enstalasyon an dwe yon chemen absoli.
+installer-val-local-drive = Dosye enstalasyon an dwe sou yon disk lokal (egz. C:\...).
+installer-val-relative = Dosye enstalasyon an pa ka gen segman relatif (. oswa ..).
+installer-val-trailing = Non dosye yo pa ka fini ak pwen oswa espas.
+installer-val-illegal-chars = Dosye enstalasyon an gen karaktè chemen Windows ki pa valab.
+installer-val-reserved-device = Dosye enstalasyon an pa ka gen non aparèy rezève Windows.
+installer-val-system-dir = Dosye sistèm yo pa ka itilize kòm destinasyon enstalasyon.
+installer-val-subfolder = Chwazi yon sou-dosye dedye olye rasin yon disk.
+installer-val-reparse = Destinasyon enstalasyon an pa ka travèse lyen senbolik oswa jonksyon dosye.

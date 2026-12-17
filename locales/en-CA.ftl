@@ -1,0 +1,267 @@
+# Context Actions - English (Canada) (en-CA)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Paused)
+tray-settings = Settings
+tray-enabled = Enabled
+tray-about = About
+tray-exit = Exit
+toast-save-failed = The preference could not be saved.
+toast-hotkey-conflict = The Ctrl+Alt+Shift+Space shortcut is already used by another app.
+toast-startup-failed = Could not update the Windows startup preference.
+toast-replace-copied = Converted text copied to clipboard. Press Ctrl+V to paste.
+toast-replace-failed = The text could not be replaced or copied.
+toast-plain-copied = Plain text copied to clipboard.
+toast-plain-failed = Could not copy text to clipboard.
+toast-lang-preflight-failed = The selected language pack could not be verified. Keeping the current language.
+toast-lang-restart-failed = Could not restart Context Actions automatically. Restored the previous language.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Cut
+action-copy = Copy
+action-copied = Copied
+action-paste = Paste
+action-delete = Delete
+action-search = Search
+action-translate = Translate
+action-transform = Transform
+action-more = More
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Back
+panel-prev = ‹ Previous
+panel-next = Next ›
+panel-copy-plain = Copy plain text
+panel-copy-plain-radial =
+    Copy plain
+    text
+panel-transform-more = Transform ›
+panel-open-link = Open link
+panel-open-link-radial =
+    Open
+    link
+panel-translate-online = Translate (online)
+panel-settings = Settings
+panel-stats = { $words } { $words ->
+    [one] word
+   *[other] words
+} · { $chars } { $chars ->
+    [one] character
+   *[other] characters
+} · { $lines } { $lines ->
+    [one] line
+   *[other] lines
+}
+panel-stats-radial =
+    { $words } { $words ->
+        [one] word
+       *[other] words
+    }
+    { $chars } ch · { $lines } ln
+
+# Settings Window
+settings-window-title = Context Actions · Settings
+settings-section-toolbar = Toolbar
+settings-section-appearance = Appearance
+settings-section-behavior = Behaviour
+settings-section-visible = Visible actions
+settings-section-preview = Preview
+settings-auto-saved = Saved automatically
+settings-backdrop = Backdrop
+settings-field-theme = Theme
+settings-field-language = Language
+settings-field-layout = Layout
+settings-field-content = Button content
+settings-field-size = Size
+settings-field-search = Search engine
+settings-field-translation = Translation service and language
+settings-field-transform = Transform button
+settings-theme-glass = Windows Glass
+settings-theme-amoled = AMOLED Black
+settings-theme-white = Pure White
+settings-theme-mica = Soft Glass (Mica)
+settings-theme-acrylic = Frosted Glass (Acrylic)
+settings-theme-gray = Dark Grey
+settings-layout-horizontal = Horizontal
+settings-layout-radial = Radial
+settings-content-both = Icon and label
+settings-content-icon = Icon only
+settings-content-label = Label only
+settings-size-xs = Extra small
+settings-size-sm = Small
+settings-size-md = Normal
+settings-size-lg = Large
+settings-size-xl = Extra large
+settings-search-ask = Ask every time
+settings-translate-google-tr = Google Translate → Turkish
+settings-translate-google-en = Google Translate → English
+settings-translate-deepl-tr = DeepL → Turkish
+settings-translate-deepl-en = DeepL → English
+settings-transform-none = None (0) · Customise
+settings-transform-all = All ({ $total }) · Customise
+settings-transform-selected = { $count } selected · { $first }
+settings-enabled = Enabled
+settings-startup = Start with Windows
+settings-restore = Restore defaults
+settings-about = About
+settings-exit = Exit app
+
+# Global Language Picker & Continents
+lang-picker-title = Language
+lang-picker-heading = Global Language ({ $total })
+lang-picker-restart-note = Changing language restarts the app automatically and loads only that language.
+lang-picker-system = System (Automatic)
+lang-picker-system-detected = System · { $name }
+lang-picker-close = Close
+lang-picker-active-badge = Active
+lang-picker-rtl-badge = RTL
+continent-all = All
+continent-europe = Europe
+continent-americas = Americas
+continent-asia = Asia
+continent-africa = Africa
+continent-oceania = Oceania
+
+# Transform Picker Dialog
+picker-title = Transform options
+picker-heading = Transform ({ $count }/{ $total })
+picker-select-all = Select all
+picker-deselect-all = Deselect all
+picker-reset-order = Reset order
+picker-hint-empty = Select at least 1 option · 1: direct · 2+: menu
+picker-hint-default = 1 runs directly · 2+ opens menu · Alt+↑↓ reorder
+picker-done = Done
+
+# Text Transforms
+transform-upper = UPPERCASE
+transform-lower = lowercase
+transform-title = Title Case
+transform-sentence = Sentence case
+transform-swap = Invert letter case
+transform-trim = Trim whitespace
+transform-collapse = Collapse repeated whitespace
+transform-remove-blank-lines = Remove blank lines
+transform-remove-breaks = Remove line breaks
+transform-join-lines = Join lines
+transform-unique-lines = Remove duplicate lines
+transform-sort-lines = Sort lines
+transform-reverse-lines = Reverse line order
+transform-normalize = Normalise Unicode (NFC)
+transform-url-encode = URL encode
+transform-url-decode = URL decode
+transform-html-escape = HTML escape
+transform-html-unescape = HTML unescape
+transform-base64-encode = Base64 encode
+transform-base64-decode = Base64 decode
+
+# About & Legal Dialog
+about-window-title = Context Actions · About & Legal
+about-heading = About & Legal
+about-subtitle = Official corporate identity, legal links, and data security commitment of Vellium Teknoloji Anonim Şirketi
+about-entity = Legal Entity
+about-website = Official Website
+about-github = Official GitHub
+about-channel = Distribution Channel
+about-sponsor = Support the Project
+about-msix-publisher = Windows MSIX Publisher
+about-version = Application Version
+about-copy = Copy
+about-copied = Copied
+about-privacy-title = Privacy & Local Security
+about-privacy-body = This application runs local-first and offline by default. It performs no background network requests, telemetry, keystroke logging, screenshots, or clipboard history. Password fields stay hidden during automatic selection without reading passwords. Search and Translate open your default browser only on click.
+about-store-source-title = Microsoft Store & Legal Source
+about-store-source-link = Company Information (Authoritative) →
+about-contacts-title = Official Corporate Contact Addresses
+about-contact-0 = General corporate contact & partnerships
+about-contact-1 = User support & help inquiries
+about-contact-2 = Privacy policy, KVKK & GDPR requests
+about-contact-3 = Terms of use, EULA, copyright & trademark
+about-contact-4 = Security policy & vulnerability disclosure
+about-contact-5 = Billing, payment & subscription inquiries
+about-legal-title = Live Legal Documents (vellium.dev)
+about-legal-0 = Legal Centre
+about-legal-1 = Company Information
+about-legal-2 = Privacy Policy
+about-legal-3 = Terms of Service (EULA)
+about-legal-4 = Support Policy
+about-legal-5 = Security Approach
+about-legal-6 = Security Disclosure
+about-legal-7 = KVKK Privacy Notice
+about-legal-8 = Cookie Policy
+about-legal-9 = Acceptable Use
+about-legal-10 = AI Usage Notice
+about-legal-11 = Trademark Policy
+about-legal-12 = Personal Data Requests
+about-legal-13 = Product Legal Centre
+about-legal-14 = Contact
+about-social-title = Official Social & Community
+about-msrefs-title = Official Microsoft Reference Resources
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Third-Party Open Source Licences
+about-licenses-subtitle = Actual Rust dependencies and licence notices used in this application
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions Setup
+installer-uninstall-title = Uninstall Context Actions
+installer-welcome-install = Setup will install Context Actions { $ver } on this computer.
+installer-welcome-upgrade = Setup will update Context Actions from version { $old } to { $ver }.
+installer-cta-install = Install
+installer-cta-update = Update
+installer-options-btn = Options
+installer-hide-btn = Hide
+installer-footer-caption = 100% local execution · Zero telemetry and complete privacy.
+installer-language-label = Language
+installer-dir-label = Install folder
+installer-browse-btn = Change...
+installer-opt-desktop = Create desktop shortcut
+installer-opt-start-menu = Create Start menu shortcut
+installer-opt-autostart = Start Context Actions when I sign in
+installer-options-hint = You can change these preferences later in Settings inside the app.
+installer-disk-space = Context Actions needs about { $mb } MB of disk space.
+installer-installing-title = Installing Context Actions...
+installer-updating-title = Updating Context Actions...
+installer-uninstalling-title = Removing Context Actions...
+installer-stage-validate = Validating destination folder...
+installer-stage-stop = Closing running application instance...
+installer-stage-copy = Copying application files...
+installer-stage-shortcuts = Creating shortcuts and Windows registration...
+installer-stage-finalize = Finalising installation...
+installer-stage-remove-shortcuts = Removing shortcuts and Windows registration...
+installer-stage-remove-files = Cleaning up application files...
+installer-done-title = Context Actions is ready
+installer-done-desc = Installation is complete. Select any text to use the floating toolbar right away.
+installer-close-btn = Close
+installer-launch-btn = Launch Context Actions
+installer-uninstall-heading = Uninstall Context Actions
+installer-uninstall-desc = This will remove Context Actions { $ver }, desktop, and Start menu shortcuts from this computer.
+installer-uninstall-data-label = Also delete my saved preferences and app settings
+installer-uninstall-data-hint = Stored in HKCU\Software\Vellium\Context Actions Native. Keep them if you plan to reinstall later.
+installer-cancel-btn = Cancel
+installer-uninstall-btn = Uninstall
+installer-uninstalled-title = Context Actions was removed
+installer-uninstalled-kept-desc = The application has been removed. Your preferences were kept for future reinstallation.
+installer-uninstalled-deleted-desc = The application and all your local preferences have been removed from this computer.
+installer-failed-install-title = Installation did not complete
+installer-failed-uninstall-title = Uninstallation did not complete
+installer-copy-details-btn = Copy details
+installer-copied-btn = Copied
+installer-err-dir-access = Could not create or write to the destination folder. Choose another folder and try again.
+installer-err-copy-files = Could not copy the application files. Close Context Actions if it is running and try again.
+installer-err-shortcuts = Could not update shortcuts or Windows registration. Changes were rolled back.
+installer-err-remove-files = Could not remove the application files. A file may be in use or access was denied.
+installer-err-generic-install = Installation could not be completed due to a system error.
+installer-val-empty = Install folder cannot be empty.
+installer-val-control = Install folder cannot contain control characters.
+installer-val-absolute = Install folder must be an absolute path.
+installer-val-local-drive = Install folder must be a local drive path (e.g. C:\...).
+installer-val-relative = Install folder cannot contain relative (. or ..) segments.
+installer-val-trailing = Install folder names cannot end with a dot or space.
+installer-val-illegal-chars = Install folder contains illegal Windows path characters.
+installer-val-reserved-device = Install folder cannot contain reserved Windows device names.
+installer-val-system-dir = System directories cannot be used as the install destination.
+installer-val-subfolder = Choose a dedicated application subfolder rather than a drive root.
+installer-val-reparse = Install destination cannot traverse a symbolic link or directory junction.

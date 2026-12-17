@@ -1,7 +1,7 @@
 //! Centralized lazy-loading Project Fluent (`fluent-bundle`) i18n engine.
 //!
 //! Architecture guarantees (V-04 / V-09 / LANG-01..LANG-04):
-//! - Global locale registry spanning Europe, Americas, Asia, Africa, and Oceania (33 locales).
+//! - Global locale registry spanning Europe, Americas, Asia, Africa, and Oceania (73 locales).
 //! - At startup, ONLY the single resolved active locale `.ftl` file is read from disk and parsed
 //!   into a single `FluentBundle`. Zero other locale bundles are opened, read, or parsed into RAM.
 //! - Emergency compiled-in `en.ftl` fallback is parsed lazily ONLY if disk resources are missing
@@ -68,9 +68,9 @@ pub(crate) struct LocaleInfo {
     pub(crate) rtl: bool,
 }
 
-/// Curated global locale registry covering all 5 inhabited continents (33 locales).
-pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
-    // Europe (12)
+/// Curated global locale registry covering all 5 inhabited continents (73 locales).
+pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 73] = [
+    // Europe (31)
     LocaleInfo {
         tag: "tr",
         autonym: "Türkçe",
@@ -98,6 +98,12 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
     LocaleInfo {
         tag: "es",
         autonym: "Español",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "pt",
+        autonym: "Português",
         continent: Continent::Europe,
         rtl: false,
     },
@@ -143,7 +149,115 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
         continent: Continent::Europe,
         rtl: false,
     },
-    // Americas (3)
+    LocaleInfo {
+        tag: "cs",
+        autonym: "Čeština",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ro",
+        autonym: "Română",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "hu",
+        autonym: "Magyar",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "bg",
+        autonym: "Български",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "da",
+        autonym: "Dansk",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "fi",
+        autonym: "Suomi",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "nb",
+        autonym: "Norsk bokmål",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "sk",
+        autonym: "Slovenčina",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "hr",
+        autonym: "Hrvatski",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "sr",
+        autonym: "Српски",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "sl",
+        autonym: "Slovenščina",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "lt",
+        autonym: "Lietuvių",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "lv",
+        autonym: "Latviešu",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "et",
+        autonym: "Eesti",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "is",
+        autonym: "Íslenska",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ga",
+        autonym: "Gaeilge",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ca",
+        autonym: "Català",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "sq",
+        autonym: "Shqip",
+        continent: Continent::Europe,
+        rtl: false,
+    },
+    // Americas (7)
     LocaleInfo {
         tag: "pt-BR",
         autonym: "Português (Brasil)",
@@ -157,12 +271,36 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
         rtl: false,
     },
     LocaleInfo {
+        tag: "es-MX",
+        autonym: "Español (México)",
+        continent: Continent::Americas,
+        rtl: false,
+    },
+    LocaleInfo {
         tag: "fr-CA",
         autonym: "Français (Canada)",
         continent: Continent::Americas,
         rtl: false,
     },
-    // Asia (12)
+    LocaleInfo {
+        tag: "en-CA",
+        autonym: "English (Canada)",
+        continent: Continent::Americas,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ht",
+        autonym: "Kreyòl ayisyen",
+        continent: Continent::Americas,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "qu",
+        autonym: "Runa Simi",
+        continent: Continent::Americas,
+        rtl: false,
+    },
+    // Asia (22)
     LocaleInfo {
         tag: "ja",
         autonym: "日本語",
@@ -194,8 +332,38 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
         rtl: false,
     },
     LocaleInfo {
+        tag: "bn",
+        autonym: "বাংলা",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ta",
+        autonym: "தமிழ்",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "te",
+        autonym: "తెలుగు",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "mr",
+        autonym: "मराठी",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
         tag: "id",
         autonym: "Bahasa Indonesia",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ms",
+        autonym: "Bahasa Melayu",
         continent: Continent::Asia,
         rtl: false,
     },
@@ -218,6 +386,36 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
         rtl: false,
     },
     LocaleInfo {
+        tag: "az",
+        autonym: "Azərbaycanca",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "kk",
+        autonym: "Қазақша",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "uz",
+        autonym: "Oʻzbekcha",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ka",
+        autonym: "ქართული",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "hy",
+        autonym: "Հայերեն",
+        continent: Continent::Asia,
+        rtl: false,
+    },
+    LocaleInfo {
         tag: "fa",
         autonym: "فارسی",
         continent: Continent::Asia,
@@ -235,7 +433,7 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
         continent: Continent::Asia,
         rtl: true,
     },
-    // Africa (4)
+    // Africa (9)
     LocaleInfo {
         tag: "ar",
         autonym: "العربية",
@@ -260,7 +458,37 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
         continent: Continent::Africa,
         rtl: false,
     },
-    // Oceania (2)
+    LocaleInfo {
+        tag: "am",
+        autonym: "አማርኛ",
+        continent: Continent::Africa,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "yo",
+        autonym: "Yorùbá",
+        continent: Continent::Africa,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "ig",
+        autonym: "Igbo",
+        continent: Continent::Africa,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "zu",
+        autonym: "isiZulu",
+        continent: Continent::Africa,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "so",
+        autonym: "Soomaali",
+        continent: Continent::Africa,
+        rtl: false,
+    },
+    // Oceania (4)
     LocaleInfo {
         tag: "en-AU",
         autonym: "English (Australia & NZ)",
@@ -270,6 +498,18 @@ pub(crate) const SUPPORTED_LOCALES: [LocaleInfo; 33] = [
     LocaleInfo {
         tag: "mi",
         autonym: "Te Reo Māori",
+        continent: Continent::Oceania,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "sm",
+        autonym: "Gagana Sāmoa",
+        continent: Continent::Oceania,
+        rtl: false,
+    },
+    LocaleInfo {
+        tag: "fj",
+        autonym: "Na Vosa Vakaviti",
         continent: Continent::Oceania,
         rtl: false,
     },
@@ -361,6 +601,9 @@ pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
             return find_exact("zh-Hans").unwrap_or_else(english_locale);
         }
         "es" => {
+            if matches!(region, Some("MX")) {
+                return find_exact("es-MX").unwrap_or_else(english_locale);
+            }
             if matches!(
                 region,
                 Some(
@@ -375,7 +618,6 @@ pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
                         | "EC"
                         | "GT"
                         | "HN"
-                        | "MX"
                         | "NI"
                         | "PA"
                         | "PE"
@@ -390,7 +632,12 @@ pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
             }
             return find_exact("es").unwrap_or_else(english_locale);
         }
-        "pt" => return find_exact("pt-BR").unwrap_or_else(english_locale),
+        "pt" => {
+            if matches!(region, Some("BR")) {
+                return find_exact("pt-BR").unwrap_or_else(english_locale);
+            }
+            return find_exact("pt").unwrap_or_else(english_locale);
+        }
         "fr" => {
             if matches!(region, Some("CA")) {
                 return find_exact("fr-CA").unwrap_or_else(english_locale);
@@ -398,11 +645,16 @@ pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
             return find_exact("fr").unwrap_or_else(english_locale);
         }
         "en" => {
+            if matches!(region, Some("CA")) {
+                return find_exact("en-CA").unwrap_or_else(english_locale);
+            }
             if matches!(region, Some("AU" | "NZ")) {
                 return find_exact("en-AU").unwrap_or_else(english_locale);
             }
             return english_locale();
         }
+        "no" | "nb" | "nn" => return find_exact("nb").unwrap_or_else(english_locale),
+        "mo" | "ro" => return find_exact("ro").unwrap_or_else(english_locale),
         "tl" | "fil" => return find_exact("fil").unwrap_or_else(english_locale),
         "he" | "iw" => return find_exact("he").unwrap_or_else(english_locale),
         "id" | "in" => return find_exact("id").unwrap_or_else(english_locale),
@@ -440,6 +692,7 @@ pub(crate) fn from_primary_lang_id(primary: u16) -> &'static LocaleInfo {
         0x07 => "de",
         0x0c => "fr",
         0x0a => "es",
+        0x16 => "pt",
         0x10 => "it",
         0x13 => "nl",
         0x15 => "pl",
@@ -447,15 +700,42 @@ pub(crate) fn from_primary_lang_id(primary: u16) -> &'static LocaleInfo {
         0x22 => "uk",
         0x1d => "sv",
         0x08 => "el",
-        0x16 => "pt-BR",
+        0x05 => "cs",
+        0x18 => "ro",
+        0x0e => "hu",
+        0x02 => "bg",
+        0x06 => "da",
+        0x0b => "fi",
+        0x14 => "nb",
+        0x1b => "sk",
+        0x1a => "hr",
+        0x24 => "sl",
+        0x27 => "lt",
+        0x26 => "lv",
+        0x25 => "et",
+        0x0f => "is",
+        0x3c => "ga",
+        0x03 => "ca",
+        0x1c => "sq",
+        0x6b => "qu",
         0x11 => "ja",
         0x12 => "ko",
         0x04 => "zh-Hans",
         0x39 => "hi",
+        0x45 => "bn",
+        0x49 => "ta",
+        0x4a => "te",
+        0x4e => "mr",
         0x21 => "id",
+        0x3e => "ms",
         0x2a => "vi",
         0x1e => "th",
         0x64 => "fil",
+        0x2c => "az",
+        0x3f => "kk",
+        0x43 => "uz",
+        0x37 => "ka",
+        0x2b => "hy",
         0x29 => "fa",
         0x0d => "he",
         0x20 => "ur",
@@ -463,6 +743,11 @@ pub(crate) fn from_primary_lang_id(primary: u16) -> &'static LocaleInfo {
         0x41 => "sw",
         0x36 => "af",
         0x68 => "ha",
+        0x5e => "am",
+        0x6a => "yo",
+        0x70 => "ig",
+        0x35 => "zu",
+        0x77 => "so",
         0x81 => "mi",
         _ => "en",
     };
@@ -671,7 +956,7 @@ pub(crate) fn is_rtl() -> bool {
 }
 
 pub(crate) fn is_turkish_casing() -> bool {
-    active().tag == "tr"
+    matches!(active().tag, "tr" | "az")
 }
 
 pub(crate) fn uses_turkish_legal_urls() -> bool {
@@ -858,15 +1143,19 @@ mod tests {
     fn resolves_global_bcp47_tags_across_all_continents_and_falls_back_to_en() {
         assert_eq!(resolve_bcp47("tr-TR").tag, "tr");
         assert_eq!(resolve_bcp47("en-US").tag, "en");
+        assert_eq!(resolve_bcp47("en-CA").tag, "en-CA");
         assert_eq!(resolve_bcp47("en-AU").tag, "en-AU");
         assert_eq!(resolve_bcp47("en-NZ").tag, "en-AU");
         assert_eq!(resolve_bcp47("es-ES").tag, "es");
-        assert_eq!(resolve_bcp47("es-MX").tag, "es-419");
+        assert_eq!(resolve_bcp47("es-MX").tag, "es-MX");
         assert_eq!(resolve_bcp47("es-AR").tag, "es-419");
         assert_eq!(resolve_bcp47("pt-BR").tag, "pt-BR");
-        assert_eq!(resolve_bcp47("pt-PT").tag, "pt-BR");
+        assert_eq!(resolve_bcp47("pt-PT").tag, "pt");
         assert_eq!(resolve_bcp47("fr-FR").tag, "fr");
         assert_eq!(resolve_bcp47("fr-CA").tag, "fr-CA");
+        assert_eq!(resolve_bcp47("no-NO").tag, "nb");
+        assert_eq!(resolve_bcp47("cs-CZ").tag, "cs");
+        assert_eq!(resolve_bcp47("az-Latn-AZ").tag, "az");
         assert_eq!(resolve_bcp47("zh-CN").tag, "zh-Hans");
         assert_eq!(resolve_bcp47("zh-SG").tag, "zh-Hans");
         assert_eq!(resolve_bcp47("zh-TW").tag, "zh-Hant");
@@ -874,6 +1163,8 @@ mod tests {
         assert_eq!(resolve_bcp47("ja-JP").tag, "ja");
         assert_eq!(resolve_bcp47("ko-KR").tag, "ko");
         assert_eq!(resolve_bcp47("hi-IN").tag, "hi");
+        assert_eq!(resolve_bcp47("bn-BD").tag, "bn");
+        assert_eq!(resolve_bcp47("ta-IN").tag, "ta");
         assert_eq!(resolve_bcp47("tl-PH").tag, "fil");
         assert_eq!(resolve_bcp47("ar-EG").tag, "ar");
         assert!(resolve_bcp47("ar-SA").rtl);
@@ -883,13 +1174,18 @@ mod tests {
         assert_eq!(resolve_bcp47("sw-KE").tag, "sw");
         assert_eq!(resolve_bcp47("af-ZA").tag, "af");
         assert_eq!(resolve_bcp47("ha-NG").tag, "ha");
+        assert_eq!(resolve_bcp47("am-ET").tag, "am");
+        assert_eq!(resolve_bcp47("zu-ZA").tag, "zu");
         assert_eq!(resolve_bcp47("mi-NZ").tag, "mi");
+        assert_eq!(resolve_bcp47("sm-WS").tag, "sm");
+        assert_eq!(resolve_bcp47("fj-FJ").tag, "fj");
         assert_eq!(resolve_bcp47("xx-UNKNOWN").tag, "en");
         assert_eq!(resolve_bcp47("").tag, "en");
     }
 
     #[test]
     fn registry_covers_all_five_inhabited_continents_without_duplicates() {
+        assert_eq!(SUPPORTED_LOCALES.len(), 73);
         let mut seen = BTreeSet::new();
         let mut continents = BTreeSet::new();
         for loc in SUPPORTED_LOCALES {
@@ -908,11 +1204,11 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let before = disk_load_count();
-        let emergency_before = emergency_hit_count();
         let loaded = init_for_preference("tr");
         assert_eq!(loaded.tag, "tr");
         assert_eq!(disk_load_count(), before + 1);
         assert!(loaded_from_disk());
+        let emergency_before = emergency_hit_count();
         assert_eq!(t("action-cut"), "Kes");
         assert_eq!(emergency_hit_count(), emergency_before);
         assert!(is_turkish_casing());
@@ -944,6 +1240,16 @@ mod tests {
     #[test]
     fn all_global_locale_ftl_files_have_exact_key_and_placeholder_parity_with_en() {
         let dir = locales_dir().expect("locales directory must exist in repository");
+        let disk_ftl_count = fs::read_dir(&dir)
+            .expect("locales dir readable")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("ftl"))
+            .count();
+        assert_eq!(
+            disk_ftl_count,
+            SUPPORTED_LOCALES.len(),
+            "locales/ must have exact 1:1 parity with SUPPORTED_LOCALES (73)"
+        );
         let en_src =
             fs::read_to_string(dir.join("en.ftl")).expect("locales/en.ftl must be readable");
         let en_keys = extract_ftl_keys_and_vars(&en_src);

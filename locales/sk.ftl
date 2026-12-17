@@ -1,0 +1,271 @@
+# Context Actions - Slovenčina (sk)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Pozastavené)
+tray-settings = Nastavenia
+tray-enabled = Povolené
+tray-about = O aplikácii
+tray-exit = Ukončiť
+toast-save-failed = Nastavenie sa nepodarilo uložiť.
+toast-hotkey-conflict = Skratku Ctrl+Alt+Shift+Space už používa iná aplikácia.
+toast-startup-failed = Nepodarilo sa aktualizovať spustenie s Windows.
+toast-replace-copied = Prevedený text bol skopírovaný do schránky. Vložte ho pomocou Ctrl+V.
+toast-replace-failed = Text sa nepodarilo nahradiť ani skopírovať.
+toast-plain-copied = Čistý text bol skopírovaný do schránky.
+toast-plain-failed = Text sa nepodarilo skopírovať do schránky.
+toast-lang-preflight-failed = Vybraný jazykový balík sa nepodarilo overiť. Ponecháva sa aktuálny jazyk.
+toast-lang-restart-failed = Context Actions sa nepodarilo automaticky reštartovať. Obnovil sa predchádzajúci jazyk.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Vystrihnúť
+action-copy = Kopírovať
+action-copied = Skopírované
+action-paste = Prilepiť
+action-delete = Odstrániť
+action-search = Hľadať
+action-translate = Preložiť
+action-transform = Previesť
+action-more = Viac
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Späť
+panel-prev = ‹ Predchádzajúce
+panel-next = Ďalšie ›
+panel-copy-plain = Kopírovať čistý text
+panel-copy-plain-radial =
+    Kopírovať
+    čistý text
+panel-transform-more = Previesť ›
+panel-open-link = Otvoriť odkaz
+panel-open-link-radial =
+    Otvoriť
+    odkaz
+panel-translate-online = Preložiť (online)
+panel-settings = Nastavenia
+panel-stats = { $words } { $words ->
+    [one] slovo
+    [few] slová
+   *[other] slov
+} · { $chars } { $chars ->
+    [one] znak
+    [few] znaky
+   *[other] znakov
+} · { $lines } { $lines ->
+    [one] riadok
+    [few] riadky
+   *[other] riadkov
+}
+panel-stats-radial =
+    { $words } { $words ->
+        [one] slovo
+        [few] slová
+       *[other] slov
+    }
+    { $chars } zn · { $lines } r
+
+# Settings Window
+settings-window-title = Context Actions · Nastavenia
+settings-section-toolbar = Panel nástrojov
+settings-section-appearance = Vzhľad
+settings-section-behavior = Správanie
+settings-section-visible = Viditeľné akcie
+settings-section-preview = Náhľad
+settings-auto-saved = Ukladá sa automaticky
+settings-backdrop = Pozadie
+settings-field-theme = Motív
+settings-field-language = Jazyk
+settings-field-layout = Rozloženie
+settings-field-content = Obsah tlačidla
+settings-field-size = Veľkosť
+settings-field-search = Vyhľadávač
+settings-field-translation = Prekladová služba a jazyk
+settings-field-transform = Tlačidlo Previesť
+settings-theme-glass = Windows Sklo
+settings-theme-amoled = AMOLED Čierna
+settings-theme-white = Čistá Biela
+settings-theme-mica = Jemné Sklo (Mica)
+settings-theme-acrylic = Matné Sklo (Acrylic)
+settings-theme-gray = Tmavosivá
+settings-layout-horizontal = Vodorovné
+settings-layout-radial = Kruhové
+settings-content-both = Ikona a text
+settings-content-icon = Len ikona
+settings-content-label = Len text
+settings-size-xs = Veľmi malá
+settings-size-sm = Malá
+settings-size-md = Normálna
+settings-size-lg = Veľká
+settings-size-xl = Veľmi veľká
+settings-search-ask = Vždy sa opýtať
+settings-translate-google-tr = Prekladač Google → Turečtina
+settings-translate-google-en = Prekladač Google → Angličtina
+settings-translate-deepl-tr = DeepL → Turečtina
+settings-translate-deepl-en = DeepL → Angličtina
+settings-transform-none = Žiadna (0) · Prispôsobiť
+settings-transform-all = Všetky ({ $total }) · Prispôsobiť
+settings-transform-selected = Vybraté { $count } · { $first }
+settings-enabled = Povolené
+settings-startup = Spustiť s Windows
+settings-restore = Obnoviť predvolené
+settings-about = O aplikácii
+settings-exit = Ukončiť
+
+# Global Language Picker & Continents
+lang-picker-title = Jazyk
+lang-picker-heading = Globálny jazyk ({ $total })
+lang-picker-restart-note = Zmena jazyka automaticky reštartuje aplikáciu a načíta iba vybraný jazyk.
+lang-picker-system = Systém (Automaticky)
+lang-picker-system-detected = Systém · { $name }
+lang-picker-close = Zavrieť
+lang-picker-active-badge = Aktívny
+lang-picker-rtl-badge = RTL
+continent-all = Všetky
+continent-europe = Európa
+continent-americas = Amerika
+continent-asia = Ázia
+continent-africa = Afrika
+continent-oceania = Oceánia
+
+# Transform Picker Dialog
+picker-title = Možnosti prevodu
+picker-heading = Previesť ({ $count }/{ $total })
+picker-select-all = Vybrať všetko
+picker-deselect-all = Zrušiť výber
+picker-reset-order = Obnoviť poradie
+picker-hint-empty = Vyberte aspoň 1 možnosť · 1: priamo · 2+: ponuka
+picker-hint-default = 1 spustí priamo · 2+ otvorí ponuku · Alt+↑↓ zmena poradia
+picker-done = Hotovo
+
+# Text Transforms
+transform-upper = VEĽKÉ PÍSMENÁ
+transform-lower = malé písmená
+transform-title = Začiatočné Veľké Písmená
+transform-sentence = Veľké písmeno na začiatku vety
+transform-swap = Prehodiť veľkosť písmen
+transform-trim = Odstrániť okrajové medzery
+transform-collapse = Zlúčiť opakované medzery
+transform-remove-blank-lines = Odstrániť prázdne riadky
+transform-remove-breaks = Odstrániť zalomenia riadkov
+transform-join-lines = Spojiť riadky
+transform-unique-lines = Odstrániť duplicitné riadky
+transform-sort-lines = Zoradiť riadky
+transform-reverse-lines = Obrátiť poradie riadkov
+transform-normalize = Normalizovať Unicode (NFC)
+transform-url-encode = Kódovať URL
+transform-url-decode = Dekódovať URL
+transform-html-escape = Escapovať HTML
+transform-html-unescape = Odescapovať HTML
+transform-base64-encode = Kódovať Base64
+transform-base64-decode = Dekódovať Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · O aplikácii a právne údaje
+about-heading = O aplikácii a právne informácie
+about-subtitle = Oficiálna firemná identita, právne odkazy a záväzok bezpečnosti údajov spoločnosti Vellium Teknoloji Anonim Şirketi
+about-entity = Právnická osoba
+about-website = Oficiálna webstránka
+about-github = Oficiálny GitHub
+about-channel = Distribučný kanál
+about-sponsor = Podporiť projekt
+about-msix-publisher = Vydavateľ Windows MSIX
+about-version = Verzia aplikácie
+about-copy = Kopírovať
+about-copied = Skopírované
+about-privacy-title = Súkromie a lokálna bezpečnosť
+about-privacy-body = Táto aplikácia predvolene funguje lokálne a offline. Nevykonáva sieťové požiadavky na pozadí, telemetriu, zaznamenávanie klávesov, snímky obrazovky ani históriu schránky. Polia pre heslá zostávajú pri automatickom výbere chránené. Hľadanie a Preklad otvárajú prehliadač až po kliknutí.
+about-store-source-title = Microsoft Store a právny zdroj
+about-store-source-link = Informácie o spoločnosti (Oficiálne) →
+about-contacts-title = Oficiálne firemné kontaktné adresy
+about-contact-0 = Všeobecný firemný kontakt a partnerstvá
+about-contact-1 = Používateľská podpora a pomoc
+about-contact-2 = Zásady ochrany súkromia, žiadosti KVKK a GDPR
+about-contact-3 = Podmienky používania, EULA, autorské práva a ochranné známky
+about-contact-4 = Zásady bezpečnosti a hlásenie zraniteľností
+about-contact-5 = Fakturácia, platby a predplatné
+about-legal-title = Aktuálne právne dokumenty (vellium.dev)
+about-legal-0 = Právne centrum
+about-legal-1 = Informácie o spoločnosti
+about-legal-2 = Zásady ochrany súkromia
+about-legal-3 = Podmienky služby (EULA)
+about-legal-4 = Zásady podpory
+about-legal-5 = Bezpečnostný prístup
+about-legal-6 = Hlásenie zraniteľností
+about-legal-7 = Oznámenie o súkromí KVKK
+about-legal-8 = Zásady súborov cookie
+about-legal-9 = Prijateľné používanie
+about-legal-10 = Oznámenie o používaní AI
+about-legal-11 = Zásady ochranných známok
+about-legal-12 = Žiadosti o osobné údaje
+about-legal-13 = Právne centrum produktu
+about-legal-14 = Kontakt
+about-social-title = Oficiálne sociálne siete a komunita
+about-msrefs-title = Oficiálne referenčné zdroje Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Licencie open source tretích strán
+about-licenses-subtitle = Skutočné Rust závislosti a licenčné oznámenia použité v tejto aplikácii
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Inštalácia Context Actions
+installer-uninstall-title = Odinštalovať Context Actions
+installer-welcome-install = Sprievodca nainštaluje Context Actions { $ver } na tento počítač.
+installer-welcome-upgrade = Sprievodca aktualizuje Context Actions z verzie { $old } na { $ver }.
+installer-cta-install = Inštalovať
+installer-cta-update = Aktualizovať
+installer-options-btn = Možnosti
+installer-hide-btn = Skryť
+installer-footer-caption = 100% lokálny beh · Nulová telemetria a úplné súkromie.
+installer-language-label = Jazyk
+installer-dir-label = Inštalačný priečinok
+installer-browse-btn = Zmeniť...
+installer-opt-desktop = Vytvoriť odkaz na ploche
+installer-opt-start-menu = Vytvoriť odkaz v ponuke Štart
+installer-opt-autostart = Spustiť Context Actions po prihlásení
+installer-options-hint = Tieto nastavenia môžete neskôr zmeniť v Nastaveniach aplikácie.
+installer-disk-space = Context Actions vyžaduje približne { $mb } MB miesta na disku.
+installer-installing-title = Inštaluje sa Context Actions...
+installer-updating-title = Aktualizuje sa Context Actions...
+installer-uninstalling-title = Odstraňuje sa Context Actions...
+installer-stage-validate = Overuje sa cieľový priečinok...
+installer-stage-stop = Zatvára sa spustená inštancia aplikácie...
+installer-stage-copy = Kopírujú sa súbory aplikácie...
+installer-stage-shortcuts = Vytvárajú sa odkazy a registrácia vo Windows...
+installer-stage-finalize = Dokončuje sa inštalácia...
+installer-stage-remove-shortcuts = Odstraňujú sa odkazy a registrácia vo Windows...
+installer-stage-remove-files = Čistia sa súbory aplikácie...
+installer-done-title = Context Actions je pripravený
+installer-done-desc = Inštalácia je dokončená. Označte ľubovoľný text a ihneď použite plávajúci panel.
+installer-close-btn = Zavrieť
+installer-launch-btn = Spustiť Context Actions
+installer-uninstall-heading = Odinštalovať Context Actions
+installer-uninstall-desc = Týmto odstránite Context Actions { $ver } a odkazy z plochy a ponuky Štart.
+installer-uninstall-data-label = Odstrániť aj uložené predvoľby a nastavenia aplikácie
+installer-uninstall-data-hint = Uložené v HKCU\Software\Vellium\Context Actions Native. Ponechajte ich pri neskoršej reinštalácii.
+installer-cancel-btn = Zrušiť
+installer-uninstall-btn = Odinštalovať
+installer-uninstalled-title = Context Actions bol odstránený
+installer-uninstalled-kept-desc = Aplikácia bola odstránená. Vaše nastavenia zostali zachované pre budúcu inštaláciu.
+installer-uninstalled-deleted-desc = Aplikácia a všetky vaše lokálne nastavenia boli odstránené z tohto počítača.
+installer-failed-install-title = Inštalácia sa nedokončila
+installer-failed-uninstall-title = Odinštalácia sa nedokončila
+installer-copy-details-btn = Kopírovať podrobnosti
+installer-copied-btn = Skopírované
+installer-err-dir-access = Cieľový priečinok nemožno vytvoriť alebo doň zapisovať. Vyberte iný priečinok a skúste to znova.
+installer-err-copy-files = Súbory aplikácie sa nepodarilo skopírovať. Zavrite spustený Context Actions a skúste to znova.
+installer-err-shortcuts = Odkazy alebo registráciu Windows sa nepodarilo aktualizovať. Zmeny boli vrátené späť.
+installer-err-remove-files = Súbory aplikácie sa nepodarilo odstrániť. Súbor môže byť používaný alebo bol prístup odmietnutý.
+installer-err-generic-install = Inštaláciu nebolo možné dokončiť z dôvodu systémovej chyby.
+installer-val-empty = Inštalačný priečinok nemôže byť prázdny.
+installer-val-control = Inštalačný priečinok nesmie obsahovať riadiace znaky.
+installer-val-absolute = Inštalačný priečinok musí byť absolútna cesta.
+installer-val-local-drive = Inštalačný priečinok musí byť na lokálnom disku (napr. C:\...).
+installer-val-relative = Inštalačný priečinok nesmie obsahovať relatívne segmenty (. alebo ..).
+installer-val-trailing = Názvy priečinkov nesmú končiť bodkou ani medzerou.
+installer-val-illegal-chars = Inštalačný priečinok obsahuje nepovolené znaky ciest Windows.
+installer-val-reserved-device = Inštalačný priečinok nesmie obsahovať vyhradené názvy zariadení Windows.
+installer-val-system-dir = Systémové priečinky nemožno použiť ako cieľ inštalácie.
+installer-val-subfolder = Namiesto koreňového priečinka disku vyberte vyhradený podpriečinok aplikácie.
+installer-val-reparse = Cieľ inštalácie nesmie prechádzať cez symbolický odkaz alebo prepojenie priečinkov.

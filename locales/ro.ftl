@@ -1,0 +1,267 @@
+# Context Actions - Română (ro)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (În pauză)
+tray-settings = Setări
+tray-enabled = Activat
+tray-about = Despre
+tray-exit = Ieșire
+toast-save-failed = Preferința nu a putut fi salvată.
+toast-hotkey-conflict = Comanda rapidă Ctrl+Alt+Shift+Space este deja utilizată de o altă aplicație.
+toast-startup-failed = Nu s-a putut actualiza preferința de pornire cu Windows.
+toast-replace-copied = Textul convertit a fost copiat în clipboard. Apăsați Ctrl+V pentru a lipi.
+toast-replace-failed = Textul nu a putut fi înlocuit sau copiat.
+toast-plain-copied = Textul simplu a fost copiat în clipboard.
+toast-plain-failed = Textul nu a putut fi copiat în clipboard.
+toast-lang-preflight-failed = Pachetul lingvistic selectat nu a putut fi verificat. Se păstrează limba curentă.
+toast-lang-restart-failed = Context Actions nu a putut reporni automat. S-a restaurat limba anterioară.
+
+# Toolbar & Radial Wheel Actions
+action-cut = Decupare
+action-copy = Copiere
+action-copied = Copiat
+action-paste = Lipire
+action-delete = Ștergere
+action-search = Căutare
+action-translate = Traducere
+action-transform = Transformare
+action-more = Mai mult
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Înapoi
+panel-prev = ‹ Înapoi
+panel-next = Înainte ›
+panel-copy-plain = Copiază text simplu
+panel-copy-plain-radial =
+    Copiază
+    text simplu
+panel-transform-more = Transformare ›
+panel-open-link = Deschide link
+panel-open-link-radial =
+    Deschide
+    link
+panel-translate-online = Traduce (online)
+panel-settings = Setări
+panel-stats = { $words } { $words ->
+    [one] cuvânt
+   *[other] cuvinte
+} · { $chars } { $chars ->
+    [one] caracter
+   *[other] caractere
+} · { $lines } { $lines ->
+    [one] linie
+   *[other] linii
+}
+panel-stats-radial =
+    { $words } { $words ->
+        [one] cuvânt
+       *[other] cuvinte
+    }
+    { $chars } car · { $lines } lin
+
+# Settings Window
+settings-window-title = Context Actions · Setări
+settings-section-toolbar = Bară de instrumente
+settings-section-appearance = Aspect
+settings-section-behavior = Comportament
+settings-section-visible = Acțiuni vizibile
+settings-section-preview = Previzualizare
+settings-auto-saved = Salvat automat
+settings-backdrop = Fundal
+settings-field-theme = Temă
+settings-field-language = Limbă
+settings-field-layout = Aspect
+settings-field-content = Conținut buton
+settings-field-size = Dimensiune
+settings-field-search = Motor de căutare
+settings-field-translation = Serviciu și limbă de traducere
+settings-field-transform = Buton Transformare
+settings-theme-glass = Sticlă Windows
+settings-theme-amoled = Negru AMOLED
+settings-theme-white = Alb Pur
+settings-theme-mica = Sticlă Fină (Mica)
+settings-theme-acrylic = Sticlă Mată (Acrylic)
+settings-theme-gray = Gri Închis
+settings-layout-horizontal = Orizontal
+settings-layout-radial = Radial
+settings-content-both = Pictogramă și text
+settings-content-icon = Doar pictogramă
+settings-content-label = Doar text
+settings-size-xs = Foarte mic
+settings-size-sm = Mic
+settings-size-md = Normal
+settings-size-lg = Mare
+settings-size-xl = Foarte mare
+settings-search-ask = Întreabă de fiecare dată
+settings-translate-google-tr = Google Traducere → Turcă
+settings-translate-google-en = Google Traducere → Engleză
+settings-translate-deepl-tr = DeepL → Turcă
+settings-translate-deepl-en = DeepL → Engleză
+settings-transform-none = Niciuna (0) · Personalizează
+settings-transform-all = Toate ({ $total }) · Personalizează
+settings-transform-selected = { $count } selectate · { $first }
+settings-enabled = Activat
+settings-startup = Pornește cu Windows
+settings-restore = Resetează implicit
+settings-about = Despre
+settings-exit = Ieșire
+
+# Global Language Picker & Continents
+lang-picker-title = Limbă
+lang-picker-heading = Limbă globală ({ $total })
+lang-picker-restart-note = Schimbarea limbii repornește automat aplicația și încarcă doar limba aleasă.
+lang-picker-system = Sistem (Automat)
+lang-picker-system-detected = Sistem · { $name }
+lang-picker-close = Închide
+lang-picker-active-badge = Activă
+lang-picker-rtl-badge = RTL
+continent-all = Toate
+continent-europe = Europa
+continent-americas = America
+continent-asia = Asia
+continent-africa = Africa
+continent-oceania = Oceania
+
+# Transform Picker Dialog
+picker-title = Opțiuni de transformare
+picker-heading = Transformare ({ $count }/{ $total })
+picker-select-all = Selectează tot
+picker-deselect-all = Deselectează tot
+picker-reset-order = Resetează ordinea
+picker-hint-empty = Selectați cel puțin 1 opțiune · 1: direct · 2+: meniu
+picker-hint-default = 1 rulează direct · 2+ deschide meniul · Alt+↑↓ reordonare
+picker-done = Gata
+
+# Text Transforms
+transform-upper = MAJUSCULE
+transform-lower = minuscule
+transform-title = Inițiale Majuscule
+transform-sentence = Majusculă la început de propoziție
+transform-swap = Inversează majuscule/minuscule
+transform-trim = Elimină spațiile de la capete
+transform-collapse = Comprimă spațiile repetate
+transform-remove-blank-lines = Elimină liniile goale
+transform-remove-breaks = Elimină întreruperile de linie
+transform-join-lines = Unește liniile
+transform-unique-lines = Elimină liniile duplicate
+transform-sort-lines = Sortează liniile
+transform-reverse-lines = Inversează ordinea liniilor
+transform-normalize = Normalizează Unicode (NFC)
+transform-url-encode = Codifică URL
+transform-url-decode = Decodifică URL
+transform-html-escape = Escape HTML
+transform-html-unescape = Unescape HTML
+transform-base64-encode = Codifică Base64
+transform-base64-decode = Decodifică Base64
+
+# About & Legal Dialog
+about-window-title = Context Actions · Despre și legal
+about-heading = Despre și informații legale
+about-subtitle = Identitatea corporativă oficială, linkurile legale și angajamentul de securitate a datelor al Vellium Teknoloji Anonim Şirketi
+about-entity = Entitate juridică
+about-website = Site oficial
+about-github = GitHub oficial
+about-channel = Canal de distribuție
+about-sponsor = Susține proiectul
+about-msix-publisher = Editor Windows MSIX
+about-version = Versiunea aplicației
+about-copy = Copiază
+about-copied = Copiat
+about-privacy-title = Confidențialitate și securitate locală
+about-privacy-body = Această aplicație rulează local și offline în mod implicit. Nu efectuează cereri de rețea în fundal, telemetrie, înregistrare a tastelor, capturi de ecran sau istoric al clipboardului. Câmpurile de parolă rămân protejate în timpul selecției automate. Căutarea și Traducerea deschid browserul doar la clic.
+about-store-source-title = Microsoft Store și sursă legală
+about-store-source-link = Informații despre companie (Oficial) →
+about-contacts-title = Adrese oficiale de contact corporativ
+about-contact-0 = Contact corporativ general și parteneriate
+about-contact-1 = Asistență utilizatori și cereri de ajutor
+about-contact-2 = Politica de confidențialitate, cereri KVKK și GDPR
+about-contact-3 = Termeni de utilizare, EULA, drepturi de autor și mărci
+about-contact-4 = Politica de securitate și raportare vulnerabilități
+about-contact-5 = Facturare, plăți și abonamente
+about-legal-title = Documente legale online (vellium.dev)
+about-legal-0 = Centru legal
+about-legal-1 = Informații despre companie
+about-legal-2 = Politica de confidențialitate
+about-legal-3 = Termeni de serviciu (EULA)
+about-legal-4 = Politica de asistență
+about-legal-5 = Abordarea de securitate
+about-legal-6 = Raportare vulnerabilități
+about-legal-7 = Notificare de confidențialitate KVKK
+about-legal-8 = Politica de cookie-uri
+about-legal-9 = Utilizare acceptabilă
+about-legal-10 = Notificare privind utilizarea AI
+about-legal-11 = Politica mărcilor comerciale
+about-legal-12 = Solicitări de date personale
+about-legal-13 = Centrul legal al produsului
+about-legal-14 = Contact
+about-social-title = Rețele sociale și comunitate oficială
+about-msrefs-title = Resurse oficiale de referință Microsoft
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Licențe open source terțe
+about-licenses-subtitle = Dependențele Rust reale și notificările de licență utilizate în această aplicație
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Instalare Context Actions
+installer-uninstall-title = Dezinstalare Context Actions
+installer-welcome-install = Programul de instalare va instala Context Actions { $ver } pe acest computer.
+installer-welcome-upgrade = Programul de instalare va actualiza Context Actions de la versiunea { $old } la { $ver }.
+installer-cta-install = Instalează
+installer-cta-update = Actualizează
+installer-options-btn = Opțiuni
+installer-hide-btn = Ascunde
+installer-footer-caption = Execuție 100% locală · Zero telemetrie și confidențialitate deplină.
+installer-language-label = Limbă
+installer-dir-label = Folder de instalare
+installer-browse-btn = Schimbă...
+installer-opt-desktop = Creează comandă rapidă pe desktop
+installer-opt-start-menu = Creează comandă rapidă în meniul Start
+installer-opt-autostart = Pornește Context Actions la conectare
+installer-options-hint = Puteți modifica aceste preferințe ulterior în Setările aplicației.
+installer-disk-space = Context Actions necesită aproximativ { $mb } MB de spațiu pe disc.
+installer-installing-title = Se instalează Context Actions...
+installer-updating-title = Se actualizează Context Actions...
+installer-uninstalling-title = Se elimină Context Actions...
+installer-stage-validate = Se validează folderul de destinație...
+installer-stage-stop = Se închide instanța activă a aplicației...
+installer-stage-copy = Se copiază fișierele aplicației...
+installer-stage-shortcuts = Se creează comenzile rapide și înregistrarea Windows...
+installer-stage-finalize = Se finalizează instalarea...
+installer-stage-remove-shortcuts = Se elimină comenzile rapide și înregistrarea Windows...
+installer-stage-remove-files = Se curăță fișierele aplicației...
+installer-done-title = Context Actions este gata
+installer-done-desc = Instalarea s-a încheiat. Selectați orice text pentru a utiliza imediat bara flotantă.
+installer-close-btn = Închide
+installer-launch-btn = Pornește Context Actions
+installer-uninstall-heading = Dezinstalare Context Actions
+installer-uninstall-desc = Aceasta va elimina Context Actions { $ver } și comenzile rapide de pe desktop și din meniul Start.
+installer-uninstall-data-label = Șterge și preferințele și setările salvate ale aplicației
+installer-uninstall-data-hint = Stocate în HKCU\Software\Vellium\Context Actions Native. Păstrați-le dacă intenționați să reinstalați.
+installer-cancel-btn = Anulează
+installer-uninstall-btn = Dezinstalează
+installer-uninstalled-title = Context Actions a fost eliminat
+installer-uninstalled-kept-desc = Aplicația a fost eliminată. Preferințele dvs. au fost păstrate pentru o reinstalare viitoare.
+installer-uninstalled-deleted-desc = Aplicația și toate preferințele dvs. locale au fost eliminate de pe acest computer.
+installer-failed-install-title = Instalarea nu s-a finalizat
+installer-failed-uninstall-title = Dezinstalarea nu s-a finalizat
+installer-copy-details-btn = Copiază detaliile
+installer-copied-btn = Copiat
+installer-err-dir-access = Nu s-a putut crea sau scrie în folderul de destinație. Alegeți alt folder și încercați din nou.
+installer-err-copy-files = Nu s-au putut copia fișierele aplicației. Închideți Context Actions dacă rulează și încercați din nou.
+installer-err-shortcuts = Nu s-au putut actualiza comenzile rapide sau înregistrarea Windows. Modificările au fost anulate.
+installer-err-remove-files = Nu s-au putut elimina fișierele aplicației. Un fișier poate fi utilizat sau accesul a fost refuzat.
+installer-err-generic-install = Instalarea nu a putut fi finalizată din cauza unei erori de sistem.
+installer-val-empty = Folderul de instalare nu poate fi gol.
+installer-val-control = Folderul de instalare nu poate conține caractere de control.
+installer-val-absolute = Folderul de instalare trebuie să fie o cale absolută.
+installer-val-local-drive = Folderul de instalare trebuie să fie pe o unitate locală (ex. C:\...).
+installer-val-relative = Folderul de instalare nu poate conține segmente relative (. sau ..).
+installer-val-trailing = Numele folderelor nu se pot termina cu punct sau spațiu.
+installer-val-illegal-chars = Folderul de instalare conține caractere nevalide pentru Windows.
+installer-val-reserved-device = Folderul de instalare nu poate conține nume de dispozitive rezervate Windows.
+installer-val-system-dir = Folderele de sistem nu pot fi utilizate ca destinație de instalare.
+installer-val-subfolder = Alegeți un subfolder dedicat aplicației, nu rădăcina unei unități.
+installer-val-reparse = Destinația instalării nu poate traversa legături simbolice sau joncțiuni de directoare.

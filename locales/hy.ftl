@@ -1,0 +1,255 @@
+# Context Actions - Հայերեն (hy)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (Դադարեցված)
+tray-settings = Կարգավորումներ
+tray-enabled = Միացված
+tray-about = Մասին
+tray-exit = Ելք
+toast-save-failed = Նախապատվությունը չհաջողվեց պահպանել։
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space դյուրանցումն արդեն օգտագործվում է մեկ այլ ծրագրի կողմից։
+toast-startup-failed = Չհաջողվեց թարմացնել Windows-ի հետ գործարկման կարգավորումը։
+toast-replace-copied = Փոխակերպված տեքստը պատճենվեց։ Տեղադրելու համար սեղմեք Ctrl+V։
+toast-replace-failed = Տեքստը չհաջողվեց փոխարինել կամ պատճենել։
+toast-plain-copied = Պարզ տեքստը պատճենվեց սեղմատախտակին։
+toast-plain-failed = Տեքստը չհաջողվեց պատճենել սեղմատախտակին։
+toast-lang-preflight-failed = Ընտրված լեզվի փաթեթը չհաջողվեց ստուգել։ Պահպանվում է ընթացիկ լեզուն։
+toast-lang-restart-failed = Context Actions-ը չհաջողվեց ավտոմատ վերագործարկել։ Վերականգնվեց նախորդ լեզուն։
+
+# Toolbar & Radial Wheel Actions
+action-cut = Կտրել
+action-copy = Պատճենել
+action-copied = Պատճենված
+action-paste = Տեղադրել
+action-delete = Ջնջել
+action-search = Որոնել
+action-translate = Թարգմանել
+action-transform = Փոխակերպել
+action-more = Ավելին
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ Հետ
+panel-prev = ‹ Նախորդ
+panel-next = Հաջորդ ›
+panel-copy-plain = Պատճենել պարզ տեքստ
+panel-copy-plain-radial =
+    Պարզ
+    պատճենում
+panel-transform-more = Փոխակերպել ›
+panel-open-link = Բացել հղումը
+panel-open-link-radial =
+    Բացել
+    հղումը
+panel-translate-online = Թարգմանել (առցանց)
+panel-settings = Կարգավորումներ
+panel-stats = { $words } բառ · { $chars } նիշ · { $lines } տող
+panel-stats-radial =
+    { $words } բառ
+    { $chars } նիշ · { $lines } տղ
+
+# Settings Window
+settings-window-title = Context Actions · Կարգավորումներ
+settings-section-toolbar = Գործիքագոտի
+settings-section-appearance = Արտաքին տեսք
+settings-section-behavior = Վարքագիծ
+settings-section-visible = Տեսանելի գործողություններ
+settings-section-preview = Նախադիտում
+settings-auto-saved = Պահպանվում է ավտոմատ
+settings-backdrop = Ֆոն
+settings-field-theme = Թեմա
+settings-field-language = Լեզու
+settings-field-layout = Դասավորություն
+settings-field-content = Կոճակի պարունակություն
+settings-field-size = Չափ
+settings-field-search = Որոնման համակարգ
+settings-field-translation = Թարգմանության ծառայություն և լեզու
+settings-field-transform = Փոխակերպման կոճակ
+settings-theme-glass = Windows Ապակի
+settings-theme-amoled = AMOLED Սև
+settings-theme-white = Մաքուր Սպիտակ
+settings-theme-mica = Նուրբ Ապակի (Mica)
+settings-theme-acrylic = Անփայլ Ապակի (Acrylic)
+settings-theme-gray = Մուգ Մոխրագույն
+settings-layout-horizontal = Հորիզոնական
+settings-layout-radial = Շրջանաձև
+settings-content-both = Պատկերակ և տեքստ
+settings-content-icon = Միայն պատկերակ
+settings-content-label = Միայն տեքստ
+settings-size-xs = Շատ փոքր
+settings-size-sm = Փոքր
+settings-size-md = Նորմալ
+settings-size-lg = Մեծ
+settings-size-xl = Շատ մեծ
+settings-search-ask = Հարցնել ամեն անգամ
+settings-translate-google-tr = Google Թարգմանիչ → Թուրքերեն
+settings-translate-google-en = Google Թարգմանիչ → Անգլերեն
+settings-translate-deepl-tr = DeepL → Թուրքերեն
+settings-translate-deepl-en = DeepL → Անգլերեն
+settings-transform-none = Ոչ մի (0) · Կարգավորել
+settings-transform-all = Բոլորը ({ $total }) · Կարգավորել
+settings-transform-selected = Ընտրված է { $count } · { $first }
+settings-enabled = Միացված
+settings-startup = Գործարկել Windows-ի հետ
+settings-restore = Վերականգնել լռելյայնը
+settings-about = Մասին
+settings-exit = Ելք
+
+# Global Language Picker & Continents
+lang-picker-title = Լեզու
+lang-picker-heading = Համաշխարհային լեզու ({ $total })
+lang-picker-restart-note = Լեզվի փոփոխումն ավտոմատ վերագործարկում է ծրագիրը և բեռնում միայն ընտրված լեզուն։
+lang-picker-system = Համակարգ (Ավտոմատ)
+lang-picker-system-detected = Համակարգ · { $name }
+lang-picker-close = Փակել
+lang-picker-active-badge = Ակտիվ
+lang-picker-rtl-badge = RTL
+continent-all = Բոլորը
+continent-europe = Եվրոպա
+continent-americas = Ամերիկա
+continent-asia = Ասիա
+continent-africa = Աֆրիկա
+continent-oceania = Օվկիանիա
+
+# Transform Picker Dialog
+picker-title = Փոխակերպման ընտրանքներ
+picker-heading = Փոխակերպել ({ $count }/{ $total })
+picker-select-all = Ընտրել բոլորը
+picker-deselect-all = Չեղարկել ընտրությունը
+picker-reset-order = Վերականգնել կարգը
+picker-hint-empty = Ընտրեք առնվազն 1 ընտրանք · 1: ուղիղ · 2+: ցանկ
+picker-hint-default = 1-ը կատարում է ուղիղ · 2+-ը բացում է ցանկ · Alt+↑↓ դասավորել
+picker-done = Պատրաստ է
+
+# Text Transforms
+transform-upper = ՄԵԾԱՏԱՌԵՐ
+transform-lower = փոքրատառեր
+transform-title = Վերնագրի Ռեգիստր
+transform-sentence = Նախադասության ռեգիստր
+transform-swap = Փոխել տառերի ռեգիստրը
+transform-trim = Հեռացնել եզրային բացատները
+transform-collapse = Միավորել կրկնվող բացատները
+transform-remove-blank-lines = Հեռացնել դատարկ տողերը
+transform-remove-breaks = Հեռացնել տողադարձերը
+transform-join-lines = Միացնել տողերը
+transform-unique-lines = Հեռացնել կրկնվող տողերը
+transform-sort-lines = Դասավորել տողերը
+transform-reverse-lines = Շրջել տողերի կարգը
+transform-normalize = Նորմալացնել Unicode (NFC)
+transform-url-encode = URL կոդավորում
+transform-url-decode = URL ապակոդավորում
+transform-html-escape = HTML պաշտպանություն
+transform-html-unescape = HTML ապապաշտպանություն
+transform-base64-encode = Base64 կոդավորում
+transform-base64-decode = Base64 ապակոդավորում
+
+# About & Legal Dialog
+about-window-title = Context Actions · Մասին և իրավական
+about-heading = Մասին և իրավական տեղեկություն
+about-subtitle = Vellium Teknoloji Anonim Şirketi ընկերության պաշտոնական ինքնությունը, իրավական հղումները և տվյալների անվտանգության պարտավորությունը
+about-entity = Իրավաբանական անձ
+about-website = Պաշտոնական կայք
+about-github = Պաշտոնական GitHub
+about-channel = Տարածման ալիք
+about-sponsor = Աջակցել նախագծին
+about-msix-publisher = Windows MSIX հրատարակիչ
+about-version = Ծրագրի տարբերակ
+about-copy = Պատճենել
+about-copied = Պատճենված
+about-privacy-title = Գաղտնիություն և տեղային անվտանգություն
+about-privacy-body = Այս ծրագիրը լռելյայն աշխատում է տեղային և անցանց ռեժիմում։ Այն չի կատարում ֆոնային ցանցային հարցումներ, տելեմետրիա, ստեղնաշարի գրանցում, էկրանի պատկերներ կամ սեղմատախտակի պատմություն։ Գաղտնաբառի դաշտերը մնում են պաշտպանված։ Որոնումը և Թարգմանությունը զննարկիչը բացում են միայն սեղմելիս։
+about-store-source-title = Microsoft Store և իրավական աղբյուր
+about-store-source-link = Ընկերության տեղեկություններ (Պաշտոնական) →
+about-contacts-title = Պաշտոնական կորպորատիվ կոնտակտներ
+about-contact-0 = Ընդհանուր կորպորատիվ կապ և գործընկերություն
+about-contact-1 = Օգտատերերի աջակցություն և օգնություն
+about-contact-2 = Գաղտնիության քաղաքականություն, KVKK և GDPR հարցումներ
+about-contact-3 = Օգտագործման պայմաններ, EULA, հեղինակային իրավունք և ապրանքանիշեր
+about-contact-4 = Անվտանգության քաղաքականություն և խոցելիության զեկուցում
+about-contact-5 = Հաշվառում, վճարումներ և բաժանորդագրություններ
+about-legal-title = Գործող իրավական փաստաթղթեր (vellium.dev)
+about-legal-0 = Իրավական կենտրոն
+about-legal-1 = Ընկերության տեղեկություններ
+about-legal-2 = Գաղտնիության քաղաքականություն
+about-legal-3 = Ծառայության պայմաններ (EULA)
+about-legal-4 = Աջակցության քաղաքականություն
+about-legal-5 = Անվտանգության մոտեցում
+about-legal-6 = Անվտանգության հրապարակում
+about-legal-7 = KVKK գաղտնիության ծանուցում
+about-legal-8 = Քուքիների քաղաքականություն
+about-legal-9 = Ընդունելի օգտագործում
+about-legal-10 = ԱԲ օգտագործման ծանուցում
+about-legal-11 = Ապրանքանիշերի քաղաքականություն
+about-legal-12 = Անձնական տվյալների հարցումներ
+about-legal-13 = Արտադրանքի իրավական կենտրոն
+about-legal-14 = Կապ
+about-social-title = Պաշտոնական սոցիալական ցանցեր
+about-msrefs-title = Microsoft-ի պաշտոնական տեղեկատվական աղբյուրներ
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = Երրորդ կողմի բաց կոդով լիցենզիաներ
+about-licenses-subtitle = Այս ծրագրում օգտագործված իրական Rust կախվածությունները և լիցենզիաները
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions-ի տեղադրում
+installer-uninstall-title = Հեռացնել Context Actions-ը
+installer-welcome-install = Տեղադրիչն այս համակարգչում կտեղադրի Context Actions { $ver }-ը։
+installer-welcome-upgrade = Տեղադրիչը կթարմացնի Context Actions-ը { $old } տարբերակից { $ver }-ի։
+installer-cta-install = Տեղադրել
+installer-cta-update = Թարմացնել
+installer-options-btn = Ընտրանքներ
+installer-hide-btn = Թաքցնել
+installer-footer-caption = 100% տեղային աշխատանք · Զրո տելեմետրիա և լիարժեք գաղտնիություն։
+installer-language-label = Լեզու
+installer-dir-label = Տեղադրման պանակ
+installer-browse-btn = Փոխել...
+installer-opt-desktop = Ստեղծել աշխատասեղանի դյուրանցում
+installer-opt-start-menu = Ստեղծել Start ընտրացանկի դյուրանցում
+installer-opt-autostart = Գործարկել Context Actions-ը մուտք գործելիս
+installer-options-hint = Այս նախապատվությունները կարող եք փոխել ավելի ուշ ծրագրի Կարգավորումներում։
+installer-disk-space = Context Actions-ին անհրաժեշտ է մոտ { $mb } ՄԲ ազատ տարածք։
+installer-installing-title = Տեղադրվում է Context Actions-ը...
+installer-updating-title = Թարմացվում է Context Actions-ը...
+installer-uninstalling-title = Հեռացվում է Context Actions-ը...
+installer-stage-validate = Նպատակային պանակի ստուգում...
+installer-stage-stop = Աշխատող ծրագրի փակում...
+installer-stage-copy = Ծրագրի ֆայլերի պատճենում...
+installer-stage-shortcuts = Դյուրանցումների և Windows գրանցման ստեղծում...
+installer-stage-finalize = Տեղադրման ավարտում...
+installer-stage-remove-shortcuts = Դյուրանցումների և Windows գրանցման հեռացում...
+installer-stage-remove-files = Ծրագրի ֆայլերի մաքրում...
+installer-done-title = Context Actions-ը պատրաստ է
+installer-done-desc = Տեղադրումն ավարտվեց։ Նշեք ցանկացած տեքստ՝ լողացող գործիքագոտուց անմիջապես օգտվելու համար։
+installer-close-btn = Փակել
+installer-launch-btn = Բացել Context Actions-ը
+installer-uninstall-heading = Հեռացնել Context Actions-ը
+installer-uninstall-desc = Սա կհեռացնի Context Actions { $ver }-ը և աշխատասեղանի ու Start ընտրացանկի դյուրանցումները։
+installer-uninstall-data-label = Ջնջել նաև պահպանված կարգավորումներն ու նախապատվությունները
+installer-uninstall-data-hint = Պահվում է HKCU\Software\Vellium\Context Actions Native-ում։ Պահեք կրկին տեղադրելու դեպքում։
+installer-cancel-btn = Չեղարկել
+installer-uninstall-btn = Հեռացնել
+installer-uninstalled-title = Context Actions-ը հեռացվեց
+installer-uninstalled-kept-desc = Ծրագիրը հեռացվեց։ Ձեր կարգավորումները պահպանվեցին ապագա տեղադրման համար։
+installer-uninstalled-deleted-desc = Ծրագիրը և բոլոր տեղային կարգավորումները հեռացվեցին այս համակարգչից։
+installer-failed-install-title = Տեղադրումը չավարտվեց
+installer-failed-uninstall-title = Հեռացումը չավարտվեց
+installer-copy-details-btn = Պատճենել մանրամասները
+installer-copied-btn = Պատճենված
+installer-err-dir-access = Նպատակային պանակը չհաջողվեց ստեղծել կամ գրել։ Ընտրեք այլ պանակ և փորձեք կրկին։
+installer-err-copy-files = Ծրագրի ֆայլերը չհաջողվեց պատճենել։ Փակեք Context Actions-ը և փորձեք կրկին։
+installer-err-shortcuts = Դյուրանցումները կամ Windows գրանցումը չհաջողվեց թարմացնել։ Փոփոխությունները չեղարկվեցին։
+installer-err-remove-files = Ծրագրի ֆայլերը չհաջողվեց հեռացնել։ Ֆայլը կարող է օգտագործվել կամ մուտքն արգելված է։
+installer-err-generic-install = Համակարգային սխալի պատճառով տեղադրումը չավարտվեց։
+installer-val-empty = Տեղադրման պանակը չի կարող դատարկ լինել։
+installer-val-control = Տեղադրման պանակը չի կարող պարունակել կառավարման նիշեր։
+installer-val-absolute = Տեղադրման պանակը պետք է լինի բացարձակ ուղի։
+installer-val-local-drive = Տեղադրման պանակը պետք է լինի տեղային սկավառակում (օր.՝ C:\...)։
+installer-val-relative = Տեղադրման պանակը չի կարող պարունակել հարաբերական հատվածներ (. կամ ..)։
+installer-val-trailing = Պանակների անունները չեն կարող ավարտվել կետով կամ բացատով։
+installer-val-illegal-chars = Տեղադրման պանակը պարունակում է Windows ուղու անթույլատրելի նիշեր։
+installer-val-reserved-device = Տեղադրման պանակը չի կարող պարունակել Windows սարքերի ամրագրված անուններ։
+installer-val-system-dir = Համակարգային պանակները չեն կարող օգտագործվել տեղադրման համար։
+installer-val-subfolder = Սկավառակի արմատի փոխարեն ընտրեք ծրագրի առանձին ենթապանակ։
+installer-val-reparse = Տեղադրման ուղին չի կարող անցնել խորհրդանշական հղումով կամ պանակի միացումով։

@@ -2710,7 +2710,7 @@ impl InstallerPainter {
                 true,
             );
         }
-        // Minimal scrollbar indicator for scrolling through all 33 global locales.
+        // Minimal scrollbar indicator for scrolling through all 73 global locales.
         if max_scroll > 0 {
             let track_top = menu_rect.top + 6.0;
             let track_bottom = menu_rect.bottom - 6.0;

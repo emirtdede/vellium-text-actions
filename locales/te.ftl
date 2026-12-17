@@ -1,0 +1,255 @@
+# Context Actions - తెలుగు (te)
+
+# Tray & Notifications
+tray-paused-tip = Context Actions (నిలిపివేయబడింది)
+tray-settings = సెట్టింగ్‌లు
+tray-enabled = ప్రారంభించబడింది
+tray-about = గురించి
+tray-exit = నిష్క్రమించు
+toast-save-failed = ప్రాధాన్యతను సేవ్ చేయలేకపోయాము.
+toast-hotkey-conflict = Ctrl+Alt+Shift+Space షార్ట్‌కట్‌ను ఇప్పటికే మరొక యాప్ ఉపయోగిస్తోంది.
+toast-startup-failed = Windows ప్రారంభ ప్రాధాన్యతను నవీకరించలేకపోయాము.
+toast-replace-copied = మార్చిన టెక్స్ట్ క్లిప్‌బోర్డ్‌కు కాపీ అయింది. అతికించడానికి Ctrl+V నొక్కండి.
+toast-replace-failed = టెక్స్ట్‌ను భర్తీ చేయడం లేదా కాపీ చేయడం సాధ్యం కాలేదు.
+toast-plain-copied = సాదా టెక్స్ట్ క్లిప్‌బోర్డ్‌కు కాపీ అయింది.
+toast-plain-failed = టెక్స్ట్‌ను క్లిప్‌బోర్డ్‌కు కాపీ చేయలేకపోయాము.
+toast-lang-preflight-failed = ఎంచుకున్న భాష ప్యాక్‌ను ధృవీకరించలేకపోయాము. ప్రస్తుత భాష కొనసాగుతుంది.
+toast-lang-restart-failed = Context Actions స్వయంచాలకంగా పునఃప్రారంభం కాలేదు. మునుపటి భాష పునరుద్ధరించబడింది.
+
+# Toolbar & Radial Wheel Actions
+action-cut = కట్
+action-copy = కాపీ
+action-copied = కాపీ అయింది
+action-paste = పేస్ట్
+action-delete = తొలగించు
+action-search = శోధించు
+action-translate = అనువదించు
+action-transform = మార్చు
+action-more = మరిన్ని
+
+# Sub-panels & Radial Sub-wheel
+panel-back = ‹ వెనుకకు
+panel-prev = ‹ మునుపటి
+panel-next = తదుపరి ›
+panel-copy-plain = సాదా టెక్స్ట్ కాపీ
+panel-copy-plain-radial =
+    సాదా
+    కాపీ
+panel-transform-more = మార్చు ›
+panel-open-link = లింక్ తెరువు
+panel-open-link-radial =
+    లింక్
+    తెరువు
+panel-translate-online = అనువదించు (ఆన్‌లైన్)
+panel-settings = సెట్టింగ్‌లు
+panel-stats = { $words } పదాలు · { $chars } అక్షరాలు · { $lines } పంక్తులు
+panel-stats-radial =
+    { $words } పదాలు
+    { $chars } అ · { $lines } పం
+
+# Settings Window
+settings-window-title = Context Actions · సెట్టింగ్‌లు
+settings-section-toolbar = టూల్‌బార్
+settings-section-appearance = రూపం
+settings-section-behavior = ప్రవర్తన
+settings-section-visible = కనిపించే చర్యలు
+settings-section-preview = ప్రివ్యూ
+settings-auto-saved = స్వయంచాలకంగా సేవ్ అవుతుంది
+settings-backdrop = నేపథ్యం
+settings-field-theme = థీమ్
+settings-field-language = భాష
+settings-field-layout = లేఅవుట్
+settings-field-content = బటన్ కంటెంట్
+settings-field-size = పరిమాణం
+settings-field-search = శోధన ఇంజిన్
+settings-field-translation = అనువాద సేవ మరియు భాష
+settings-field-transform = మార్చు బటన్
+settings-theme-glass = Windows గ్లాస్
+settings-theme-amoled = AMOLED నలుపు
+settings-theme-white = స్వచ్ఛమైన తెలుపు
+settings-theme-mica = మృదువైన గ్లాస్ (Mica)
+settings-theme-acrylic = ఫ్రాస్టెడ్ గ్లాస్ (Acrylic)
+settings-theme-gray = ముదురు బూడిద
+settings-layout-horizontal = అడ్డం
+settings-layout-radial = వృత్తాకారం
+settings-content-both = ఐకాన్ మరియు టెక్స్ట్
+settings-content-icon = ఐకాన్ మాత్రమే
+settings-content-label = టెక్స్ట్ మాత్రమే
+settings-size-xs = చాలా చిన్నది
+settings-size-sm = చిన్నది
+settings-size-md = సాధారణం
+settings-size-lg = పెద్దది
+settings-size-xl = చాలా పెద్దది
+settings-search-ask = ప్రతిసారీ అడుగు
+settings-translate-google-tr = Google అనువాదం → టర్కిష్
+settings-translate-google-en = Google అనువాదం → ఆంగ్లం
+settings-translate-deepl-tr = DeepL → టర్కిష్
+settings-translate-deepl-en = DeepL → ఆంగ్లం
+settings-transform-none = ఏవీ లేవు (0) · అనుకూలీకరించు
+settings-transform-all = అన్నీ ({ $total }) · అనుకూలీకరించు
+settings-transform-selected = { $count } ఎంపిక · { $first }
+settings-enabled = ప్రారంభించబడింది
+settings-startup = Windows తో ప్రారంభించు
+settings-restore = డిఫాల్ట్ పునరుద్ధరించు
+settings-about = గురించి
+settings-exit = నిష్క్రమించు
+
+# Global Language Picker & Continents
+lang-picker-title = భాష
+lang-picker-heading = ప్రపంచ భాష ({ $total })
+lang-picker-restart-note = భాష మార్చితే యాప్ స్వయంచాలకంగా పునఃప్రారంభమై ఎంచుకున్న భాష మాత్రమే లోడ్ అవుతుంది.
+lang-picker-system = సిస్టమ్ (స్వయంచాలకం)
+lang-picker-system-detected = సిస్టమ్ · { $name }
+lang-picker-close = మూసివేయి
+lang-picker-active-badge = సక్రియం
+lang-picker-rtl-badge = RTL
+continent-all = అన్నీ
+continent-europe = యూరప్
+continent-americas = అమెరికా
+continent-asia = ఆసియా
+continent-africa = ఆఫ్రికా
+continent-oceania = ఓషియానియా
+
+# Transform Picker Dialog
+picker-title = మార్పు ఎంపికలు
+picker-heading = మార్చు ({ $count }/{ $total })
+picker-select-all = అన్నీ ఎంచుకోండి
+picker-deselect-all = ఎంపిక తొలగించు
+picker-reset-order = క్రమం రీసెట్
+picker-hint-empty = కనీసం 1 ఎంపిక చేయండి · 1: నేరుగా · 2+: మెను
+picker-hint-default = 1 నేరుగా నడుస్తుంది · 2+ మెను తెరుస్తుంది · Alt+↑↓ క్రమం
+picker-done = పూర్తయింది
+
+# Text Transforms
+transform-upper = పెద్ద అక్షరాలు
+transform-lower = చిన్న అక్షరాలు
+transform-title = శీర్షిక కేస్
+transform-sentence = వాక్య కేస్
+transform-swap = అక్షర కేస్ మార్చు
+transform-trim = అంచు ఖాళీలు తీసివేయి
+transform-collapse = పునరావృత ఖాళీలు తగ్గించు
+transform-remove-blank-lines = ఖాళీ పంక్తులు తొలగించు
+transform-remove-breaks = లైన్ బ్రేక్‌లు తొలగించు
+transform-join-lines = పంక్తులను కలపండి
+transform-unique-lines = నకిలీ పంక్తులు తొలగించు
+transform-sort-lines = పంక్తులను క్రమబద్ధీకరించు
+transform-reverse-lines = పంక్తుల క్రమం తిప్పు
+transform-normalize = Unicode సాధారణీకరణ (NFC)
+transform-url-encode = URL ఎన్‌కోడ్
+transform-url-decode = URL డీకోడ్
+transform-html-escape = HTML ఎస్కేప్
+transform-html-unescape = HTML అన్‌ఎస్కేప్
+transform-base64-encode = Base64 ఎన్‌కోడ్
+transform-base64-decode = Base64 డీకోడ్
+
+# About & Legal Dialog
+about-window-title = Context Actions · గురించి & చట్టపరమైన
+about-heading = గురించి & చట్టపరమైన సమాచారం
+about-subtitle = Vellium Teknoloji Anonim Şirketi అధికారిక సంస్థ గుర్తింపు, చట్టపరమైన లింకులు మరియు డేటా భద్రత నిబద్ధత
+about-entity = చట్టపరమైన సంస్థ
+about-website = అధికారిక వెబ్‌సైట్
+about-github = అధికారిక GitHub
+about-channel = పంపిణీ ఛానెల్
+about-sponsor = ప్రాజెక్ట్‌కు మద్దతు ఇవ్వండి
+about-msix-publisher = Windows MSIX ప్రచురణకర్త
+about-version = యాప్ వెర్షన్
+about-copy = కాపీ
+about-copied = కాపీ అయింది
+about-privacy-title = గోప్యత & స్థానిక భద్రత
+about-privacy-body = ఈ యాప్ డిఫాల్ట్‌గా స్థానికంగా మరియు ఆఫ్‌లైన్‌లో నడుస్తుంది. నేపథ్య నెట్‌వర్క్ అభ్యర్థనలు, టెలిమెట్రీ, కీలాగింగ్, స్క్రీన్‌షాట్‌లు లేదా క్లిప్‌బోర్డ్ చరిత్రను సేకరించదు. ఆటోమేటిక్ ఎంపికలో పాస్‌వర్డ్ ఫీల్డ్‌లు సురక్షితంగా ఉంటాయి. శోధన మరియు అనువాదం క్లిక్ చేసినప్పుడు మాత్రమే బ్రౌజర్‌ను తెరుస్తాయి.
+about-store-source-title = Microsoft Store & చట్టపరమైన మూలం
+about-store-source-link = కంపెనీ సమాచారం (అధికారికం) →
+about-contacts-title = అధికారిక సంస్థ సంప్రదింపు చిరునామాలు
+about-contact-0 = సాధారణ సంస్థ సంప్రదింపు & భాగస్వామ్యం
+about-contact-1 = వినియోగదారు మద్దతు & సహాయం
+about-contact-2 = గోప్యతా విధానం, KVKK & GDPR అభ్యర్థనలు
+about-contact-3 = వినియోగ నిబంధనలు, EULA, కాపీరైట్ & ట్రేడ్‌మార్క్
+about-contact-4 = భద్రతా విధానం & లోపాల నివేదిక
+about-contact-5 = బిల్లింగ్, చెల్లింపులు & సభ్యత్వాలు
+about-legal-title = ప్రత్యక్ష చట్టపరమైన పత్రాలు (vellium.dev)
+about-legal-0 = చట్టపరమైన కేంద్రం
+about-legal-1 = కంపెనీ సమాచారం
+about-legal-2 = గోప్యతా విధానం
+about-legal-3 = సేవా నిబంధనలు (EULA)
+about-legal-4 = మద్దతు విధానం
+about-legal-5 = భద్రతా విధానం
+about-legal-6 = భద్రతా ప్రకటన
+about-legal-7 = KVKK గోప్యతా నోటీసు
+about-legal-8 = కుకీ విధానం
+about-legal-9 = ఆమోదయోగ్య వినియోగం
+about-legal-10 = AI వినియోగ నోటీసు
+about-legal-11 = ట్రేడ్‌మార్క్ విధానం
+about-legal-12 = వ్యక్తిగత డేటా అభ్యర్థనలు
+about-legal-13 = ఉత్పత్తి చట్టపరమైన కేంద్రం
+about-legal-14 = సంప్రదించండి
+about-social-title = అధికారిక సోషల్ మీడియా
+about-msrefs-title = అధికారిక Microsoft సూచన వనరులు
+about-msref-0 = Microsoft Learn · Windows UI Automation
+about-msref-1 = Microsoft Learn · Windows Composition Visual Layer
+about-msref-2 = Microsoft Learn · Direct2D & DirectWrite
+about-msref-3 = Microsoft Learn · Desktop Window Manager (DWM)
+about-msref-4 = Microsoft Learn · Windows API for Rust (windows-rs)
+about-licenses-title = మూడవ పక్ష ఓపెన్ సోర్స్ లైసెన్స్‌లు
+about-licenses-subtitle = ఈ యాప్‌లో ఉపయోగించిన వాస్తవ Rust డిపెండెన్సీలు మరియు లైసెన్స్ నోటీసులు
+
+# Setup & Uninstall (640x420)
+installer-setup-title = Context Actions సెటప్
+installer-uninstall-title = Context Actions అన్‌ఇన్‌స్టాల్
+installer-welcome-install = సెటప్ ఈ కంప్యూటర్‌లో Context Actions { $ver } ఇన్‌స్టాల్ చేస్తుంది.
+installer-welcome-upgrade = సెటప్ Context Actions ను వెర్షన్ { $old } నుండి { $ver } కు నవీకరిస్తుంది.
+installer-cta-install = ఇన్‌స్టాల్ చేయి
+installer-cta-update = నవీకరించు
+installer-options-btn = ఎంపికలు
+installer-hide-btn = దాచు
+installer-footer-caption = 100% స్థానిక అమలు · జీరో టెలిమెట్రీ మరియు పూర్తి గోప్యత.
+installer-language-label = భాష
+installer-dir-label = ఇన్‌స్టాల్ ఫోల్డర్
+installer-browse-btn = మార్చు...
+installer-opt-desktop = డెస్క్‌టాప్ షార్ట్‌కట్ సృష్టించు
+installer-opt-start-menu = Start మెను షార్ట్‌కట్ సృష్టించు
+installer-opt-autostart = సైన్ ఇన్ చేసినప్పుడు Context Actions ప్రారంభించు
+installer-options-hint = ఈ ప్రాధాన్యతలను తర్వాత యాప్ సెట్టింగ్‌లలో మార్చవచ్చు.
+installer-disk-space = Context Actions కు సుమారు { $mb } MB డిస్క్ స్థలం అవసరం.
+installer-installing-title = Context Actions ఇన్‌స్టాల్ అవుతోంది...
+installer-updating-title = Context Actions నవీకరించబడుతోంది...
+installer-uninstalling-title = Context Actions తీసివేయబడుతోంది...
+installer-stage-validate = గమ్యస్థాన ఫోల్డర్ ధృవీకరించబడుతోంది...
+installer-stage-stop = నడుస్తున్న యాప్ మూసివేయబడుతోంది...
+installer-stage-copy = యాప్ ఫైల్‌లు కాపీ అవుతున్నాయి...
+installer-stage-shortcuts = షార్ట్‌కట్‌లు & Windows రిజిస్ట్రేషన్ సృష్టించబడుతున్నాయి...
+installer-stage-finalize = ఇన్‌స్టాలేషన్ పూర్తవుతోంది...
+installer-stage-remove-shortcuts = షార్ట్‌కట్‌లు & Windows రిజిస్ట్రేషన్ తొలగించబడుతున్నాయి...
+installer-stage-remove-files = యాప్ ఫైల్‌లు శుభ్రం చేయబడుతున్నాయి...
+installer-done-title = Context Actions సిద్ధంగా ఉంది
+installer-done-desc = ఇన్‌స్టాలేషన్ పూర్తయింది. ఫ్లోటింగ్ టూల్‌బార్ ఉపయోగించడానికి ఏదైనా టెక్స్ట్ ఎంచుకోండి.
+installer-close-btn = మూసివేయి
+installer-launch-btn = Context Actions ప్రారంభించు
+installer-uninstall-heading = Context Actions అన్‌ఇన్‌స్టాల్
+installer-uninstall-desc = ఇది Context Actions { $ver } మరియు డెస్క్‌టాప్, Start మెను షార్ట్‌కట్‌లను తొలగిస్తుంది.
+installer-uninstall-data-label = నా సేవ్ చేసిన ప్రాధాన్యతలు మరియు యాప్ సెట్టింగ్‌లను కూడా తొలగించు
+installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native లో నిల్వ చేయబడింది. మళ్లీ ఇన్‌స్టాల్ చేయాలంటే ఉంచండి.
+installer-cancel-btn = రద్దు చేయి
+installer-uninstall-btn = అన్‌ఇన్‌స్టాల్
+installer-uninstalled-title = Context Actions తొలగించబడింది
+installer-uninstalled-kept-desc = యాప్ తొలగించబడింది. భవిష్యత్తు ఇన్‌స్టాలేషన్ కోసం మీ ప్రాధాన్యతలు ఉంచబడ్డాయి.
+installer-uninstalled-deleted-desc = యాప్ మరియు అన్ని స్థానిక ప్రాధాన్యతలు ఈ కంప్యూటర్ నుండి తొలగించబడ్డాయి.
+installer-failed-install-title = ఇన్‌స్టాలేషన్ పూర్తి కాలేదు
+installer-failed-uninstall-title = అన్‌ఇన్‌స్టాలేషన్ పూర్తి కాలేదు
+installer-copy-details-btn = వివరాలు కాపీ చేయి
+installer-copied-btn = కాపీ అయింది
+installer-err-dir-access = గమ్యస్థాన ఫోల్డర్‌ను సృష్టించలేకపోయాము లేదా వ్రాయలేకపోయాము. మరొక ఫోల్డర్ ఎంచుకోండి.
+installer-err-copy-files = యాప్ ఫైల్‌లను కాపీ చేయలేకపోయాము. Context Actions నడుస్తుంటే మూసివేసి మళ్లీ ప్రయత్నించండి.
+installer-err-shortcuts = షార్ట్‌కట్‌లు లేదా Windows రిజిస్ట్రేషన్ నవీకరించలేకపోయాము. మార్పులు వెనక్కి తీసుకోబడ్డాయి.
+installer-err-remove-files = యాప్ ఫైల్‌లను తొలగించలేకపోయాము. ఫైల్ వాడుకలో ఉండవచ్చు లేదా అనుమతి నిరాకరించబడింది.
+installer-err-generic-install = సిస్టమ్ లోపం కారణంగా ఇన్‌స్టాలేషన్ పూర్తి కాలేదు.
+installer-val-empty = ఇన్‌స్టాల్ ఫోల్డర్ ఖాళీగా ఉండకూడదు.
+installer-val-control = ఇన్‌స్టాల్ ఫోల్డర్‌లో కంట్రోల్ అక్షరాలు ఉండకూడదు.
+installer-val-absolute = ఇన్‌స్టాల్ ఫోల్డర్ పూర్తి మార్గమై ఉండాలి.
+installer-val-local-drive = ఇన్‌స్టాల్ ఫోల్డర్ స్థానిక డ్రైవ్‌లో ఉండాలి (ఉదా. C:\...).
+installer-val-relative = ఇన్‌స్టాల్ ఫోల్డర్‌లో సాపేక్ష భాగాలు (. లేదా ..) ఉండకూడదు.
+installer-val-trailing = ఫోల్డర్ పేర్లు చుక్క లేదా ఖాళీతో ముగియకూడదు.
+installer-val-illegal-chars = ఇన్‌స్టాల్ ఫోల్డర్‌లో చెల్లని Windows పాత్ అక్షరాలు ఉన్నాయి.
+installer-val-reserved-device = ఇన్‌స్టాల్ ఫోల్డర్‌లో రిజర్వ్ చేయబడిన Windows పరికర పేర్లు ఉండకూడదు.
+installer-val-system-dir = సిస్టమ్ ఫోల్డర్‌లను ఇన్‌స్టాల్ గమ్యస్థానంగా ఉపయోగించలేరు.
+installer-val-subfolder = డ్రైవ్ రూట్‌కు బదులుగా యాప్ కోసం ప్రత్యేక సబ్‌ఫోల్డర్ ఎంచుకోండి.
+installer-val-reparse = ఇన్‌స్టాల్ గమ్యస్థానం సింబాలిక్ లింక్ లేదా డైరెక్టరీ జంక్షన్ గుండా వెళ్లకూడదు.
