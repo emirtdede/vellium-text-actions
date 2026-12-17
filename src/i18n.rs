@@ -27,7 +27,13 @@ use std::{
     },
 };
 use unic_langid::LanguageIdentifier;
-use windows::Win32::Globalization::{GetUserDefaultLocaleName, GetUserDefaultUILanguage};
+use windows::{
+    Win32::Globalization::{
+        GetUserDefaultLocaleName, GetUserDefaultUILanguage, GetUserPreferredUILanguages,
+        MUI_LANGUAGE_NAME,
+    },
+    core::PWSTR,
+};
 
 /// Emergency English dictionary used ONLY if the on-disk `locales.pak` and `locales/` directory
 /// are deleted or a message lookup unexpectedly fails. Never parsed during normal startup.
@@ -610,19 +616,17 @@ pub(crate) fn sanitize_preference(raw: &str) -> &'static str {
     SYSTEM_PREF
 }
 
-/// Resolves any BCP-47 locale tag (e.g. `tr-TR`, `zh-TW`, `es-MX`, `pt-PT`, `en-NZ`, `tl-PH`)
-/// into the closest supported locale, falling back strictly to `en` when unsupported.
-pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
+/// Resolves a BCP-47 locale tag into the closest supported locale, returning `None` when the
+/// language is not in the 73-locale registry.
+fn resolve_bcp47_opt(raw: &str) -> Option<&'static LocaleInfo> {
     let trimmed = raw.trim().replace('_', "-");
     if trimmed.is_empty() {
-        return english_locale();
+        return None;
     }
     if let Some(exact) = find_exact(&trimmed) {
-        return exact;
+        return Some(exact);
     }
-    let Ok(parsed) = trimmed.parse::<LanguageIdentifier>() else {
-        return english_locale();
-    };
+    let parsed = trimmed.parse::<LanguageIdentifier>().ok()?;
     let lang = parsed.language.as_str();
     let script = parsed.script.as_ref().map(|s| s.as_str());
     let region = parsed.region.as_ref().map(|r| r.as_str());
@@ -631,13 +635,13 @@ pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
     match lang {
         "zh" => {
             if matches!(script, Some("Hant")) || matches!(region, Some("TW" | "HK" | "MO")) {
-                return find_exact("zh-Hant").unwrap_or_else(english_locale);
+                return find_exact("zh-Hant");
             }
-            return find_exact("zh-Hans").unwrap_or_else(english_locale);
+            return find_exact("zh-Hans");
         }
         "es" => {
             if matches!(region, Some("MX")) {
-                return find_exact("es-MX").unwrap_or_else(english_locale);
+                return find_exact("es-MX");
             }
             if matches!(
                 region,
@@ -663,50 +667,91 @@ pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
                         | "VE"
                 )
             ) {
-                return find_exact("es-419").unwrap_or_else(english_locale);
+                return find_exact("es-419");
             }
-            return find_exact("es").unwrap_or_else(english_locale);
+            return find_exact("es");
         }
         "pt" => {
             if matches!(region, Some("BR")) {
-                return find_exact("pt-BR").unwrap_or_else(english_locale);
+                return find_exact("pt-BR");
             }
-            return find_exact("pt").unwrap_or_else(english_locale);
+            return find_exact("pt");
         }
         "fr" => {
             if matches!(region, Some("CA")) {
-                return find_exact("fr-CA").unwrap_or_else(english_locale);
+                return find_exact("fr-CA");
             }
-            return find_exact("fr").unwrap_or_else(english_locale);
+            return find_exact("fr");
         }
         "en" => {
             if matches!(region, Some("CA")) {
-                return find_exact("en-CA").unwrap_or_else(english_locale);
+                return find_exact("en-CA");
             }
             if matches!(region, Some("AU" | "NZ")) {
-                return find_exact("en-AU").unwrap_or_else(english_locale);
+                return find_exact("en-AU");
             }
-            return english_locale();
+            return Some(english_locale());
         }
-        "no" | "nb" | "nn" => return find_exact("nb").unwrap_or_else(english_locale),
-        "mo" | "ro" => return find_exact("ro").unwrap_or_else(english_locale),
-        "tl" | "fil" => return find_exact("fil").unwrap_or_else(english_locale),
-        "he" | "iw" => return find_exact("he").unwrap_or_else(english_locale),
-        "id" | "in" => return find_exact("id").unwrap_or_else(english_locale),
+        "no" | "nb" | "nn" => return find_exact("nb"),
+        "mo" | "ro" => return find_exact("ro"),
+        "tl" | "fil" => return find_exact("fil"),
+        "he" | "iw" => return find_exact("he"),
+        "id" | "in" => return find_exact("id"),
         _ => {}
     }
 
     SUPPORTED_LOCALES
         .iter()
         .find(|info| info.tag.eq_ignore_ascii_case(lang))
-        .unwrap_or_else(english_locale)
 }
 
-/// Detects the current Windows user's display locale via BCP-47 `GetUserDefaultLocaleName`
-/// with a `GetUserDefaultUILanguage` primary-ID fallback.
+/// Resolves any BCP-47 locale tag (e.g. `tr-TR`, `zh-TW`, `es-MX`, `pt-PT`, `en-NZ`, `tl-PH`)
+/// into the closest supported locale, falling back strictly to `en` when unsupported.
+pub(crate) fn resolve_bcp47(raw: &str) -> &'static LocaleInfo {
+    resolve_bcp47_opt(raw).unwrap_or_else(english_locale)
+}
+
+/// Walks a Windows double-null-terminated UTF-16 `MUI_LANGUAGE_NAME` list and returns the first
+/// preferred Windows Display Language present in our 73-locale registry.
+fn resolve_preferred_ui_languages(multi_sz: &[u16]) -> Option<&'static LocaleInfo> {
+    for entry in multi_sz.split(|&c| c == 0) {
+        if entry.is_empty() {
+            break;
+        }
+        let name = String::from_utf16_lossy(entry);
+        if let Some(found) = resolve_bcp47_opt(&name) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// Detects the current Windows user's Display Language via `GetUserPreferredUILanguages`
+/// (`MUI_LANGUAGE_NAME`), falling back to `GetUserDefaultLocaleName` and `GetUserDefaultUILanguage`.
 pub(crate) fn detect_system_locale() -> &'static LocaleInfo {
+    let mut count = 0_u32;
+    let mut buf_len = 0_u32;
+    // SAFETY: Two-step read-only query for the user's preferred Windows Display Languages.
+    unsafe {
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, None, &mut buf_len).is_ok()
+            && buf_len > 1
+        {
+            let mut multi_sz = vec![0_u16; buf_len as usize];
+            if GetUserPreferredUILanguages(
+                MUI_LANGUAGE_NAME,
+                &mut count,
+                Some(PWSTR(multi_sz.as_mut_ptr())),
+                &mut buf_len,
+            )
+            .is_ok()
+                && let Some(found) = resolve_preferred_ui_languages(&multi_sz)
+            {
+                return found;
+            }
+        }
+    }
     let mut buf = [0_u16; 85]; // LOCALE_NAME_MAX_LENGTH
-    // SAFETY: Read-only query into a fixed-size stack buffer for the user's BCP-47 locale name.
+    // SAFETY: Read-only fallback query into a fixed-size stack buffer for the user's BCP-47 locale.
     let len = unsafe { GetUserDefaultLocaleName(&mut buf) };
     if len > 1 {
         let slice = &buf[..(len as usize - 1)];
@@ -1854,5 +1899,69 @@ mod tests {
 
         let _ = fs::remove_file(&pak_path);
         let _ = fs::remove_file(&tampered_path);
+    }
+
+    #[test]
+    fn preferred_ui_languages_pick_first_supported_display_language() {
+        let to_multi_sz = |items: &[&str]| -> Vec<u16> {
+            let mut buf = Vec::new();
+            for item in items {
+                buf.extend(item.encode_utf16());
+                buf.push(0);
+            }
+            buf.push(0);
+            buf
+        };
+        // Unsupported primary display language skips cleanly to supported secondary UI language.
+        let list = to_multi_sz(&["zz-ZZ", "tr-TR", "en-US"]);
+        assert_eq!(
+            resolve_preferred_ui_languages(&list).map(|l| l.tag),
+            Some("tr")
+        );
+        // English Display Language wins over non-English entries later in list.
+        let en_first = to_multi_sz(&["en-US", "tr-TR"]);
+        assert_eq!(
+            resolve_preferred_ui_languages(&en_first).map(|l| l.tag),
+            Some("en")
+        );
+        // Pluricentric script/region preserved verbatim from MUI list.
+        let zh_tw = to_multi_sz(&["zh-Hant-TW", "en-US"]);
+        assert_eq!(
+            resolve_preferred_ui_languages(&zh_tw).map(|l| l.tag),
+            Some("zh-Hant")
+        );
+        // Empty list returns None so caller falls back cleanly.
+        assert_eq!(resolve_preferred_ui_languages(&[0]), None);
+    }
+
+    #[test]
+    fn compact_panel_and_action_labels_stay_bounded_across_all_73_locales() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("locales");
+        let compact_keys = [
+            "panel-prev",
+            "panel-next",
+            "panel-back",
+            "action-cut",
+            "action-copy",
+            "action-paste",
+            "action-delete",
+        ];
+        for loc in SUPPORTED_LOCALES {
+            let path = dir.join(format!("{}.ftl", loc.tag));
+            let src = fs::read_to_string(&path).expect("read locale ftl");
+            let bundle = build_bundle(loc.tag, src).expect("parse locale ftl");
+            for key in compact_keys {
+                let val = format_from_bundle(&bundle, key, None)
+                    .unwrap_or_else(|| panic!("missing {key} in {}", loc.tag));
+                let trimmed = val.trim();
+                assert!(
+                    !trimmed.is_empty() && trimmed.chars().count() <= 32,
+                    "compact label {key} in {} out of bounds: {:?} ({} chars)",
+                    loc.tag,
+                    trimmed,
+                    trimmed.chars().count()
+                );
+            }
+        }
     }
 }

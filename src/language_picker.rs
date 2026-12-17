@@ -4,7 +4,9 @@ use super::{
     i18n::{self, Continent, LocaleInfo, SUPPORTED_LOCALES, SYSTEM_PREF},
     menu,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, high_contrast_enabled, rgba_u8 as rgba,
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
+        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
+        release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -15,7 +17,6 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
-            Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
@@ -23,9 +24,9 @@ use windows::{
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                GetKeyState, ReleaseCapture, SetCapture, SetFocus, TME_LEAVE, TRACKMOUSEEVENT,
-                TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
-                VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                GetKeyState, SetCapture, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
+                VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_NEXT, VK_PRIOR,
+                VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -251,12 +252,13 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
         let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
         let chrome_w = (chrome.right - chrome.left).max(0);
         let chrome_h = (chrome.bottom - chrome.top).max(0);
-        let avail_w = (work.right - work.left - chrome_w - 16).max(260) as f32;
-        let avail_h = (work.bottom - work.top - chrome_h - 16).max(260) as f32;
-        let scale = (dpi as f32 / 96.0)
-            .min(avail_w / LOGICAL_W as f32)
-            .min(avail_h / LOGICAL_H as f32)
-            .max(0.5);
+        let scale = compute_clamped_dialog_scale(
+            (work.right - work.left, work.bottom - work.top),
+            (chrome_w, chrome_h),
+            (LOGICAL_W as f32, LOGICAL_H as f32),
+            260,
+            dpi,
+        );
         let mut frame = RECT {
             left: 0,
             top: 0,
@@ -709,13 +711,18 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
-                let changed = STATE.with(|s| {
+                let (changed, release_cap) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let c = st.hover.is_some() || st.pressed.is_some();
-                    st.hover = None;
-                    st.pressed = None;
-                    c
+                    if st.dragging {
+                        return (false, false);
+                    }
+                    let had_hover = st.hover.take().is_some();
+                    let had_pressed = st.pressed.take().is_some();
+                    (had_hover || had_pressed, had_pressed)
                 });
+                if release_cap {
+                    release_capture_if_owned(hwnd);
+                }
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
@@ -796,7 +803,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let p = st.pressed.take();
                     (d, p, st.scale, st.scroll, st.filter)
                 });
-                let _ = ReleaseCapture();
+                release_capture_if_owned(hwnd);
                 let lx = px / scale;
                 let ly = py / scale;
                 let release_hit = hit_test(lx, ly, scroll, filter);
@@ -845,22 +852,49 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
             }
             WM_DPICHANGED => {
-                let suggested = *(lp.0 as *const RECT);
+                let dpi = ((wp.0 & 0xffff) as u32).max(96);
+                let suggested = &*(lp.0 as *const RECT);
+                let monitor = MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST);
+                let mut mon_info = MONITORINFO {
+                    cbSize: size_of::<MONITORINFO>() as u32,
+                    ..Default::default()
+                };
+                let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
+                let mut chrome = RECT::default();
+                let _ =
+                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
+                let chrome_w = (chrome.right - chrome.left).max(0);
+                let chrome_h = (chrome.bottom - chrome.top).max(0);
+                let work = if GetMonitorInfoW(monitor, &mut mon_info).as_bool() {
+                    mon_info.rcWork
+                } else {
+                    *suggested
+                };
+                let scale = compute_clamped_dialog_scale(
+                    (work.right - work.left, work.bottom - work.top),
+                    (chrome_w, chrome_h),
+                    (LOGICAL_W as f32, LOGICAL_H as f32),
+                    260,
+                    dpi,
+                );
+                let win_w = (LOGICAL_W as f32 * scale).round() as i32 + chrome_w;
+                let win_h = (LOGICAL_H as f32 * scale).round() as i32 + chrome_h;
+                let x = suggested
+                    .left
+                    .clamp(work.left, (work.right - win_w).max(work.left));
+                let y = suggested
+                    .top
+                    .clamp(work.top, (work.bottom - win_h).max(work.top));
                 let _ = SetWindowPos(
                     hwnd,
                     None,
-                    suggested.left,
-                    suggested.top,
-                    suggested.right - suggested.left,
-                    suggested.bottom - suggested.top,
+                    x,
+                    y,
+                    win_w,
+                    win_h,
                     SWP_NOZORDER | SWP_NOACTIVATE,
                 );
-                let mut client = RECT::default();
-                if GetClientRect(hwnd, &mut client).is_ok() {
-                    let sx = client.right as f32 / LOGICAL_W as f32;
-                    let sy = client.bottom as f32 / LOGICAL_H as f32;
-                    STATE.with(|s| s.borrow_mut().scale = sx.min(sy).max(0.5));
-                }
+                STATE.with(|s| s.borrow_mut().scale = scale);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -978,30 +1012,8 @@ impl DialogPainter {
         // SAFETY: Single-threaded D2D/DirectWrite resources stay strictly on the UI thread.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-            let props = D2D1_RENDER_TARGET_PROPERTIES {
-                r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                pixelFormat: D2D1_PIXEL_FORMAT {
-                    format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                },
-                dpiX: 96.0,
-                dpiY: 96.0,
-                ..Default::default()
-            };
-            let target = factory.CreateDCRenderTarget(&props)?;
-            let brush = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)?;
-            let stroke = factory.CreateStrokeStyle(
-                &D2D1_STROKE_STYLE_PROPERTIES {
-                    startCap: D2D1_CAP_STYLE_ROUND,
-                    endCap: D2D1_CAP_STYLE_ROUND,
-                    dashCap: D2D1_CAP_STYLE_ROUND,
-                    lineJoin: D2D1_LINE_JOIN_ROUND,
-                    miterLimit: 10.0,
-                    dashStyle: D2D1_DASH_STYLE_SOLID,
-                    dashOffset: 0.0,
-                },
-                None,
-            )?;
+            let (target, brush) = create_bgra_dc_target(&factory)?;
+            let stroke = create_round_stroke_style(&factory)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let make_fmt = |size: f32,
                             weight: DWRITE_FONT_WEIGHT,
@@ -1427,20 +1439,7 @@ impl DialogPainter {
             if let Err(err) = finish {
                 if err.code() == D2DERR_RECREATE_TARGET && self.recreate_streak < 2 {
                     self.recreate_streak += 1;
-                    let props = D2D1_RENDER_TARGET_PROPERTIES {
-                        r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                        pixelFormat: D2D1_PIXEL_FORMAT {
-                            format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                            alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                        },
-                        dpiX: 96.0,
-                        dpiY: 96.0,
-                        ..Default::default()
-                    };
-                    if let Ok(target) = self.factory.CreateDCRenderTarget(&props)
-                        && let Ok(brush) =
-                            target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
-                    {
+                    if let Ok((target, brush)) = create_bgra_dc_target(&self.factory) {
                         self.target = target;
                         self.brush = brush;
                         return true;
@@ -1533,5 +1532,20 @@ mod tests {
                 true
             ) == Some(Hit::Tab(0))
         );
+    }
+
+    #[test]
+    fn language_picker_dpi_scale_clamps_within_constrained_laptop_work_area() {
+        let scale = compute_clamped_dialog_scale(
+            (1366, 728),
+            (16, 39),
+            (LOGICAL_W as f32, LOGICAL_H as f32),
+            260,
+            144,
+        );
+        let win_w = (LOGICAL_W as f32 * scale).round() as i32 + 16;
+        let win_h = (LOGICAL_H as f32 * scale).round() as i32 + 39;
+        assert!(win_w <= 1366, "picker overflowed width: {win_w}");
+        assert!(win_h <= 728, "picker overflowed height: {win_h}");
     }
 }

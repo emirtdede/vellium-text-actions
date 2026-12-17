@@ -4,7 +4,8 @@ mod i18n;
 mod ops;
 
 use crate::ui_common::{
-    DibBuffer, colorref_to_d2d, draw_app_emblem, high_contrast_enabled, rgba_u8 as rgba,
+    DibBuffer, colorref_to_d2d, create_bgra_dc_target, create_round_stroke_style, draw_app_emblem,
+    high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
 };
 use i18n::{LOCALES, Locale, Strings};
 use ops::{
@@ -19,7 +20,6 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
-            Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
@@ -45,6 +45,8 @@ const WIN_W: f32 = CARD_W + SHADOW_PAD * 2.0; // 664
 const WIN_H: f32 = CARD_H + SHADOW_PAD * 2.0; // 444
 const CARD_RADIUS: f32 = 22.0;
 const TITLEBAR_H: f32 = 42.0;
+
+const MAX_INSTALL_DIR_UTF16: usize = 240;
 
 const ANIM_TIMER: usize = 1;
 const COPIED_TIMER: usize = 2;
@@ -1169,13 +1171,16 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
-                let changed = STATE.with(|cell| {
+                let (changed, release_cap) = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
                     let Some(st) = guard.as_mut() else {
-                        return false;
+                        return (false, false);
                     };
                     clear_leave_state(st)
                 });
+                if release_cap {
+                    release_capture_if_owned(hwnd);
+                }
                 if changed {
                     render_layered(hwnd);
                 }
@@ -1233,9 +1238,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let _ = sync_hover_state(st, now);
                     (true, (now == Some(pressed)).then_some(pressed))
                 });
-                if had_pressed {
-                    let _ = ReleaseCapture();
-                }
+                release_capture_if_owned(hwnd);
                 if let Some(hit) = clicked {
                     handle_click(hwnd, hit);
                 } else if had_pressed {
@@ -1273,8 +1276,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             st.install_dir.clear();
                             st.path_all_selected = false;
                         }
-                        if st.install_dir.len() < 240 {
-                            st.install_dir.push(c);
+                        if append_path_char(&mut st.install_dir, c) {
                             return true;
                         }
                     }
@@ -1587,10 +1589,10 @@ fn should_animate_frame(st: &UiState) -> (bool, bool) {
     (draw, wants_fast)
 }
 
-fn clear_leave_state(st: &mut UiState) -> bool {
+fn clear_leave_state(st: &mut UiState) -> (bool, bool) {
     let had_hover = st.hover.take().is_some();
     let had_pressed = st.pressed.take().is_some();
-    had_hover || had_pressed
+    (had_hover || had_pressed, had_pressed)
 }
 
 fn sync_hover_state(st: &mut UiState, next: Option<Hit>) -> bool {
@@ -2056,33 +2058,10 @@ impl InstallerPainter {
         // SAFETY: Creates Direct2D/DirectWrite resources confined to the UI thread.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-            let props = D2D1_RENDER_TARGET_PROPERTIES {
-                r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                pixelFormat: D2D1_PIXEL_FORMAT {
-                    format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                },
-                dpiX: 96.0,
-                dpiY: 96.0,
-                usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-            };
-            let target = factory.CreateDCRenderTarget(&props)?;
-            let brush = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)?;
+            let (target, brush) = create_bgra_dc_target(&factory)?;
             let backdrop_brushes = Self::create_backdrop_brushes(&target);
             let shimmer_brush = Self::create_shimmer_brush(&target);
-            let stroke_round = factory.CreateStrokeStyle(
-                &D2D1_STROKE_STYLE_PROPERTIES {
-                    startCap: D2D1_CAP_STYLE_ROUND,
-                    endCap: D2D1_CAP_STYLE_ROUND,
-                    dashCap: D2D1_CAP_STYLE_ROUND,
-                    lineJoin: D2D1_LINE_JOIN_ROUND,
-                    miterLimit: 10.0,
-                    dashStyle: D2D1_DASH_STYLE_SOLID,
-                    dashOffset: 0.0,
-                },
-                None,
-            )?;
+            let stroke_round = create_round_stroke_style(&factory)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let fmts = InstallerTextFormats::build(&write, initial_locale_tag)?;
             let buffer = DibBuffer::new()?;
@@ -3631,30 +3610,16 @@ impl InstallerPainter {
                 );
 
                 if let Err(err) = self.target.EndDraw(None, None) {
-                    if err.code() == D2DERR_RECREATE_TARGET {
-                        let props = D2D1_RENDER_TARGET_PROPERTIES {
-                            r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                            pixelFormat: D2D1_PIXEL_FORMAT {
-                                format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                            },
-                            dpiX: 96.0,
-                            dpiY: 96.0,
-                            usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                            minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-                        };
-                        if let Ok(target) = self.factory.CreateDCRenderTarget(&props)
-                            && let Ok(brush) =
-                                target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
-                        {
-                            self.layer = target.CreateLayer(None).ok();
-                            self.backdrop_brushes = Self::create_backdrop_brushes(&target);
-                            self.shimmer_brush = Self::create_shimmer_brush(&target);
-                            self.target = target;
-                            self.brush = brush;
-                            if attempt == 0 {
-                                continue;
-                            }
+                    if err.code() == D2DERR_RECREATE_TARGET
+                        && let Ok((target, brush)) = create_bgra_dc_target(&self.factory)
+                    {
+                        self.layer = target.CreateLayer(None).ok();
+                        self.backdrop_brushes = Self::create_backdrop_brushes(&target);
+                        self.shimmer_brush = Self::create_shimmer_brush(&target);
+                        self.target = target;
+                        self.brush = brush;
+                        if attempt == 0 {
+                            continue;
                         }
                     }
                     return;
@@ -3691,6 +3656,14 @@ impl InstallerPainter {
             && *cached_w == width_bits
         {
             return cached_out.clone();
+        }
+        // Ensure LTR reading direction before measuring paths (shared `input_fmt` may have been
+        // set to RTL by `draw_select_box` earlier in the same frame).
+        // SAFETY: `input_fmt` is owned by this UI-thread painter.
+        unsafe {
+            let _ = self
+                .input_fmt
+                .SetReadingDirection(DWRITE_READING_DIRECTION_LEFT_TO_RIGHT);
         }
         let measure = |candidate: &str| -> f32 {
             let wide: Vec<u16> = candidate.encode_utf16().collect();
@@ -4049,15 +4022,26 @@ fn render_layered(hwnd: HWND) {
     });
 }
 
+fn append_path_char(dest: &mut String, ch: char) -> bool {
+    if dest.encode_utf16().count() + ch.len_utf16() <= MAX_INSTALL_DIR_UTF16 {
+        dest.push(ch);
+        true
+    } else {
+        false
+    }
+}
+
 fn sanitize_pasted_path(raw: &str) -> String {
-    let trimmed = raw
-        .trim()
-        .trim_matches('"')
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(240)
-        .collect::<String>();
-    trimmed.trim().to_owned()
+    let mut out = String::new();
+    for ch in raw.trim().trim_matches('"').chars() {
+        if ch.is_control() {
+            continue;
+        }
+        if !append_path_char(&mut out, ch) {
+            break;
+        }
+    }
+    out.trim().to_owned()
 }
 
 #[cfg(test)]
@@ -4319,6 +4303,17 @@ mod tests {
             r"C:\Users\Test\Apps\Context Actions"
         );
         assert_eq!(sanitize_pasted_path("\r\n\t  "), "");
+        // Typing and pasting enforce the exact same 240 UTF-16 code-unit cap on non-ASCII paths.
+        let non_ascii = format!("C:\\{}", "ş".repeat(300));
+        let pasted = sanitize_pasted_path(&non_ascii);
+        assert_eq!(pasted.encode_utf16().count(), MAX_INSTALL_DIR_UTF16);
+        let mut typed = String::new();
+        for ch in non_ascii.chars() {
+            if !append_path_char(&mut typed, ch) {
+                break;
+            }
+        }
+        assert_eq!(typed, pasted);
     }
 
     #[test]
@@ -4360,6 +4355,7 @@ mod tests {
             false,
             false,
             &[fresh_doc.clone(), fresh_lnk.clone()],
+            &[],
         );
         assert!(!fresh_exe.exists());
         assert!(!fresh_pak.exists());
@@ -4367,19 +4363,22 @@ mod tests {
         assert!(!fresh_lnk.exists());
         assert!(!fresh_dir.exists());
 
-        // Upgrade rollback restores BOTH previous binary and previous locales.pak from backups.
+        // Upgrade rollback restores previous binary, previous locales.pak, and overwritten shortcuts.
         let up_dir = base.join("upgrade_app");
         std::fs::create_dir_all(&up_dir).expect("create upgrade dir");
         let up_exe = up_dir.join(ops::EXE_NAME);
         let up_bak = up_dir.join("Context Actions.exe.bak");
         let up_pak = up_dir.join(crate::i18n::LOCALES_PAK_NAME);
         let up_pak_bak = up_dir.join("locales.pak.bak");
+        let existing_lnk = shortcut_dir.join("Context Actions.lnk");
         let new_lnk = shortcut_dir.join("NewShortcut.lnk");
         std::fs::write(&up_exe, b"new-v2").expect("write new exe");
         std::fs::write(&up_bak, b"old-v1").expect("write backup exe");
         std::fs::write(&up_pak, b"new-pak-v2").expect("write new pak");
         std::fs::write(&up_pak_bak, b"old-pak-v1").expect("write backup pak");
+        std::fs::write(&existing_lnk, b"overwritten-v2-lnk").expect("write overwritten lnk");
         std::fs::write(&new_lnk, b"lnk").expect("write new lnk");
+        let prev_lnk_bytes = b"original-v1-lnk";
         ops::rollback_failed_install_files(
             &up_dir,
             &[
@@ -4399,6 +4398,7 @@ mod tests {
             true,
             true,
             std::slice::from_ref(&new_lnk),
+            &[(existing_lnk.as_path(), prev_lnk_bytes.as_slice())],
         );
         assert_eq!(
             std::fs::read(&up_exe).expect("read restored exe"),
@@ -4407,6 +4407,10 @@ mod tests {
         assert_eq!(
             std::fs::read(&up_pak).expect("read restored pak"),
             b"old-pak-v1"
+        );
+        assert_eq!(
+            std::fs::read(&existing_lnk).expect("read restored shortcut"),
+            prev_lnk_bytes
         );
         assert!(!up_bak.exists());
         assert!(!up_pak_bak.exists());
@@ -4445,10 +4449,14 @@ mod tests {
         let mut st = UiState::new_with(Mode::Uninstall, None, None, false);
         st.hover = Some(Hit::PrimaryCta);
         st.pressed = Some(Hit::PrimaryCta);
-        assert!(clear_leave_state(&mut st));
+        assert_eq!(clear_leave_state(&mut st), (true, true));
         assert!(st.hover.is_none());
         assert!(st.pressed.is_none());
-        assert!(!clear_leave_state(&mut st));
+        assert_eq!(clear_leave_state(&mut st), (false, false));
+
+        // Hover-only leave repaints without requesting capture release.
+        st.hover = Some(Hit::PrimaryCta);
+        assert_eq!(clear_leave_state(&mut st), (true, false));
     }
 
     #[test]

@@ -600,6 +600,10 @@ pub(super) fn transform_selected(transform_index: usize) -> bool {
         && (TRANSFORM_MASK.load(Relaxed) & (1 << transform_index)) != 0
 }
 
+pub(super) fn selected_transform_count() -> usize {
+    (TRANSFORM_MASK.load(Relaxed) & ALL_TRANSFORMS_MASK).count_ones() as usize
+}
+
 pub(super) fn selected_transforms() -> Vec<usize> {
     let mask = TRANSFORM_MASK.load(Relaxed) & ALL_TRANSFORMS_MASK;
     let order = transform_order();
@@ -650,8 +654,8 @@ pub(super) fn reset_transform_order() -> bool {
 }
 
 fn direct_transform() -> Option<usize> {
-    let selected = selected_transforms();
-    (selected.len() == 1).then(|| selected[0] + 1)
+    let mask = TRANSFORM_MASK.load(Relaxed) & ALL_TRANSFORMS_MASK;
+    (mask.count_ones() == 1).then(|| mask.trailing_zeros() as usize + 1)
 }
 
 fn validate_transform_order(raw: &[u8]) -> Option<[u8; TRANSFORM_COUNT]> {
@@ -1244,7 +1248,7 @@ pub(super) fn panel_items(
     ];
     if radial {
         let mut items = vec![(2, i18n::t("panel-copy-plain-radial"))];
-        if !selected_transforms().is_empty() {
+        if selected_transform_count() > 0 {
             items.push((5, i18n::t("panel-transform-more")));
         }
         items.push((3, i18n::t("action-translate")));

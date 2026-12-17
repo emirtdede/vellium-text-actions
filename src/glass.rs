@@ -341,6 +341,15 @@ impl Glass {
                 if rtl {
                     let _ = menu_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
                 }
+                let menu_ellipsis = write.CreateEllipsisTrimmingSign(&menu_format)?;
+                menu_format.SetTrimming(
+                    &DWRITE_TRIMMING {
+                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                        delimiter: 0,
+                        delimiterCount: 0,
+                    },
+                    &menu_ellipsis,
+                )?;
                 let pager_format = write.CreateTextFormat(
                     w!("Segoe UI Variable"),
                     None,
@@ -357,6 +366,15 @@ impl Glass {
                     let _ =
                         pager_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
                 }
+                let pager_ellipsis = write.CreateEllipsisTrimmingSign(&pager_format)?;
+                pager_format.SetTrimming(
+                    &DWRITE_TRIMMING {
+                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                        delimiter: 0,
+                        delimiterCount: 0,
+                    },
+                    &pager_ellipsis,
+                )?;
                 let subwheel_format = create_subwheel_format(&write, &locale_w, rtl)?;
                 let subhub_sub_format = create_subhub_sub_format(&write, &locale_w, rtl)?;
                 Ok(TextFormats {

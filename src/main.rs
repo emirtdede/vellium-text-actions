@@ -1858,6 +1858,21 @@ unsafe fn stage_browser_paste(hwnd: HWND, text: &[u16]) -> ClipboardWrite {
     }
 }
 
+unsafe fn open_clipboard_with_retry(owner: HWND) -> bool {
+    // SAFETY: Caller supplies a live window handle and closes the clipboard whenever true is returned.
+    unsafe {
+        for attempt in 0..6 {
+            if OpenClipboard(Some(owner)).is_ok() {
+                return true;
+            }
+            if attempt < 5 {
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        }
+        false
+    }
+}
+
 unsafe fn restore_clipboard_for_generation(hwnd: HWND, generation: u64, prior: Option<&[u16]>) {
     // SAFETY: Retries briefly if the browser still holds OpenClipboard, then checks both
     // GetClipboardOwner() == hwnd and CLIPBOARD_WRITE_GEN == generation inside OpenClipboard
@@ -1883,30 +1898,24 @@ unsafe fn restore_clipboard_for_generation(hwnd: HWND, generation: u64, prior: O
         };
         let mut moved = false;
         let mut emptied_only = false;
-        for attempt in 0..6 {
-            if OpenClipboard(Some(hwnd)).is_ok() {
-                let still_ours = CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) == generation
-                    && GetClipboardOwner().is_ok_and(|cur| cur == hwnd);
-                if still_ours && EmptyClipboard().is_ok() {
-                    match block {
-                        Some(mem) => {
-                            moved = SetClipboardData(13, Some(HANDLE(mem.0))).is_ok();
-                            if moved {
-                                set_clipboard_dword(w!("CanIncludeInClipboardHistory"), 0);
-                                set_clipboard_dword(w!("CanUploadToCloudClipboard"), 0);
-                            }
-                        }
-                        None => {
-                            emptied_only = true;
+        if open_clipboard_with_retry(hwnd) {
+            let still_ours = CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) == generation
+                && GetClipboardOwner().is_ok_and(|cur| cur == hwnd);
+            if still_ours && EmptyClipboard().is_ok() {
+                match block {
+                    Some(mem) => {
+                        moved = SetClipboardData(13, Some(HANDLE(mem.0))).is_ok();
+                        if moved {
+                            set_clipboard_dword(w!("CanIncludeInClipboardHistory"), 0);
+                            set_clipboard_dword(w!("CanUploadToCloudClipboard"), 0);
                         }
                     }
+                    None => {
+                        emptied_only = true;
+                    }
                 }
-                let _ = CloseClipboard();
-                break;
             }
-            if attempt < 5 {
-                std::thread::sleep(Duration::from_millis(15));
-            }
+            let _ = CloseClipboard();
         }
         if moved {
             if GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
@@ -1950,7 +1959,7 @@ unsafe fn restore_clipboard_if_unchanged(hwnd: HWND, expected_seq: u32, prior: O
         let transferred = with_clipboard_owner(hwnd, |owner| {
             let mut moved = false;
             let mut emptied_only = false;
-            if OpenClipboard(Some(owner)).is_ok() {
+            if open_clipboard_with_retry(owner) {
                 if GetClipboardSequenceNumber() == expected_seq && EmptyClipboard().is_ok() {
                     match block {
                         Some(mem) => {

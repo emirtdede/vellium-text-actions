@@ -142,26 +142,39 @@ pub(super) fn transform_label(index: usize) -> String {
     }
 }
 
-fn case(character: char, upper: bool, tr: bool) -> String {
+fn push_case(out: &mut String, character: char, upper: bool, tr: bool) {
     match (tr, upper, character) {
-        (true, true, 'i') => "İ".into(),
-        (true, true, 'ı') => "I".into(),
-        (true, false, 'I') => "ı".into(),
-        (true, false, 'İ') => "i".into(),
-        (_, true, _) => character.to_uppercase().collect(),
-        _ => character.to_lowercase().collect(),
+        (true, true, 'i') => out.push('İ'),
+        (true, true, 'ı') => out.push('I'),
+        (true, false, 'I') => out.push('ı'),
+        (true, false, 'İ') => out.push('i'),
+        (_, true, _) => out.extend(character.to_uppercase()),
+        _ => out.extend(character.to_lowercase()),
     }
 }
 
 fn change_case(text: &str, upper: bool, tr: bool) -> String {
-    text.chars().map(|c| case(c, upper, tr)).collect()
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        push_case(&mut out, c, upper, tr);
+    }
+    out
+}
+
+fn push_capitalized(out: &mut String, text: &str, tr: bool) {
+    let mut chars = text.chars();
+    if let Some(first) = chars.next() {
+        push_case(out, first, true, tr);
+        for c in chars {
+            push_case(out, c, false, tr);
+        }
+    }
 }
 
 fn capitalize(text: &str, tr: bool) -> String {
-    let mut chars = text.chars();
-    chars.next().map_or_else(String::new, |first| {
-        case(first, true, tr) + &change_case(chars.as_str(), false, tr)
-    })
+    let mut out = String::with_capacity(text.len());
+    push_capitalized(&mut out, text, tr);
+    out
 }
 
 fn words(text: &str) -> Vec<String> {
@@ -192,10 +205,10 @@ fn words(text: &str) -> Vec<String> {
 
 fn sentence(text: &str, tr: bool) -> String {
     let mut start = true;
-    let mut result = String::new();
+    let mut result = String::with_capacity(text.len());
     for c in text.chars() {
         if c.is_alphabetic() {
-            result.push_str(&case(c, start, tr));
+            push_case(&mut result, c, start, tr);
             start = false;
         } else {
             result.push(c);
@@ -212,15 +225,21 @@ pub(super) fn transform(op: Transform, text: &str, tr: bool) -> Option<String> {
     Some(match op {
         Upper => change_case(text, true, tr),
         Lower => change_case(text, false, tr),
-        Title => text
-            .split_word_bounds()
-            .map(|part| capitalize(part, tr))
-            .collect(),
+        Title => {
+            let mut out = String::with_capacity(text.len());
+            for part in text.split_word_bounds() {
+                push_capitalized(&mut out, part, tr);
+            }
+            out
+        }
         Sentence => sentence(text, tr),
-        Swap => text
-            .chars()
-            .map(|c| case(c, c.is_lowercase(), tr))
-            .collect(),
+        Swap => {
+            let mut out = String::with_capacity(text.len());
+            for c in text.chars() {
+                push_case(&mut out, c, c.is_lowercase(), tr);
+            }
+            out
+        }
         Camel | Pascal | Snake | LoudSnake | Kebab | Train | Dot => {
             let separator = match op {
                 Snake | LoudSnake => "_",

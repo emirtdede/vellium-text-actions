@@ -6,10 +6,12 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             Dwm::*,
+            Dxgi::Common::*,
             Gdi::*,
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+            Input::KeyboardAndMouse::{GetCapture, ReleaseCapture},
             WindowsAndMessaging::*,
         },
     },
@@ -33,6 +35,70 @@ pub(crate) fn colorref_to_d2d(color: COLORREF, alpha: f32) -> D2D1_COLOR_F {
         g: ((v >> 8) & 0xFF) as f32 / 255.0,
         b: ((v >> 16) & 0xFF) as f32 / 255.0,
         a: alpha,
+    }
+}
+
+pub(crate) fn compute_clamped_dialog_scale(
+    work_size: (i32, i32),
+    chrome_size: (i32, i32),
+    logical_size: (f32, f32),
+    min_avail: i32,
+    dpi: u32,
+) -> f32 {
+    let avail_w = (work_size.0 - chrome_size.0 - 16).max(min_avail) as f32;
+    let avail_h = (work_size.1 - chrome_size.1 - 16).max(min_avail) as f32;
+    (dpi.max(96) as f32 / 96.0)
+        .min(avail_w / logical_size.0)
+        .min(avail_h / logical_size.1)
+        .max(0.5)
+}
+
+pub(crate) unsafe fn release_capture_if_owned(hwnd: HWND) {
+    // SAFETY: Releases OS mouse capture only if `hwnd` currently owns it.
+    unsafe {
+        if GetCapture() == hwnd {
+            let _ = ReleaseCapture();
+        }
+    }
+}
+
+pub(crate) unsafe fn create_bgra_dc_target(
+    factory: &ID2D1Factory,
+) -> Result<(ID2D1DCRenderTarget, ID2D1SolidColorBrush)> {
+    let props = D2D1_RENDER_TARGET_PROPERTIES {
+        r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
+        pixelFormat: D2D1_PIXEL_FORMAT {
+            format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+        },
+        dpiX: 96.0,
+        dpiY: 96.0,
+        usage: D2D1_RENDER_TARGET_USAGE_NONE,
+        minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
+    };
+    // SAFETY: Caller supplies a live single-threaded Direct2D factory on the UI thread.
+    unsafe {
+        let target = factory.CreateDCRenderTarget(&props)?;
+        let brush = target.CreateSolidColorBrush(&rgba_u8(255, 255, 255, 1.0), None)?;
+        Ok((target, brush))
+    }
+}
+
+pub(crate) unsafe fn create_round_stroke_style(factory: &ID2D1Factory) -> Result<ID2D1StrokeStyle> {
+    // SAFETY: Caller supplies a live Direct2D factory on the UI thread.
+    unsafe {
+        factory.CreateStrokeStyle(
+            &D2D1_STROKE_STYLE_PROPERTIES {
+                startCap: D2D1_CAP_STYLE_ROUND,
+                endCap: D2D1_CAP_STYLE_ROUND,
+                dashCap: D2D1_CAP_STYLE_ROUND,
+                lineJoin: D2D1_LINE_JOIN_ROUND,
+                miterLimit: 10.0,
+                dashStyle: D2D1_DASH_STYLE_SOLID,
+                dashOffset: 0.0,
+            },
+            None,
+        )
     }
 }
 

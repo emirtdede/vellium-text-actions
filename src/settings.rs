@@ -6,8 +6,8 @@ use super::{
     toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
     transform_picker,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, on_circle,
-        rgba_u8 as rgba, sector_angles,
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, create_bgra_dc_target,
+        create_round_stroke_style, on_circle, rgba_u8 as rgba, sector_angles,
     },
 };
 use fluent_bundle::FluentValue;
@@ -19,7 +19,6 @@ use windows::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
             Dwm::*,
-            Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
@@ -791,7 +790,6 @@ struct Palette {
 #[derive(Clone, Copy)]
 struct PreviewPalette {
     stage_top_left: D2D1_COLOR_F,
-    stage_bottom_right: D2D1_COLOR_F,
     stage_outline: D2D1_COLOR_F,
     wedge: D2D1_COLOR_F,
     wedge_active: D2D1_COLOR_F,
@@ -886,7 +884,6 @@ fn preview_palette(
     if colors.high_contrast {
         return PreviewPalette {
             stage_top_left: colors.control,
-            stage_bottom_right: colors.control,
             stage_outline: colors.outline,
             wedge: colors.background,
             wedge_active: colors.accent,
@@ -905,7 +902,6 @@ fn preview_palette(
             if glass_light {
                 PreviewPalette {
                     stage_top_left: stage.top_left,
-                    stage_bottom_right: stage.bottom_right,
                     stage_outline: stage.outline,
                     wedge: rgba(255, 255, 255, 0.56),
                     wedge_active: rgba(255, 255, 255, 0.82),
@@ -918,7 +914,6 @@ fn preview_palette(
             } else {
                 PreviewPalette {
                     stage_top_left: stage.top_left,
-                    stage_bottom_right: stage.bottom_right,
                     stage_outline: stage.outline,
                     wedge: rgba(255, 255, 255, 0.16),
                     wedge_active: rgba(56, 178, 255, 0.36),
@@ -935,7 +930,6 @@ fn preview_palette(
             if glass_light {
                 PreviewPalette {
                     stage_top_left: stage.top_left,
-                    stage_bottom_right: stage.bottom_right,
                     stage_outline: stage.outline,
                     wedge: rgba(255, 255, 255, 0.68),
                     wedge_active: rgba(232, 244, 255, 0.90),
@@ -948,7 +942,6 @@ fn preview_palette(
             } else {
                 PreviewPalette {
                     stage_top_left: stage.top_left,
-                    stage_bottom_right: stage.bottom_right,
                     stage_outline: stage.outline,
                     wedge: rgba(255, 255, 255, 0.23),
                     wedge_active: rgba(68, 184, 255, 0.42),
@@ -965,7 +958,6 @@ fn preview_palette(
             if glass_light {
                 PreviewPalette {
                     stage_top_left: stage.top_left,
-                    stage_bottom_right: stage.bottom_right,
                     stage_outline: stage.outline,
                     wedge: rgba(248, 250, 255, 0.74),
                     wedge_active: rgba(226, 240, 255, 0.92),
@@ -978,7 +970,6 @@ fn preview_palette(
             } else {
                 PreviewPalette {
                     stage_top_left: stage.top_left,
-                    stage_bottom_right: stage.bottom_right,
                     stage_outline: stage.outline,
                     wedge: rgba(242, 246, 255, 0.13),
                     wedge_active: rgba(68, 156, 244, 0.30),
@@ -993,7 +984,6 @@ fn preview_palette(
         // Pure White theme preview.
         (2, _) | (0 | 3 | 4, false) if light => PreviewPalette {
             stage_top_left: stage.top_left,
-            stage_bottom_right: stage.bottom_right,
             stage_outline: stage.outline,
             wedge: rgba(255, 255, 255, 1.0),
             wedge_active: rgba(228, 241, 255, 1.0),
@@ -1006,7 +996,6 @@ fn preview_palette(
         // Gray theme preview (#1C1C1C).
         (5, _) => PreviewPalette {
             stage_top_left: stage.top_left,
-            stage_bottom_right: stage.bottom_right,
             stage_outline: stage.outline,
             wedge: rgba(36, 36, 36, 1.0),
             wedge_active: rgba(44, 72, 108, 1.0),
@@ -1019,7 +1008,6 @@ fn preview_palette(
         // Pure Black (AMOLED) theme preview (#000000).
         _ => PreviewPalette {
             stage_top_left: stage.top_left,
-            stage_bottom_right: stage.bottom_right,
             stage_outline: stage.outline,
             wedge: rgba(0, 0, 0, 1.0),
             wedge_active: rgba(20, 48, 82, 1.0),
@@ -1187,36 +1175,166 @@ impl TextFormats {
     }
 }
 
+struct PreviewWheelCache {
+    key: (u32, u32, u32, u32, usize, u32, u32),
+    wedges: Vec<ID2D1PathGeometry>,
+    arcs: Vec<ID2D1PathGeometry>,
+}
+
+impl PreviewWheelCache {
+    fn build(
+        factory: &ID2D1Factory,
+        center: Vector2,
+        inner_r: f32,
+        outer_r: f32,
+        count: usize,
+        gap: f32,
+        arc_width: f32,
+    ) -> Option<Self> {
+        if count < 2 {
+            return None;
+        }
+        let mut wedges = Vec::with_capacity(count);
+        let mut arcs = Vec::with_capacity(count);
+        let arc_r = (outer_r - arc_width * 0.45).max(inner_r + 1.0);
+        // SAFETY: PathGeometry and sink stay confined to this Direct2D factory on the UI thread.
+        unsafe {
+            for index in 0..count {
+                let (a0_out, a1_out) = sector_angles(index, count, outer_r, gap);
+                let (a0_in, a1_in) = sector_angles(index, count, inner_r, gap);
+                let large_out = if (a1_out - a0_out) > std::f64::consts::PI {
+                    D2D1_ARC_SIZE_LARGE
+                } else {
+                    D2D1_ARC_SIZE_SMALL
+                };
+                let large_in = if (a1_in - a0_in) > std::f64::consts::PI {
+                    D2D1_ARC_SIZE_LARGE
+                } else {
+                    D2D1_ARC_SIZE_SMALL
+                };
+                let geometry = factory.CreatePathGeometry().ok()?;
+                let sink = geometry.Open().ok()?;
+                sink.BeginFigure(on_circle(center, outer_r, a0_out), D2D1_FIGURE_BEGIN_FILLED);
+                sink.AddArc(&D2D1_ARC_SEGMENT {
+                    point: on_circle(center, outer_r, a1_out),
+                    size: D2D_SIZE_F {
+                        width: outer_r,
+                        height: outer_r,
+                    },
+                    rotationAngle: 0.0,
+                    sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                    arcSize: large_out,
+                });
+                sink.AddLine(on_circle(center, inner_r, a1_in));
+                sink.AddArc(&D2D1_ARC_SEGMENT {
+                    point: on_circle(center, inner_r, a0_in),
+                    size: D2D_SIZE_F {
+                        width: inner_r,
+                        height: inner_r,
+                    },
+                    rotationAngle: 0.0,
+                    sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                    arcSize: large_in,
+                });
+                sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+                sink.Close().ok()?;
+                wedges.push(geometry);
+
+                let (arc0, arc1) = sector_angles(index, count, arc_r, gap);
+                let large = if (arc1 - arc0) > std::f64::consts::PI {
+                    D2D1_ARC_SIZE_LARGE
+                } else {
+                    D2D1_ARC_SIZE_SMALL
+                };
+                let arc_geo = factory.CreatePathGeometry().ok()?;
+                let arc_sink = arc_geo.Open().ok()?;
+                arc_sink.BeginFigure(on_circle(center, arc_r, arc0), D2D1_FIGURE_BEGIN_HOLLOW);
+                arc_sink.AddArc(&D2D1_ARC_SEGMENT {
+                    point: on_circle(center, arc_r, arc1),
+                    size: D2D_SIZE_F {
+                        width: arc_r,
+                        height: arc_r,
+                    },
+                    rotationAngle: 0.0,
+                    sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                    arcSize: large,
+                });
+                arc_sink.EndFigure(D2D1_FIGURE_END_OPEN);
+                arc_sink.Close().ok()?;
+                arcs.push(arc_geo);
+            }
+        }
+        Some(Self {
+            key: (
+                center.X.to_bits(),
+                center.Y.to_bits(),
+                inner_r.to_bits(),
+                outer_r.to_bits(),
+                count,
+                gap.to_bits(),
+                arc_width.to_bits(),
+            ),
+            wedges,
+            arcs,
+        })
+    }
+}
+
 struct Renderer {
     factory: ID2D1Factory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
+    backdrop_brushes: [Option<ID2D1LinearGradientBrush>; PREVIEW_BACKDROPS.len()],
     stroke_round: ID2D1StrokeStyle,
     write: IDWriteFactory,
     formats: TextFormats,
     buffer: DibBuffer,
+    wheel_cache: RefCell<Option<PreviewWheelCache>>,
     recreate_streak: u8,
 }
 
 impl Renderer {
+    fn create_backdrop_brushes(
+        target: &ID2D1DCRenderTarget,
+    ) -> [Option<ID2D1LinearGradientBrush>; PREVIEW_BACKDROPS.len()] {
+        // SAFETY: Target is a live single-threaded Direct2D render target on the UI thread.
+        unsafe {
+            std::array::from_fn(|index| {
+                let b = PREVIEW_BACKDROPS[index];
+                let stops = [
+                    D2D1_GRADIENT_STOP {
+                        position: 0.0,
+                        color: b.top_left,
+                    },
+                    D2D1_GRADIENT_STOP {
+                        position: 1.0,
+                        color: b.bottom_right,
+                    },
+                ];
+                let collection = target
+                    .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+                    .ok()?;
+                target
+                    .CreateLinearGradientBrush(
+                        &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+                            startPoint: Vector2::default(),
+                            endPoint: Vector2 { X: 100.0, Y: 100.0 },
+                        },
+                        None,
+                        &collection,
+                    )
+                    .ok()
+            })
+        }
+    }
+
     fn new(scale: f32) -> Result<Self> {
         // SAFETY: Direct2D, DirectWrite, and scratch GDI DC stay on the UI thread.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-            let target = Self::create_target(&factory)?;
-            let brush = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)?;
-            let stroke_round = factory.CreateStrokeStyle(
-                &D2D1_STROKE_STYLE_PROPERTIES {
-                    startCap: D2D1_CAP_STYLE_ROUND,
-                    endCap: D2D1_CAP_STYLE_ROUND,
-                    dashCap: D2D1_CAP_STYLE_ROUND,
-                    lineJoin: D2D1_LINE_JOIN_ROUND,
-                    miterLimit: 10.0,
-                    dashStyle: D2D1_DASH_STYLE_SOLID,
-                    dashOffset: 0.0,
-                },
-                None,
-            )?;
+            let (target, brush) = create_bgra_dc_target(&factory)?;
+            let backdrop_brushes = Self::create_backdrop_brushes(&target);
+            let stroke_round = create_round_stroke_style(&factory)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let formats = TextFormats::new(&write, scale)?;
             let buffer = DibBuffer::new()?;
@@ -1224,29 +1342,15 @@ impl Renderer {
                 factory,
                 target,
                 brush,
+                backdrop_brushes,
                 stroke_round,
                 write,
                 formats,
                 buffer,
+                wheel_cache: RefCell::new(None),
                 recreate_streak: 0,
             })
         }
-    }
-
-    fn create_target(factory: &ID2D1Factory) -> Result<ID2D1DCRenderTarget> {
-        let props = D2D1_RENDER_TARGET_PROPERTIES {
-            r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-            pixelFormat: D2D1_PIXEL_FORMAT {
-                format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-            },
-            dpiX: 96.0,
-            dpiY: 96.0,
-            usage: D2D1_RENDER_TARGET_USAGE_NONE,
-            minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-        };
-        // SAFETY: Factory is valid and properties specify a supported 32-bit BGRA premultiplied target.
-        unsafe { factory.CreateDCRenderTarget(&props) }
     }
 
     fn ensure_scale(&mut self, scale: f32) {
@@ -1290,10 +1394,10 @@ impl Renderer {
             if let Err(err) = finish {
                 if err.code() == D2DERR_RECREATE_TARGET
                     && self.recreate_streak < 2
-                    && let Ok(target) = Self::create_target(&self.factory)
-                    && let Ok(brush) = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
+                    && let Ok((target, brush)) = create_bgra_dc_target(&self.factory)
                 {
                     self.recreate_streak += 1;
+                    self.backdrop_brushes = Self::create_backdrop_brushes(&target);
                     self.target = target;
                     self.brush = brush;
                     return PaintStatus::Recreated;
@@ -1366,52 +1470,39 @@ impl Renderer {
         }
     }
 
-    fn fill_gradient_round_rect(
+    fn fill_backdrop_round_rect(
         &self,
+        backdrop_index: usize,
         rect: D2D_RECT_F,
         radius: f32,
-        start: D2D1_COLOR_F,
-        end: D2D1_COLOR_F,
+        fallback_fill: D2D1_COLOR_F,
         outline: D2D1_COLOR_F,
+        use_gradient: bool,
     ) {
-        // SAFETY: Called only between BeginDraw and EndDraw.
+        // SAFETY: Called only between BeginDraw and EndDraw using cached device-bound gradient brushes.
         unsafe {
-            let stops = [
-                D2D1_GRADIENT_STOP {
-                    position: 0.0,
-                    color: start,
-                },
-                D2D1_GRADIENT_STOP {
-                    position: 1.0,
-                    color: end,
-                },
-            ];
             let rounded = D2D1_ROUNDED_RECT {
                 rect,
                 radiusX: radius,
                 radiusY: radius,
             };
-            if let Ok(collection) = self.target.CreateGradientStopCollection(
-                &stops,
-                D2D1_GAMMA_2_2,
-                D2D1_EXTEND_MODE_CLAMP,
-            ) && let Ok(grad) = self.target.CreateLinearGradientBrush(
-                &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
-                    startPoint: Vector2 {
-                        X: rect.left,
-                        Y: rect.top,
-                    },
-                    endPoint: Vector2 {
-                        X: rect.right,
-                        Y: rect.bottom,
-                    },
-                },
-                None,
-                &collection,
-            ) {
-                self.target.FillRoundedRectangle(&rounded, &grad);
+            if use_gradient
+                && let Some(grad) = self
+                    .backdrop_brushes
+                    .get(backdrop_index)
+                    .and_then(Option::as_ref)
+            {
+                grad.SetStartPoint(Vector2 {
+                    X: rect.left,
+                    Y: rect.top,
+                });
+                grad.SetEndPoint(Vector2 {
+                    X: rect.right,
+                    Y: rect.bottom,
+                });
+                self.target.FillRoundedRectangle(&rounded, grad);
             } else {
-                self.brush.SetColor(&start);
+                self.brush.SetColor(&fallback_fill);
                 self.target.FillRoundedRectangle(&rounded, &self.brush);
             }
             if outline.a > 0.0 {
@@ -1471,6 +1562,7 @@ impl Renderer {
         fill: D2D1_COLOR_F,
         rim: D2D1_COLOR_F,
         accent_arc: Option<(D2D1_COLOR_F, f32)>,
+        arc_width: f32,
     ) {
         let WedgeSpec {
             center,
@@ -1480,85 +1572,42 @@ impl Renderer {
             count,
             gap,
         } = spec;
-        let (a0_out, a1_out) = sector_angles(index, count, outer_r, gap);
-        let (a0_in, a1_in) = sector_angles(index, count, inner_r, gap);
-        let large_out = if (a1_out - a0_out) > std::f64::consts::PI {
-            D2D1_ARC_SIZE_LARGE
-        } else {
-            D2D1_ARC_SIZE_SMALL
-        };
-        let large_in = if (a1_in - a0_in) > std::f64::consts::PI {
-            D2D1_ARC_SIZE_LARGE
-        } else {
-            D2D1_ARC_SIZE_SMALL
-        };
-        // SAFETY: Called only between BeginDraw and EndDraw using this thread's D2D factory.
+        let key = (
+            center.X.to_bits(),
+            center.Y.to_bits(),
+            inner_r.to_bits(),
+            outer_r.to_bits(),
+            count,
+            gap.to_bits(),
+            arc_width.to_bits(),
+        );
+        let mut cache = self.wheel_cache.borrow_mut();
+        if cache.as_ref().is_none_or(|c| c.key != key) {
+            *cache = PreviewWheelCache::build(
+                &self.factory,
+                center,
+                inner_r,
+                outer_r,
+                count,
+                gap,
+                arc_width,
+            );
+        }
+        // SAFETY: Called only between BeginDraw and EndDraw using cached geometries on this UI thread.
         unsafe {
-            if let Ok(geometry) = self.factory.CreatePathGeometry()
-                && let Ok(sink) = geometry.Open()
-            {
-                sink.BeginFigure(on_circle(center, outer_r, a0_out), D2D1_FIGURE_BEGIN_FILLED);
-                sink.AddArc(&D2D1_ARC_SEGMENT {
-                    point: on_circle(center, outer_r, a1_out),
-                    size: D2D_SIZE_F {
-                        width: outer_r,
-                        height: outer_r,
-                    },
-                    rotationAngle: 0.0,
-                    sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
-                    arcSize: large_out,
-                });
-                sink.AddLine(on_circle(center, inner_r, a1_in));
-                sink.AddArc(&D2D1_ARC_SEGMENT {
-                    point: on_circle(center, inner_r, a0_in),
-                    size: D2D_SIZE_F {
-                        width: inner_r,
-                        height: inner_r,
-                    },
-                    rotationAngle: 0.0,
-                    sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
-                    arcSize: large_in,
-                });
-                sink.EndFigure(D2D1_FIGURE_END_CLOSED);
-                if sink.Close().is_ok() {
+            if let Some(cached) = cache.as_ref() {
+                if let Some(geometry) = cached.wedges.get(index) {
                     self.brush.SetColor(&fill);
-                    self.target.FillGeometry(&geometry, &self.brush, None);
+                    self.target.FillGeometry(geometry, &self.brush, None);
                     self.brush.SetColor(&rim);
-                    self.target.DrawGeometry(&geometry, &self.brush, 1.0, None);
+                    self.target.DrawGeometry(geometry, &self.brush, 1.0, None);
                 }
-            }
-            if let Some((arc_color, arc_width)) = accent_arc {
-                let arc_r = (outer_r - arc_width * 0.45).max(inner_r + 1.0);
-                let (arc0, arc1) = sector_angles(index, count, arc_r, gap);
-                let large = if (arc1 - arc0) > std::f64::consts::PI {
-                    D2D1_ARC_SIZE_LARGE
-                } else {
-                    D2D1_ARC_SIZE_SMALL
-                };
-                if let Ok(arc_geo) = self.factory.CreatePathGeometry()
-                    && let Ok(sink) = arc_geo.Open()
+                if let Some((arc_color, width)) = accent_arc
+                    && let Some(arc_geo) = cached.arcs.get(index)
                 {
-                    sink.BeginFigure(on_circle(center, arc_r, arc0), D2D1_FIGURE_BEGIN_HOLLOW);
-                    sink.AddArc(&D2D1_ARC_SEGMENT {
-                        point: on_circle(center, arc_r, arc1),
-                        size: D2D_SIZE_F {
-                            width: arc_r,
-                            height: arc_r,
-                        },
-                        rotationAngle: 0.0,
-                        sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
-                        arcSize: large,
-                    });
-                    sink.EndFigure(D2D1_FIGURE_END_OPEN);
-                    if sink.Close().is_ok() {
-                        self.brush.SetColor(&arc_color);
-                        self.target.DrawGeometry(
-                            &arc_geo,
-                            &self.brush,
-                            arc_width,
-                            Some(&self.stroke_round),
-                        );
-                    }
+                    self.brush.SetColor(&arc_color);
+                    self.target
+                        .DrawGeometry(arc_geo, &self.brush, width, Some(&self.stroke_round));
                 }
             }
         }
@@ -1741,12 +1790,13 @@ fn style_combobox_dropdown(combo: HWND, high_contrast: bool) {
 
 fn draw_preview(item: &DRAWITEMSTRUCT) {
     let colors = palette();
+    let backdrop_idx = PREVIEW_BG.with(Cell::get);
     let preview_colors = preview_palette(
         Preference::Theme.get(),
         menu::light_surface(),
         !colors.high_contrast && glass::transparency_enabled(),
         colors,
-        PREVIEW_BG.with(Cell::get),
+        backdrop_idx,
     );
     let actions: Vec<_> = ACTIONS
         .into_iter()
@@ -1763,12 +1813,13 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
     with_renderer(item.hwndItem, dc, area, scale, |renderer, width, height| {
         renderer.clear(colors.section);
         let stage = d2d_rect(0.0, 0.0, width, height);
-        renderer.fill_gradient_round_rect(
+        renderer.fill_backdrop_round_rect(
+            backdrop_idx,
             stage,
             10.0 * scale,
             preview_colors.stage_top_left,
-            preview_colors.stage_bottom_right,
             preview_colors.stage_outline,
+            !colors.high_contrast,
         );
         if actions.is_empty() {
             i18n::with_wide("settings-section-visible", |message| {
@@ -1798,6 +1849,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 Y: (layout.frame.top + layout.frame.bottom) as f32 * 0.5,
             };
             let gap = (3.0 * scale).max(2.0);
+            let arc_w = (2.6 * scale).max(2.0);
             let count = actions.len();
             for index in 0..count {
                 let active = index == active_index;
@@ -1806,7 +1858,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 } else {
                     preview_colors.wedge
                 };
-                let arc = active.then_some((preview_colors.accent_arc, (2.6 * scale).max(2.0)));
+                let arc = active.then_some((preview_colors.accent_arc, arc_w));
                 renderer.draw_wheel_wedge(
                     WedgeSpec {
                         center,
@@ -1819,6 +1871,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                     fill,
                     preview_colors.rim,
                     arc,
+                    arc_w,
                 );
             }
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
@@ -2109,21 +2162,33 @@ enum ControlFace {
     Label,
 }
 
-fn swatch_rect(index: usize, width: f32, height: f32, scale: f32) -> D2D_RECT_F {
+fn swatch_rect(index: usize, width: f32, height: f32, scale: f32, rtl: bool) -> D2D_RECT_F {
     let count = PREVIEW_BACKDROPS.len() as f32;
     let size = (16.5 * scale).min(height - 7.0 * scale).max(10.0);
     let gap = 8.0 * scale;
     let total_w = count * size + (count - 1.0) * gap;
-    let start_x = (width - total_w - 3.0 * scale).max(3.0 * scale);
-    let left = start_x + index as f32 * (size + gap);
+    let visual_index = if rtl {
+        PREVIEW_BACKDROPS
+            .len()
+            .saturating_sub(1)
+            .saturating_sub(index)
+    } else {
+        index
+    };
+    let start_x = if rtl {
+        3.0 * scale
+    } else {
+        (width - total_w - 3.0 * scale).max(3.0 * scale)
+    };
+    let left = start_x + visual_index as f32 * (size + gap);
     let top = (height - size) * 0.5;
     d2d_rect(left, top, left + size, top + size)
 }
 
-fn swatch_hit(x: f32, y: f32, width: f32, height: f32, scale: f32) -> Option<usize> {
+fn swatch_hit(x: f32, y: f32, width: f32, height: f32, scale: f32, rtl: bool) -> Option<usize> {
     let pad = 3.0 * scale;
     (0..PREVIEW_BACKDROPS.len()).find(|&index| {
-        let rc = swatch_rect(index, width, height, scale);
+        let rc = swatch_rect(index, width, height, scale, rtl);
         x >= rc.left - pad && x <= rc.right + pad && y >= rc.top - pad && y <= rc.bottom + pad
     })
 }
@@ -2163,6 +2228,7 @@ unsafe extern "system" fn themed_control(
                             (bounds.right - bounds.left) as f32,
                             (bounds.bottom - bounds.top) as f32,
                             window_scale(),
+                            i18n::is_rtl(),
                         );
                         if SWATCH_HOVER.with(Cell::get) != hit {
                             SWATCH_HOVER.with(|slot| slot.set(hit));
@@ -2212,9 +2278,20 @@ unsafe extern "system" fn themed_control(
                 WM_KEYDOWN => {
                     let count = PREVIEW_BACKDROPS.len();
                     let cur = PREVIEW_BG.with(Cell::get);
+                    let rtl = i18n::is_rtl();
                     let next = match VIRTUAL_KEY(wp.0 as u16) {
-                        VK_LEFT | VK_UP => Some((cur + count - 1) % count),
-                        VK_RIGHT | VK_DOWN | VK_SPACE | VK_RETURN => Some((cur + 1) % count),
+                        VK_LEFT => Some(if rtl {
+                            (cur + 1) % count
+                        } else {
+                            (cur + count - 1) % count
+                        }),
+                        VK_RIGHT => Some(if rtl {
+                            (cur + count - 1) % count
+                        } else {
+                            (cur + 1) % count
+                        }),
+                        VK_UP => Some((cur + count - 1) % count),
+                        VK_DOWN | VK_SPACE | VK_RETURN => Some((cur + 1) % count),
                         VK_HOME => Some(0),
                         VK_END => Some(count - 1),
                         _ => None,
@@ -2241,6 +2318,7 @@ unsafe extern "system" fn themed_control(
                             (bounds.right - bounds.left) as f32,
                             (bounds.bottom - bounds.top) as f32,
                             window_scale(),
+                            i18n::is_rtl(),
                         ) {
                             PREVIEW_BG.with(|slot| slot.set(chosen));
                             let _ = InvalidateRect(Some(hwnd), None, false);
@@ -2389,8 +2467,9 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         if colors.high_contrast { 2.0 } else { 1.4 },
                     );
                 }
+                let rtl = i18n::is_rtl();
                 for (index, swatch) in PREVIEW_BACKDROPS.iter().enumerate() {
-                    let rc = swatch_rect(index, width, height, scale);
+                    let rc = swatch_rect(index, width, height, scale, rtl);
                     let radius = (rc.right - rc.left) * 0.5;
                     let is_active = index == active;
                     let is_hover = hovered == Some(index);
@@ -2421,16 +2500,17 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         rc.right - 1.0 * scale,
                         rc.bottom - 1.0 * scale,
                     );
-                    renderer.fill_gradient_round_rect(
+                    renderer.fill_backdrop_round_rect(
+                        index,
                         inner,
                         (radius - 1.0 * scale).max(2.0),
                         swatch.top_left,
-                        swatch.bottom_right,
                         if colors.high_contrast {
                             colors.text
                         } else {
                             rgba(255, 255, 255, 0.22)
                         },
+                        true,
                     );
                 }
             });
@@ -2759,12 +2839,13 @@ fn draw_option(item: &DRAWITEMSTRUCT) {
                 );
             }
             if let Some(ref text) = label {
-                renderer.draw_text(
-                    text,
-                    &renderer.formats.body,
-                    d2d_rect(10.0 * scale, 0.0, width - 6.0 * scale, height),
-                    color,
-                );
+                let rtl = i18n::is_rtl();
+                let text_bounds = if rtl {
+                    d2d_rect(6.0 * scale, 0.0, width - 10.0 * scale, height)
+                } else {
+                    d2d_rect(10.0 * scale, 0.0, width - 6.0 * scale, height)
+                };
+                renderer.draw_text(text, &renderer.formats.body, text_bounds, color);
             }
         },
     );
@@ -2831,14 +2912,35 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             set_check(HWND(lp.0 as _), menu::has_startup_entry());
                         }
                         ID_RESTORE => {
+                            let owner_hwnd = OWNER.with(Cell::get);
                             let prev_pref = menu::language_preference();
-                            let needs_restart = OWNER.with(|owner| {
-                                menu::restore_defaults(owner.get(), hwnd, STARTUP_SYNC)
-                            });
+                            let needs_restart =
+                                menu::restore_defaults(owner_hwnd, hwnd, STARTUP_SYNC);
                             if needs_restart {
-                                OWNER.with(|owner| {
-                                    crate::request_language_restart(owner.get(), prev_pref);
-                                });
+                                if i18n::preflight_preference(i18n::SYSTEM_PREF).is_err() {
+                                    let _ = menu::save_language_preference(&prev_pref);
+                                    menu::show_tray_toast(
+                                        owner_hwnd,
+                                        &i18n::t("toast-lang-preflight-failed"),
+                                        true,
+                                    );
+                                    let _ =
+                                        PostMessageW(Some(hwnd), REBUILD_UI, WPARAM(0), LPARAM(0));
+                                } else if std::env::current_exe()
+                                    .ok()
+                                    .is_some_and(|path| path.is_file())
+                                {
+                                    crate::request_language_restart(owner_hwnd, prev_pref);
+                                } else {
+                                    let _ = menu::save_language_preference(&prev_pref);
+                                    menu::show_tray_toast(
+                                        owner_hwnd,
+                                        &i18n::t("toast-lang-restart-failed"),
+                                        true,
+                                    );
+                                    let _ =
+                                        PostMessageW(Some(hwnd), REBUILD_UI, WPARAM(0), LPARAM(0));
+                                }
                             } else {
                                 let _ = PostMessageW(Some(hwnd), REBUILD_UI, WPARAM(0), LPARAM(0));
                             }
@@ -3209,5 +3311,38 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn preview_backdrop_swatches_mirror_order_and_hit_testing_in_rtl() {
+        let ltr_first = swatch_rect(0, 140.0, 24.0, 1.0, false);
+        let ltr_last = swatch_rect(PREVIEW_BACKDROPS.len() - 1, 140.0, 24.0, 1.0, false);
+        let rtl_first = swatch_rect(0, 140.0, 24.0, 1.0, true);
+        let rtl_last = swatch_rect(PREVIEW_BACKDROPS.len() - 1, 140.0, 24.0, 1.0, true);
+        assert!(ltr_first.left < ltr_last.left);
+        assert!(rtl_first.left > rtl_last.left);
+        assert!(rtl_last.left <= 4.0);
+        assert_eq!(
+            swatch_hit(
+                rtl_first.left + 4.0,
+                rtl_first.top + 4.0,
+                140.0,
+                24.0,
+                1.0,
+                true
+            ),
+            Some(0)
+        );
+        assert_eq!(
+            swatch_hit(
+                rtl_last.left + 4.0,
+                rtl_last.top + 4.0,
+                140.0,
+                24.0,
+                1.0,
+                true
+            ),
+            Some(PREVIEW_BACKDROPS.len() - 1)
+        );
     }
 }

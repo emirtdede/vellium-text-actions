@@ -468,9 +468,11 @@ pub(super) fn run_install(
     }
 
     // Snapshot pre-existing shortcuts and registration state so any failure in post-steps rolls
-    // back newly created files, shortcuts, autostart, and Uninstall registry cleanly.
+    // back newly created files, overwritten shortcuts, autostart, and Uninstall registry cleanly.
     let desktop_lnk = known_folder(&FOLDERID_Desktop).map(|d| d.join(SHORTCUT_NAME));
     let start_menu_lnk = known_folder(&FOLDERID_Programs).map(|p| p.join(SHORTCUT_NAME));
+    let prev_desktop_lnk_bytes = desktop_lnk.as_ref().and_then(|p| fs::read(p).ok());
+    let prev_start_menu_lnk_bytes = start_menu_lnk.as_ref().and_then(|p| fs::read(p).ok());
     let had_desktop_lnk = desktop_lnk.as_ref().is_some_and(|p| p.exists());
     let had_start_menu_lnk = start_menu_lnk.as_ref().is_some_and(|p| p.exists());
     let prev_uninstall = snapshot_uninstall_entry();
@@ -480,12 +482,19 @@ pub(super) fn run_install(
     let backup_pak = target_dir.join("locales.pak.bak");
     let mut had_existing_pak = false;
     let mut replaced_pak = false;
+    let mut touched_desktop_lnk = false;
+    let mut touched_start_menu_lnk = false;
     let mut touched_autostart = false;
     let mut touched_uninstall_reg = false;
 
+    enum PostStepError {
+        Copy(String),
+        Register(String),
+    }
+
     // Keep backup_exe and backup_pak until shortcuts, autostart, and Apps & Features registration
     // all succeed so any failure rolls back cleanly without version skew or missing locales.
-    let post_steps = (|| -> std::result::Result<(), String> {
+    let post_steps = (|| -> std::result::Result<(), PostStepError> {
         if let Some(src_dir) = source_exe.parent() {
             for doc in DOC_FILES {
                 let src_doc = src_dir.join(doc);
@@ -506,24 +515,28 @@ pub(super) fn run_install(
                 let tmp_pak = target_dir.join("locales.pak.tmp");
                 let copied_bytes = fs::copy(&src_pak, &tmp_pak).map_err(|e| {
                     let _ = fs::remove_file(&tmp_pak);
-                    format!("Failed to stage locales.pak: {e}")
+                    PostStepError::Copy(format!("Failed to stage locales.pak: {e}"))
                 })?;
                 let expected_bytes = fs::metadata(&src_pak)
                     .map_err(|e| {
                         let _ = fs::remove_file(&tmp_pak);
-                        format!("Failed to read locales.pak metadata: {e}")
+                        PostStepError::Copy(format!("Failed to read locales.pak metadata: {e}"))
                     })?
                     .len();
                 if copied_bytes != expected_bytes {
                     let _ = fs::remove_file(&tmp_pak);
-                    return Err("Staged locales.pak size verification failed.".to_owned());
+                    return Err(PostStepError::Copy(
+                        "Staged locales.pak size verification failed.".to_owned(),
+                    ));
                 }
                 had_existing_pak = dst_pak.exists();
                 if had_existing_pak {
                     let _ = fs::remove_file(&backup_pak);
                     fs::rename(&dst_pak, &backup_pak).map_err(|e| {
                         let _ = fs::remove_file(&tmp_pak);
-                        format!("Existing locales.pak is locked and cannot be replaced: {e}")
+                        PostStepError::Copy(format!(
+                            "Existing locales.pak is locked and cannot be replaced: {e}"
+                        ))
                     })?;
                 }
                 if let Err(err) = fs::rename(&tmp_pak, &dst_pak) {
@@ -531,7 +544,9 @@ pub(super) fn run_install(
                     if had_existing_pak {
                         let _ = fs::rename(&backup_pak, &dst_pak);
                     }
-                    return Err(format!("Atomic locales.pak replacement failed: {err}"));
+                    return Err(PostStepError::Copy(format!(
+                        "Atomic locales.pak replacement failed: {err}"
+                    )));
                 }
                 replaced_pak = true;
                 if !had_existing_pak {
@@ -542,16 +557,20 @@ pub(super) fn run_install(
         } else if let Some(src_locales) = crate::i18n::locales_dir() {
             let dst_locales = target_dir.join("locales");
             if !same_path(&src_locales, &dst_locales) {
-                fs::create_dir_all(&dst_locales)
-                    .map_err(|e| format!("Failed to create locales folder: {e}"))?;
+                fs::create_dir_all(&dst_locales).map_err(|e| {
+                    PostStepError::Copy(format!("Failed to create locales folder: {e}"))
+                })?;
                 for loc in crate::i18n::SUPPORTED_LOCALES {
                     let file_name = format!("{}.ftl", loc.tag);
                     let src_ftl = src_locales.join(&file_name);
                     let dst_ftl = dst_locales.join(&file_name);
                     if src_ftl.is_file() {
                         let existed = dst_ftl.exists();
-                        fs::copy(&src_ftl, &dst_ftl)
-                            .map_err(|e| format!("Failed to copy locale file {file_name}: {e}"))?;
+                        fs::copy(&src_ftl, &dst_ftl).map_err(|e| {
+                            PostStepError::Copy(format!(
+                                "Failed to copy locale file {file_name}: {e}"
+                            ))
+                        })?;
                         if !existed {
                             created_files.push(dst_ftl);
                         }
@@ -564,7 +583,8 @@ pub(super) fn run_install(
         if cfg.desktop_shortcut
             && let Some(ref lnk) = desktop_lnk
         {
-            create_shortcut(lnk, &target_exe, &target_dir)?;
+            touched_desktop_lnk = true;
+            create_shortcut(lnk, &target_exe, &target_dir).map_err(PostStepError::Register)?;
             if !had_desktop_lnk {
                 created_files.push(lnk.clone());
             }
@@ -572,15 +592,16 @@ pub(super) fn run_install(
         if cfg.start_menu_shortcut
             && let Some(ref lnk) = start_menu_lnk
         {
-            create_shortcut(lnk, &target_exe, &target_dir)?;
+            touched_start_menu_lnk = true;
+            create_shortcut(lnk, &target_exe, &target_dir).map_err(PostStepError::Register)?;
             if !had_start_menu_lnk {
                 created_files.push(lnk.clone());
             }
         }
         touched_autostart = true;
-        set_autostart_entry(&target_exe, cfg.autostart)?;
+        set_autostart_entry(&target_exe, cfg.autostart).map_err(PostStepError::Register)?;
         touched_uninstall_reg = true;
-        register_uninstall_entry(&target_dir, &target_exe)?;
+        register_uninstall_entry(&target_dir, &target_exe).map_err(PostStepError::Register)?;
         // After upgrading from an older loose-FTL installation to `locales.pak`, prune the
         // redundant loose `locales/` directory once every install step has succeeded.
         if copied_pak {
@@ -593,6 +614,17 @@ pub(super) fn run_install(
     })();
 
     if let Err(err) = post_steps {
+        let mut restored_shortcuts: Vec<(&Path, &[u8])> = Vec::new();
+        if touched_desktop_lnk
+            && let (Some(lnk), Some(bytes)) = (&desktop_lnk, &prev_desktop_lnk_bytes)
+        {
+            restored_shortcuts.push((lnk.as_path(), bytes.as_slice()));
+        }
+        if touched_start_menu_lnk
+            && let (Some(lnk), Some(bytes)) = (&start_menu_lnk, &prev_start_menu_lnk_bytes)
+        {
+            restored_shortcuts.push((lnk.as_path(), bytes.as_slice()));
+        }
         rollback_failed_install_files(
             &target_dir,
             &[
@@ -612,6 +644,7 @@ pub(super) fn run_install(
             had_existing || had_existing_pak,
             dir_existed,
             &created_files,
+            &restored_shortcuts,
         );
         if touched_autostart {
             if let Some(ref prev_cmd) = prev_autostart_cmd {
@@ -627,10 +660,14 @@ pub(super) fn run_install(
                 delete_reg_tree(UNINSTALL_REG_KEY);
             }
         }
+        let (user_msg, detail) = match err {
+            PostStepError::Copy(msg) => (&strings.err_copy_files, msg),
+            PostStepError::Register(msg) => (&strings.err_shortcuts, msg),
+        };
         return Err(OpError::system(
-            &strings.err_shortcuts,
+            user_msg,
             &strings.err_details_prefix,
-            err,
+            detail,
         ));
     }
 
@@ -664,6 +701,7 @@ pub(super) fn rollback_failed_install_files(
     had_existing_install: bool,
     dir_existed: bool,
     created_files: &[PathBuf],
+    restored_shortcuts: &[(&Path, &[u8])],
 ) {
     for item in artifacts {
         if item.replaced {
@@ -675,6 +713,9 @@ pub(super) fn rollback_failed_install_files(
     }
     for path in created_files {
         let _ = fs::remove_file(path);
+    }
+    for (shortcut_path, previous_bytes) in restored_shortcuts {
+        let _ = fs::write(shortcut_path, previous_bytes);
     }
     let _ = fs::remove_dir(target_dir.join("locales"));
     if !had_existing_install && !dir_existed {

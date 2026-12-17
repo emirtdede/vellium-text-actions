@@ -2,7 +2,9 @@
 use super::{
     i18n, menu, text,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, high_contrast_enabled, rgba_u8 as rgba,
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
+        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
+        release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -13,7 +15,6 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
-            Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
@@ -21,9 +22,9 @@ use windows::{
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT,
-                TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_MENU,
-                VK_NEXT, VK_PRIOR, VK_RETURN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
+                VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN,
+                VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -133,12 +134,13 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
         let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
         let chrome_w = (chrome.right - chrome.left).max(0);
         let chrome_h = (chrome.bottom - chrome.top).max(0);
-        let avail_w = (work.right - work.left - chrome_w - 16).max(240) as f32;
-        let avail_h = (work.bottom - work.top - chrome_h - 16).max(240) as f32;
-        let scale = (dpi as f32 / 96.0)
-            .min(avail_w / LOGICAL_W as f32)
-            .min(avail_h / LOGICAL_H as f32)
-            .max(0.5);
+        let scale = compute_clamped_dialog_scale(
+            (work.right - work.left, work.bottom - work.top),
+            (chrome_w, chrome_h),
+            (LOGICAL_W as f32, LOGICAL_H as f32),
+            240,
+            dpi,
+        );
         let mut frame = RECT {
             left: 0,
             top: 0,
@@ -567,7 +569,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     (was_d, pressed.is_some(), fired, h_changed)
                 });
                 if was_dragging || pressed_hit {
-                    let _ = ReleaseCapture();
+                    release_capture_if_owned(hwnd);
                 }
                 if let Some(hit) = activated {
                     match hit {
@@ -841,35 +843,26 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 );
                 let chrome_w = (chrome.right - chrome.left).max(0);
                 let chrome_h = (chrome.bottom - chrome.top).max(0);
-                let (avail_w, avail_h, work_l, work_t, work_r, work_b) =
-                    if GetMonitorInfoW(monitor, &mut mon_info).as_bool() {
-                        let w = mon_info.rcWork;
-                        (
-                            (w.right - w.left - chrome_w - 16).max(240) as f32,
-                            (w.bottom - w.top - chrome_h - 16).max(240) as f32,
-                            w.left,
-                            w.top,
-                            w.right,
-                            w.bottom,
-                        )
-                    } else {
-                        (
-                            (suggested.right - suggested.left - chrome_w).max(240) as f32,
-                            (suggested.bottom - suggested.top - chrome_h).max(240) as f32,
-                            suggested.left,
-                            suggested.top,
-                            suggested.right,
-                            suggested.bottom,
-                        )
-                    };
-                let scale = (dpi.max(96) as f32 / 96.0)
-                    .min(avail_w / LOGICAL_W as f32)
-                    .min(avail_h / LOGICAL_H as f32)
-                    .max(0.5);
+                let work = if GetMonitorInfoW(monitor, &mut mon_info).as_bool() {
+                    mon_info.rcWork
+                } else {
+                    *suggested
+                };
+                let scale = compute_clamped_dialog_scale(
+                    (work.right - work.left, work.bottom - work.top),
+                    (chrome_w, chrome_h),
+                    (LOGICAL_W as f32, LOGICAL_H as f32),
+                    240,
+                    dpi,
+                );
                 let win_w = (LOGICAL_W as f32 * scale).round() as i32 + chrome_w;
                 let win_h = (LOGICAL_H as f32 * scale).round() as i32 + chrome_h;
-                let x = suggested.left.clamp(work_l, (work_r - win_w).max(work_l));
-                let y = suggested.top.clamp(work_t, (work_b - win_h).max(work_t));
+                let x = suggested
+                    .left
+                    .clamp(work.left, (work.right - win_w).max(work.left));
+                let y = suggested
+                    .top
+                    .clamp(work.top, (work.bottom - win_h).max(work.top));
                 let _ = SetWindowPos(
                     hwnd,
                     None,
@@ -914,31 +907,8 @@ impl DialogPainter {
         // SAFETY: Creates thread-local Direct2D/DirectWrite resources for this dialog.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-            let props = D2D1_RENDER_TARGET_PROPERTIES {
-                r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                pixelFormat: D2D1_PIXEL_FORMAT {
-                    format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                },
-                dpiX: 96.0,
-                dpiY: 96.0,
-                usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-            };
-            let target = factory.CreateDCRenderTarget(&props)?;
-            let brush = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)?;
-            let stroke = factory.CreateStrokeStyle(
-                &D2D1_STROKE_STYLE_PROPERTIES {
-                    startCap: D2D1_CAP_STYLE_ROUND,
-                    endCap: D2D1_CAP_STYLE_ROUND,
-                    dashCap: D2D1_CAP_STYLE_ROUND,
-                    lineJoin: D2D1_LINE_JOIN_ROUND,
-                    miterLimit: 10.0,
-                    dashStyle: D2D1_DASH_STYLE_SOLID,
-                    dashOffset: 0.0,
-                },
-                None,
-            )?;
+            let (target, brush) = create_bgra_dc_target(&factory)?;
+            let stroke = create_round_stroke_style(&factory)?;
             let locale_w = i18n::bcp47_wide();
             let rtl = i18n::is_rtl();
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
@@ -1035,7 +1005,7 @@ impl DialogPainter {
             bottom: height,
         };
         let order = menu::transform_order();
-        let selected_count = menu::selected_transforms().len();
+        let selected_count = menu::selected_transform_count();
         let rtl = i18n::is_rtl();
         let hc = high_contrast_enabled();
         let generation = i18n::catalog_generation();
@@ -1323,21 +1293,7 @@ impl DialogPainter {
             if let Err(err) = finish {
                 if err.code() == D2DERR_RECREATE_TARGET && self.recreate_streak < 2 {
                     self.recreate_streak += 1;
-                    let props = D2D1_RENDER_TARGET_PROPERTIES {
-                        r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                        pixelFormat: D2D1_PIXEL_FORMAT {
-                            format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                            alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                        },
-                        dpiX: 96.0,
-                        dpiY: 96.0,
-                        usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                        minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-                    };
-                    if let Ok(target) = self.factory.CreateDCRenderTarget(&props)
-                        && let Ok(brush) =
-                            target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
-                    {
+                    if let Ok((target, brush)) = create_bgra_dc_target(&self.factory) {
                         self.target = target;
                         self.brush = brush;
                         return true;

@@ -4,8 +4,9 @@
 use super::{
     i18n, menu,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, draw_app_emblem, high_contrast_enabled,
-        rgba_u8 as rgba,
+        DibBuffer, apply_amoled_chrome, colorref_to_d2d, create_bgra_dc_target,
+        create_round_stroke_style, draw_app_emblem, high_contrast_enabled,
+        release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use std::{
@@ -18,7 +19,6 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
-            Dxgi::Common::*,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
@@ -26,9 +26,9 @@ use windows::{
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT,
-                TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_NEXT,
-                VK_PRIOR, VK_RETURN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
+                VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_NEXT, VK_PRIOR, VK_RETURN, VK_SHIFT,
+                VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -1048,6 +1048,15 @@ fn copy_with_feedback(hwnd: HWND, key: u8, text: &str) {
     }
 }
 
+fn clear_leave_state(st: &mut State) -> (bool, bool) {
+    if st.dragging {
+        return (false, false);
+    }
+    let had_hover = st.hover.take().is_some();
+    let had_pressed = st.pressed.take().is_some();
+    (had_hover || had_pressed, had_pressed)
+}
+
 extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     // SAFETY: Handles messages strictly for our owned About HWND on the UI thread.
     unsafe {
@@ -1078,11 +1087,16 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_MOUSEWHEEL => {
                 let delta = ((wp.0 >> 16) as u16) as i16 as f32;
                 let step = -(delta / 120.0) * 68.0;
-                STATE.with(|s| {
+                let moved = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    st.scroll = clamp_scroll(st.scroll + step, st.viewport_h);
+                    let next = clamp_scroll(st.scroll + step, st.viewport_h);
+                    let changed = (next - st.scroll).abs() > 0.1;
+                    st.scroll = next;
+                    changed
                 });
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                if moved {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_MOUSEMOVE => {
@@ -1126,16 +1140,10 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
-                let changed = STATE.with(|s| {
-                    let mut st = s.borrow_mut();
-                    if !st.dragging {
-                        let had_hover = st.hover.take().is_some();
-                        let had_pressed = st.pressed.take().is_some();
-                        had_hover || had_pressed
-                    } else {
-                        false
-                    }
-                });
+                let (changed, release_cap) = STATE.with(|s| clear_leave_state(&mut s.borrow_mut()));
+                if release_cap {
+                    release_capture_if_owned(hwnd);
+                }
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
@@ -1200,7 +1208,6 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_LBUTTONUP => {
                 let px = (lp.0 as u16) as i16 as f32;
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
-                let mut release = false;
                 let mut action = None;
                 let mut redraw = false;
                 STATE.with(|s| {
@@ -1211,11 +1218,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     if st.dragging {
                         st.dragging = false;
                         st.hover = hit;
-                        release = true;
                         redraw = true;
                     } else if let Some(pressed) = st.pressed.take() {
                         st.hover = hit;
-                        release = true;
                         redraw = true;
                         if hit == Some(pressed) {
                             action = Some(pressed);
@@ -1225,9 +1230,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         redraw = true;
                     }
                 });
-                if release {
-                    let _ = ReleaseCapture();
-                }
+                release_capture_if_owned(hwnd);
                 if let Some(hit) = action {
                     trigger_hit(hwnd, hit);
                     redraw = true;
@@ -1569,31 +1572,8 @@ impl AboutPainter {
         // SAFETY: Direct2D/DirectWrite and scratch DC live strictly on the UI thread.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-            let props = D2D1_RENDER_TARGET_PROPERTIES {
-                r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                pixelFormat: D2D1_PIXEL_FORMAT {
-                    format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                },
-                dpiX: 96.0,
-                dpiY: 96.0,
-                usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-            };
-            let target = factory.CreateDCRenderTarget(&props)?;
-            let brush = target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)?;
-            let stroke_round = factory.CreateStrokeStyle(
-                &D2D1_STROKE_STYLE_PROPERTIES {
-                    startCap: D2D1_CAP_STYLE_ROUND,
-                    endCap: D2D1_CAP_STYLE_ROUND,
-                    dashCap: D2D1_CAP_STYLE_ROUND,
-                    lineJoin: D2D1_LINE_JOIN_ROUND,
-                    miterLimit: 10.0,
-                    dashStyle: D2D1_DASH_STYLE_SOLID,
-                    dashOffset: 0.0,
-                },
-                None,
-            )?;
+            let (target, brush) = create_bgra_dc_target(&factory)?;
+            let stroke_round = create_round_stroke_style(&factory)?;
             let locale_w = i18n::bcp47_wide();
             let rtl = i18n::is_rtl();
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
@@ -2741,21 +2721,7 @@ impl AboutPainter {
             if let Err(err) = self.target.EndDraw(None, None) {
                 if err.code() == D2DERR_RECREATE_TARGET && self.recreate_streak < 2 {
                     self.recreate_streak += 1;
-                    let props = D2D1_RENDER_TARGET_PROPERTIES {
-                        r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                        pixelFormat: D2D1_PIXEL_FORMAT {
-                            format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                            alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                        },
-                        dpiX: 96.0,
-                        dpiY: 96.0,
-                        usage: D2D1_RENDER_TARGET_USAGE_NONE,
-                        minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
-                    };
-                    if let Ok(target) = self.factory.CreateDCRenderTarget(&props)
-                        && let Ok(brush) =
-                            target.CreateSolidColorBrush(&rgba(255, 255, 255, 1.0), None)
-                    {
+                    if let Ok((target, brush)) = create_bgra_dc_target(&self.factory) {
                         self.target = target;
                         self.brush = brush;
                         return true;
@@ -3086,5 +3052,25 @@ mod tests {
                 entry.version
             );
         }
+    }
+
+    #[test]
+    fn about_mouse_leave_releases_link_capture_without_interrupting_scrollbar_drag() {
+        let mut st = State {
+            hover: Some(Hit::SiteLink),
+            pressed: Some(Hit::SiteLink),
+            dragging: false,
+            ..Default::default()
+        };
+        assert_eq!(clear_leave_state(&mut st), (true, true));
+        assert!(st.hover.is_none() && st.pressed.is_none());
+
+        let mut dragging = State {
+            hover: Some(Hit::ScrollThumb),
+            dragging: true,
+            ..Default::default()
+        };
+        assert_eq!(clear_leave_state(&mut dragging), (false, false));
+        assert!(dragging.dragging);
     }
 }

@@ -1,8 +1,5 @@
 use super::{REQUESTS, Request, Selection, copy, i18n, menu};
-use std::{
-    cell::{Cell, RefCell},
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 #[path = "glass.rs"]
 pub(super) mod glass;
@@ -156,8 +153,8 @@ pub(super) struct Surface {
     copied_until: Option<Instant>,
     deadline: Option<Instant>,
     dpi: i32,
-    glass: RefCell<Option<glass::Glass>>,
-    glass_retry_after: Cell<Option<Instant>>,
+    glass: Option<glass::Glass>,
+    glass_retry_after: Option<Instant>,
     high_contrast: bool,
     transparent: bool,
     radial: bool,
@@ -178,8 +175,8 @@ impl Surface {
             copied_until: None,
             deadline: None,
             dpi: 96,
-            glass: RefCell::new(None),
-            glass_retry_after: Cell::new(None),
+            glass: None,
+            glass_retry_after: None,
             high_contrast: false,
             transparent: false,
             radial: false,
@@ -686,7 +683,7 @@ impl Surface {
             self.enabled.clear();
             let has_text = !selection.text.is_empty();
             let has_clipboard_text = IsClipboardFormatAvailable(13).is_ok();
-            let has_transforms = !menu::selected_transforms().is_empty();
+            let has_transforms = menu::selected_transform_count() > 0;
             let candidates = if has_text {
                 &ACTIONS[..]
             } else {
@@ -750,7 +747,7 @@ impl Surface {
             self.deadline = Some(Instant::now() + VISIBLE);
             self.selection = Some(selection);
             self.theme_changed(hwnd, false);
-            if self.glass.get_mut().is_none() {
+            if self.glass.is_none() {
                 // WS_EX_NOREDIRECTIONBITMAP discards GDI output; never show an invisible
                 // HWND_TOPMOST popup that would silently intercept pointer clicks.
                 self.hide(hwnd);
@@ -770,12 +767,12 @@ impl Surface {
             // Draw into the resized DirectComposition surface before making the popup visible so
             // transitioning from a smaller to a larger wheel never flashes a stale frame.
             self.redraw(hwnd);
-            if self.glass.get_mut().is_none() {
+            if self.glass.is_none() {
                 return;
             }
             if opening {
                 let mut animation_enabled = windows::core::BOOL(0);
-                if let Some(glass) = self.glass.get_mut().as_ref()
+                if let Some(glass) = self.glass.as_ref()
                     && SystemParametersInfoW(
                         SPI_GETCLIENTAREAANIMATION,
                         0,
@@ -871,7 +868,7 @@ impl Surface {
                                     .and_then(|p| p.items.get(index))
                                     .map_or(0, |&(id, _)| id);
                                 if kind == 4 && item_id == 5 {
-                                    if menu::selected_transforms().len() > 1 {
+                                    if menu::selected_transform_count() > 1 {
                                         let _ = self.open_panel(hwnd, 3);
                                     } else {
                                         let _ = PostMessageW(
@@ -956,7 +953,7 @@ impl Surface {
     }
 
     pub(super) fn update_theme(&mut self, hwnd: HWND) {
-        self.glass_retry_after.set(None);
+        self.glass_retry_after = None;
         if self.selection.is_some() {
             self.theme_changed(hwnd, true);
             self.redraw(hwnd);
@@ -964,10 +961,10 @@ impl Surface {
     }
 
     pub(super) fn reset_graphics(&mut self, hwnd: HWND) {
-        if let Some(surface) = self.glass.get_mut().take() {
+        if let Some(surface) = self.glass.take() {
             surface.detach();
         }
-        self.glass_retry_after.set(None);
+        self.glass_retry_after = None;
         if self.selection.is_some() {
             self.theme_changed(hwnd, true);
             self.redraw(hwnd);
@@ -976,7 +973,7 @@ impl Surface {
 
     pub(super) fn shutdown(&mut self, hwnd: HWND) {
         self.hide(hwnd);
-        if let Some(surface) = self.glass.get_mut().take() {
+        if let Some(surface) = self.glass.take() {
             surface.detach();
         }
     }
@@ -997,20 +994,18 @@ impl Surface {
             // The popup is created with WS_EX_NOREDIRECTIONBITMAP so DWM never allocates a GDI
             // redirection bitmap behind the circular wheel; Composition handles every theme,
             // including High Contrast and WARP software fallback.
-            if self.glass.get_mut().is_none()
+            if self.glass.is_none()
                 && self
                     .glass_retry_after
-                    .get()
                     .is_none_or(|until| Instant::now() >= until)
             {
                 match glass::Glass::new(hwnd) {
                     Ok(surface) => {
-                        *self.glass.get_mut() = Some(surface);
-                        self.glass_retry_after.set(None);
+                        self.glass = Some(surface);
+                        self.glass_retry_after = None;
                     }
                     Err(_) => {
-                        self.glass_retry_after
-                            .set(Some(Instant::now() + Duration::from_secs(2)));
+                        self.glass_retry_after = Some(Instant::now() + Duration::from_secs(2));
                     }
                 }
             }
@@ -1025,7 +1020,7 @@ impl Surface {
     }
 
     fn update_window_frame(&self, hwnd: HWND, width: i32, height: i32) {
-        let using_comp = self.glass.try_borrow().is_ok_and(|g| g.is_some());
+        let using_comp = self.glass.is_some();
         let circular = self.is_circular();
         // SAFETY: Updates DWM frame attributes and region solely on our owned popup HWND.
         unsafe {
@@ -1069,33 +1064,33 @@ impl Surface {
         let mut failed_comp = false;
         // SAFETY: The toolbar owns hwnd. Its Composition resources are bound to this thread.
         unsafe {
-            let mut glass = self.glass.borrow_mut();
             let mut bounds = RECT::default();
-            if GetClientRect(hwnd, &mut bounds).is_ok()
-                && let Some(surface) = glass.as_mut()
-            {
-                if surface.draw(self, bounds.right, bounds.bottom).is_ok() {
-                    draw_ok = true;
-                } else {
-                    if let Some(broken) = glass.take() {
-                        broken.detach();
-                    }
-                    // Attempt one immediate DirectComposition rebuild (including WARP fallback)
-                    // so GPU TDR / display resets recover visibly on WS_EX_NOREDIRECTIONBITMAP.
-                    if let Ok(mut rebuilt) = glass::Glass::new(hwnd) {
-                        if rebuilt.draw(self, bounds.right, bounds.bottom).is_ok() {
-                            *glass = Some(rebuilt);
-                            self.glass_retry_after.set(None);
-                            draw_ok = true;
+            if let Some(mut surface) = self.glass.take() {
+                if GetClientRect(hwnd, &mut bounds).is_ok() {
+                    if surface.draw(self, bounds.right, bounds.bottom).is_ok() {
+                        self.glass = Some(surface);
+                        draw_ok = true;
+                    } else {
+                        surface.detach();
+                        // Attempt one immediate DirectComposition rebuild (including WARP fallback)
+                        // so GPU TDR / display resets recover visibly on WS_EX_NOREDIRECTIONBITMAP.
+                        if let Ok(mut rebuilt) = glass::Glass::new(hwnd) {
+                            if rebuilt.draw(self, bounds.right, bounds.bottom).is_ok() {
+                                self.glass = Some(rebuilt);
+                                self.glass_retry_after = None;
+                                draw_ok = true;
+                            } else {
+                                rebuilt.detach();
+                                failed_comp = true;
+                            }
                         } else {
-                            rebuilt.detach();
                             failed_comp = true;
                         }
-                    } else {
-                        failed_comp = true;
                     }
+                } else {
+                    self.glass = Some(surface);
                 }
-            } else if glass.is_none() {
+            } else {
                 failed_comp = true;
             }
         }
@@ -1103,8 +1098,7 @@ impl Surface {
             return;
         }
         if failed_comp {
-            self.glass_retry_after
-                .set(Some(Instant::now() + Duration::from_secs(2)));
+            self.glass_retry_after = Some(Instant::now() + Duration::from_secs(2));
             // Never keep an invisible WS_EX_NOREDIRECTIONBITMAP popup shown when Composition failed.
             self.hide(hwnd);
         }
