@@ -254,3 +254,44 @@ installer-val-reserved-device = ইনস্টল ফোল্ডারে স�
 installer-val-system-dir = সিস্টেম ডিরেক্টরি ইনস্টল গন্তব্য হিসেবে ব্যবহার করা যাবে না।
 installer-val-subfolder = ড্রাইভ রুটের বদলে অ্যাপের নিজস্ব সাবফোল্ডার বেছে নিন।
 installer-val-reparse = ইনস্টল গন্তব্য সিম্বলিক লিংক বা ডিরেক্টরি জাংশন অতিক্রম করতে পারে না।
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = নির্বাচিত লেখা ক্লিপবোর্ডে যুক্ত হয়েছে।
+panel-append-clipboard = ক্লিপবোর্ডে যুক্ত করুন
+panel-append-clipboard-radial =
+    ক্লিপবোর্ডে
+    যুক্ত করুন
+panel-send-email = ইমেইল পাঠান
+panel-send-email-radial =
+    ইমেইল
+    পাঠান
+panel-wrap-quotes = উদ্ধৃতি চিহ্নে ঘিরুন
+panel-wrap-quotes-radial =
+    উদ্ধৃতিতে
+    ঘিরুন
+panel-wrap-code = কোড চিহ্নে ঘিরুন
+panel-wrap-code-radial =
+    কোডে
+    ঘিরুন
+settings-field-accent = অ্যাকসেন্ট রঙ
+settings-field-more = আরও বোতাম
+accent-system = সিস্টেম ডিফল্ট
+settings-more-none = কিছুই নয় (0) · কাস্টমাইজ
+settings-more-all = সব ({ $total }) · কাস্টমাইজ
+settings-more-selected = { $count } নির্বাচিত · { $first }
+accent-picker-title = অ্যাকসেন্ট রঙ
+accent-picker-heading = অ্যাকসেন্ট রঙ
+accent-picker-system = সিস্টেম রঙ
+accent-picker-presets = প্রিসেট রঙ
+accent-picker-apply = প্রয়োগ করুন
+accent-picker-hint = #RRGGBB হেক্স কোড লিখুন বা প্যালেট থেকে বেছে নিন
+accent-picker-invalid = অবৈধ রঙের কোড · উদাহরণ: #0078D4
+accent-picker-status-system = Windows সিস্টেম রঙ ব্যবহৃত হচ্ছে
+more-picker-title = আরও বিকল্প
+more-picker-heading = আরও ({ $count }/{ $total })
+more-picker-smart-badge = স্মার্ট
+more-picker-hint-empty = মেনু দেখাতে অন্তত ১টি বিকল্প নির্বাচন করুন
+more-picker-hint-default = স্মার্ট আইটেম শুধু মিল থাকা লেখায় দেখায় · Alt+↑↓ ক্রম
+more-item-quick-calc = দ্রুত হিসাব (= ফলাফল)
+more-item-transform = রূপান্তর মেনু
+more-item-stats = শব্দ ও অক্ষর গণনা

@@ -345,6 +345,332 @@ pub(super) fn browser_url(engine: usize, text: &str) -> Option<String> {
     Some(url)
 }
 
+/// Evaluates a simple bounded arithmetic expression (e.g. `1250 * 1.18`, `(40 + 2) / 3`).
+/// Requires at least one binary operator and rejects ISO/slash date patterns so plain numbers
+/// and dates do not falsely trigger Quick Calculator.
+pub(super) fn eval_quick_calc(input: &str) -> Option<String> {
+    let trimmed = input.trim();
+    if trimmed.is_empty() || trimmed.len() > 128 {
+        return None;
+    }
+    if looks_like_date_literal(trimmed) {
+        return None;
+    }
+    let tokens = tokenize_calc(trimmed)?;
+    let has_binary_op = tokens.iter().enumerate().any(|(i, tok)| {
+        matches!(
+            tok,
+            CalcTok::Mul | CalcTok::Div | CalcTok::Mod | CalcTok::Pow
+        ) || (matches!(tok, CalcTok::Plus | CalcTok::Minus)
+            && i > 0
+            && matches!(tokens[i - 1], CalcTok::Num(_) | CalcTok::RParen))
+    });
+    if !has_binary_op {
+        return None;
+    }
+    let mut parser = CalcParser {
+        tokens: &tokens,
+        pos: 0,
+        depth: 0,
+    };
+    let value = parser.parse_expr()?;
+    if parser.pos != tokens.len() || !value.is_finite() {
+        return None;
+    }
+    Some(format_calc_number(value))
+}
+
+fn looks_like_date_literal(s: &str) -> bool {
+    if s.chars().any(char::is_whitespace) {
+        return false;
+    }
+    for sep in ['-', '/'] {
+        let parts: Vec<&str> = s.split(sep).collect();
+        if parts.len() == 3
+            && parts
+                .iter()
+                .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        {
+            let lens = (parts[0].len(), parts[1].len(), parts[2].len());
+            if matches!(lens, (4, 1..=2, 1..=2) | (1..=2, 1..=2, 2 | 4)) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[derive(Clone, Copy, Debug)]
+enum CalcTok {
+    Num(f64),
+    Plus,
+    Minus,
+    Mul,
+    Div,
+    Mod,
+    Pow,
+    LParen,
+    RParen,
+}
+
+fn tokenize_calc(s: &str) -> Option<Vec<CalcTok>> {
+    let mut out = Vec::with_capacity(16);
+    let mut chars = s.chars().peekable();
+    while let Some(&ch) = chars.peek() {
+        if ch.is_whitespace() {
+            chars.next();
+            continue;
+        }
+        if ch.is_ascii_digit() || ch == '.' || ch == ',' {
+            let mut raw = String::new();
+            let mut sep_count = 0_usize;
+            let mut comma_pos = None;
+            while let Some(&c) = chars.peek() {
+                if c.is_ascii_digit() {
+                    raw.push(c);
+                    chars.next();
+                } else if c == '.' || c == ',' {
+                    sep_count += 1;
+                    if sep_count > 1 {
+                        return None;
+                    }
+                    if c == ',' {
+                        comma_pos = Some(raw.len());
+                    }
+                    raw.push('.');
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            // Reject ambiguous thousands-grouped commas like "1,250" (exactly 3 digits after comma).
+            if let Some(pos) = comma_pos {
+                let frac_digits = raw.len().saturating_sub(pos + 1);
+                if frac_digits == 3 && pos > 0 {
+                    return None;
+                }
+            }
+            if raw == "." {
+                return None;
+            }
+            let num = raw.parse::<f64>().ok()?;
+            if !num.is_finite() {
+                return None;
+            }
+            out.push(CalcTok::Num(num));
+            continue;
+        }
+        chars.next();
+        match ch {
+            '+' => out.push(CalcTok::Plus),
+            '-' | '\u{2212}' => out.push(CalcTok::Minus),
+            '*' | '\u{00D7}' => out.push(CalcTok::Mul),
+            '/' | '\u{00F7}' => out.push(CalcTok::Div),
+            '%' => out.push(CalcTok::Mod),
+            '^' => out.push(CalcTok::Pow),
+            '(' => out.push(CalcTok::LParen),
+            ')' => out.push(CalcTok::RParen),
+            _ => return None,
+        }
+        if out.len() > 64 {
+            return None;
+        }
+    }
+    Some(out)
+}
+
+struct CalcParser<'a> {
+    tokens: &'a [CalcTok],
+    pos: usize,
+    depth: usize,
+}
+
+impl CalcParser<'_> {
+    fn peek(&self) -> Option<CalcTok> {
+        self.tokens.get(self.pos).copied()
+    }
+
+    fn parse_expr(&mut self) -> Option<f64> {
+        let mut lhs = self.parse_term()?;
+        while let Some(tok) = self.peek() {
+            match tok {
+                CalcTok::Plus => {
+                    self.pos += 1;
+                    lhs += self.parse_term()?;
+                }
+                CalcTok::Minus => {
+                    self.pos += 1;
+                    lhs -= self.parse_term()?;
+                }
+                _ => break,
+            }
+            if !lhs.is_finite() {
+                return None;
+            }
+        }
+        Some(lhs)
+    }
+
+    fn parse_term(&mut self) -> Option<f64> {
+        let mut lhs = self.parse_power()?;
+        while let Some(tok) = self.peek() {
+            match tok {
+                CalcTok::Mul => {
+                    self.pos += 1;
+                    lhs *= self.parse_power()?;
+                }
+                CalcTok::Div => {
+                    self.pos += 1;
+                    let rhs = self.parse_power()?;
+                    if rhs.abs() <= 1e-15 {
+                        return None;
+                    }
+                    lhs /= rhs;
+                }
+                CalcTok::Mod => {
+                    self.pos += 1;
+                    let rhs = self.parse_power()?;
+                    if rhs.abs() <= 1e-15 {
+                        return None;
+                    }
+                    lhs %= rhs;
+                }
+                _ => break,
+            }
+            if !lhs.is_finite() {
+                return None;
+            }
+        }
+        Some(lhs)
+    }
+
+    fn parse_power(&mut self) -> Option<f64> {
+        let base = self.parse_unary()?;
+        if matches!(self.peek(), Some(CalcTok::Pow)) {
+            self.pos += 1;
+            self.depth += 1;
+            if self.depth > 16 {
+                return None;
+            }
+            let exp = self.parse_power()?;
+            self.depth -= 1;
+            if exp.abs() > 1000.0 {
+                return None;
+            }
+            let res = base.powf(exp);
+            if !res.is_finite() {
+                return None;
+            }
+            return Some(res);
+        }
+        Some(base)
+    }
+
+    fn parse_unary(&mut self) -> Option<f64> {
+        self.depth += 1;
+        if self.depth > 16 {
+            return None;
+        }
+        let result = match self.peek()? {
+            CalcTok::Plus => {
+                self.pos += 1;
+                self.parse_unary()
+            }
+            CalcTok::Minus => {
+                self.pos += 1;
+                self.parse_unary().map(|v| -v)
+            }
+            CalcTok::LParen => {
+                self.pos += 1;
+                let inner = self.parse_expr()?;
+                if !matches!(self.peek(), Some(CalcTok::RParen)) {
+                    return None;
+                }
+                self.pos += 1;
+                Some(inner)
+            }
+            CalcTok::Num(n) => {
+                self.pos += 1;
+                Some(n)
+            }
+            _ => None,
+        };
+        self.depth -= 1;
+        result
+    }
+}
+
+fn format_calc_number(value: f64) -> String {
+    let clean = if value.abs() < 1e-12 { 0.0 } else { value };
+    let rounded = clean.round();
+    if (clean - rounded).abs() < 1e-9 && rounded.abs() < 1e15 {
+        format!("{:.0}", rounded)
+    } else {
+        let s = format!("{clean:.6}");
+        s.trim_end_matches('0').trim_end_matches('.').to_owned()
+    }
+}
+
+/// Validates a conservative plain email address safe to launch with `mailto:`.
+pub(super) fn safe_email(input: &str) -> Option<&str> {
+    let value = input.trim();
+    if value.len() < 5 || value.len() > 254 || !value.is_ascii() {
+        return None;
+    }
+    let (local, domain) = value.split_once('@')?;
+    if local.is_empty()
+        || local.len() > 64
+        || domain.len() < 3
+        || domain.len() > 253
+        || domain.contains('@')
+    {
+        return None;
+    }
+    if local.starts_with('.') || local.ends_with('.') || local.contains("..") {
+        return None;
+    }
+    if !local
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'+' | b'-'))
+    {
+        return None;
+    }
+    let labels: Vec<&str> = domain.split('.').collect();
+    if labels.len() < 2 {
+        return None;
+    }
+    for &label in &labels {
+        if label.is_empty()
+            || label.len() > 63
+            || label.starts_with('-')
+            || label.ends_with('-')
+            || !label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            return None;
+        }
+    }
+    let tld = *labels.last()?;
+    if tld.len() < 2 || !tld.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    Some(value)
+}
+
+pub(super) fn wrap_in_quotes(text: &str) -> String {
+    format!("\"{text}\"")
+}
+
+pub(super) fn wrap_in_code(text: &str) -> String {
+    if text.contains('\n') || text.contains('\r') || text.contains('`') {
+        let fence = if text.contains("```") { "````" } else { "```" };
+        format!("{fence}\n{text}\n{fence}")
+    } else {
+        format!("`{text}`")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -391,5 +717,42 @@ mod tests {
         assert!(expanded_unicode.len() < 2000);
         assert!(browser_url(1, &expanded_unicode).is_none());
         assert!(browser_url(11, &"ğ".repeat(200)).is_some());
+    }
+
+    #[test]
+    fn quick_calc_evaluates_math_and_rejects_dates_and_plain_numbers() {
+        assert_eq!(eval_quick_calc("1250 * 1.18").as_deref(), Some("1475"));
+        assert_eq!(eval_quick_calc("(10 + 5) / 4").as_deref(), Some("3.75"));
+        assert_eq!(eval_quick_calc("2 ^ 10").as_deref(), Some("1024"));
+        assert_eq!(eval_quick_calc("12,5 + 2,5").as_deref(), Some("15"));
+        assert_eq!(eval_quick_calc("10 × 4 ÷ 2 − 5").as_deref(), Some("15"));
+        assert_eq!(eval_quick_calc("-3 + 8").as_deref(), Some("5"));
+        assert!(eval_quick_calc("2026").is_none());
+        assert!(eval_quick_calc("2026-12-17").is_none());
+        assert!(eval_quick_calc("17/12/2026").is_none());
+        assert!(eval_quick_calc("10 / 0").is_none());
+        assert!(eval_quick_calc("hello + world").is_none());
+        assert!(eval_quick_calc("1,250 * 2").is_none());
+    }
+
+    #[test]
+    fn safe_email_and_wrappers_validate_and_format_cleanly() {
+        assert_eq!(
+            safe_email("  support@vellium.dev  "),
+            Some("support@vellium.dev")
+        );
+        assert_eq!(
+            safe_email("user.name+tag@sub.example.co.uk"),
+            Some("user.name+tag@sub.example.co.uk")
+        );
+        assert!(safe_email("bad@host").is_none());
+        assert!(safe_email("a@b.c?subject=evil").is_none());
+        assert!(safe_email("mailto:a@b.com").is_none());
+        assert!(safe_email("..dot@example.com").is_none());
+
+        assert_eq!(wrap_in_quotes("hello"), "\"hello\"");
+        assert_eq!(wrap_in_code("let x = 1;"), "`let x = 1;`");
+        assert_eq!(wrap_in_code("a\nb"), "```\na\nb\n```");
+        assert_eq!(wrap_in_code("```rust```"), "````\n```rust```\n````");
     }
 }

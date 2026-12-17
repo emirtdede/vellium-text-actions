@@ -254,3 +254,44 @@ installer-val-reserved-device = הנתיב לא יכול להכיל שמות ה�
 installer-val-system-dir = לא ניתן להשתמש בתיקיות מערכת כיעד התקנה.
 installer-val-subfolder = בחר תת-תיקייה ייעודית במקום שורש הכונן.
 installer-val-reparse = יעד ההתקנה לא יכול לעבור דרך קישור סמלי או צומת תיקייה.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = הטקסט שנבחר נוסף ללוח.
+panel-append-clipboard = הוסף ללוח
+panel-append-clipboard-radial =
+    הוסף
+    ללוח
+panel-send-email = שלח אימייל
+panel-send-email-radial =
+    שלח
+    אימייל
+panel-wrap-quotes = הקף במירכאות
+panel-wrap-quotes-radial =
+    הקף
+    במירכאות
+panel-wrap-code = הקף כקוד
+panel-wrap-code-radial =
+    הקף
+    כקוד
+settings-field-accent = צבע הדגשה
+settings-field-more = כפתור עוד
+accent-system = ברירת מחדל של המערכת
+settings-more-none = ללא (0) · התאמה אישית
+settings-more-all = הכול ({ $total }) · התאמה אישית
+settings-more-selected = { $count } נבחרו · { $first }
+accent-picker-title = צבע הדגשה
+accent-picker-heading = צבע הדגשה
+accent-picker-system = צבע המערכת
+accent-picker-presets = צבעים מוכנים
+accent-picker-apply = החל
+accent-picker-hint = הזן קוד #RRGGBB או בחר מהפלטה
+accent-picker-invalid = קוד צבע לא תקין · דוגמה: #0078D4
+accent-picker-status-system = משתמש בצבע המערכת של Windows
+more-picker-title = אפשרויות עוד
+more-picker-heading = עוד ({ $count }/{ $total })
+more-picker-smart-badge = חכם
+more-picker-hint-empty = בחר לפחות אפשרות אחת כדי להציג את התפריט
+more-picker-hint-default = פריטים חכמים מופיעים רק בטקסט מתאים · Alt+↑↓ לסידור
+more-item-quick-calc = חישוב מהיר (= תוצאה)
+more-item-transform = תפריט המרה
+more-item-stats = ספירת מילים ותווים

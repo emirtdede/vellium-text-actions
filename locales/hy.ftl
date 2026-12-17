@@ -254,3 +254,44 @@ installer-val-reserved-device = Տեղադրման պանակը չի կարող 
 installer-val-system-dir = Համակարգային պանակները չեն կարող օգտագործվել տեղադրման համար։
 installer-val-subfolder = Սկավառակի արմատի փոխարեն ընտրեք ծրագրի առանձին ենթապանակ։
 installer-val-reparse = Տեղադրման ուղին չի կարող անցնել խորհրդանշական հղումով կամ պանակի միացումով։
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Ընտրված տեքստը ավելացվեց սեղմատախտակին։
+panel-append-clipboard = Ավելացնել սեղմատախտակին
+panel-append-clipboard-radial =
+    Ավելացնել
+    պահոցին
+panel-send-email = Ուղարկել էլ. փոստ
+panel-send-email-radial =
+    Ուղարկել
+    նամակ
+panel-wrap-quotes = Առնել չակերտների մեջ
+panel-wrap-quotes-radial =
+    Չակերտ.
+    մեջ
+panel-wrap-code = Ձևավորել որպես կոդ
+panel-wrap-code-radial =
+    Որպես
+    կոդ
+settings-field-accent = Շեշտադրման գույն
+settings-field-more = Ավելին կոճակ
+accent-system = Համակարգային
+settings-more-none = Ոչ մեկը (0) · Կարգավորել
+settings-more-all = Բոլորը ({ $total }) · Կարգավորել
+settings-more-selected = Ընտրված է { $count } · { $first }
+accent-picker-title = Շեշտադրման գույն
+accent-picker-heading = Շեշտադրման գույն
+accent-picker-system = Համակարգի գույն
+accent-picker-presets = Պատրաստի գույներ
+accent-picker-apply = Կիրառել
+accent-picker-hint = Մուտքագրեք #RRGGBB կոդ կամ ընտրեք ներկապնակից
+accent-picker-invalid = Անվավեր գույնի կոդ · Օրինակ՝ #0078D4
+accent-picker-status-system = Օգտագործվում է Windows համակարգային գույնը
+more-picker-title = Ավելին ընտրանքներ
+more-picker-heading = Ավելին ({ $count }/{ $total })
+more-picker-smart-badge = Խելացի
+more-picker-hint-empty = Մենյուն ցուցադրելու համար ընտրեք առնվազն 1 տարր
+more-picker-hint-default = Խելացի տարրերը երևում են միայն համապատասխան տեքստում · Alt+↑↓ կարգ
+more-item-quick-calc = Արագ հաշվարկ (= արդյունք)
+more-item-transform = Փոխակերպման մենյու
+more-item-stats = Բառերի և նիշերի քանակ

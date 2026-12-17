@@ -815,7 +815,27 @@ impl Glass {
                     wp.hub_rim
                 });
                 dc.DrawEllipse(&hub, &brush, 1.0, None);
-                if let Some(active) = hub_active {
+                if should_draw_hub_emblem(crate::menu::Preference::Size.get(), hub_active.is_some())
+                {
+                    let emblem = if hub_confirmed {
+                        confirmed_ink
+                    } else if high_contrast || hub_active.is_some() {
+                        ink_enabled
+                    } else {
+                        ts.emblem_ink
+                    };
+                    let k = (hub_r * 0.92 / 12.0).clamp(0.45, 20.0 / 19.0);
+                    draw_app_emblem(
+                        dc,
+                        &brush,
+                        &self.stroke_round,
+                        center.X - 12.0 * k,
+                        center.Y - 12.0 * k,
+                        k,
+                        1.35,
+                        emblem,
+                    );
+                } else if let Some(active) = hub_active {
                     let confirmed = active == Action::Copy && toolbar.copied_until.is_some();
                     brush.SetColor(&if confirmed {
                         confirmed_ink
@@ -837,23 +857,6 @@ impl Glass {
                             DWRITE_MEASURING_MODE_NATURAL,
                         );
                     });
-                } else {
-                    let emblem = if high_contrast {
-                        ink_enabled
-                    } else {
-                        ts.emblem_ink
-                    };
-                    let k = 20.0 / 19.0;
-                    draw_app_emblem(
-                        dc,
-                        &brush,
-                        &self.stroke_round,
-                        center.X - 12.0 * k,
-                        center.Y - 12.0 * k,
-                        k,
-                        1.5,
-                        emblem,
-                    );
                 }
             }
             let wheel_label_w = if wheel_mode {
@@ -1018,6 +1021,10 @@ impl Glass {
         }
         Ok(())
     }
+}
+
+pub(crate) const fn should_draw_hub_emblem(size_preset: usize, has_active: bool) -> bool {
+    size_preset == 4 || !has_active
 }
 
 fn create_d3d11_device() -> Result<ID3D11Device> {
@@ -1879,6 +1886,52 @@ mod tests {
                 "subwheel label box {chord:.1} exceeded inner chord {avail_chord:.1} for count={count}"
             );
         }
+    }
+
+    #[test]
+    fn custom_accent_colors_meet_wcag_aa_contrast_across_all_themes_and_backdrops() {
+        let dark_desktop = rgba(0.0, 0.0, 0.0, 1.0);
+        let light_desktop = rgba(1.0, 1.0, 1.0, 1.0);
+        let accents = crate::menu::PRESET_ACCENTS.into_iter().chain([
+            (0, 0, 0),
+            (255, 255, 255),
+            (255, 255, 0),
+            (0, 255, 0),
+            (255, 0, 255),
+        ]);
+        for rgb in accents {
+            for theme in 0..=5_usize {
+                for light in [false, true] {
+                    for use_backdrop in [false, true] {
+                        let ts = crate::ui_common::resolve_theme_surface_with_accent(
+                            theme,
+                            light,
+                            use_backdrop,
+                            Some(rgb),
+                        );
+                        for desktop in [dark_desktop, light_desktop] {
+                            let hover = blend_over(ts.hover, desktop);
+                            assert!(
+                                contrast_ratio(ts.active_ink, hover) >= 4.5,
+                                "custom accent {rgb:?} hover contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                                contrast_ratio(ts.active_ink, hover)
+                            );
+                            let hub_hover = blend_over(ts.hub_hover, desktop);
+                            assert!(
+                                contrast_ratio(ts.active_ink, hub_hover) >= 4.5,
+                                "custom accent {rgb:?} hub_hover contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
+                                contrast_ratio(ts.active_ink, hub_hover)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        assert!(should_draw_hub_emblem(4, true));
+        assert!(should_draw_hub_emblem(4, false));
+        assert!(!should_draw_hub_emblem(0, true));
+        assert!(!should_draw_hub_emblem(1, true));
+        assert!(should_draw_hub_emblem(0, false));
     }
 
     #[test]

@@ -254,3 +254,44 @@ installer-val-reserved-device = 경로에 예약된 Windows 장치 이름을 포
 installer-val-system-dir = 시스템 디렉터리는 설치 대상으로 사용할 수 없습니다.
 installer-val-subfolder = 드라이브 루트 대신 전용 하위 폴더를 선택하세요.
 installer-val-reparse = 설치 대상은 심볼릭 링크나 디렉터리 정션을 통과할 수 없습니다.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = 선택한 텍스트가 클립보드에 추가되었습니다.
+panel-append-clipboard = 클립보드에 추가
+panel-append-clipboard-radial =
+    클립보드
+    추가
+panel-send-email = 이메일 보내기
+panel-send-email-radial =
+    이메일
+    보내기
+panel-wrap-quotes = 따옴표로 감싸기
+panel-wrap-quotes-radial =
+    따옴표
+    감싸기
+panel-wrap-code = 코드로 감싸기
+panel-wrap-code-radial =
+    코드
+    감싸기
+settings-field-accent = 강조 색상
+settings-field-more = 더보기 버튼
+accent-system = 시스템 기본값
+settings-more-none = 없음 (0) · 사용자 지정
+settings-more-all = 모두 ({ $total }) · 사용자 지정
+settings-more-selected = { $count }개 선택 · { $first }
+accent-picker-title = 강조 색상
+accent-picker-heading = 강조 색상
+accent-picker-system = 시스템 색상
+accent-picker-presets = 기본 색상
+accent-picker-apply = 적용
+accent-picker-hint = #RRGGBB 코드를 입력하거나 팔레트에서 선택하세요
+accent-picker-invalid = 잘못된 색상 코드 · 예: #0078D4
+accent-picker-status-system = Windows 시스템 색상 사용 중
+more-picker-title = 더보기 옵션
+more-picker-heading = 더보기 ({ $count }/{ $total })
+more-picker-smart-badge = 자동 감지
+more-picker-hint-empty = 메뉴를 표시하려면 1개 이상 선택하세요
+more-picker-hint-default = 자동 감지 항목은 일치하는 텍스트에서만 표시됩니다 · Alt+↑↓ 정렬
+more-item-quick-calc = 빠른 계산 (= 결과)
+more-item-transform = 변환 메뉴
+more-item-stats = 단어 및 글자 수

@@ -270,3 +270,44 @@ installer-val-reserved-device = Inštalačný priečinok nesmie obsahovať vyhra
 installer-val-system-dir = Systémové priečinky nemožno použiť ako cieľ inštalácie.
 installer-val-subfolder = Namiesto koreňového priečinka disku vyberte vyhradený podpriečinok aplikácie.
 installer-val-reparse = Cieľ inštalácie nesmie prechádzať cez symbolický odkaz alebo prepojenie priečinkov.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Vybraný text bol pridaný do schránky.
+panel-append-clipboard = Pridať do schránky
+panel-append-clipboard-radial =
+    Pridať do
+    schránky
+panel-send-email = Odoslať e-mail
+panel-send-email-radial =
+    Odoslať
+    e-mail
+panel-wrap-quotes = Ohraničiť úvodzovkami
+panel-wrap-quotes-radial =
+    Ohraničiť
+    úvodzov.
+panel-wrap-code = Ohraničiť ako kód
+panel-wrap-code-radial =
+    Ohraničiť
+    ako kód
+settings-field-accent = Farba zvýraznenia
+settings-field-more = Tlačidlo Viac
+accent-system = Predvolená systémová
+settings-more-none = Žiadne (0) · Prispôsobiť
+settings-more-all = Všetky ({ $total }) · Prispôsobiť
+settings-more-selected = Vybrané { $count } · { $first }
+accent-picker-title = Farba zvýraznenia
+accent-picker-heading = Farba zvýraznenia
+accent-picker-system = Farba systému
+accent-picker-presets = Predvolené farby
+accent-picker-apply = Použiť
+accent-picker-hint = Zadajte kód #RRGGBB alebo vyberte z palety
+accent-picker-invalid = Neplatný kód farby · Príklad: #0078D4
+accent-picker-status-system = Používa sa systémová farba Windows
+more-picker-title = Možnosti tlačidla Viac
+more-picker-heading = Viac ({ $count }/{ $total })
+more-picker-smart-badge = Chytré
+more-picker-hint-empty = Vyberte aspoň 1 možnosť na zobrazenie ponuky
+more-picker-hint-default = Chytré položky sa zobrazia len pri zhodnom texte · Alt+↑↓ poradie
+more-item-quick-calc = Rýchly výpočet (= výsledok)
+more-item-transform = Ponuka Previesť
+more-item-stats = Počet slov a znakov

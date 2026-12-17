@@ -263,3 +263,44 @@ installer-val-reserved-device = La carpeta d'instal·lació no pot contenir noms
 installer-val-system-dir = Les carpetes del sistema no es poden usar com a destinació d'instal·lació.
 installer-val-subfolder = Trieu una subcarpeta dedicada en lloc de l'arrel d'una unitat.
 installer-val-reparse = La destinació d'instal·lació no pot travessar enllaços simbòlics ni punts d'unió.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = S'ha afegit el text seleccionat al porta-retalls.
+panel-append-clipboard = Afegeix al porta-retalls
+panel-append-clipboard-radial =
+    Afegeix al
+    porta-ret.
+panel-send-email = Envia un correu
+panel-send-email-radial =
+    Envia
+    correu
+panel-wrap-quotes = Posa entre cometes
+panel-wrap-quotes-radial =
+    Entre
+    cometes
+panel-wrap-code = Posa com a codi
+panel-wrap-code-radial =
+    Com a
+    codi
+settings-field-accent = Color d'accentuació
+settings-field-more = Botó Més
+accent-system = Valor del sistema
+settings-more-none = Cap (0) · Personalitza
+settings-more-all = Tots ({ $total }) · Personalitza
+settings-more-selected = { $count } seleccionats · { $first }
+accent-picker-title = Color d'accentuació
+accent-picker-heading = Color d'accentuació
+accent-picker-system = Color del sistema
+accent-picker-presets = Colors predefinits
+accent-picker-apply = Aplica
+accent-picker-hint = Introdueix un codi #RRGGBB o tria de la paleta
+accent-picker-invalid = Codi de color no vàlid · Exemple: #0078D4
+accent-picker-status-system = S'utilitza el color del sistema de Windows
+more-picker-title = Opcions de Més
+more-picker-heading = Més ({ $count }/{ $total })
+more-picker-smart-badge = Intel·ligent
+more-picker-hint-empty = Selecciona almenys 1 opció per mostrar el menú
+more-picker-hint-default = Els elements intel·ligents apareixen en text coincident · Alt+↑↓ ordre
+more-item-quick-calc = Càlcul ràpid (= resultat)
+more-item-transform = Menú Transforma
+more-item-stats = Recompte de paraules i caràcters

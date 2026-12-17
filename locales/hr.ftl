@@ -269,3 +269,44 @@ installer-val-reserved-device = Mapa instalacije ne može sadržavati rezerviran
 installer-val-system-dir = Sistemske mape ne mogu se koristiti kao odredište instalacije.
 installer-val-subfolder = Odaberite posebnu podmapu aplikacije umjesto korijena pogona.
 installer-val-reparse = Odredište instalacije ne smije prolaziti kroz simboličku vezu ili spojnicu direktorija.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Odabrani tekst dodan je u međuspremnik.
+panel-append-clipboard = Dodaj u međuspremnik
+panel-append-clipboard-radial =
+    Dodaj u
+    međuspr.
+panel-send-email = Pošalji e-poštu
+panel-send-email-radial =
+    Pošalji
+    e-poštu
+panel-wrap-quotes = Stavi u navodnike
+panel-wrap-quotes-radial =
+    Stavi u
+    navodnike
+panel-wrap-code = Stavi u kôd
+panel-wrap-code-radial =
+    Stavi u
+    kôd
+settings-field-accent = Boja naglaska
+settings-field-more = Gumb Više
+accent-system = Zadano sustava
+settings-more-none = Ništa (0) · Prilagodi
+settings-more-all = Sve ({ $total }) · Prilagodi
+settings-more-selected = Odabrano { $count } · { $first }
+accent-picker-title = Boja naglaska
+accent-picker-heading = Boja naglaska
+accent-picker-system = Boja sustava
+accent-picker-presets = Unaprijed zadane boje
+accent-picker-apply = Primijeni
+accent-picker-hint = Unesite #RRGGBB kôd ili odaberite iz palete
+accent-picker-invalid = Neispravan kôd boje · Primjer: #0078D4
+accent-picker-status-system = Koristi se sistemska boja sustava Windows
+more-picker-title = Mogućnosti gumba Više
+more-picker-heading = Više ({ $count }/{ $total })
+more-picker-smart-badge = Pametno
+more-picker-hint-empty = Odaberite barem 1 opciju za prikaz izbornika
+more-picker-hint-default = Pametne stavke pojavljuju se samo uz odgovarajući tekst · Alt+↑↓ redoslijed
+more-item-quick-calc = Brzi izračun (= rezultat)
+more-item-transform = Izbornik Pretvori
+more-item-stats = Broj riječi i znakova

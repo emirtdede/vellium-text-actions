@@ -254,3 +254,44 @@ installer-val-reserved-device = Đường dẫn không được chứa tên thi�
 installer-val-system-dir = Không thể dùng thư mục hệ thống làm đích cài đặt.
 installer-val-subfolder = Hãy chọn một thư mục con riêng thay vì thư mục gốc ổ đĩa.
 installer-val-reparse = Đích cài đặt không được đi qua liên kết tượng trưng hoặc điểm nối thư mục.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Đã nối văn bản đã chọn vào bảng nhớ tạm.
+panel-append-clipboard = Nối vào bảng nhớ tạm
+panel-append-clipboard-radial =
+    Nối vào
+    bộ nhớ tạm
+panel-send-email = Gửi email
+panel-send-email-radial =
+    Gửi
+    email
+panel-wrap-quotes = Bọc trong dấu ngoặc kép
+panel-wrap-quotes-radial =
+    Bọc ngoặc
+    kép
+panel-wrap-code = Bọc dạng mã
+panel-wrap-code-radial =
+    Bọc
+    dạng mã
+settings-field-accent = Màu nhấn
+settings-field-more = Nút Thêm
+accent-system = Mặc định hệ thống
+settings-more-none = Không có (0) · Tùy chỉnh
+settings-more-all = Tất cả ({ $total }) · Tùy chỉnh
+settings-more-selected = Đã chọn { $count } · { $first }
+accent-picker-title = Màu nhấn
+accent-picker-heading = Màu nhấn
+accent-picker-system = Màu hệ thống
+accent-picker-presets = Màu có sẵn
+accent-picker-apply = Áp dụng
+accent-picker-hint = Nhập mã màu #RRGGBB hoặc chọn từ bảng màu
+accent-picker-invalid = Mã màu không hợp lệ · Ví dụ: #0078D4
+accent-picker-status-system = Đang dùng màu hệ thống Windows
+more-picker-title = Tùy chọn Thêm
+more-picker-heading = Thêm ({ $count }/{ $total })
+more-picker-smart-badge = Thông minh
+more-picker-hint-empty = Chọn ít nhất 1 mục để hiển thị menu
+more-picker-hint-default = Mục thông minh chỉ hiện khi văn bản khớp · Alt+↑↓ sắp xếp
+more-item-quick-calc = Tính nhanh (= kết quả)
+more-item-transform = Menu Chuyển đổi
+more-item-stats = Số từ và ký tự

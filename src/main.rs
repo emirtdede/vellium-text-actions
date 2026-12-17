@@ -51,10 +51,12 @@ fn enqueue(source: HWND, allow_caret: bool) {
 }
 
 mod about;
+mod accent_picker;
 mod i18n;
 mod installer;
 mod language_picker;
 mod menu;
+mod more_picker;
 mod settings;
 mod text;
 mod toolbar;
@@ -1737,7 +1739,7 @@ unsafe fn snapshot_clipboard(hwnd: HWND) -> ClipboardSnapshot {
     }
 }
 
-unsafe fn read_clipboard_text(hwnd: HWND) -> Option<Vec<u16>> {
+pub(crate) unsafe fn read_clipboard_text(hwnd: HWND) -> Option<Vec<u16>> {
     // SAFETY: Reads CF_UNICODETEXT into an owned Vec<u16> while the clipboard lock is held.
     // Returns None if the clipboard payload exceeds 2M UTF-16 units (~4 MB) rather than truncating.
     unsafe {

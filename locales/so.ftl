@@ -254,3 +254,44 @@ installer-val-reserved-device = Galka rakibiddu ma yeelan karo magacyo qalab oo 
 installer-val-system-dir = Galalka nidaamka looma isticmaali karo meel rakibid.
 installer-val-subfolder = Dooro gal hoosaad u gaar ah barnaamijka halkii aad ka dooran lahayd xididka diska.
 installer-val-reparse = Meesha rakibiddu ma mari karto xiriiriye astaan ah ama isku-xirka galka.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Qoraalka la doortay waxaa lagu daray clipboard-ka.
+panel-append-clipboard = Ku dar clipboard-ka
+panel-append-clipboard-radial =
+    Ku dar
+    clipboard
+panel-send-email = Dir iimayl
+panel-send-email-radial =
+    Dir
+    iimayl
+panel-wrap-quotes = Geli calaamadaha xigashada
+panel-wrap-quotes-radial =
+    Geli
+    xigasho
+panel-wrap-code = Geli qaab koodh
+panel-wrap-code-radial =
+    Geli
+    koodh
+settings-field-accent = Midabka muujinta
+settings-field-more = Badhanka Dheeraad
+accent-system = Midabka nidaamka
+settings-more-none = Midna (0) · Habee
+settings-more-all = Dhammaan ({ $total }) · Habee
+settings-more-selected = { $count } la doortay · { $first }
+accent-picker-title = Midabka muujinta
+accent-picker-heading = Midabka muujinta
+accent-picker-system = Midabka nidaamka
+accent-picker-presets = Midabyada diyaarka ah
+accent-picker-apply = Codso
+accent-picker-hint = Geli koodhka #RRGGBB ama ka dooro saxanka
+accent-picker-invalid = Koodhka midabku waa khalad · Tusaale: #0078D4
+accent-picker-status-system = Waxaa la adeegsanayaa midabka nidaamka Windows
+more-picker-title = Ikhtiyaarrada Dheeraad
+more-picker-heading = Dheeraad ({ $count }/{ $total })
+more-picker-smart-badge = Caqli leh
+more-picker-hint-empty = Dooro ugu yaraan 1 ikhtiyaar si liisku u muuqdo
+more-picker-hint-default = Walxaha caqliga leh waxay muuqdaan marka qoraalku iswaafaqo · Alt+↑↓ habee
+more-item-quick-calc = Xisaabin degdeg ah (= natiijo)
+more-item-transform = Liiska Beddelka
+more-item-stats = Tirada ereyada iyo xarfaha

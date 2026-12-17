@@ -254,3 +254,44 @@ installer-val-reserved-device = Churana q'ipiqa Windows waqaychasqa llamk'ana su
 installer-val-system-dir = Llikacha q'ipikunaqa mana churana chayanapaq llamk'achikuyta atinchu.
 installer-val-subfolder = Disko saphinpa rantinpi ruwanap sapanchasqa ukhun q'ipinta akllay.
 installer-val-reparse = Churana chayanaqa mana sanancha t'inkinta nitaq q'ipi tinkinanta puriyta atinchu.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Akllasqa qillqa portapapelesman yapasqañam.
+panel-append-clipboard = Portapapelesman yapay
+panel-append-clipboard-radial =
+    Portapap.
+    yapay
+panel-send-email = Chaskita kachay
+panel-send-email-radial =
+    Chaskita
+    kachay
+panel-wrap-quotes = Comillawan qatay
+panel-wrap-quotes-radial =
+    Comilla
+    ukupi
+panel-wrap-code = Códigowan qatay
+panel-wrap-code-radial =
+    Código
+    ukupi
+settings-field-accent = Aksentu llimp'i
+settings-field-more = Aswan ñit'ina
+accent-system = Sistemapa kaqnin
+settings-more-none = Mana ima (0) · Wakichiy
+settings-more-all = Llapallan ({ $total }) · Wakichiy
+settings-more-selected = { $count } akllasqa · { $first }
+accent-picker-title = Aksentu llimp'i
+accent-picker-heading = Aksentu llimp'i
+accent-picker-system = Sistema llimp'i
+accent-picker-presets = Wakichisqa llimp'ikuna
+accent-picker-apply = Churay
+accent-picker-hint = #RRGGBB códigota qillqay utaq paletamanta akllay
+accent-picker-invalid = Mana allin llimp'i código · Qallariy: #0078D4
+accent-picker-status-system = Windows sistema llimp'i llamk'achkan
+more-picker-title = Aswan akllanakuna
+more-picker-heading = Aswan ({ $count }/{ $total })
+more-picker-smart-badge = Yachaysapa
+more-picker-hint-empty = Menú rikuchinapaq huk akllanallatapas akllay
+more-picker-hint-default = Yachaysapa kaqkunaqa tupaq qillqallapi rikurin · Alt+↑↓ allichay
+more-item-quick-calc = Utqay yupay (= lluqsiynin)
+more-item-transform = Tikray menú
+more-item-stats = Simikuna qillqakuna yupay

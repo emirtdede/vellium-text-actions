@@ -263,3 +263,44 @@ installer-val-reserved-device = Njia haiwezi kuwa na majina yaliyohifadhiwa ya v
 installer-val-system-dir = Folda za mfumo haziwezi kutumika kama lengo la usakinishaji.
 installer-val-subfolder = Chagua folda ndogo maalum badala ya mzizi wa kiendeshi.
 installer-val-reparse = Lengo la usakinishaji haliwezi kupitia kiungo cha ishara au kiunganishi cha folda.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Maandishi yaliyochaguliwa yameongezwa kwenye ubao wa kunakili.
+panel-append-clipboard = Ongeza kwenye ubao wa kunakili
+panel-append-clipboard-radial =
+    Ongeza
+    ubao nak.
+panel-send-email = Tuma barua pepe
+panel-send-email-radial =
+    Tuma
+    barua
+panel-wrap-quotes = Weka katika alama za nukuu
+panel-wrap-quotes-radial =
+    Weka
+    nukuu
+panel-wrap-code = Weka kama msimbo
+panel-wrap-code-radial =
+    Weka
+    msimbo
+settings-field-accent = Rangi ya lafudhi
+settings-field-more = Kitufe cha Zaidi
+accent-system = Chaguo-msingi la mfumo
+settings-more-none = Hakuna (0) · Binafsisha
+settings-more-all = Zote ({ $total }) · Binafsisha
+settings-more-selected = { $count } zimechaguliwa · { $first }
+accent-picker-title = Rangi ya lafudhi
+accent-picker-heading = Rangi ya lafudhi
+accent-picker-system = Rangi ya mfumo
+accent-picker-presets = Rangi zilizotayarishwa
+accent-picker-apply = Tumia
+accent-picker-hint = Weka msimbo #RRGGBB au chagua kutoka kwenye paleti
+accent-picker-invalid = Msimbo wa rangi si sahihi · Mfano: #0078D4
+accent-picker-status-system = Inatumia rangi ya mfumo wa Windows
+more-picker-title = Chaguo za Zaidi
+more-picker-heading = Zaidi ({ $count }/{ $total })
+more-picker-smart-badge = Mahiri
+more-picker-hint-empty = Chagua angalau chaguo 1 ili kuonyesha menyu
+more-picker-hint-default = Vipengee mahiri huonekana tu kwa maandishi yanayolingana · Alt+↑↓ panga
+more-item-quick-calc = Hesabu ya haraka (= tokeo)
+more-item-transform = Menyu ya Badilisha
+more-item-stats = Idadi ya maneno na herufi

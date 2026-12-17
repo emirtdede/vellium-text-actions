@@ -257,3 +257,44 @@ installer-val-reserved-device = Sökvägen får inte innehålla reserverade Wind
 installer-val-system-dir = Systemkataloger kan inte användas som installationsmål.
 installer-val-subfolder = Välj en egen programundermapp i stället för enhetsroten.
 installer-val-reparse = Installationsmålet får inte passera en symbolisk länk eller mappkoppling.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Markerad text lades till i urklipp.
+panel-append-clipboard = Lägg till i urklipp
+panel-append-clipboard-radial =
+    Lägg till
+    i urklipp
+panel-send-email = Skicka e-post
+panel-send-email-radial =
+    Skicka
+    e-post
+panel-wrap-quotes = Omge med citattecken
+panel-wrap-quotes-radial =
+    Omge med
+    citat
+panel-wrap-code = Omge som kod
+panel-wrap-code-radial =
+    Omge
+    som kod
+settings-field-accent = Accentfärg
+settings-field-more = Knappen Mer
+accent-system = Systemstandard
+settings-more-none = Ingen (0) · Anpassa
+settings-more-all = Alla ({ $total }) · Anpassa
+settings-more-selected = { $count } valda · { $first }
+accent-picker-title = Accentfärg
+accent-picker-heading = Accentfärg
+accent-picker-system = Systemfärg
+accent-picker-presets = Förvalda färger
+accent-picker-apply = Tillämpa
+accent-picker-hint = Ange en #RRGGBB-kod eller välj från paletten
+accent-picker-invalid = Ogiltig färgkod · Exempel: #0078D4
+accent-picker-status-system = Använder Windows systemfärg
+more-picker-title = Fler alternativ
+more-picker-heading = Mer ({ $count }/{ $total })
+more-picker-smart-badge = Kontext
+more-picker-hint-empty = Välj minst 1 alternativ för att visa menyn
+more-picker-hint-default = Kontextval visas bara för matchande text · Alt+↑↓ ordning
+more-item-quick-calc = Snabbberäkning (= resultat)
+more-item-transform = Omvandla-meny
+more-item-stats = Antal ord och tecken

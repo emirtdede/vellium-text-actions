@@ -1,14 +1,14 @@
 //! The notification-area icon opens one native settings window.
 use super::{
-    i18n, language_picker,
+    accent_picker, i18n, language_picker,
     menu::{self, Preference},
-    text,
+    more_picker, text,
     toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
     transform_picker,
     ui_common::{
         DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, create_bgra_dc_target,
-        create_round_stroke_style, on_circle, resolve_theme_surface, rgba_u8 as rgba,
-        sector_angles,
+        create_round_stroke_style, draw_app_emblem, on_circle, release_capture_if_owned,
+        resolve_theme_surface, rgba_u8 as rgba, sector_angles,
     },
 };
 use fluent_bundle::FluentValue;
@@ -32,9 +32,9 @@ use windows::{
             },
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                EnableWindow, GetFocus, IsWindowEnabled, SetFocus, TME_LEAVE, TRACKMOUSEEVENT,
-                TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
-                VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
+                EnableWindow, GetFocus, IsWindowEnabled, SetCapture, SetFocus, TME_LEAVE,
+                TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME,
+                VK_LEFT, VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
             },
             Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::*,
@@ -48,22 +48,31 @@ const TRANSFORM_CHANGED: u32 = WM_APP + 12;
 const REBUILD_UI: u32 = WM_APP + 13;
 const STARTUP_SYNC: u32 = WM_APP + 14;
 const LANGUAGE_SELECTED: u32 = WM_APP + 16;
+const ACCENT_CHANGED: u32 = WM_APP + 18;
+const MORE_CHANGED: u32 = WM_APP + 19;
 
 const fn is_combo_id(id: usize) -> bool {
     matches!(id, 100 | 102..=106)
 }
 
 const fn is_picker_id(id: usize) -> bool {
-    matches!(id, 101 | 107)
+    matches!(id, 101 | 107 | 108 | 109)
 }
+const ID_ACCENT: usize = 108;
+const ID_MORE: usize = 109;
 const ID_ENABLED: usize = 310;
 const ID_STARTUP: usize = 311;
 const ID_RESTORE: usize = 312;
 const ID_ABOUT: usize = 313;
 const ID_EXIT: usize = 314;
-const SETTINGS_STYLE: WINDOW_STYLE = WINDOW_STYLE(
-    WS_OVERLAPPED.0 | WS_CAPTION.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0,
-);
+const SETTINGS_STYLE: WINDOW_STYLE =
+    WINDOW_STYLE(WS_POPUP.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CaptionBtn {
+    Minimize,
+    Close,
+}
 
 thread_local! {
     static WINDOW: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
@@ -75,18 +84,21 @@ thread_local! {
     static PREVIEW_BG: Cell<usize> = const { Cell::new(0) };
     static SWATCH_HOVER: Cell<Option<usize>> = const { Cell::new(None) };
     static SWATCH_TIP: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
+    static CAPTION_HOVER: Cell<Option<CaptionBtn>> = const { Cell::new(None) };
+    static CAPTION_PRESSED: Cell<Option<CaptionBtn>> = const { Cell::new(None) };
 }
 
-// Win32 SS_OWNERDRAW, SS_RIGHT, and SS_NOTIFY styles for static child controls.
+// Logical window bounds (seamless custom AMOLED titlebar + 5 rounded section cards).
 const WIDTH: i32 = 680;
-const HEIGHT: i32 = 782;
-const SECTIONS: [(i32, i32, i32, i32); 6] = [
-    (16, 12, 664, 54),
-    (16, 64, 334, 314),
-    (346, 64, 664, 314),
-    (16, 324, 664, 426),
-    (16, 436, 664, 676),
-    (16, 686, 664, 770),
+const HEIGHT: i32 = 816;
+const TITLEBAR_H: i32 = 38;
+const CAPTION_BTN_W: f32 = 46.0;
+const SECTIONS: [(i32, i32, i32, i32); 5] = [
+    (16, 46, 334, 348),
+    (346, 46, 664, 348),
+    (16, 358, 664, 460),
+    (16, 470, 664, 710),
+    (16, 720, 664, 804),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,16 +111,98 @@ struct FooterControlRects {
 }
 
 const fn footer_control_rects() -> FooterControlRects {
-    // Inside SECTIONS[5] = (16, 686, 664, 770) with 16 DIP side / 9 DIP vertical padding:
+    // Inside SECTIONS[4] = (16, 720, 664, 804) with 16 DIP side / 9 DIP vertical padding:
     // Row 1: 2 equal-width toggle buttons spanning 32..648 (303 + 10 + 303 = 616).
     // Row 2: 3 equal-width action buttons spanning 32..648 (198 + 11 + 198 + 11 + 198 = 616).
     // Both rows share identical 29 DIP height with 8 DIP vertical gap (9 + 29 + 8 + 29 + 9 = 84).
     FooterControlRects {
-        enabled: (32, 695, 303, 29),
-        startup: (345, 695, 303, 29),
-        restore: (32, 732, 198, 29),
-        about: (241, 732, 198, 29),
-        exit: (450, 732, 198, 29),
+        enabled: (32, 729, 303, 29),
+        startup: (345, 729, 303, 29),
+        restore: (32, 766, 198, 29),
+        about: (241, 766, 198, 29),
+        exit: (450, 766, 198, 29),
+    }
+}
+
+struct TitlebarLayout {
+    emblem_x: f32,
+    emblem_y: f32,
+    emblem_k: f32,
+    title: D2D_RECT_F,
+    auto_saved: D2D_RECT_F,
+    divider_x: f32,
+    minimize: D2D_RECT_F,
+    close: D2D_RECT_F,
+}
+
+fn titlebar_layout(width: f32, scale: f32, rtl: bool) -> TitlebarLayout {
+    let h = TITLEBAR_H as f32 * scale;
+    let btn_w = CAPTION_BTN_W * scale;
+    let emblem_size = 18.0 * scale;
+    let emblem_k = emblem_size / 24.0;
+    let emblem_y = (h - emblem_size) * 0.5;
+    if rtl {
+        let close = d2d_rect(0.0, 0.0, btn_w, h);
+        let minimize = d2d_rect(btn_w, 0.0, btn_w * 2.0, h);
+        let divider_x = btn_w * 2.0 + 10.0 * scale;
+        let auto_saved = d2d_rect(divider_x + 10.0 * scale, 0.0, divider_x + 198.0 * scale, h);
+        let emblem_x = width - 16.0 * scale - emblem_size;
+        let title = d2d_rect(
+            auto_saved.right + 8.0 * scale,
+            0.0,
+            emblem_x - 8.0 * scale,
+            h,
+        );
+        TitlebarLayout {
+            emblem_x,
+            emblem_y,
+            emblem_k,
+            title,
+            auto_saved,
+            divider_x,
+            minimize,
+            close,
+        }
+    } else {
+        let close = d2d_rect(width - btn_w, 0.0, width, h);
+        let minimize = d2d_rect(width - btn_w * 2.0, 0.0, width - btn_w, h);
+        let divider_x = minimize.left - 10.0 * scale;
+        let auto_saved = d2d_rect(divider_x - 198.0 * scale, 0.0, divider_x - 10.0 * scale, h);
+        let emblem_x = 16.0 * scale;
+        let title = d2d_rect(
+            emblem_x + emblem_size + 8.0 * scale,
+            0.0,
+            auto_saved.left - 8.0 * scale,
+            h,
+        );
+        TitlebarLayout {
+            emblem_x,
+            emblem_y,
+            emblem_k,
+            title,
+            auto_saved,
+            divider_x,
+            minimize,
+            close,
+        }
+    }
+}
+
+fn rect_contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
+    x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+}
+
+fn titlebar_hit_button(width: f32, scale: f32, rtl: bool, x: f32, y: f32) -> Option<CaptionBtn> {
+    if y < 0.0 || y > TITLEBAR_H as f32 * scale {
+        return None;
+    }
+    let tb = titlebar_layout(width, scale, rtl);
+    if rect_contains(tb.close, x, y) {
+        Some(CaptionBtn::Close)
+    } else if rect_contains(tb.minimize, x, y) {
+        Some(CaptionBtn::Minimize)
+    } else {
+        None
     }
 }
 const PREVIEW_STYLE: WINDOW_STYLE = WINDOW_STYLE(0x000D);
@@ -198,6 +292,45 @@ fn transform_summary() -> String {
 
 fn language_summary() -> String {
     i18n::current_language_button_label(&menu::language_preference())
+}
+
+fn format_accent_summary(custom: Option<(u8, u8, u8)>) -> String {
+    match custom {
+        // Wrap hex code in Unicode LRM so DirectWrite DrawText never flips `#RRGGBB` to `RRGGBB#` in RTL.
+        Some(rgb) => format!("\u{200E}{}\u{200E}", menu::format_hex_color(rgb)),
+        None => i18n::t("accent-system"),
+    }
+}
+
+fn accent_summary() -> String {
+    format_accent_summary(menu::custom_accent_rgb())
+}
+
+fn more_summary() -> String {
+    let selected = menu::selected_more_items();
+    if selected.is_empty() {
+        return i18n::t("settings-more-none");
+    }
+    if selected.len() == menu::MORE_COUNT {
+        return i18n::t_args(
+            "settings-more-all",
+            &[("total", FluentValue::from(menu::MORE_COUNT))],
+        );
+    }
+    let first_name = selected
+        .first()
+        .map_or_else(String::new, |item| i18n::t(item.picker_label_key()));
+    if selected.len() == 1 {
+        first_name
+    } else {
+        i18n::t_args(
+            "settings-more-selected",
+            &[
+                ("count", FluentValue::from(selected.len())),
+                ("first", FluentValue::from(first_name)),
+            ],
+        )
+    }
 }
 
 // Natural ascending order in the Size dropdown mapped to backward-compatible storage IDs:
@@ -527,19 +660,11 @@ fn populate(hwnd: HWND) -> Result<()> {
                 Ok::<HWND, windows::core::Error>(child)
             };
         for (id, key, bounds) in [
-            (400, "settings-section-toolbar", (32, 20, 300, 26)),
-            (401, "settings-section-appearance", (32, 74, 286, 24)),
-            (402, "settings-section-behavior", (362, 74, 286, 24)),
+            (401, "settings-section-appearance", (32, 56, 286, 24)),
+            (402, "settings-section-behavior", (362, 56, 286, 24)),
         ] {
             control(w!("STATIC"), &i18n::t(key), id, WINDOW_STYLE(0), bounds)?;
         }
-        control(
-            w!("STATIC"),
-            &i18n::t("settings-auto-saved"),
-            410,
-            SS_RIGHT_STYLE,
-            (428, 23, 220, 20),
-        )?;
         let mut combo_height_px: Option<i32> = None;
         for (index, &(pref, label_key, choices)) in FIELDS.iter().enumerate() {
             let (column, row) = [
@@ -553,7 +678,7 @@ fn populate(hwnd: HWND) -> Result<()> {
                 (1, 3),
             ][index];
             let x = 32 + 330 * column;
-            let y = 104 + 50 * row;
+            let y = 86 + 50 * row;
             control(
                 w!("STATIC"),
                 &i18n::t(label_key),
@@ -635,17 +760,52 @@ fn populate(hwnd: HWND) -> Result<()> {
             .min(choices.len().saturating_sub(1));
             SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected_index)), None);
         }
+        // Row 5 of Appearance (Accent color) and Behavior (More button).
+        for (column, label_id, label_key, ctrl_id, summary) in [
+            (0, 508, "settings-field-accent", ID_ACCENT, accent_summary()),
+            (1, 509, "settings-field-more", ID_MORE, more_summary()),
+        ] {
+            let x = 32 + 330 * column;
+            let y = 86 + 50 * 4;
+            control(
+                w!("STATIC"),
+                &i18n::t(label_key),
+                label_id,
+                WINDOW_STYLE(0),
+                (x, y, 286, 18),
+            )?;
+            let picker = control(
+                w!("BUTTON"),
+                &summary,
+                ctrl_id,
+                WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
+                (x, y + 19, 286, 26),
+            )?;
+            if let Some(target_h) = combo_height_px {
+                let picker_x = if rtl { WIDTH - x - 286 } else { x };
+                let _ = SetWindowPos(
+                    picker,
+                    None,
+                    px(picker_x),
+                    px(y + 19),
+                    px(286),
+                    target_h,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+            register_tooltip_tool(hwnd, picker, &summary);
+        }
         control(
             w!("STATIC"),
             &i18n::t("settings-section-visible"),
             403,
             WINDOW_STYLE(0),
-            (32, 334, 300, 24),
+            (32, 368, 300, 24),
         )?;
         let check = WS_TABSTOP | WINDOW_STYLE(BS_AUTOCHECKBOX as u32);
         for (index, action) in ACTIONS.into_iter().enumerate() {
             let x = 32 + 156 * (index % 4) as i32;
-            let y = 362 + 28 * (index / 4) as i32;
+            let y = 396 + 28 * (index / 4) as i32;
             let item = control(
                 w!("BUTTON"),
                 &action.label(false),
@@ -661,14 +821,14 @@ fn populate(hwnd: HWND) -> Result<()> {
             &i18n::t("settings-section-preview"),
             404,
             WINDOW_STYLE(0),
-            (32, 446, 260, 24),
+            (32, 480, 260, 24),
         )?;
         control(
             w!("STATIC"),
             &i18n::t("settings-backdrop"),
             411,
             SS_RIGHT_STYLE,
-            (378, 446, 122, 24),
+            (378, 480, 122, 24),
         )?;
         let active_bg = menu::preview_backdrop();
         PREVIEW_BG.with(|slot| slot.set(active_bg));
@@ -678,10 +838,10 @@ fn populate(hwnd: HWND) -> Result<()> {
             &swatch_label,
             301,
             SS_NOTIFY_STYLE | WS_TABSTOP,
-            (508, 446, 140, 24),
+            (508, 480, 140, 24),
         )?;
         register_tooltip_tool(hwnd, swatch_ctrl, &swatch_label);
-        control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 474, 616, 188))?;
+        control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 508, 616, 188))?;
         let footer = footer_control_rects();
         let enabled = control(
             w!("BUTTON"),
@@ -887,11 +1047,15 @@ fn notify_toolbar_theme() {
 fn rebuild(hwnd: HWND) {
     language_picker::close();
     transform_picker::close();
+    accent_picker::close();
+    more_picker::close();
     // SAFETY: Enumerate and destroy only this owned window's controls, replacing their font.
     unsafe {
         destroy_swatch_tooltip();
         HOVERED.with(|slot| slot.set(HWND::default()));
         SWATCH_HOVER.with(|slot| slot.set(None));
+        CAPTION_HOVER.with(|slot| slot.set(None));
+        CAPTION_PRESSED.with(|slot| slot.set(None));
         let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
         release_font();
         let title = menu::wide(&i18n::t("settings-window-title"));
@@ -1056,13 +1220,8 @@ fn system_palette() -> Palette {
 }
 
 fn amoled_palette() -> Palette {
-    // SAFETY: Read Windows accent colors without modifying system state.
-    let (accent_ref, accent_text_ref) = unsafe {
-        (
-            COLORREF(GetSysColor(COLOR_HIGHLIGHT)),
-            COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)),
-        )
-    };
+    let accent_ref = menu::effective_accent_colorref();
+    let accent_text_ref = menu::effective_accent_text_colorref();
     let bg_ref = rgb(0, 0, 0);
     let section_ref = rgb(10, 10, 13);
     let popup_bg_ref = rgb(16, 16, 20);
@@ -1145,6 +1304,13 @@ fn apply_theme(hwnd: HWND) {
         // Selected themes apply exclusively to the preview and the floating toolbar.
         let _ = apply_backdrop(hwnd, DWMSBT_NONE, MARGINS::default());
         let high_contrast = apply_amoled_chrome(hwnd, rgb(30, 30, 36));
+        let corner = DWMWCP_ROUND;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            (&corner as *const DWM_WINDOW_CORNER_PREFERENCE).cast(),
+            size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32,
+        );
         let colors = if high_contrast {
             system_palette()
         } else {
@@ -1222,7 +1388,8 @@ fn current_combo_item_heights(hwnd: HWND) -> (i32, i32) {
 
 struct TextFormats {
     scale: f32,
-    title: IDWriteTextFormat,
+    titlebar: IDWriteTextFormat,
+    titlebar_muted: IDWriteTextFormat,
     heading: IDWriteTextFormat,
     field: IDWriteTextFormat,
     body: IDWriteTextFormat,
@@ -1271,10 +1438,15 @@ impl TextFormats {
         };
         Ok(Self {
             scale,
-            title: make(
-                18.0,
+            titlebar: make(
+                12.5,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
                 DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?,
+            titlebar_muted: make(
+                11.5,
+                DWRITE_FONT_WEIGHT_NORMAL,
+                DWRITE_TEXT_ALIGNMENT_TRAILING,
             )?,
             heading: make(
                 15.5,
@@ -1845,8 +2017,139 @@ fn paint_sections(hwnd: HWND, dc: HDC, bounds: RECT) {
     } else {
         1.0
     };
-    let painted = with_renderer(hwnd, dc, bounds, scale, |renderer, _, _| {
+    let rtl = i18n::is_rtl();
+    let cap_hover = CAPTION_HOVER.with(Cell::get);
+    let cap_pressed = CAPTION_PRESSED.with(Cell::get);
+    let painted = with_renderer(hwnd, dc, bounds, scale, |renderer, width, height| {
         renderer.clear(colors.background);
+
+        // Seamless custom AMOLED titlebar with app emblem, title, "Auto-saved | — ×".
+        let tb = titlebar_layout(width, scale, rtl);
+        // SAFETY: Called strictly inside active Direct2D BeginDraw..EndDraw.
+        unsafe {
+            draw_app_emblem(
+                &renderer.target,
+                &renderer.brush,
+                &renderer.stroke_round,
+                tb.emblem_x,
+                tb.emblem_y,
+                tb.emblem_k,
+                1.2,
+                colors.text,
+            );
+        }
+        i18n::with_wide("settings-window-title", |title_w| {
+            renderer.draw_text(title_w, &renderer.formats.titlebar, tb.title, colors.text);
+        });
+        i18n::with_wide("settings-auto-saved", |saved_w| {
+            renderer.draw_text(
+                saved_w,
+                &renderer.formats.titlebar_muted,
+                tb.auto_saved,
+                colors.muted,
+            );
+        });
+        // Subtle vertical "|" separator between "Auto-saved" and Minimize button.
+        let sep_color = if colors.high_contrast {
+            colors.outline
+        } else {
+            rgba(255, 255, 255, 0.18)
+        };
+        renderer.draw_line(
+            Vector2 {
+                X: tb.divider_x,
+                Y: 11.0 * scale,
+            },
+            Vector2 {
+                X: tb.divider_x,
+                Y: 27.0 * scale,
+            },
+            sep_color,
+            (1.0 * scale).max(1.0),
+        );
+
+        // Minimize button
+        let min_hover = cap_hover == Some(CaptionBtn::Minimize);
+        let min_press = cap_pressed == Some(CaptionBtn::Minimize);
+        let (min_fill, min_ink) = if colors.high_contrast {
+            if min_hover || min_press {
+                (colors.accent, colors.accent_text)
+            } else {
+                (rgba(0, 0, 0, 0.0), colors.text)
+            }
+        } else if min_press {
+            (rgba(255, 255, 255, 0.14), colors.text)
+        } else if min_hover {
+            (rgba(255, 255, 255, 0.09), colors.text)
+        } else {
+            (rgba(0, 0, 0, 0.0), colors.muted)
+        };
+        if min_fill.a > 0.0 {
+            renderer.fill_round_rect(tb.minimize, 0.0, min_fill, rgba(0, 0, 0, 0.0), 0.0);
+        }
+        let min_cx = (tb.minimize.left + tb.minimize.right) * 0.5;
+        let min_cy = (tb.minimize.top + tb.minimize.bottom) * 0.5;
+        renderer.draw_line(
+            Vector2 {
+                X: min_cx - 5.0 * scale,
+                Y: min_cy,
+            },
+            Vector2 {
+                X: min_cx + 5.0 * scale,
+                Y: min_cy,
+            },
+            min_ink,
+            (1.25 * scale).max(1.0),
+        );
+
+        // Close button
+        let close_hover = cap_hover == Some(CaptionBtn::Close);
+        let close_press = cap_pressed == Some(CaptionBtn::Close);
+        let (close_fill, close_ink) = if colors.high_contrast {
+            if close_hover || close_press {
+                (colors.accent, colors.accent_text)
+            } else {
+                (rgba(0, 0, 0, 0.0), colors.text)
+            }
+        } else if close_press {
+            (rgba(165, 34, 22, 1.0), rgba(255, 255, 255, 1.0))
+        } else if close_hover {
+            (rgba(196, 43, 28, 1.0), rgba(255, 255, 255, 1.0))
+        } else {
+            (rgba(0, 0, 0, 0.0), colors.muted)
+        };
+        if close_fill.a > 0.0 {
+            renderer.fill_round_rect(tb.close, 0.0, close_fill, rgba(0, 0, 0, 0.0), 0.0);
+        }
+        let close_cx = (tb.close.left + tb.close.right) * 0.5;
+        let close_cy = (tb.close.top + tb.close.bottom) * 0.5;
+        let arm = 4.5 * scale;
+        let x_w = (1.25 * scale).max(1.0);
+        renderer.draw_line(
+            Vector2 {
+                X: close_cx - arm,
+                Y: close_cy - arm,
+            },
+            Vector2 {
+                X: close_cx + arm,
+                Y: close_cy + arm,
+            },
+            close_ink,
+            x_w,
+        );
+        renderer.draw_line(
+            Vector2 {
+                X: close_cx + arm,
+                Y: close_cy - arm,
+            },
+            Vector2 {
+                X: close_cx - arm,
+                Y: close_cy + arm,
+            },
+            close_ink,
+            x_w,
+        );
+
         let radius = 12.0 * scale;
         for (left, top, right, bottom) in SECTIONS {
             renderer.fill_round_rect(
@@ -1857,6 +2160,18 @@ fn paint_sections(hwnd: HWND, dc: HDC, bounds: RECT) {
                 stroke,
             );
         }
+        let frame_outline = if colors.high_contrast {
+            colors.outline
+        } else {
+            rgba(40, 40, 50, 1.0)
+        };
+        renderer.fill_round_rect(
+            d2d_rect(0.0, 0.0, width, height),
+            8.0 * scale,
+            rgba(0, 0, 0, 0.0),
+            frame_outline,
+            stroke,
+        );
     });
     if !painted {
         // SAFETY: Live DC from WM_PAINT.
@@ -2037,9 +2352,24 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             }
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
-            if let Some(&active_action) = active_index.and_then(|idx| actions.get(idx)) {
+            if size_preset == 4 {
+                let k = (hub_r * 0.92 / 12.0).clamp(0.42 * scale, 1.05 * scale);
+                // SAFETY: Called strictly inside active Direct2D BeginDraw..EndDraw.
+                unsafe {
+                    draw_app_emblem(
+                        &renderer.target,
+                        &renderer.brush,
+                        &renderer.stroke_round,
+                        center.X - 12.0 * k,
+                        center.Y - 12.0 * k,
+                        k,
+                        (1.1 * scale).max(1.0),
+                        preview_colors.ink,
+                    );
+                }
+            } else if let Some(&active_action) = active_index.and_then(|idx| actions.get(idx)) {
                 let hub_pad = 3.0 * scale;
-                let hub_fmt = if size_preset == 4 || (size_preset == 1 && mode == 1) {
+                let hub_fmt = if size_preset == 1 && mode == 1 {
                     &renderer.formats.preview_tiny
                 } else if size_preset == 1 || mode == 1 {
                     &renderer.formats.preview_compact
@@ -2721,9 +3051,8 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
             with_renderer(hwnd, dc, bounds, scale, |renderer, width, height| {
                 renderer.clear(colors.section);
                 let (format, color) = match ctrl_id {
-                    400 => (&renderer.formats.title, colors.text),
                     401..=404 => (&renderer.formats.heading, colors.text),
-                    410 | 411 => (&renderer.formats.muted_right, colors.muted),
+                    411 => (&renderer.formats.muted_right, colors.muted),
                     _ => (&renderer.formats.field, colors.muted),
                 };
                 renderer.draw_text(label, format, d2d_rect(0.0, 0.0, width, height), color);
@@ -2937,6 +3266,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     };
                     renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else if is_picker {
+                    let is_accent_picker = GetDlgCtrlID(hwnd) == ID_ACCENT as i32;
                     let cx = if rtl {
                         11.5 * scale
                     } else {
@@ -2964,10 +3294,38 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         text_color,
                         pen_w,
                     );
+                    let mut text_lead = 8.0 * scale;
+                    if is_accent_picker {
+                        let dot_r = 6.0 * scale;
+                        let dot_cx = if rtl {
+                            width - 10.0 * scale - dot_r
+                        } else {
+                            10.0 * scale + dot_r
+                        };
+                        let sw_rgb = menu::effective_accent_rgb();
+                        let sw_fill = if colors.high_contrast {
+                            colors.accent
+                        } else {
+                            rgba(sw_rgb.0, sw_rgb.1, sw_rgb.2, 1.0)
+                        };
+                        let sw_rim = if colors.high_contrast {
+                            text_color
+                        } else {
+                            rgba(255, 255, 255, 0.30)
+                        };
+                        renderer.fill_circle(
+                            Vector2 { X: dot_cx, Y: cy },
+                            dot_r,
+                            sw_fill,
+                            sw_rim,
+                            (1.0 * scale).max(1.0),
+                        );
+                        text_lead = 28.0 * scale;
+                    }
                     let text_bounds = if rtl {
-                        d2d_rect(22.0 * scale, 0.0, width - 8.0 * scale, height)
+                        d2d_rect(22.0 * scale, 0.0, width - text_lead, height)
                     } else {
-                        d2d_rect(8.0 * scale, 0.0, width - 22.0 * scale, height)
+                        d2d_rect(text_lead, 0.0, width - 22.0 * scale, height)
                     };
                     renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else if is_toggle_button {
@@ -3219,6 +3577,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let needs_restart =
                                 menu::restore_defaults(owner_hwnd, hwnd, STARTUP_SYNC);
                             PREVIEW_BG.with(|slot| slot.set(menu::preview_backdrop()));
+                            super::about::invalidate();
                             notify_toolbar_theme();
                             if needs_restart {
                                 if i18n::preflight_preference(i18n::SYSTEM_PREF).is_err() {
@@ -3260,6 +3619,12 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         107 => {
                             transform_picker::open(hwnd, TRANSFORM_CHANGED);
+                        }
+                        ID_ACCENT => {
+                            accent_picker::open(hwnd, ACCENT_CHANGED);
+                        }
+                        ID_MORE => {
+                            more_picker::open(hwnd, MORE_CHANGED);
                         }
                         200..=207 => {
                             OWNER.with(|owner| {
@@ -3334,6 +3699,159 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let _ = InvalidateRect(Some(picker), None, false);
                 }
                 invalidate_preview(hwnd);
+                LRESULT(0)
+            }
+            ACCENT_CHANGED => {
+                if let Ok(picker) = GetDlgItem(Some(hwnd), ID_ACCENT as i32) {
+                    let summary_text = accent_summary();
+                    let summary = menu::wide(&summary_text);
+                    let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
+                }
+                apply_theme(hwnd);
+                invalidate_preview(hwnd);
+                super::about::invalidate();
+                language_picker::invalidate();
+                transform_picker::invalidate();
+                more_picker::invalidate();
+                notify_toolbar_theme();
+                LRESULT(0)
+            }
+            MORE_CHANGED => {
+                if let Ok(picker) = GetDlgItem(Some(hwnd), ID_MORE as i32) {
+                    let summary_text = more_summary();
+                    let summary = menu::wide(&summary_text);
+                    let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
+                    let _ = InvalidateRect(Some(picker), None, false);
+                }
+                LRESULT(0)
+            }
+            WM_NCHITTEST => {
+                let mut pt = POINT {
+                    x: (lp.0 & 0xFFFF) as i16 as i32,
+                    y: ((lp.0 >> 16) & 0xFFFF) as i16 as i32,
+                };
+                if ScreenToClient(hwnd, &mut pt).as_bool() {
+                    let mut bounds = RECT::default();
+                    if GetClientRect(hwnd, &mut bounds).is_ok() {
+                        let scale = settings_scale(hwnd, bounds) as f32;
+                        let title_h = (TITLEBAR_H as f32 * scale).round() as i32;
+                        if pt.y >= 0 && pt.y < title_h {
+                            let hit_btn = titlebar_hit_button(
+                                bounds.right as f32,
+                                scale,
+                                i18n::is_rtl(),
+                                pt.x as f32,
+                                pt.y as f32,
+                            );
+                            return LRESULT(if hit_btn.is_some() {
+                                HTCLIENT as isize
+                            } else {
+                                HTCAPTION as isize
+                            });
+                        }
+                    }
+                }
+                LRESULT(HTCLIENT as isize)
+            }
+            WM_MOUSEMOVE => {
+                let mut tme = TRACKMOUSEEVENT {
+                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                    dwFlags: TME_LEAVE,
+                    hwndTrack: hwnd,
+                    dwHoverTime: 0,
+                };
+                let _ = TrackMouseEvent(&mut tme);
+                let mut bounds = RECT::default();
+                if GetClientRect(hwnd, &mut bounds).is_ok() {
+                    let scale = settings_scale(hwnd, bounds) as f32;
+                    let x = (lp.0 & 0xFFFF) as i16 as f32;
+                    let y = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
+                    let hit = titlebar_hit_button(bounds.right as f32, scale, i18n::is_rtl(), x, y);
+                    let prev = CAPTION_HOVER.with(|c| c.replace(hit));
+                    if prev != hit {
+                        let bar = RECT {
+                            left: 0,
+                            top: 0,
+                            right: bounds.right,
+                            bottom: (TITLEBAR_H as f32 * scale).ceil() as i32 + 1,
+                        };
+                        let _ = InvalidateRect(Some(hwnd), Some(&bar), false);
+                    }
+                }
+                LRESULT(0)
+            }
+            WM_MOUSELEAVE => {
+                if CAPTION_HOVER.with(|c| c.replace(None)).is_some() {
+                    let mut bounds = RECT::default();
+                    let _ = GetClientRect(hwnd, &mut bounds);
+                    let scale = settings_scale(hwnd, bounds) as f32;
+                    let bar = RECT {
+                        left: 0,
+                        top: 0,
+                        right: bounds.right,
+                        bottom: (TITLEBAR_H as f32 * scale).ceil() as i32 + 1,
+                    };
+                    let _ = InvalidateRect(Some(hwnd), Some(&bar), false);
+                }
+                LRESULT(0)
+            }
+            WM_LBUTTONDOWN => {
+                let mut bounds = RECT::default();
+                if GetClientRect(hwnd, &mut bounds).is_ok() {
+                    let scale = settings_scale(hwnd, bounds) as f32;
+                    let x = (lp.0 & 0xFFFF) as i16 as f32;
+                    let y = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
+                    let hit = titlebar_hit_button(bounds.right as f32, scale, i18n::is_rtl(), x, y);
+                    CAPTION_PRESSED.with(|c| c.set(hit));
+                    if hit.is_some() {
+                        SetCapture(hwnd);
+                        let bar = RECT {
+                            left: 0,
+                            top: 0,
+                            right: bounds.right,
+                            bottom: (TITLEBAR_H as f32 * scale).ceil() as i32 + 1,
+                        };
+                        let _ = InvalidateRect(Some(hwnd), Some(&bar), false);
+                    }
+                }
+                LRESULT(0)
+            }
+            WM_LBUTTONUP => {
+                let pressed = CAPTION_PRESSED.with(|c| c.replace(None));
+                release_capture_if_owned(hwnd);
+                if let Some(btn) = pressed {
+                    let mut bounds = RECT::default();
+                    let _ = GetClientRect(hwnd, &mut bounds);
+                    let scale = settings_scale(hwnd, bounds) as f32;
+                    let x = (lp.0 & 0xFFFF) as i16 as f32;
+                    let y = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
+                    let hit = titlebar_hit_button(bounds.right as f32, scale, i18n::is_rtl(), x, y);
+                    let bar = RECT {
+                        left: 0,
+                        top: 0,
+                        right: bounds.right,
+                        bottom: (TITLEBAR_H as f32 * scale).ceil() as i32 + 1,
+                    };
+                    let _ = InvalidateRect(Some(hwnd), Some(&bar), false);
+                    if hit == Some(btn) {
+                        match btn {
+                            CaptionBtn::Minimize => {
+                                let _ = ShowWindow(hwnd, SW_MINIMIZE);
+                            }
+                            CaptionBtn::Close => {
+                                let _ = DestroyWindow(hwnd);
+                            }
+                        }
+                    }
+                }
+                LRESULT(0)
+            }
+            WM_CAPTURECHANGED => {
+                if CAPTION_PRESSED.with(|c| c.replace(None)).is_some() {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             REBUILD_UI => {
@@ -3431,10 +3949,14 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_DESTROY => {
                 language_picker::close();
                 transform_picker::close();
+                accent_picker::close();
+                more_picker::close();
                 super::about::close();
                 destroy_swatch_tooltip();
                 HOVERED.with(|slot| slot.set(HWND::default()));
                 SWATCH_HOVER.with(|slot| slot.set(None));
+                CAPTION_HOVER.with(|slot| slot.set(None));
+                CAPTION_PRESSED.with(|slot| slot.set(None));
                 let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
                 release_font();
                 RENDERER.with(|slot| *slot.borrow_mut() = None);
@@ -3750,7 +4272,7 @@ mod tests {
     #[test]
     fn footer_controls_span_full_card_in_equal_two_plus_three_rows() {
         let f = footer_control_rects();
-        let (card_l, card_t, card_r, card_b) = SECTIONS[5];
+        let (card_l, card_t, card_r, card_b) = SECTIONS[4];
         let inner_l = card_l + 16;
         let inner_r = card_r - 16;
         // Row 1: 2 equal-width toggle buttons spanning inner_l..inner_r.
@@ -3786,5 +4308,45 @@ mod tests {
         assert_eq!(rtl_x(f.enabled) + f.enabled.2, inner_r);
         assert_eq!(rtl_x(f.exit), inner_l);
         assert_eq!(rtl_x(f.restore) + f.restore.2, inner_r);
+    }
+
+    #[test]
+    fn custom_titlebar_places_auto_saved_before_divider_and_mirrors_in_rtl() {
+        let ltr = titlebar_layout(WIDTH as f32, 1.0, false);
+        assert!(ltr.emblem_x < ltr.title.left);
+        assert!(ltr.title.right <= ltr.auto_saved.left);
+        assert!(ltr.auto_saved.right < ltr.divider_x);
+        assert!(ltr.divider_x < ltr.minimize.left);
+        assert_eq!(ltr.minimize.right, ltr.close.left);
+        assert_eq!(ltr.close.right, WIDTH as f32);
+        assert_eq!(
+            titlebar_hit_button(WIDTH as f32, 1.0, false, ltr.minimize.left + 10.0, 16.0),
+            Some(CaptionBtn::Minimize)
+        );
+        assert_eq!(
+            titlebar_hit_button(WIDTH as f32, 1.0, false, ltr.close.left + 10.0, 16.0),
+            Some(CaptionBtn::Close)
+        );
+        assert_eq!(
+            titlebar_hit_button(WIDTH as f32, 1.0, false, ltr.title.left + 10.0, 16.0),
+            None
+        );
+
+        let rtl = titlebar_layout(WIDTH as f32, 1.0, true);
+        assert_eq!(rtl.close.left, 0.0);
+        assert_eq!(rtl.close.right, rtl.minimize.left);
+        assert!(rtl.minimize.right < rtl.divider_x);
+        assert!(rtl.divider_x < rtl.auto_saved.left);
+        assert!(rtl.auto_saved.right <= rtl.title.left);
+        assert!(rtl.title.right < rtl.emblem_x);
+        // Five-row Appearance and Behavior cards fit all 5 rows comfortably inside SECTIONS[0..=1].
+        let fifth_row_bottom = 86 + 50 * 4 + 19 + 26;
+        assert!(fifth_row_bottom < SECTIONS[0].3);
+        assert!(fifth_row_bottom < SECTIONS[1].3);
+        // Custom hex accent summary is wrapped in Unicode LRM so RTL locales never reverse `#`.
+        assert_eq!(
+            format_accent_summary(Some((0xF7, 0x63, 0x0C))),
+            "\u{200E}#F7630C\u{200E}"
+        );
     }
 }

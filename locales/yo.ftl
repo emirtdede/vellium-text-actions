@@ -254,3 +254,44 @@ installer-val-reserved-device = Fóldà ìfisórí kò lè ní orúkọ ẹ̀r�
 installer-val-system-dir = A kò lè lo fóldà ètò bíi ibi ìfisórí.
 installer-val-subfolder = Yan abẹ́-fóldà pàtàkì dípò gbòǹgbò dísíkì.
 installer-val-reparse = Ibi ìfisórí kò lè kọjá ìjápọ̀ àmì tàbí ìpàdé fóldà.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = A ti fi ọrọ ti a yan kun bọọdu afọwọkọ.
+panel-append-clipboard = Fi kun bọọdu afọwọkọ
+panel-append-clipboard-radial =
+    Fi kun
+    bọọdu
+panel-send-email = Fi imeeli ranṣẹ
+panel-send-email-radial =
+    Fi imeeli
+    ranṣẹ
+panel-wrap-quotes = Fi sinu ami ọrọ
+panel-wrap-quotes-radial =
+    Fi sinu
+    ami ọrọ
+panel-wrap-code = Fi sinu koodu
+panel-wrap-code-radial =
+    Fi sinu
+    koodu
+settings-field-accent = Awọ afihan
+settings-field-more = Bọtini Siwaju
+accent-system = Aṣayan eto
+settings-more-none = Ko si (0) · Ṣe akanṣe
+settings-more-all = Gbogbo ({ $total }) · Ṣe akanṣe
+settings-more-selected = Ti yan { $count } · { $first }
+accent-picker-title = Awọ afihan
+accent-picker-heading = Awọ afihan
+accent-picker-system = Awọ eto
+accent-picker-presets = Awọn awọ ti a ṣeto
+accent-picker-apply = Lo
+accent-picker-hint = Tẹ koodu #RRGGBB sii tabi yan lati inu palẹti
+accent-picker-invalid = Koodu awọ ko tọ · Apẹẹrẹ: #0078D4
+accent-picker-status-system = N lo awọ eto Windows
+more-picker-title = Awọn aṣayan Siwaju
+more-picker-heading = Siwaju ({ $count }/{ $total })
+more-picker-smart-badge = Ọlọgbọn
+more-picker-hint-empty = Yan o kere ju aṣayan 1 lati fi akojọ aṣayan han
+more-picker-hint-default = Awọn ohun ọlọgbọn n han lori ọrọ to baamu nikan · Alt+↑↓ to
+more-item-quick-calc = Iṣiro kiakia (= abajade)
+more-item-transform = Akojọ Yi pada
+more-item-stats = Iye ọrọ ati lẹta

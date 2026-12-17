@@ -254,3 +254,44 @@ installer-val-reserved-device = Quraşdırma qovluğu qorunan Windows cihaz adla
 installer-val-system-dir = Sistem qovluqları quraşdırma hədəfi kimi istifadə edilə bilməz.
 installer-val-subfolder = Disk kökündən əlavə tətbiqə məxsus alt qovluq seçin.
 installer-val-reparse = Quraşdırma hədəfi simvolik keçid və ya qovluq birləşməsindən keçə bilməz.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Seçilmiş mətn buferə əlavə edildi.
+panel-append-clipboard = Buferə əlavə et
+panel-append-clipboard-radial =
+    Buferə
+    əlavə et
+panel-send-email = E-poçt göndər
+panel-send-email-radial =
+    E-poçt
+    göndər
+panel-wrap-quotes = Dırnaq içinə al
+panel-wrap-quotes-radial =
+    Dırnaq
+    içinə al
+panel-wrap-code = Kod içinə al
+panel-wrap-code-radial =
+    Kod
+    içinə al
+settings-field-accent = Vurğu rəngi
+settings-field-more = Digər düyməsi
+accent-system = Sistem standartı
+settings-more-none = Heç biri (0) · Fərdiləşdir
+settings-more-all = Hamısı ({ $total }) · Fərdiləşdir
+settings-more-selected = { $count } seçili · { $first }
+accent-picker-title = Vurğu rəngi
+accent-picker-heading = Vurğu rəngi
+accent-picker-system = Sistem rəngi
+accent-picker-presets = Hazır rənglər
+accent-picker-apply = Tətbiq et
+accent-picker-hint = #RRGGBB kodunu daxil edin və ya palitradan seçin
+accent-picker-invalid = Yanlış rəng kodu · Nümunə: #0078D4
+accent-picker-status-system = Windows sistem rəngi istifadə olunur
+more-picker-title = Digər seçimləri
+more-picker-heading = Digər ({ $count }/{ $total })
+more-picker-smart-badge = Ağıllı
+more-picker-hint-empty = Menyunu göstərmək üçün ən azı 1 seçim edin
+more-picker-hint-default = Ağıllı elementlər yalnız uyğun mətndə görünür · Alt+↑↓ sırala
+more-item-quick-calc = Sürətli hesablama (= nəticə)
+more-item-transform = Çevirmə menyusu
+more-item-stats = Söz və simvol sayı

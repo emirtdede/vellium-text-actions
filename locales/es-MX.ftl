@@ -266,3 +266,44 @@ installer-val-reserved-device = La carpeta de instalación no puede contener nom
 installer-val-system-dir = Las carpetas del sistema no pueden usarse como destino de instalación.
 installer-val-subfolder = Elige una subcarpeta dedicada en lugar de la raíz de una unidad.
 installer-val-reparse = El destino de instalación no puede atravesar enlaces simbólicos ni puntos de unión.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Texto seleccionado agregado al portapapeles.
+panel-append-clipboard = Agregar al portapapeles
+panel-append-clipboard-radial =
+    Agregar al
+    portapap.
+panel-send-email = Enviar correo
+panel-send-email-radial =
+    Enviar
+    correo
+panel-wrap-quotes = Poner entre comillas
+panel-wrap-quotes-radial =
+    Entre
+    comillas
+panel-wrap-code = Envolver en código
+panel-wrap-code-radial =
+    Envolver
+    en código
+settings-field-accent = Color de énfasis
+settings-field-more = Botón Más
+accent-system = Predeterminado del sistema
+settings-more-none = Ninguno (0) · Personalizar
+settings-more-all = Todos ({ $total }) · Personalizar
+settings-more-selected = { $count } seleccionados · { $first }
+accent-picker-title = Color de énfasis
+accent-picker-heading = Color de énfasis
+accent-picker-system = Color del sistema
+accent-picker-presets = Colores predefinidos
+accent-picker-apply = Aplicar
+accent-picker-hint = Ingresa un código #RRGGBB o elige de la paleta
+accent-picker-invalid = Código de color no válido · Ejemplo: #0078D4
+accent-picker-status-system = Usando el color del sistema de Windows
+more-picker-title = Opciones de Más
+more-picker-heading = Más ({ $count }/{ $total })
+more-picker-smart-badge = Inteligente
+more-picker-hint-empty = Selecciona al menos 1 opción para mostrar el menú
+more-picker-hint-default = Los elementos inteligentes solo aparecen al coincidir · Alt+↑↓ ordenar
+more-item-quick-calc = Cálculo rápido (= resultado)
+more-item-transform = Menú Transformar
+more-item-stats = Conteo de palabras y caracteres

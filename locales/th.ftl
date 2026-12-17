@@ -254,3 +254,44 @@ installer-val-reserved-device = เส้นทางต้องไม่มี
 installer-val-system-dir = ไม่สามารถใช้โฟลเดอร์ระบบเป็นปลายทางติดตั้งได้
 installer-val-subfolder = โปรดเลือกโฟลเดอร์ย่อยสำหรับแอปแทนรากของไดรฟ์
 installer-val-reparse = ปลายทางติดตั้งต้องไม่ผ่านลิงก์สัญลักษณ์หรือจุดเชื่อมต่อไดเรกทอรี
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = เพิ่มข้อความที่เลือกไปยังคลิปบอร์ดแล้ว
+panel-append-clipboard = เพิ่มไปยังคลิปบอร์ด
+panel-append-clipboard-radial =
+    เพิ่มไปยัง
+    คลิปบอร์ด
+panel-send-email = ส่งอีเมล
+panel-send-email-radial =
+    ส่ง
+    อีเมล
+panel-wrap-quotes = ครอบด้วยเครื่องหมายคำพูด
+panel-wrap-quotes-radial =
+    ครอบ
+    คำพูด
+panel-wrap-code = ครอบเป็นโค้ด
+panel-wrap-code-radial =
+    ครอบ
+    เป็นโค้ด
+settings-field-accent = สีเน้น
+settings-field-more = ปุ่มเพิ่มเติม
+accent-system = ค่าเริ่มต้นของระบบ
+settings-more-none = ไม่มี (0) · ปรับแต่ง
+settings-more-all = ทั้งหมด ({ $total }) · ปรับแต่ง
+settings-more-selected = เลือกแล้ว { $count } · { $first }
+accent-picker-title = สีเน้น
+accent-picker-heading = สีเน้น
+accent-picker-system = สีของระบบ
+accent-picker-presets = สีที่ตั้งไว้
+accent-picker-apply = นำไปใช้
+accent-picker-hint = ป้อนรหัสสี #RRGGBB หรือเลือกจากจานสี
+accent-picker-invalid = รหัสสีไม่ถูกต้อง · ตัวอย่าง: #0078D4
+accent-picker-status-system = กำลังใช้สีระบบของ Windows
+more-picker-title = ตัวเลือกเพิ่มเติม
+more-picker-heading = เพิ่มเติม ({ $count }/{ $total })
+more-picker-smart-badge = อัจฉริยะ
+more-picker-hint-empty = เลือกอย่างน้อย 1 รายการเพื่อแสดงเมนู
+more-picker-hint-default = รายการอัจฉริยะจะแสดงเฉพาะข้อความที่ตรงกัน · Alt+↑↓ จัดลำดับ
+more-item-quick-calc = คำนวณด่วน (= ผลลัพธ์)
+more-item-transform = เมนูแปลงข้อความ
+more-item-stats = จำนวนคำและอักขระ

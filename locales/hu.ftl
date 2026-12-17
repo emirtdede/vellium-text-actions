@@ -254,3 +254,44 @@ installer-val-reserved-device = A telepítési mappa nem tartalmazhat fenntartot
 installer-val-system-dir = Rendszermappák nem használhatók telepítési célként.
 installer-val-subfolder = Meghajtó gyökere helyett válasszon külön alkalmazás-almappát.
 installer-val-reparse = A telepítési cél nem haladhat át szimbolikus linken vagy könyvtárkapcsolaton.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = A kijelölt szöveg a vágólaphoz adva.
+panel-append-clipboard = Hozzáfűzés a vágólaphoz
+panel-append-clipboard-radial =
+    Vágólaphoz
+    fűzés
+panel-send-email = E-mail küldése
+panel-send-email-radial =
+    E-mail
+    küldése
+panel-wrap-quotes = Idézőjelbe tétel
+panel-wrap-quotes-radial =
+    Idéző-
+    jelbe
+panel-wrap-code = Kódblokkba tétel
+panel-wrap-code-radial =
+    Kódba
+    tétel
+settings-field-accent = Kiemelőszín
+settings-field-more = Továbbiak gomb
+accent-system = Rendszer alapértelmezett
+settings-more-none = Nincs (0) · Testreszabás
+settings-more-all = Mind ({ $total }) · Testreszabás
+settings-more-selected = { $count } kijelölve · { $first }
+accent-picker-title = Kiemelőszín
+accent-picker-heading = Kiemelőszín
+accent-picker-system = Rendszerszín
+accent-picker-presets = Előre beállított színek
+accent-picker-apply = Alkalmaz
+accent-picker-hint = Adjon meg #RRGGBB kódot vagy válasszon a palettáról
+accent-picker-invalid = Érvénytelen színkód · Példa: #0078D4
+accent-picker-status-system = Windows rendszerszín használata
+more-picker-title = Továbbiak beállításai
+more-picker-heading = Továbbiak ({ $count }/{ $total })
+more-picker-smart-badge = Okos
+more-picker-hint-empty = Válasszon legalább 1 elemet a menü megjelenítéséhez
+more-picker-hint-default = Az okos elemek csak megfelelő szövegnél jelennek meg · Alt+↑↓ sorrend
+more-item-quick-calc = Gyors számítás (= eredmény)
+more-item-transform = Átalakítás menü
+more-item-stats = Szó- és karakterszámláló

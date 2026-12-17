@@ -254,3 +254,44 @@ installer-val-reserved-device = Oʻrnatish jildida zaxiralangan Windows qurilma 
 installer-val-system-dir = Tizim jildlarini oʻrnatish manzili sifatida ishlatib boʻlmaydi.
 installer-val-subfolder = Disk ildizi oʻrniga alohida ilova ichki jildini tanlang.
 installer-val-reparse = Oʻrnatish manzili ramziy havola yoki jild bogʻlanishi orqali oʻta olmaydi.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Tanlangan matn buferga qo'shildi.
+panel-append-clipboard = Buferga qo'shish
+panel-append-clipboard-radial =
+    Buferga
+    qo'shish
+panel-send-email = E-pochta yuborish
+panel-send-email-radial =
+    E-pochta
+    yuborish
+panel-wrap-quotes = Qo'shtirnoqqa olish
+panel-wrap-quotes-radial =
+    Qo'shtir.
+    olish
+panel-wrap-code = Kod ichiga olish
+panel-wrap-code-radial =
+    Kod ichiga
+    olish
+settings-field-accent = Urg'u rangi
+settings-field-more = Yana tugmasi
+accent-system = Tizim standarti
+settings-more-none = Hech biri (0) · Sozlash
+settings-more-all = Barchasi ({ $total }) · Sozlash
+settings-more-selected = { $count } tanlangan · { $first }
+accent-picker-title = Urg'u rangi
+accent-picker-heading = Urg'u rangi
+accent-picker-system = Tizim rangi
+accent-picker-presets = Tayyor ranglar
+accent-picker-apply = Qo'llash
+accent-picker-hint = #RRGGBB kodini kiriting yoki palitradan tanlang
+accent-picker-invalid = Noto'g'ri rang kodi · Misol: #0078D4
+accent-picker-status-system = Windows tizim rangi ishlatilmoqda
+more-picker-title = Yana parametrlari
+more-picker-heading = Yana ({ $count }/{ $total })
+more-picker-smart-badge = Aqlli
+more-picker-hint-empty = Menyuni ko'rsatish uchun kamida 1 band tanlang
+more-picker-hint-default = Aqlli bandlar faqat mos matnda ko'rinadi · Alt+↑↓ tartib
+more-item-quick-calc = Tezkor hisoblash (= natija)
+more-item-transform = O'zgartirish menyusi
+more-item-stats = So'z va belgilar soni

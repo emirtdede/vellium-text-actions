@@ -266,3 +266,44 @@ installer-val-reserved-device = Diegimo aplanke negali būti rezervuotų Windows
 installer-val-system-dir = Sisteminiai aplankai negali būti naudojami diegimui.
 installer-val-subfolder = Vietoj disko šakninio aplanko pasirinkite specialų programos poaplankį.
 installer-val-reparse = Diegimo kelias negali eiti per simbolinę nuorodą ar aplankų jungtį.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Pasirinktas tekstas pridėtas prie iškarpinės.
+panel-append-clipboard = Pridėti prie iškarpinės
+panel-append-clipboard-radial =
+    Pridėti į
+    iškarpinę
+panel-send-email = Siųsti el. laišką
+panel-send-email-radial =
+    Siųsti
+    el. laišką
+panel-wrap-quotes = Apgaubti kabutėmis
+panel-wrap-quotes-radial =
+    Apgaubti
+    kabutėmis
+panel-wrap-code = Apgaubti kaip kodą
+panel-wrap-code-radial =
+    Kaip
+    kodą
+settings-field-accent = Akcento spalva
+settings-field-more = Mygtukas Daugiau
+accent-system = Sistemos numatytoji
+settings-more-none = Nieko (0) · Tinkinti
+settings-more-all = Visi ({ $total }) · Tinkinti
+settings-more-selected = Pasirinkta { $count } · { $first }
+accent-picker-title = Akcento spalva
+accent-picker-heading = Akcento spalva
+accent-picker-system = Sistemos spalva
+accent-picker-presets = Paruoštos spalvos
+accent-picker-apply = Taikyti
+accent-picker-hint = Įveskite #RRGGBB kodą arba pasirinkite iš paletės
+accent-picker-invalid = Netinkamas spalvos kodas · Pavyzdys: #0078D4
+accent-picker-status-system = Naudojama Windows sistemos spalva
+more-picker-title = Daugiau parinktys
+more-picker-heading = Daugiau ({ $count }/{ $total })
+more-picker-smart-badge = Išmanus
+more-picker-hint-empty = Pasirinkite bent 1 parinktį, kad būtų rodomas meniu
+more-picker-hint-default = Išmanieji elementai rodomi tik atitinkančiam tekstui · Alt+↑↓ tvarka
+more-item-quick-calc = Greitas skaičiavimas (= rezultatas)
+more-item-transform = Keitimo meniu
+more-item-stats = Žodžių ir simbolių skaičius

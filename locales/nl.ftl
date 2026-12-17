@@ -266,3 +266,44 @@ installer-val-reserved-device = Het pad mag geen gereserveerde Windows-apparaatn
 installer-val-system-dir = Systeemmappen kunnen niet als installatiedoel worden gebruikt.
 installer-val-subfolder = Kies een eigen toepassingsmap in plaats van de hoofdmap van een station.
 installer-val-reparse = De installatiebestemming mag geen symbolische koppeling of mapkoppeling doorkruisen.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Geselecteerde tekst toegevoegd aan klembord.
+panel-append-clipboard = Toevoegen aan klembord
+panel-append-clipboard-radial =
+    Toevoegen
+    klembord
+panel-send-email = E-mail verzenden
+panel-send-email-radial =
+    E-mail
+    sturen
+panel-wrap-quotes = Tussen aanhalingstekens zetten
+panel-wrap-quotes-radial =
+    Tussen
+    aanhaling.
+panel-wrap-code = Als code omsluiten
+panel-wrap-code-radial =
+    Als code
+    omsluiten
+settings-field-accent = Accentkleur
+settings-field-more = Knop Meer
+accent-system = Systeemstandaard
+settings-more-none = Geen (0) · Aanpassen
+settings-more-all = Alle ({ $total }) · Aanpassen
+settings-more-selected = { $count } geselecteerd · { $first }
+accent-picker-title = Accentkleur
+accent-picker-heading = Accentkleur
+accent-picker-system = Systeemkleur
+accent-picker-presets = Vooraf ingestelde kleuren
+accent-picker-apply = Toepassen
+accent-picker-hint = Voer een #RRGGBB-code in of kies uit het palet
+accent-picker-invalid = Ongeldige kleurcode · Voorbeeld: #0078D4
+accent-picker-status-system = Windows-systeemkleur wordt gebruikt
+more-picker-title = Opties voor Meer
+more-picker-heading = Meer ({ $count }/{ $total })
+more-picker-smart-badge = Slim
+more-picker-hint-empty = Selecteer minimaal 1 optie om het menu te tonen
+more-picker-hint-default = Slimme items verschijnen alleen bij passende tekst · Alt+↑↓ volgorde
+more-item-quick-calc = Snelle berekening (= resultaat)
+more-item-transform = Menu Omzetten
+more-item-stats = Aantal woorden en tekens

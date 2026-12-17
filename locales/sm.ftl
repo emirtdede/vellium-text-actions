@@ -254,3 +254,44 @@ installer-val-reserved-device = E le mafai ona iai ni igoa masini fa'asao a Wind
 installer-val-system-dir = E le mafai ona fa'aaogaina pusa o le faiga e fa'apipi'i ai.
 installer-val-subfolder = Filifili se pusa lalo fa'apitoa mo le polokalame nai lo le a'a o le tisiki.
 installer-val-reparse = E le mafai ona ui atu le pusa fa'apipi'i i se so'oga fa'ailoga po'o se feso'ota'iga pusa.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Ua fa'aopoopo le tusitusiga i le clipboard.
+panel-append-clipboard = Fa'aopoopo i le clipboard
+panel-append-clipboard-radial =
+    Fa'aopoopo
+    clipboard
+panel-send-email = Auina atu imeli
+panel-send-email-radial =
+    Auina atu
+    imeli
+panel-wrap-quotes = Tu'u i totonu o upusii
+panel-wrap-quotes-radial =
+    Tu'u i
+    upusii
+panel-wrap-code = Tu'u i totonu o le code
+panel-wrap-code-radial =
+    Tu'u i le
+    code
+settings-field-accent = Lanu fa'ailoga
+settings-field-more = Fa'amau Isi mea
+accent-system = Lanu masani o le polokalame
+settings-more-none = Leai (0) · Fetu'una'i
+settings-more-all = Uma ({ $total }) · Fetu'una'i
+settings-more-selected = { $count } filifilia · { $first }
+accent-picker-title = Lanu fa'ailoga
+accent-picker-heading = Lanu fa'ailoga
+accent-picker-system = Lanu o le polokalame
+accent-picker-presets = Lanu ua saunia
+accent-picker-apply = Fa'aaoga
+accent-picker-hint = Tusi le code #RRGGBB pe filifili mai le palete
+accent-picker-invalid = Code lanu e le sa'o · Fa'ata'ita'iga: #0078D4
+accent-picker-status-system = Fa'aaoga le lanu masani o Windows
+more-picker-title = Filifiliga o Isi mea
+more-picker-heading = Isi mea ({ $count }/{ $total })
+more-picker-smart-badge = Atamai
+more-picker-hint-empty = Filifili ia le itiiti ifo ma le 1 e fa'aali ai le lisi
+more-picker-hint-default = O mea atamai e na'o tusitusiga fetaui e aliali mai · Alt+↑↓ fa'asologa
+more-item-quick-calc = Fuafuaga vave (= i'uga)
+more-item-transform = Lisi Suia
+more-item-stats = Faitauga o upu ma mata'itusi

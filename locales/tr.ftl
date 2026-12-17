@@ -254,3 +254,44 @@ installer-val-reserved-device = Kurulum yolu ayrılmış Windows aygıt adların
 installer-val-system-dir = Sistem klasörleri kurulum hedefi olarak kullanılamaz.
 installer-val-subfolder = Sürücü kökü yerine uygulamaya özel bir alt klasör seçin.
 installer-val-reparse = Kurulum hedefi bir sembolik bağlantı veya dizin bağlantısı üzerinden geçemez.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Seçili metin panoya eklendi.
+panel-append-clipboard = Panoya ekle
+panel-append-clipboard-radial =
+    Panoya
+    ekle
+panel-send-email = E-posta gönder
+panel-send-email-radial =
+    E-posta
+    gönder
+panel-wrap-quotes = Tırnak içine al
+panel-wrap-quotes-radial =
+    Tırnak
+    içine al
+panel-wrap-code = Kod içine al
+panel-wrap-code-radial =
+    Kod
+    içine al
+settings-field-accent = Vurgu rengi
+settings-field-more = Diğer düğmesi
+accent-system = Sistem
+settings-more-none = Hiçbiri (0) · Düzenle
+settings-more-all = Tümü ({ $total }) · Düzenle
+settings-more-selected = { $count } seçili · { $first }
+accent-picker-title = Vurgu rengi
+accent-picker-heading = Vurgu rengi
+accent-picker-system = Sistem rengi
+accent-picker-presets = Hazır renkler
+accent-picker-apply = Uygula
+accent-picker-hint = #RRGGBB renk kodu girin veya paletten seçin
+accent-picker-invalid = Geçersiz renk kodu · Örnek: #0078D4
+accent-picker-status-system = Windows sistem rengi kullanılıyor
+more-picker-title = Diğer seçenekleri
+more-picker-heading = Diğer ({ $count }/{ $total })
+more-picker-smart-badge = Akıllı
+more-picker-hint-empty = Menüyü açmak için en az 1 seçenek işaretleyin
+more-picker-hint-default = Akıllı öğeler yalnız eşleşen metinde görünür · Alt+↑↓ sırala
+more-item-quick-calc = Hızlı hesaplama (= sonuç)
+more-item-transform = Dönüştür menüsü
+more-item-stats = Kelime ve karakter sayacı

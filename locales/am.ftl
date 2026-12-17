@@ -254,3 +254,44 @@ installer-val-reserved-device = የመጫኛ አቃፊ የተያዙ የWindows �
 installer-val-system-dir = የስርዓት አቃፊዎች ለመጫኛ መድረሻነት ጥቅም ላይ ሊውሉ አይችሉም።
 installer-val-subfolder = ከድራይቭ ሥር ይልቅ ለመተግበሪያው የተወሰነ ንዑስ አቃፊ ይምረጡ።
 installer-val-reparse = የመጫኛ መድረሻ በምሳሌያዊ አገናኝ ወይም የአቃፊ መጋጠሚያ ማለፍ አይችልም።
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = የተመረጠው ጽሑፍ ወደ ቅንጥብ ሰሌዳ ታክሏል።
+panel-append-clipboard = ወደ ቅንጥብ ሰሌዳ ጨምር
+panel-append-clipboard-radial =
+    ወደ ቅንጥብ
+    ጨምር
+panel-send-email = ኢሜይል ላክ
+panel-send-email-radial =
+    ኢሜይል
+    ላክ
+panel-wrap-quotes = በጥቅስ ውስጥ ክተት
+panel-wrap-quotes-radial =
+    በጥቅስ
+    ክተት
+panel-wrap-code = በኮድ ውስጥ ክተት
+panel-wrap-code-radial =
+    በኮድ
+    ክተት
+settings-field-accent = የማድመቂያ ቀለም
+settings-field-more = ተጨማሪ አዝራር
+accent-system = የስርዓት ነባሪ
+settings-more-none = ምንም (0) · አብጅ
+settings-more-all = ሁሉም ({ $total }) · አብጅ
+settings-more-selected = { $count } ተመርጧል · { $first }
+accent-picker-title = የማድመቂያ ቀለም
+accent-picker-heading = የማድመቂያ ቀለም
+accent-picker-system = የስርዓት ቀለም
+accent-picker-presets = ዝግጁ ቀለሞች
+accent-picker-apply = ተግብር
+accent-picker-hint = የ #RRGGBB ኮድ ያስገቡ ወይም ከፓሌት ይምረጡ
+accent-picker-invalid = ልክ ያልሆነ የቀለም ኮድ · ምሳሌ: #0078D4
+accent-picker-status-system = የWindows ስርዓት ቀለም በጥቅም ላይ
+more-picker-title = ተጨማሪ አማራጮች
+more-picker-heading = ተጨማሪ ({ $count }/{ $total })
+more-picker-smart-badge = ብልህ
+more-picker-hint-empty = ምናሌውን ለማሳየት ቢያንስ 1 አማራጭ ይምረጡ
+more-picker-hint-default = ብልህ ንጥሎች ተዛማጅ ጽሑፍ ላይ ብቻ ይታያሉ · Alt+↑↓ አስተካክል
+more-item-quick-calc = ፈጣን ስሌት (= ውጤት)
+more-item-transform = የመቀየሪያ ምናሌ
+more-item-stats = የቃላትና ቁምፊ ቆጠራ

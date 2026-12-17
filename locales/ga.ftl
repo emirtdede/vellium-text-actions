@@ -263,3 +263,44 @@ installer-val-reserved-device = Ní féidir ainmneacha gléasanna forchoimeádta
 installer-val-system-dir = Ní féidir fillteáin chórais a úsáid mar cheann scríbe suiteála.
 installer-val-subfolder = Roghnaigh fofhillteán tiomnaithe aipe in ionad fhréamh tiomántáin.
 installer-val-reparse = Ní féidir leis an gceann scríbe dul trí nasc siombalach ná acomhal eolaire.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Cuireadh an téacs roghnaithe leis an ngearrthaisce.
+panel-append-clipboard = Cuir leis an ngearrthaisce
+panel-append-clipboard-radial =
+    Cuir le
+    gearrth.
+panel-send-email = Seol ríomhphost
+panel-send-email-radial =
+    Seol
+    ríomhph.
+panel-wrap-quotes = Cuir i gcomharthaí athfhriotail
+panel-wrap-quotes-radial =
+    I gcomhar.
+    athfhriot.
+panel-wrap-code = Cuir i gcód
+panel-wrap-code-radial =
+    Cuir i
+    gcód
+settings-field-accent = Dath aibhsithe
+settings-field-more = Cnaipe Tuilleadh
+accent-system = Réamhshocrú córais
+settings-more-none = Ceann ar bith (0) · Saincheap
+settings-more-all = Uile ({ $total }) · Saincheap
+settings-more-selected = { $count } roghnaithe · { $first }
+accent-picker-title = Dath aibhsithe
+accent-picker-heading = Dath aibhsithe
+accent-picker-system = Dath an chórais
+accent-picker-presets = Dathanna réamhshocraithe
+accent-picker-apply = Cuir i bhfeidhm
+accent-picker-hint = Cuir isteach cód #RRGGBB nó roghnaigh ón bpailéad
+accent-picker-invalid = Cód datha neamhbhailí · Sampla: #0078D4
+accent-picker-status-system = Ag úsáid dath córais Windows
+more-picker-title = Roghanna Tuilleadh
+more-picker-heading = Tuilleadh ({ $count }/{ $total })
+more-picker-smart-badge = Cliste
+more-picker-hint-empty = Roghnaigh 1 rogha ar a laghad chun an roghchlár a thaispeáint
+more-picker-hint-default = Taispeántar míreanna cliste ar théacs meaitseála amháin · Alt+↑↓ ord
+more-item-quick-calc = Ríomh tapa (= toradh)
+more-item-transform = Roghchlár Tiontaigh
+more-item-stats = Líon focal agus carachtar

@@ -254,3 +254,44 @@ installer-val-reserved-device = Windows の予約済みデバイス名を含め�
 installer-val-system-dir = システムフォルダーはインストール先に指定できません。
 installer-val-subfolder = ドライブのルートではなく専用のサブフォルダーを選択してください。
 installer-val-reparse = シンボリックリンクまたはジャンクションを経由するパスは指定できません。
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = 選択したテキストをクリップボードに追加しました。
+panel-append-clipboard = クリップボードに追加
+panel-append-clipboard-radial =
+    クリップに
+    追加
+panel-send-email = メールを送信
+panel-send-email-radial =
+    メール
+    送信
+panel-wrap-quotes = 引用符で囲む
+panel-wrap-quotes-radial =
+    引用符で
+    囲む
+panel-wrap-code = コードで囲む
+panel-wrap-code-radial =
+    コードで
+    囲む
+settings-field-accent = アクセントカラー
+settings-field-more = その他ボタン
+accent-system = システム既定
+settings-more-none = なし (0) · カスタマイズ
+settings-more-all = すべて ({ $total }) · カスタマイズ
+settings-more-selected = { $count } 件選択 · { $first }
+accent-picker-title = アクセントカラー
+accent-picker-heading = アクセントカラー
+accent-picker-system = システムカラー
+accent-picker-presets = プリセット色
+accent-picker-apply = 適用
+accent-picker-hint = #RRGGBB コードを入力するかパレットから選択
+accent-picker-invalid = 無効なカラーコード · 例: #0078D4
+accent-picker-status-system = Windows のシステムカラーを使用中
+more-picker-title = その他のオプション
+more-picker-heading = その他 ({ $count }/{ $total })
+more-picker-smart-badge = 自動判定
+more-picker-hint-empty = メニューを表示するには1つ以上選択してください
+more-picker-hint-default = 自動判定項目は一致するテキスト時のみ表示 · Alt+↑↓ 並替
+more-item-quick-calc = クイック計算 (= 結果)
+more-item-transform = 変換メニュー
+more-item-stats = 単語数と文字数

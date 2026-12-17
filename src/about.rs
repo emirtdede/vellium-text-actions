@@ -821,6 +821,16 @@ pub(super) fn close() {
     }
 }
 
+pub(super) fn invalidate() {
+    let hwnd = DIALOG.with(Cell::get);
+    if !hwnd.is_invalid() {
+        // SAFETY: Requests repaint of our own About dialog HWND on the UI thread.
+        unsafe {
+            let _ = InvalidateRect(Some(hwnd), None, false);
+        }
+    }
+}
+
 fn max_scroll(viewport_h: f32) -> f32 {
     (layout().content_height - viewport_h).max(0.0)
 }
@@ -1513,6 +1523,7 @@ fn current_palette() -> Palette {
             };
         }
     }
+    let acc = menu::effective_amoled_accent_rgb();
     Palette {
         high_contrast: false,
         bg: rgba(0, 0, 0, 1.0),
@@ -1521,22 +1532,22 @@ fn current_palette() -> Palette {
         tile_hover: rgba(22, 27, 37, 1.0),
         inset: rgba(6, 7, 10, 1.0),
         border: rgba(34, 34, 44, 1.0),
-        border_hover: rgba(76, 194, 255, 0.52),
+        border_hover: rgba(acc.0, acc.1, acc.2, 0.52),
         divider: rgba(30, 30, 40, 1.0),
         text: rgba(245, 245, 247, 1.0),
         muted: rgba(162, 168, 182, 1.0),
         subtle: rgba(122, 128, 144, 1.0),
-        accent: rgba(76, 194, 255, 1.0),
-        focus_ring: rgba(76, 194, 255, 0.95),
+        accent: rgba(acc.0, acc.1, acc.2, 1.0),
+        focus_ring: rgba(acc.0, acc.1, acc.2, 0.95),
         hover_text: rgba(245, 245, 247, 1.0),
         hover_muted: rgba(162, 168, 182, 1.0),
-        hover_icon: rgba(76, 194, 255, 1.0),
+        hover_icon: rgba(acc.0, acc.1, acc.2, 1.0),
         badge_bg: rgba(24, 26, 36, 1.0),
         badge_border: rgba(46, 50, 66, 1.0),
-        badge_text: rgba(76, 194, 255, 1.0),
+        badge_text: rgba(acc.0, acc.1, acc.2, 1.0),
         badge_hover_bg: rgba(24, 26, 36, 1.0),
         badge_hover_border: rgba(46, 50, 66, 1.0),
-        badge_hover_text: rgba(76, 194, 255, 1.0),
+        badge_hover_text: rgba(acc.0, acc.1, acc.2, 1.0),
         copied_bg: rgba(20, 74, 48, 0.55),
         copied_border: rgba(72, 212, 142, 0.72),
         copied_text: rgba(122, 245, 180, 1.0),

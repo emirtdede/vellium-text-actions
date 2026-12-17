@@ -254,3 +254,44 @@ installer-val-reserved-device = Kāore e taea e te ara ngā ingoa pūrere rāhui
 installer-val-system-dir = Kāore e taea ngā kōpaki pūnaha hei ūnga tāuta.
 installer-val-subfolder = Kōwhiria he kōpakiraro motuhake mō te taupānga, kaua ko te pūtake puku.
 installer-val-reparse = Kāore e taea e te ūnga tāuta te haere mā tētahi hononga tohu, hononga kōpaki rānei.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Kua tāpirihia te kuputuhi ki te papatopenga.
+panel-append-clipboard = Tāpiri ki te papatopenga
+panel-append-clipboard-radial =
+    Tāpiri ki
+    papatop.
+panel-send-email = Tuku īmēra
+panel-send-email-radial =
+    Tuku
+    īmēra
+panel-wrap-quotes = Tākai ki ngā tohu kī
+panel-wrap-quotes-radial =
+    Tākai ki
+    tohu kī
+panel-wrap-code = Tākai ki te waehere
+panel-wrap-code-radial =
+    Tākai ki
+    waehere
+settings-field-accent = Tae miramira
+settings-field-more = Pātene Ētahi atu
+accent-system = Taunoa pūnaha
+settings-more-none = Kore (0) · Whakarite
+settings-more-all = Katoa ({ $total }) · Whakarite
+settings-more-selected = { $count } kua tīpako · { $first }
+accent-picker-title = Tae miramira
+accent-picker-heading = Tae miramira
+accent-picker-system = Tae pūnaha
+accent-picker-presets = Ngā tae kua whakaritea
+accent-picker-apply = Hoatu
+accent-picker-hint = Tāuruhia he waehere #RRGGBB, tīpakohia rānei i te papatae
+accent-picker-invalid = Waehere tae muhu · Tauira: #0078D4
+accent-picker-status-system = E whakamahi ana i te tae pūnaha Windows
+more-picker-title = Ngā kōwhiringa Ētahi atu
+more-picker-heading = Ētahi atu ({ $count }/{ $total })
+more-picker-smart-badge = Atamai
+more-picker-hint-empty = Tīpakohia kia 1 neke atu hei whakaatu i te tahua
+more-picker-hint-default = Ka puta ngā tūemi atamai i te kuputuhi hāngai anake · Alt+↑↓ raupapa
+more-item-quick-calc = Tātaitanga tere (= hua)
+more-item-transform = Tahua Huri
+more-item-stats = Tatau kupu me ngā pūāhua

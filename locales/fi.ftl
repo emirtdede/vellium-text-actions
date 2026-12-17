@@ -266,3 +266,44 @@ installer-val-reserved-device = Asennuskansio ei voi sisältää varattuja Windo
 installer-val-system-dir = Järjestelmäkansioita ei voi käyttää asennuskohteena.
 installer-val-subfolder = Valitse oma sovellusalikansio aseman juurikansion sijaan.
 installer-val-reparse = Asennuskohde ei voi kulkea symbolisen linkin tai kansioliitoksen kautta.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Valittu teksti lisättiin leikepöydälle.
+panel-append-clipboard = Lisää leikepöydälle
+panel-append-clipboard-radial =
+    Lisää
+    leikepöyd.
+panel-send-email = Lähetä sähköposti
+panel-send-email-radial =
+    Lähetä
+    sähköposti
+panel-wrap-quotes = Lisää lainausmerkit
+panel-wrap-quotes-radial =
+    Lainaus-
+    merkkeihin
+panel-wrap-code = Lisää koodimerkit
+panel-wrap-code-radial =
+    Koodi-
+    merkkeihin
+settings-field-accent = Korostusväri
+settings-field-more = Lisää-painike
+accent-system = Järjestelmän oletus
+settings-more-none = Ei mitään (0) · Mukauta
+settings-more-all = Kaikki ({ $total }) · Mukauta
+settings-more-selected = { $count } valittu · { $first }
+accent-picker-title = Korostusväri
+accent-picker-heading = Korostusväri
+accent-picker-system = Järjestelmäväri
+accent-picker-presets = Valmiit värit
+accent-picker-apply = Käytä
+accent-picker-hint = Syötä #RRGGBB-koodi tai valitse paletista
+accent-picker-invalid = Virheellinen värikoodi · Esimerkki: #0078D4
+accent-picker-status-system = Käytetään Windowsin järjestelmäväriä
+more-picker-title = Lisää-valikon asetukset
+more-picker-heading = Lisää ({ $count }/{ $total })
+more-picker-smart-badge = Älykäs
+more-picker-hint-empty = Valitse vähintään 1 vaihtoehto valikon näyttämiseksi
+more-picker-hint-default = Älykkäät kohteet näkyvät vain osuvassa tekstissä · Alt+↑↓ järjestä
+more-item-quick-calc = Pikalasku (= tulos)
+more-item-transform = Muunna-valikko
+more-item-stats = Sanojen ja merkkien määrä

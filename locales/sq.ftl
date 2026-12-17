@@ -257,3 +257,44 @@ installer-val-reserved-device = Dosja e instalimit nuk mund të përmbajë emra 
 installer-val-system-dir = Dosjet e sistemit nuk mund të përdoren si destinacion instalimi.
 installer-val-subfolder = Zgjidhni një nëndosje të dedikuar të aplikacionit në vend të rrënjës së diskut.
 installer-val-reparse = Destinacioni i instalimit nuk mund të kalojë nëpër lidhje simbolike ose nyjë dosjeje.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Teksti i zgjedhur u shtua në kujtesën e kopjimit.
+panel-append-clipboard = Shto në kujtesën e kopjimit
+panel-append-clipboard-radial =
+    Shto në
+    kujtesë
+panel-send-email = Dërgo email
+panel-send-email-radial =
+    Dërgo
+    email
+panel-wrap-quotes = Vendos në thonjëza
+panel-wrap-quotes-radial =
+    Vendos në
+    thonjëza
+panel-wrap-code = Vendos si kod
+panel-wrap-code-radial =
+    Vendos
+    si kod
+settings-field-accent = Ngjyra e theksimit
+settings-field-more = Butoni Më shumë
+accent-system = Parazgjedhja e sistemit
+settings-more-none = Asnjë (0) · Personalizo
+settings-more-all = Të gjitha ({ $total }) · Personalizo
+settings-more-selected = { $count } zgjedhur · { $first }
+accent-picker-title = Ngjyra e theksimit
+accent-picker-heading = Ngjyra e theksimit
+accent-picker-system = Ngjyra e sistemit
+accent-picker-presets = Ngjyra të gatshme
+accent-picker-apply = Zbato
+accent-picker-hint = Shkruani kodin #RRGGBB ose zgjidhni nga paleta
+accent-picker-invalid = Kod i pavlefshëm ngjyre · Shembull: #0078D4
+accent-picker-status-system = Po përdoret ngjyra e sistemit Windows
+more-picker-title = Opsionet Më shumë
+more-picker-heading = Më shumë ({ $count }/{ $total })
+more-picker-smart-badge = I zgjuar
+more-picker-hint-empty = Zgjidhni të paktën 1 opsion për të shfaqur menynë
+more-picker-hint-default = Elementet e zgjuara shfaqen vetëm në tekstin përkatës · Alt+↑↓ rendit
+more-item-quick-calc = Llogaritje e shpejtë (= rezultati)
+more-item-transform = Menyja Shndërro
+more-item-stats = Numri i fjalëve dhe karaktereve

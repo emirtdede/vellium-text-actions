@@ -38,8 +38,94 @@ pub(super) const TRANSFORM_COUNT: usize = text::TRANSFORMS.len();
 const ALL_TRANSFORMS_MASK: u32 = (1_u32 << TRANSFORM_COUNT) - 1;
 static TRANSFORM_MASK: AtomicU32 = AtomicU32::new(ALL_TRANSFORMS_MASK);
 static TRANSFORM_ORDER: Mutex<[u8; TRANSFORM_COUNT]> = Mutex::new(default_transform_order());
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MoreItem {
+    PlainCopy,
+    AppendClipboard,
+    QuickCalc,
+    OpenLink,
+    SendEmail,
+    WrapQuotes,
+    WrapCode,
+    Transform,
+    Translate,
+    Search,
+    Stats,
+    Settings,
+}
+
+pub(super) const MORE_ITEMS: [MoreItem; 12] = [
+    MoreItem::PlainCopy,
+    MoreItem::AppendClipboard,
+    MoreItem::QuickCalc,
+    MoreItem::OpenLink,
+    MoreItem::SendEmail,
+    MoreItem::WrapQuotes,
+    MoreItem::WrapCode,
+    MoreItem::Transform,
+    MoreItem::Translate,
+    MoreItem::Search,
+    MoreItem::Stats,
+    MoreItem::Settings,
+];
+
+pub(super) const MORE_COUNT: usize = MORE_ITEMS.len();
+const ALL_MORE_MASK: u32 = (1_u32 << MORE_COUNT) - 1;
+static MORE_MASK: AtomicU32 = AtomicU32::new(ALL_MORE_MASK);
+static MORE_ORDER: Mutex<[u8; MORE_COUNT]> = Mutex::new(default_more_order());
+
+const fn default_more_order() -> [u8; MORE_COUNT] {
+    let mut order = [0_u8; MORE_COUNT];
+    let mut i = 0;
+    while i < MORE_COUNT {
+        order[i] = i as u8;
+        i += 1;
+    }
+    order
+}
+
+impl MoreItem {
+    pub(super) const fn picker_label_key(self) -> &'static str {
+        match self {
+            Self::PlainCopy => "panel-copy-plain",
+            Self::AppendClipboard => "panel-append-clipboard",
+            Self::QuickCalc => "more-item-quick-calc",
+            Self::OpenLink => "panel-open-link",
+            Self::SendEmail => "panel-send-email",
+            Self::WrapQuotes => "panel-wrap-quotes",
+            Self::WrapCode => "panel-wrap-code",
+            Self::Transform => "more-item-transform",
+            Self::Translate => "panel-translate-online",
+            Self::Search => "action-search",
+            Self::Stats => "more-item-stats",
+            Self::Settings => "panel-settings",
+        }
+    }
+
+    pub(super) const fn is_smart_conditional(self) -> bool {
+        matches!(self, Self::QuickCalc | Self::OpenLink | Self::SendEmail)
+    }
+}
 static PREVIEW_BACKDROP: AtomicU32 = AtomicU32::new(0);
 pub(super) const PREVIEW_BACKDROP_COUNT: usize = 5;
+const ACCENT_SYSTEM: u32 = 0;
+const ACCENT_CUSTOM_FLAG: u32 = 0x0100_0000;
+static ACCENT_COLOR: AtomicU32 = AtomicU32::new(ACCENT_SYSTEM);
+pub(super) const PRESET_ACCENTS: [(u8, u8, u8); 12] = [
+    (0x00, 0x78, 0xD4), // Windows Blue
+    (0x00, 0x99, 0xBC), // Cyan
+    (0x00, 0xB2, 0x94), // Mint Emerald
+    (0x10, 0x89, 0x3E), // Forest Green
+    (0x7A, 0x75, 0x74), // Graphite
+    (0x87, 0x64, 0xB8), // Violet
+    (0xB1, 0x46, 0xC2), // Orchid
+    (0xE3, 0x00, 0x8C), // Magenta
+    (0xE8, 0x11, 0x23), // Crimson
+    (0xF7, 0x63, 0x0C), // Sunset Orange
+    (0xFF, 0xB9, 0x00), // Amber Gold
+    (0xE5, 0xE7, 0xEB), // Silver
+];
 
 const fn default_transform_order() -> [u8; TRANSFORM_COUNT] {
     let mut order = [0_u8; TRANSFORM_COUNT];
@@ -123,6 +209,236 @@ pub(super) fn set_preview_backdrop(index: usize) {
             size_of::<u32>() as u32,
         );
     }
+}
+
+pub(super) fn encode_accent(rgb: Option<(u8, u8, u8)>) -> u32 {
+    match rgb {
+        Some((r, g, b)) => {
+            ACCENT_CUSTOM_FLAG | (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)
+        }
+        None => ACCENT_SYSTEM,
+    }
+}
+
+pub(super) fn decode_accent(raw: u32) -> Option<(u8, u8, u8)> {
+    ((raw & 0xFF00_0000) == ACCENT_CUSTOM_FLAG).then_some((
+        ((raw >> 16) & 0xFF) as u8,
+        ((raw >> 8) & 0xFF) as u8,
+        (raw & 0xFF) as u8,
+    ))
+}
+
+pub(super) fn custom_accent_rgb() -> Option<(u8, u8, u8)> {
+    decode_accent(ACCENT_COLOR.load(Relaxed))
+}
+
+pub(super) fn preview_custom_accent_rgb(rgb: Option<(u8, u8, u8)>) {
+    ACCENT_COLOR.store(encode_accent(rgb), Relaxed);
+}
+
+pub(super) fn set_custom_accent_rgb(rgb: Option<(u8, u8, u8)>) -> bool {
+    let encoded = encode_accent(rgb);
+    // SAFETY: Writes strictly one DWORD under this application's HKCU settings key.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("AccentColor"),
+            REG_DWORD.0,
+            Some((&encoded as *const u32).cast()),
+            size_of::<u32>() as u32,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return false;
+    }
+    ACCENT_COLOR.store(encoded, Relaxed);
+    true
+}
+
+pub(super) fn system_accent_rgb() -> (u8, u8, u8) {
+    // SAFETY: Standard Win32 read-only system color lookup (COLOR_HIGHLIGHT is 0x00BBGGRR).
+    let raw = unsafe { GetSysColor(COLOR_HIGHLIGHT) };
+    (
+        (raw & 0xFF) as u8,
+        ((raw >> 8) & 0xFF) as u8,
+        ((raw >> 16) & 0xFF) as u8,
+    )
+}
+
+pub(super) fn effective_accent_rgb() -> (u8, u8, u8) {
+    custom_accent_rgb().unwrap_or_else(system_accent_rgb)
+}
+
+pub(super) const fn rgb_to_colorref(rgb: (u8, u8, u8)) -> COLORREF {
+    COLORREF((rgb.0 as u32) | ((rgb.1 as u32) << 8) | ((rgb.2 as u32) << 16))
+}
+
+pub(super) fn srgb_channel_to_linear(v: u8) -> f32 {
+    let c = f32::from(v) / 255.0;
+    if c <= 0.03928 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+pub(super) fn relative_luminance_rgb(rgb: (u8, u8, u8)) -> f32 {
+    0.2126 * srgb_channel_to_linear(rgb.0)
+        + 0.7152 * srgb_channel_to_linear(rgb.1)
+        + 0.0722 * srgb_channel_to_linear(rgb.2)
+}
+
+pub(super) fn contrast_ratio_rgb(a: (u8, u8, u8), b: (u8, u8, u8)) -> f32 {
+    let la = relative_luminance_rgb(a);
+    let lb = relative_luminance_rgb(b);
+    let (hi, lo) = if la >= lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+/// Chooses pure black or pure white for text/icons rendered directly on top of `bg`,
+/// maximizing WCAG 2.1 contrast (guaranteed >= 4.58:1 for every 24-bit RGB color).
+pub(super) fn accent_text_rgb(bg: (u8, u8, u8)) -> (u8, u8, u8) {
+    let on_black = contrast_ratio_rgb(bg, (0, 0, 0));
+    let on_white = contrast_ratio_rgb(bg, (255, 255, 255));
+    if on_black > on_white {
+        (0, 0, 0)
+    } else {
+        (255, 255, 255)
+    }
+}
+
+/// Ensures an accent color used for links, badges, checkmarks, or focus rings on AMOLED dark
+/// surfaces remains readable (>= 5.2:1 against #0B0B0F) even if the user selects near-black.
+pub(super) fn amoled_readable_accent_rgb(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
+    let surface = (11, 11, 15);
+    if contrast_ratio_rgb(rgb, surface) >= 5.2 {
+        return rgb;
+    }
+    let mut lo = 0.0_f32;
+    let mut hi = 1.0_f32;
+    let mut best = (210, 214, 224);
+    for _ in 0..14 {
+        let mid = (lo + hi) * 0.5;
+        let cand = (
+            (f32::from(rgb.0) + (255.0 - f32::from(rgb.0)) * mid).round() as u8,
+            (f32::from(rgb.1) + (255.0 - f32::from(rgb.1)) * mid).round() as u8,
+            (f32::from(rgb.2) + (255.0 - f32::from(rgb.2)) * mid).round() as u8,
+        );
+        if contrast_ratio_rgb(cand, surface) >= 5.2 {
+            best = cand;
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    best
+}
+
+/// Ensures a filled accent control (checkbox/pill) stands out subtly against AMOLED dark cards
+/// while still matching the user's chosen color when not near-black.
+pub(super) fn effective_accent_fill_rgb() -> (u8, u8, u8) {
+    let rgb = effective_accent_rgb();
+    if relative_luminance_rgb(rgb) < 0.03 {
+        let base = (44, 46, 56);
+        (rgb.0.max(base.0), rgb.1.max(base.1), rgb.2.max(base.2))
+    } else {
+        rgb
+    }
+}
+
+pub(super) fn effective_accent_colorref() -> COLORREF {
+    rgb_to_colorref(effective_accent_fill_rgb())
+}
+
+pub(super) fn effective_accent_text_colorref() -> COLORREF {
+    if custom_accent_rgb().is_some() {
+        rgb_to_colorref(accent_text_rgb(effective_accent_fill_rgb()))
+    } else {
+        // SAFETY: Standard read-only Win32 system highlight text color lookup.
+        COLORREF(unsafe { GetSysColor(COLOR_HIGHLIGHTTEXT) })
+    }
+}
+
+pub(super) fn effective_amoled_accent_rgb() -> (u8, u8, u8) {
+    match custom_accent_rgb() {
+        Some(rgb) => amoled_readable_accent_rgb(rgb),
+        None => (76, 194, 255),
+    }
+}
+
+pub(super) fn parse_hex_color(input: &str) -> Option<(u8, u8, u8)> {
+    let trimmed = input.trim();
+    let hex = trimmed.strip_prefix('#').unwrap_or(trimmed);
+    let bytes = hex.as_bytes();
+    let nibble = |b: u8| -> Option<u8> {
+        match b {
+            b'0'..=b'9' => Some(b - b'0'),
+            b'a'..=b'f' => Some(b - b'a' + 10),
+            b'A'..=b'F' => Some(b - b'A' + 10),
+            _ => None,
+        }
+    };
+    match bytes.len() {
+        3 => {
+            let r = nibble(bytes[0])?;
+            let g = nibble(bytes[1])?;
+            let b = nibble(bytes[2])?;
+            Some(((r << 4) | r, (g << 4) | g, (b << 4) | b))
+        }
+        6 => {
+            let r = (nibble(bytes[0])? << 4) | nibble(bytes[1])?;
+            let g = (nibble(bytes[2])? << 4) | nibble(bytes[3])?;
+            let b = (nibble(bytes[4])? << 4) | nibble(bytes[5])?;
+            Some((r, g, b))
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn format_hex_color(rgb: (u8, u8, u8)) -> String {
+    format!("#{:02X}{:02X}{:02X}", rgb.0, rgb.1, rgb.2)
+}
+
+fn tray_hover_colorref() -> COLORREF {
+    let Some(accent) = custom_accent_rgb() else {
+        return COLORREF(0x0046_2C18); // RGB(24, 44, 70)
+    };
+    let mut mixed = (
+        (10.0 + (f32::from(accent.0) - 10.0) * 0.30)
+            .round()
+            .clamp(0.0, 255.0) as u8,
+        (10.0 + (f32::from(accent.1) - 10.0) * 0.30)
+            .round()
+            .clamp(0.0, 255.0) as u8,
+        (14.0 + (f32::from(accent.2) - 14.0) * 0.30)
+            .round()
+            .clamp(0.0, 255.0) as u8,
+    );
+    let text = (245, 245, 247);
+    if contrast_ratio_rgb(mixed, text) < 6.5 {
+        let mut lo = 0.0_f32;
+        let mut hi = 1.0_f32;
+        for _ in 0..12 {
+            let mid = (lo + hi) * 0.5;
+            let cand = (
+                (f32::from(mixed.0) * mid).round() as u8,
+                (f32::from(mixed.1) * mid).round() as u8,
+                (f32::from(mixed.2) * mid).round() as u8,
+            );
+            if contrast_ratio_rgb(cand, text) >= 6.5 {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        mixed = (
+            (f32::from(mixed.0) * lo).round() as u8,
+            (f32::from(mixed.1) * lo).round() as u8,
+            (f32::from(mixed.2) * lo).round() as u8,
+        );
+    }
+    rgb_to_colorref(mixed)
 }
 
 pub(super) fn light_surface() -> bool {
@@ -697,7 +1013,7 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                 dc_rtl,
             );
             let bg_color = if selected && !entry.separator {
-                COLORREF(0x0046_2C18) // RGB(24, 44, 70)
+                tray_hover_colorref()
             } else {
                 COLORREF(0x000E_0A0A) // RGB(10, 10, 14) AMOLED surface
             };
@@ -733,7 +1049,7 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                 let pen = CreatePen(
                     PS_SOLID,
                     (1.7 * scale).round().max(1.0) as i32,
-                    COLORREF(0x00FF_C24C), // RGB(76, 194, 255)
+                    rgb_to_colorref(effective_amoled_accent_rgb()),
                 );
                 if !pen.is_invalid() {
                     let old_pen = SelectObject(dc, pen.into());
@@ -983,6 +1299,9 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     // DEFAULTS already stores legacy Preference::Transform = 0, so skip the redundant registry write.
     ok &= save_transform_mask_inner(ALL_TRANSFORMS_MASK, false);
     ok &= save_transform_order(default_transform_order());
+    ok &= save_more_mask(ALL_MORE_MASK);
+    ok &= save_more_order(default_more_order());
+    ok &= set_custom_accent_rgb(None);
     set_preview_backdrop(0);
     if !ok {
         notify_save_failed(hwnd);
@@ -1083,6 +1402,149 @@ pub(super) fn clear_all_transforms() -> bool {
 
 pub(super) fn reset_transform_order() -> bool {
     save_transform_order(default_transform_order())
+}
+
+pub(super) fn more_order() -> [u8; MORE_COUNT] {
+    MORE_ORDER
+        .lock()
+        .map(|order| *order)
+        .unwrap_or_else(|_| default_more_order())
+}
+
+pub(super) fn more_selected(more_index: usize) -> bool {
+    more_index < MORE_COUNT && (MORE_MASK.load(Relaxed) & (1 << more_index)) != 0
+}
+
+pub(super) fn selected_more_count() -> usize {
+    (MORE_MASK.load(Relaxed) & ALL_MORE_MASK).count_ones() as usize
+}
+
+pub(super) fn selected_more_items() -> Vec<MoreItem> {
+    let mask = MORE_MASK.load(Relaxed) & ALL_MORE_MASK;
+    let order = more_order();
+    order
+        .into_iter()
+        .map(usize::from)
+        .filter(|&idx| (mask & (1 << idx)) != 0)
+        .filter_map(|idx| MORE_ITEMS.get(idx).copied())
+        .collect()
+}
+
+pub(super) fn all_more_selected() -> bool {
+    (MORE_MASK.load(Relaxed) & ALL_MORE_MASK) == ALL_MORE_MASK
+}
+
+pub(super) fn is_default_more_order() -> bool {
+    more_order() == default_more_order()
+}
+
+pub(super) fn toggle_more_item(more_index: usize) -> bool {
+    if more_index >= MORE_COUNT {
+        return false;
+    }
+    let current = MORE_MASK.load(Relaxed) & ALL_MORE_MASK;
+    let bit = 1_u32 << more_index;
+    save_more_mask(current ^ bit)
+}
+
+pub(super) fn move_more_item(position: usize, delta: isize) -> Option<usize> {
+    let target = position.checked_add_signed(delta)?;
+    if position >= MORE_COUNT || target >= MORE_COUNT || position == target {
+        return None;
+    }
+    let mut order = more_order();
+    order.swap(position, target);
+    save_more_order(order).then_some(target)
+}
+
+pub(super) fn select_all_more() -> bool {
+    save_more_mask(ALL_MORE_MASK)
+}
+
+pub(super) fn clear_all_more() -> bool {
+    save_more_mask(0)
+}
+
+pub(super) fn reset_more_order() -> bool {
+    save_more_order(default_more_order())
+}
+
+fn validate_more_order(raw: &[u8]) -> Option<[u8; MORE_COUNT]> {
+    if raw.len() != MORE_COUNT {
+        return None;
+    }
+    let mut seen = [false; MORE_COUNT];
+    let mut order = [0_u8; MORE_COUNT];
+    for (slot, &val) in order.iter_mut().zip(raw.iter()) {
+        let idx = usize::from(val);
+        if idx >= MORE_COUNT || seen[idx] {
+            return None;
+        }
+        seen[idx] = true;
+        *slot = val;
+    }
+    Some(order)
+}
+
+fn read_more_order() -> Option<[u8; MORE_COUNT]> {
+    let mut buf = [0_u8; MORE_COUNT];
+    let mut bytes = MORE_COUNT as u32;
+    // SAFETY: Registry output is bounded to MORE_COUNT bytes.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("MoreOrder"),
+            RRF_RT_REG_BINARY,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut bytes),
+        )
+    };
+    (status == ERROR_SUCCESS && bytes as usize == MORE_COUNT)
+        .then(|| validate_more_order(&buf))
+        .flatten()
+}
+
+fn save_more_mask(mask: u32) -> bool {
+    let value = mask & ALL_MORE_MASK;
+    // SAFETY: Only this application's More menu mask is written under HKCU.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("MoreMask"),
+            REG_DWORD.0,
+            Some((&value as *const u32).cast()),
+            size_of::<u32>() as u32,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return false;
+    }
+    MORE_MASK.store(value, Relaxed);
+    true
+}
+
+fn save_more_order(order: [u8; MORE_COUNT]) -> bool {
+    // SAFETY: Only this application's More menu order bytes are written under HKCU.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("MoreOrder"),
+            REG_BINARY.0,
+            Some(order.as_ptr().cast()),
+            order.len() as u32,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return false;
+    }
+    if let Ok(mut slot) = MORE_ORDER.lock() {
+        *slot = order;
+    }
+    true
 }
 
 fn direct_transform() -> Option<usize> {
@@ -1196,9 +1658,22 @@ pub(super) fn load_settings() {
     {
         *slot = order;
     }
+    let more_mask =
+        read_dword(SETTINGS_KEY, w!("MoreMask")).map_or(ALL_MORE_MASK, |raw| raw & ALL_MORE_MASK);
+    MORE_MASK.store(more_mask, Relaxed);
+    if let Some(order) = read_more_order()
+        && let Ok(mut slot) = MORE_ORDER.lock()
+    {
+        *slot = order;
+    }
     if let Some(backdrop) = read_dword(SETTINGS_KEY, w!("PreviewBackdrop")) {
         PREVIEW_BACKDROP.store(backdrop.min((PREVIEW_BACKDROP_COUNT - 1) as u32), Relaxed);
     }
+    let stored_accent = read_dword(SETTINGS_KEY, w!("AccentColor"))
+        .and_then(decode_accent)
+        .map(Some)
+        .unwrap_or(None);
+    ACCENT_COLOR.store(encode_accent(stored_accent), Relaxed);
     // Resolve persisted BCP-47 language tag (falling back cleanly to legacy DWORD bits on first
     // upgrade), then initialize strictly the ONE active locale in the central Fluent engine.
     let stored_lang = read_reg_sz(SETTINGS_KEY, w!("Language"))
@@ -1600,6 +2075,35 @@ pub(super) fn toggle_startup(hwnd: HWND, enabled: bool) {
     }
 }
 
+fn apply_text_result(hwnd: HWND, selection: Selection, result: &str) {
+    if result.contains('\0') {
+        return;
+    }
+    let data: Vec<_> = result.encode_utf16().collect();
+    if selection.editable && result.is_empty() {
+        if let Some(requests) = REQUESTS.get() {
+            let _ = requests.try_send(Request::Edit(
+                super::Action::Delete,
+                selection,
+                Instant::now(),
+            ));
+        }
+    } else if selection.editable && data.len() <= 4096 && !result.chars().any(char::is_control) {
+        let received = REQUESTS.get().is_some_and(|requests| {
+            requests
+                .try_send(Request::Replace(selection, data.clone(), Instant::now()))
+                .is_ok()
+        });
+        if !received {
+            // SAFETY: Falls back to copying the user-requested result when worker queue is full.
+            replacement_feedback(hwnd, unsafe { copy(hwnd, &data) });
+        }
+    } else {
+        // SAFETY: Copies the user-requested result when the target is read-only or multiline.
+        replacement_feedback(hwnd, unsafe { copy(hwnd, &data) });
+    }
+}
+
 pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, selected: Option<usize>) {
     let Ok(text) = String::from_utf16(&selection.text) else {
         return;
@@ -1622,71 +2126,87 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
             if let Some(&(operation, _, _)) =
                 choice.checked_sub(1).and_then(|i| text::TRANSFORMS.get(i))
                 && let Some(result) = text::transform(operation, &text, i18n::is_turkish_casing())
-                && !result.contains('\0')
             {
-                let data: Vec<_> = result.encode_utf16().collect();
-                if selection.editable && result.is_empty() {
-                    if let Some(requests) = REQUESTS.get() {
-                        let _ = requests.try_send(Request::Edit(
-                            super::Action::Delete,
-                            selection,
-                            Instant::now(),
-                        ));
-                    }
-                } else if selection.editable
-                    && data.len() <= 4096
-                    && !result.chars().any(char::is_control)
-                {
-                    let received = REQUESTS.get().is_some_and(|requests| {
-                        requests
-                            .try_send(Request::Replace(selection, data.clone(), Instant::now()))
-                            .is_ok()
-                    });
-                    if !received {
-                        replacement_feedback(hwnd, unsafe { copy(hwnd, &data) });
-                    }
+                apply_text_result(hwnd, selection, &result);
+            }
+        }
+        4 => match selected.unwrap_or(0) {
+            1 => {
+                if let Some(link) = safe_link(&text) {
+                    open_browser(hwnd, link);
+                }
+            }
+            2 => {
+                // SAFETY: The user explicitly chose to copy the selected text.
+                let copied = unsafe { copy(hwnd, &selection.text) };
+                let key = if copied {
+                    "toast-plain-copied"
                 } else {
-                    // SAFETY: The menu declares the copy fallback before the user chooses a transform.
-                    replacement_feedback(hwnd, unsafe { copy(hwnd, &data) });
+                    "toast-plain-failed"
+                };
+                show_tray_toast(hwnd, &i18n::t(key), !copied);
+            }
+            3 => {
+                if let Some(url) = text::browser_url(11 + Preference::Translation.get(), &text) {
+                    open_browser(hwnd, &url);
                 }
             }
-        }
-        4 => {
-            match selected.unwrap_or(0) {
-                1 => {
-                    if let Some(link) = safe_link(&text) {
-                        open_browser(hwnd, link);
-                    }
+            6 => {
+                let engine = Preference::Search.get();
+                let id = if engine == 3 { 1 } else { engine + 1 };
+                if let Some(url) = text::browser_url(id, &text) {
+                    open_browser(hwnd, &url);
                 }
-                2 => {
-                    // SAFETY: The user explicitly chose to copy the selected text.
-                    let copied = unsafe { copy(hwnd, &selection.text) };
-                    let key = if copied {
-                        "toast-plain-copied"
-                    } else {
-                        "toast-plain-failed"
-                    };
-                    show_tray_toast(hwnd, &i18n::t(key), !copied);
-                }
-                3 => {
-                    if let Some(url) = text::browser_url(11 + Preference::Translation.get(), &text)
-                    {
-                        open_browser(hwnd, &url);
-                    }
-                }
-                6 => {
-                    let engine = Preference::Search.get();
-                    let id = if engine == 3 { 1 } else { engine + 1 };
-                    if let Some(url) = text::browser_url(id, &text) {
-                        open_browser(hwnd, &url);
-                    }
-                }
-                7 => {
-                    let _ = super::settings::open(hwnd);
-                }
-                _ => {}
             }
-        }
+            7 => {
+                let _ = super::settings::open(hwnd);
+            }
+            8 => {
+                // SAFETY: Reads plain text from clipboard on explicit user click to append locally.
+                let existing = unsafe { super::read_clipboard_text(hwnd) }.unwrap_or_default();
+                let mut combined = Vec::new();
+                if !existing.is_empty()
+                    && existing
+                        .len()
+                        .saturating_add(selection.text.len())
+                        .saturating_add(2)
+                        <= 2_097_152
+                {
+                    combined.extend_from_slice(&existing);
+                    combined.push(b'\r' as u16);
+                    combined.push(b'\n' as u16);
+                }
+                combined.extend_from_slice(&selection.text);
+                // SAFETY: Writes combined plain text to clipboard on explicit user request.
+                let copied = unsafe { copy(hwnd, &combined) };
+                let key = if copied {
+                    "toast-appended-copied"
+                } else {
+                    "toast-plain-failed"
+                };
+                show_tray_toast(hwnd, &i18n::t(key), !copied);
+            }
+            9 => {
+                if let Some(result) = text::eval_quick_calc(&text) {
+                    apply_text_result(hwnd, selection, &result);
+                }
+            }
+            10 => {
+                if let Some(email) = text::safe_email(&text) {
+                    let uri = format!("mailto:{email}");
+                    open_external(hwnd, &uri);
+                }
+            }
+            11 => {
+                let wrapped = text::wrap_in_quotes(&text);
+                apply_text_result(hwnd, selection, &wrapped);
+            }
+            12 => {
+                let wrapped = text::wrap_in_code(&text);
+                apply_text_result(hwnd, selection, &wrapped);
+            }
+            _ => {}
+        },
         _ => {}
     }
 }
@@ -1719,6 +2239,20 @@ pub(super) fn panel_items(
         return Vec::new();
     }
     let text = String::from_utf16_lossy(&selection.text);
+    build_more_panel_items(
+        &text,
+        &selected_more_items(),
+        selected_transform_count() > 0,
+        radial,
+    )
+}
+
+fn build_more_panel_items(
+    text: &str,
+    configured: &[MoreItem],
+    has_transforms: bool,
+    radial: bool,
+) -> Vec<(usize, String)> {
     let words = text.split_whitespace().count();
     let chars = text.chars().count();
     let lines = text.lines().count();
@@ -1727,27 +2261,97 @@ pub(super) fn panel_items(
         ("chars", FluentValue::from(chars)),
         ("lines", FluentValue::from(lines)),
     ];
-    if radial {
-        let mut items = vec![(2, i18n::t("panel-copy-plain-radial"))];
-        if selected_transform_count() > 0 {
-            items.push((5, i18n::t("panel-transform-more")));
+    let mut items = Vec::with_capacity(configured.len());
+    for &entry in configured {
+        match entry {
+            MoreItem::PlainCopy => items.push((
+                2,
+                i18n::t(if radial {
+                    "panel-copy-plain-radial"
+                } else {
+                    "panel-copy-plain"
+                }),
+            )),
+            MoreItem::AppendClipboard => items.push((
+                8,
+                i18n::t(if radial {
+                    "panel-append-clipboard-radial"
+                } else {
+                    "panel-append-clipboard"
+                }),
+            )),
+            MoreItem::QuickCalc => {
+                if let Some(result) = text::eval_quick_calc(text) {
+                    items.push((9, format!("= {result}")));
+                }
+            }
+            MoreItem::OpenLink => {
+                if safe_link(text).is_some() {
+                    items.push((
+                        1,
+                        i18n::t(if radial {
+                            "panel-open-link-radial"
+                        } else {
+                            "panel-open-link"
+                        }),
+                    ));
+                }
+            }
+            MoreItem::SendEmail => {
+                if text::safe_email(text).is_some() {
+                    items.push((
+                        10,
+                        i18n::t(if radial {
+                            "panel-send-email-radial"
+                        } else {
+                            "panel-send-email"
+                        }),
+                    ));
+                }
+            }
+            MoreItem::WrapQuotes => items.push((
+                11,
+                i18n::t(if radial {
+                    "panel-wrap-quotes-radial"
+                } else {
+                    "panel-wrap-quotes"
+                }),
+            )),
+            MoreItem::WrapCode => items.push((
+                12,
+                i18n::t(if radial {
+                    "panel-wrap-code-radial"
+                } else {
+                    "panel-wrap-code"
+                }),
+            )),
+            MoreItem::Transform => {
+                if has_transforms {
+                    items.push((5, i18n::t("panel-transform-more")));
+                }
+            }
+            MoreItem::Translate => items.push((
+                3,
+                i18n::t(if radial {
+                    "action-translate"
+                } else {
+                    "panel-translate-online"
+                }),
+            )),
+            MoreItem::Search => items.push((6, i18n::t("action-search"))),
+            MoreItem::Stats => items.push((
+                0,
+                i18n::t_args(
+                    if radial {
+                        "panel-stats-radial"
+                    } else {
+                        "panel-stats"
+                    },
+                    &stat_args,
+                ),
+            )),
+            MoreItem::Settings => items.push((7, i18n::t("panel-settings"))),
         }
-        items.push((3, i18n::t("action-translate")));
-        items.push((6, i18n::t("action-search")));
-        if safe_link(&text).is_some() {
-            items.push((1, i18n::t("panel-open-link-radial")));
-        }
-        items.push((7, i18n::t("panel-settings")));
-        items.push((0, i18n::t_args("panel-stats-radial", &stat_args)));
-        return items;
-    }
-    let stats = i18n::t_args("panel-stats", &stat_args);
-    let mut items = vec![(0, stats), (2, i18n::t("panel-copy-plain"))];
-    if safe_link(&text).is_some() {
-        items.push((1, i18n::t("panel-open-link")));
-    }
-    if !visible(5) {
-        items.push((3, i18n::t("panel-translate-online")));
     }
     items
 }
@@ -1953,5 +2557,87 @@ mod tests {
         assert!(!should_apply_default_startup(None, true));
         assert!(!should_apply_default_startup(Some(1), false));
         assert!(!should_apply_default_startup(Some(1), true));
+    }
+
+    #[test]
+    fn hex_color_parser_and_wcag_accent_text_contrast() {
+        assert_eq!(parse_hex_color("#0078D4"), Some((0x00, 0x78, 0xD4)));
+        assert_eq!(parse_hex_color("  #ff8800 "), Some((0xFF, 0x88, 0x00)));
+        assert_eq!(parse_hex_color("f0a"), Some((0xFF, 0x00, 0xAA)));
+        assert_eq!(parse_hex_color("#000000"), Some((0, 0, 0)));
+        assert_eq!(parse_hex_color("#GGGGGG"), None);
+        assert_eq!(parse_hex_color("#12345"), None);
+        assert_eq!(format_hex_color((0x0A, 0xB4, 0xFF)), "#0AB4FF");
+
+        assert_eq!(decode_accent(encode_accent(None)), None);
+        assert_eq!(
+            decode_accent(encode_accent(Some((0, 0, 0)))),
+            Some((0, 0, 0))
+        );
+        assert_eq!(decode_accent(0x0200_1122), None);
+
+        for rgb in PRESET_ACCENTS.into_iter().chain([
+            (0, 0, 0),
+            (255, 255, 255),
+            (255, 255, 0),
+            (0, 255, 0),
+            (128, 128, 128),
+        ]) {
+            let ink = accent_text_rgb(rgb);
+            assert!(
+                contrast_ratio_rgb(rgb, ink) >= 4.5,
+                "accent_text_rgb failed WCAG AA for {rgb:?}: {:.2}",
+                contrast_ratio_rgb(rgb, ink)
+            );
+            let readable = amoled_readable_accent_rgb(rgb);
+            assert!(
+                contrast_ratio_rgb(readable, (11, 11, 15)) >= 5.0,
+                "amoled_readable_accent_rgb failed for {rgb:?}: {:.2}",
+                contrast_ratio_rgb(readable, (11, 11, 15))
+            );
+        }
+    }
+
+    #[test]
+    fn more_order_validation_and_conditional_items_behave_accurately() {
+        let default = default_more_order();
+        assert_eq!(validate_more_order(&default), Some(default));
+        let mut dup = default;
+        dup[2] = 0;
+        assert_eq!(validate_more_order(&dup), None);
+        assert_eq!(validate_more_order(&default[..4]), None);
+
+        // Conditional items only appear when selected text matches.
+        let custom = [
+            MoreItem::Search,
+            MoreItem::QuickCalc,
+            MoreItem::OpenLink,
+            MoreItem::SendEmail,
+            MoreItem::WrapQuotes,
+        ];
+        let plain = build_more_panel_items("hello world", &custom, true, false);
+        assert_eq!(
+            plain.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![6, 11]
+        );
+
+        let math = build_more_panel_items("100 * 1.18", &custom, true, false);
+        assert_eq!(
+            math.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![6, 9, 11]
+        );
+        assert_eq!(math[1].1, "= 118");
+
+        let mail = build_more_panel_items("support@vellium.dev", &custom, true, true);
+        assert_eq!(
+            mail.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![6, 10, 11]
+        );
+
+        let url = build_more_panel_items("https://vellium.dev", &custom, true, false);
+        assert_eq!(
+            url.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![6, 1, 11]
+        );
     }
 }

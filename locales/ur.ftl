@@ -254,3 +254,44 @@ installer-val-reserved-device = پاتھ میں ونڈوز کے مخصوص ڈی�
 installer-val-system-dir = سسٹم فولڈرز کو انسٹال ہدف کے طور پر استعمال نہیں کیا جا سکتا۔
 installer-val-subfolder = ڈرائیو روٹ کے بجائے ایپ کے لیے مخصوص ذیلی فولڈر منتخب کریں۔
 installer-val-reparse = انسٹال ہدف کسی سمبولک لنک یا ڈائریکٹری جنکشن سے نہیں گزر سکتا۔
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = منتخب متن کلپ بورڈ میں شامل کر دیا گیا۔
+panel-append-clipboard = کلپ بورڈ میں شامل کریں
+panel-append-clipboard-radial =
+    کلپ بورڈ
+    میں شامل
+panel-send-email = ای میل بھیجیں
+panel-send-email-radial =
+    ای میل
+    بھیجیں
+panel-wrap-quotes = اقتباس کے نشان میں رکھیں
+panel-wrap-quotes-radial =
+    اقتباس
+    میں رکھیں
+panel-wrap-code = کوڈ کی شکل میں رکھیں
+panel-wrap-code-radial =
+    کوڈ میں
+    رکھیں
+settings-field-accent = نمایاں رنگ
+settings-field-more = مزید بٹن
+accent-system = سسٹم ڈیفالٹ
+settings-more-none = کوئی نہیں (0) · ترتیب دیں
+settings-more-all = تمام ({ $total }) · ترتیب دیں
+settings-more-selected = { $count } منتخب · { $first }
+accent-picker-title = نمایاں رنگ
+accent-picker-heading = نمایاں رنگ
+accent-picker-system = سسٹم رنگ
+accent-picker-presets = تیار رنگ
+accent-picker-apply = لاگو کریں
+accent-picker-hint = #RRGGBB کوڈ درج کریں یا پیلیٹ سے منتخب کریں
+accent-picker-invalid = غلط رنگ کوڈ · مثال: #0078D4
+accent-picker-status-system = Windows سسٹم کا رنگ استعمال ہو رہا ہے
+more-picker-title = مزید اختیارات
+more-picker-heading = مزید ({ $count }/{ $total })
+more-picker-smart-badge = ذہین
+more-picker-hint-empty = مینو دکھانے کے لیے کم از کم 1 اختیار منتخب کریں
+more-picker-hint-default = ذہین اشیاء صرف موزوں متن پر ظاہر ہوتی ہیں · Alt+↑↓ ترتیب
+more-item-quick-calc = فوری حساب (= نتیجہ)
+more-item-transform = تبدیلی مینو
+more-item-stats = الفاظ اور حروف کی گنتی

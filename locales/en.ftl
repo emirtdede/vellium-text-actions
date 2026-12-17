@@ -266,3 +266,44 @@ installer-val-reserved-device = Install folder cannot contain reserved Windows d
 installer-val-system-dir = System directories cannot be used as the install destination.
 installer-val-subfolder = Choose a dedicated application subfolder rather than a drive root.
 installer-val-reparse = Install destination cannot traverse a symbolic link or directory junction.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Selected text appended to clipboard.
+panel-append-clipboard = Append to clipboard
+panel-append-clipboard-radial =
+    Append to
+    clipboard
+panel-send-email = Send email
+panel-send-email-radial =
+    Send
+    email
+panel-wrap-quotes = Wrap in quotes
+panel-wrap-quotes-radial =
+    Wrap in
+    quotes
+panel-wrap-code = Wrap in code
+panel-wrap-code-radial =
+    Wrap in
+    code
+settings-field-accent = Accent color
+settings-field-more = More button
+accent-system = System default
+settings-more-none = None (0) · Customize
+settings-more-all = All ({ $total }) · Customize
+settings-more-selected = { $count } selected · { $first }
+accent-picker-title = Accent color
+accent-picker-heading = Accent color
+accent-picker-system = System default
+accent-picker-presets = Preset colors
+accent-picker-apply = Apply
+accent-picker-hint = Enter a #RRGGBB hex code or pick from the palette
+accent-picker-invalid = Invalid color code · Example: #0078D4
+accent-picker-status-system = Using Windows system color
+more-picker-title = More options
+more-picker-heading = More ({ $count }/{ $total })
+more-picker-smart-badge = Smart
+more-picker-hint-empty = Select at least 1 option to show the menu
+more-picker-hint-default = Smart items appear only on matching text · Alt+↑↓ reorder
+more-item-quick-calc = Quick calculation (= result)
+more-item-transform = Transform menu
+more-item-stats = Word and character count

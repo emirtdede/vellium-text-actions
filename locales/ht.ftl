@@ -254,3 +254,44 @@ installer-val-reserved-device = Dosye enstalasyon an pa ka gen non aparèy rezè
 installer-val-system-dir = Dosye sistèm yo pa ka itilize kòm destinasyon enstalasyon.
 installer-val-subfolder = Chwazi yon sou-dosye dedye olye rasin yon disk.
 installer-val-reparse = Destinasyon enstalasyon an pa ka travèse lyen senbolik oswa jonksyon dosye.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Tèks ou chwazi a ajoute nan pòt-papye a.
+panel-append-clipboard = Ajoute nan pòt-papye
+panel-append-clipboard-radial =
+    Ajoute nan
+    pòt-papye
+panel-send-email = Voye imèl
+panel-send-email-radial =
+    Voye
+    imèl
+panel-wrap-quotes = Mete nan gimè
+panel-wrap-quotes-radial =
+    Mete nan
+    gimè
+panel-wrap-code = Mete nan kòd
+panel-wrap-code-radial =
+    Mete nan
+    kòd
+settings-field-accent = Koulè aksan
+settings-field-more = Bouton Plis
+accent-system = Koulè sistèm nan
+settings-more-none = Okenn (0) · Pèsonalize
+settings-more-all = Tout ({ $total }) · Pèsonalize
+settings-more-selected = { $count } chwazi · { $first }
+accent-picker-title = Koulè aksan
+accent-picker-heading = Koulè aksan
+accent-picker-system = Koulè sistèm
+accent-picker-presets = Koulè pare
+accent-picker-apply = Aplike
+accent-picker-hint = Antre yon kòd #RRGGBB oswa chwazi nan palèt la
+accent-picker-invalid = Kòd koulè pa valab · Egzanp: #0078D4
+accent-picker-status-system = Ap itilize koulè sistèm Windows la
+more-picker-title = Opsyon Plis yo
+more-picker-heading = Plis ({ $count }/{ $total })
+more-picker-smart-badge = Entèlijan
+more-picker-hint-empty = Chwazi omwen 1 opsyon pou montre meni an
+more-picker-hint-default = Eleman entèlijan parèt sèlman sou tèks ki koresponn · Alt+↑↓ lòd
+more-item-quick-calc = Kalkil rapid (= rezilta)
+more-item-transform = Meni Transfòme
+more-item-stats = Konte mo ak karaktè

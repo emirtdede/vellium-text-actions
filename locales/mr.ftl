@@ -254,3 +254,44 @@ installer-val-reserved-device = इंस्टॉल फोल्डरमध�
 installer-val-system-dir = सिस्टम निर्देशिका इंस्टॉल गंतव्य म्हणून वापरता येत नाहीत.
 installer-val-subfolder = ड्राइव्ह रूटऐवजी अ‍ॅपसाठी समर्पित सबफोल्डर निवडा.
 installer-val-reparse = इंस्टॉल गंतव्य प्रतीकात्मक दुवा किंवा निर्देशिका जंक्शन ओलांडू शकत नाही.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = निवडलेला मजकूर क्लिपबोर्डमध्ये जोडला गेला.
+panel-append-clipboard = क्लिपबोर्डमध्ये जोडा
+panel-append-clipboard-radial =
+    क्लिपबोर्ड
+    मध्ये जोडा
+panel-send-email = ईमेल पाठवा
+panel-send-email-radial =
+    ईमेल
+    पाठवा
+panel-wrap-quotes = अवतरण चिन्हांत ठेवा
+panel-wrap-quotes-radial =
+    अवतरणांत
+    ठेवा
+panel-wrap-code = कोडमध्ये ठेवा
+panel-wrap-code-radial =
+    कोडमध्ये
+    ठेवा
+settings-field-accent = अॅक्सेंट रंग
+settings-field-more = अधिक बटण
+accent-system = सिस्टम डीफॉल्ट
+settings-more-none = काहीही नाही (0) · सानुकूलित करा
+settings-more-all = सर्व ({ $total }) · सानुकूलित करा
+settings-more-selected = { $count } निवडले · { $first }
+accent-picker-title = अॅक्सेंट रंग
+accent-picker-heading = अॅक्सेंट रंग
+accent-picker-system = सिस्टम रंग
+accent-picker-presets = तयार रंग
+accent-picker-apply = लागू करा
+accent-picker-hint = #RRGGBB कोड टाका किंवा पॅलेटमधून निवडा
+accent-picker-invalid = अवैध रंग कोड · उदाहरण: #0078D4
+accent-picker-status-system = Windows सिस्टम रंग वापरला जात आहे
+more-picker-title = अधिक पर्याय
+more-picker-heading = अधिक ({ $count }/{ $total })
+more-picker-smart-badge = स्मार्ट
+more-picker-hint-empty = मेनू दाखवण्यासाठी किमान 1 पर्याय निवडा
+more-picker-hint-default = स्मार्ट घटक फक्त जुळणाऱ्या मजकुरावर दिसतात · Alt+↑↓ क्रम
+more-item-quick-calc = त्वरित गणना (= निकाल)
+more-item-transform = रूपांतरण मेनू
+more-item-stats = शब्द आणि अक्षर संख्या

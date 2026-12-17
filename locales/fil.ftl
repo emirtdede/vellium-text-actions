@@ -254,3 +254,44 @@ installer-val-reserved-device = Hindi maaaring maglaman ng reserved Windows devi
 installer-val-system-dir = Hindi maaaring gamitin ang mga system directory bilang destinasyon.
 installer-val-subfolder = Pumili ng sariling subfolder ng app sa halip na drive root.
 installer-val-reparse = Hindi maaaring dumaan ang destinasyon sa symbolic link o directory junction.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Naidagdag ang napiling teksto sa clipboard.
+panel-append-clipboard = Idagdag sa clipboard
+panel-append-clipboard-radial =
+    Idagdag sa
+    clipboard
+panel-send-email = Magpadala ng email
+panel-send-email-radial =
+    Magpadala
+    ng email
+panel-wrap-quotes = Ilagay sa panipi
+panel-wrap-quotes-radial =
+    Ilagay sa
+    panipi
+panel-wrap-code = Ilagay sa code
+panel-wrap-code-radial =
+    Ilagay sa
+    code
+settings-field-accent = Kulay ng diin
+settings-field-more = Pindutang Higit pa
+accent-system = Default ng sistema
+settings-more-none = Wala (0) · I-customize
+settings-more-all = Lahat ({ $total }) · I-customize
+settings-more-selected = { $count } napili · { $first }
+accent-picker-title = Kulay ng diin
+accent-picker-heading = Kulay ng diin
+accent-picker-system = Kulay ng sistema
+accent-picker-presets = Mga nakahandang kulay
+accent-picker-apply = Ilapat
+accent-picker-hint = Maglagay ng #RRGGBB hex code o pumili sa paleta
+accent-picker-invalid = Hindi wastong code ng kulay · Halimbawa: #0078D4
+accent-picker-status-system = Gumagamit ng kulay ng sistemang Windows
+more-picker-title = Mga opsyon sa Higit pa
+more-picker-heading = Higit pa ({ $count }/{ $total })
+more-picker-smart-badge = Matalino
+more-picker-hint-empty = Pumili ng kahit 1 opsyon upang ipakita ang menu
+more-picker-hint-default = Lumilitaw lang ang matalinong item sa tugmang teksto · Alt+↑↓ ayusin
+more-item-quick-calc = Mabilisang kalkulasyon (= resulta)
+more-item-transform = Menu ng Ibahin
+more-item-stats = Bilang ng salita at titik

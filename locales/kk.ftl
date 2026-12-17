@@ -254,3 +254,44 @@ installer-val-reserved-device = Орнату қалтасында Windows рез
 installer-val-system-dir = Жүйелік қалталарды орнату орны ретінде пайдалануға болмайды.
 installer-val-subfolder = Диск түбірінің орнына бөлек қолданба ішкі қалтасын таңдаңыз.
 installer-val-reparse = Орнату орны символдық сілтеме немесе қалта байланысы арқылы өтпеуі керек.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Таңдалған мәтін алмасу буферіне қосылды.
+panel-append-clipboard = Буферге қосу
+panel-append-clipboard-radial =
+    Буферге
+    қосу
+panel-send-email = Эл. пошта жіберу
+panel-send-email-radial =
+    Пошта
+    жіберу
+panel-wrap-quotes = Тырнақшаға алу
+panel-wrap-quotes-radial =
+    Тырнақша-
+    ға алу
+panel-wrap-code = Код ішіне алу
+panel-wrap-code-radial =
+    Код ішіне
+    алу
+settings-field-accent = Екпін түсі
+settings-field-more = Тағы батырмасы
+accent-system = Жүйелік әдепкі
+settings-more-none = Ешқайсысы (0) · Баптау
+settings-more-all = Барлығы ({ $total }) · Баптау
+settings-more-selected = { $count } таңдалды · { $first }
+accent-picker-title = Екпін түсі
+accent-picker-heading = Екпін түсі
+accent-picker-system = Жүйе түсі
+accent-picker-presets = Дайын түстер
+accent-picker-apply = Қолдану
+accent-picker-hint = #RRGGBB кодын енгізіңіз немесе палитрадан таңдаңыз
+accent-picker-invalid = Жарамсыз түс коды · Мысалы: #0078D4
+accent-picker-status-system = Windows жүйелік түсі қолданылуда
+more-picker-title = Тағы опциялары
+more-picker-heading = Тағы ({ $count }/{ $total })
+more-picker-smart-badge = Ақылды
+more-picker-hint-empty = Мәзірді көрсету үшін кемінде 1 опцияны таңдаңыз
+more-picker-hint-default = Ақылды элементтер тек сәйкес мәтінде көрінеді · Alt+↑↓ реттеу
+more-item-quick-calc = Жылдам есептеу (= нәтиже)
+more-item-transform = Түрлендіру мәзірі
+more-item-stats = Сөз бен таңба саны

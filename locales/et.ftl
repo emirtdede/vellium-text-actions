@@ -263,3 +263,44 @@ installer-val-reserved-device = Paigalduskaust ei saa sisaldada reserveeritud Wi
 installer-val-system-dir = Süsteemikaustu ei saa paigaldussihtkohana kasutada.
 installer-val-subfolder = Valige ketta juurkausta asemel spetsiaalne rakenduse alamkaust.
 installer-val-reparse = Paigaldussihtkoht ei saa läbida sümbollinki ega kaustaliidet.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Valitud tekst lisati lõikelauale.
+panel-append-clipboard = Lisa lõikelauale
+panel-append-clipboard-radial =
+    Lisa
+    lõikelauale
+panel-send-email = Saada e-kiri
+panel-send-email-radial =
+    Saada
+    e-kiri
+panel-wrap-quotes = Lisa jutumärgid
+panel-wrap-quotes-radial =
+    Lisa
+    jutumärgid
+panel-wrap-code = Lisa koodimärgid
+panel-wrap-code-radial =
+    Lisa
+    koodimärk
+settings-field-accent = Rõhuvärv
+settings-field-more = Nupp Rohkem
+accent-system = Süsteemi vaikevärv
+settings-more-none = Mitte ühtegi (0) · Kohanda
+settings-more-all = Kõik ({ $total }) · Kohanda
+settings-more-selected = { $count } valitud · { $first }
+accent-picker-title = Rõhuvärv
+accent-picker-heading = Rõhuvärv
+accent-picker-system = Süsteemivärv
+accent-picker-presets = Valmisvärvid
+accent-picker-apply = Rakenda
+accent-picker-hint = Sisesta #RRGGBB kood või vali paletist
+accent-picker-invalid = Vigane värvikood · Näide: #0078D4
+accent-picker-status-system = Kasutatakse Windowsi süsteemivärvi
+more-picker-title = Valikud nupule Rohkem
+more-picker-heading = Rohkem ({ $count }/{ $total })
+more-picker-smart-badge = Nutikas
+more-picker-hint-empty = Menüü kuvamiseks vali vähemalt 1 suvand
+more-picker-hint-default = Nutikad üksused ilmuvad ainult sobival tekstil · Alt+↑↓ järjekord
+more-item-quick-calc = Kiirarvutus (= tulemus)
+more-item-transform = Teisendamise menüü
+more-item-stats = Sõnade ja märkide arv

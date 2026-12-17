@@ -263,3 +263,44 @@ installer-val-reserved-device = Η διαδρομή δεν μπορεί να π�
 installer-val-system-dir = Οι φάκελοι συστήματος δεν μπορούν να χρησιμοποιηθούν για εγκατάσταση.
 installer-val-subfolder = Επιλέξτε έναν αποκλειστικό υποφάκελο αντί για τη ρίζα του δίσκου.
 installer-val-reparse = Ο προορισμός δεν μπορεί να διέρχεται από συμβολικό σύνδεσμο ή σύνδεση καταλόγου.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Το επιλεγμένο κείμενο προστέθηκε στο πρόχειρο.
+panel-append-clipboard = Προσθήκη στο πρόχειρο
+panel-append-clipboard-radial =
+    Προσθήκη
+    πρόχειρο
+panel-send-email = Αποστολή email
+panel-send-email-radial =
+    Αποστολή
+    email
+panel-wrap-quotes = Εισαγωγικά γύρω από κείμενο
+panel-wrap-quotes-radial =
+    Σε
+    εισαγωγικά
+panel-wrap-code = Μορφή κώδικα
+panel-wrap-code-radial =
+    Σε μορφή
+    κώδικα
+settings-field-accent = Χρώμα έμφασης
+settings-field-more = Κουμπί Περισσότερα
+accent-system = Προεπιλογή συστήματος
+settings-more-none = Κανένα (0) · Προσαρμογή
+settings-more-all = Όλα ({ $total }) · Προσαρμογή
+settings-more-selected = { $count } επιλεγμένα · { $first }
+accent-picker-title = Χρώμα έμφασης
+accent-picker-heading = Χρώμα έμφασης
+accent-picker-system = Χρώμα συστήματος
+accent-picker-presets = Έτοιμα χρώματα
+accent-picker-apply = Εφαρμογή
+accent-picker-hint = Εισαγάγετε κωδικό #RRGGBB ή επιλέξτε από την παλέτα
+accent-picker-invalid = Μη έγκυρος κωδικός χρώματος · Παράδειγμα: #0078D4
+accent-picker-status-system = Χρήση χρώματος συστήματος Windows
+more-picker-title = Επιλογές Περισσότερα
+more-picker-heading = Περισσότερα ({ $count }/{ $total })
+more-picker-smart-badge = Έξυπνο
+more-picker-hint-empty = Επιλέξτε τουλάχιστον 1 επιλογή για εμφάνιση του μενού
+more-picker-hint-default = Τα έξυπνα στοιχεία εμφανίζονται μόνο σε αντίστοιχο κείμενο · Alt+↑↓ σειρά
+more-item-quick-calc = Γρήγορος υπολογισμός (= αποτέλεσμα)
+more-item-transform = Μενού μετατροπής
+more-item-stats = Πλήθος λέξεων και χαρακτήρων

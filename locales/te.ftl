@@ -254,3 +254,44 @@ installer-val-reserved-device = ఇన్‌స్టాల్ ఫోల్డ�
 installer-val-system-dir = సిస్టమ్ ఫోల్డర్‌లను ఇన్‌స్టాల్ గమ్యస్థానంగా ఉపయోగించలేరు.
 installer-val-subfolder = డ్రైవ్ రూట్‌కు బదులుగా యాప్ కోసం ప్రత్యేక సబ్‌ఫోల్డర్ ఎంచుకోండి.
 installer-val-reparse = ఇన్‌స్టాల్ గమ్యస్థానం సింబాలిక్ లింక్ లేదా డైరెక్టరీ జంక్షన్ గుండా వెళ్లకూడదు.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = ఎంచుకున్న టెక్స్ట్ క్లిప్‌బోర్డ్‌కు జోడించబడింది.
+panel-append-clipboard = క్లిప్‌బోర్డ్‌కు జోడించు
+panel-append-clipboard-radial =
+    క్లిప్‌బోర్డ్
+    జోడించు
+panel-send-email = ఇమెయిల్ పంపు
+panel-send-email-radial =
+    ఇమెయిల్
+    పంపు
+panel-wrap-quotes = కొటేషన్లలో ఉంచు
+panel-wrap-quotes-radial =
+    కొటేషన్లో
+    ఉంచు
+panel-wrap-code = కోడ్‌లో ఉంచు
+panel-wrap-code-radial =
+    కోడ్‌లో
+    ఉంచు
+settings-field-accent = యాక్సెంట్ రంగు
+settings-field-more = మరిన్ని బటన్
+accent-system = సిస్టమ్ డిఫాల్ట్
+settings-more-none = ఏదీ లేదు (0) · అనుకూలీకరించు
+settings-more-all = అన్నీ ({ $total }) · అనుకూలీకరించు
+settings-more-selected = { $count } ఎంచుకోబడింది · { $first }
+accent-picker-title = యాక్సెంట్ రంగు
+accent-picker-heading = యాక్సెంట్ రంగు
+accent-picker-system = సిస్టమ్ రంగు
+accent-picker-presets = సిద్ధమైన రంగులు
+accent-picker-apply = వర్తింపజేయి
+accent-picker-hint = #RRGGBB కోడ్ నమోదు చేయండి లేదా ప్యాలెట్ నుండి ఎంచుకోండి
+accent-picker-invalid = చెల్లని రంగు కోడ్ · ఉదాహరణ: #0078D4
+accent-picker-status-system = Windows సిస్టమ్ రంగు ఉపయోగించబడుతోంది
+more-picker-title = మరిన్ని ఎంపికలు
+more-picker-heading = మరిన్ని ({ $count }/{ $total })
+more-picker-smart-badge = స్మార్ట్
+more-picker-hint-empty = మెనూ చూపడానికి కనీసం 1 ఎంపికను ఎంచుకోండి
+more-picker-hint-default = స్మార్ట్ అంశాలు సరిపోయే టెక్స్ట్‌లో మాత్రమే కనిపిస్తాయి · Alt+↑↓ క్రమం
+more-item-quick-calc = త్వరిత గణన (= ఫలితం)
+more-item-transform = మార్పు మెనూ
+more-item-stats = పదాలు మరియు అక్షరాల సంఖ్య

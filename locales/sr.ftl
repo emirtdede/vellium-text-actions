@@ -269,3 +269,44 @@ installer-val-reserved-device = Фасцикла инсталације не м�
 installer-val-system-dir = Системске фасцикле не могу бити одредиште инсталације.
 installer-val-subfolder = Изаберите посебну подфасциклу апликације уместо корена диска.
 installer-val-reparse = Одредиште инсталације не може пролазити кроз симболичку везу или спојницу директоријума.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Изабрани текст је додат у привремену меморију.
+panel-append-clipboard = Додај у привремену меморију
+panel-append-clipboard-radial =
+    Додај у
+    меморију
+panel-send-email = Пошаљи имејл
+panel-send-email-radial =
+    Пошаљи
+    имејл
+panel-wrap-quotes = Стави под наводнике
+panel-wrap-quotes-radial =
+    Стави под
+    наводнике
+panel-wrap-code = Стави као кôд
+panel-wrap-code-radial =
+    Стави
+    као кôд
+settings-field-accent = Боја истицања
+settings-field-more = Дугме Више
+accent-system = Системски подразумевано
+settings-more-none = Ништа (0) · Прилагоди
+settings-more-all = Све ({ $total }) · Прилагоди
+settings-more-selected = Изабрано { $count } · { $first }
+accent-picker-title = Боја истицања
+accent-picker-heading = Боја истицања
+accent-picker-system = Боја система
+accent-picker-presets = Унапред подешене боје
+accent-picker-apply = Примени
+accent-picker-hint = Унесите #RRGGBB кôд или изаберите из палете
+accent-picker-invalid = Неисправан кôд боје · Пример: #0078D4
+accent-picker-status-system = Користи се системска боја Windows-а
+more-picker-title = Опције за Више
+more-picker-heading = Више ({ $count }/{ $total })
+more-picker-smart-badge = Паметно
+more-picker-hint-empty = Изаберите бар 1 опцију да би се приказао мени
+more-picker-hint-default = Паметне ставке се појављују само уз одговарајући текст · Alt+↑↓ редослед
+more-item-quick-calc = Брзо рачунање (= резултат)
+more-item-transform = Мени Претвори
+more-item-stats = Број речи и знакова

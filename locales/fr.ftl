@@ -266,3 +266,44 @@ installer-val-reserved-device = Le chemin ne peut pas contenir de noms de périp
 installer-val-system-dir = Les répertoires système ne peuvent pas servir de destination d'installation.
 installer-val-subfolder = Choisissez un sous-dossier dédié plutôt que la racine d'un lecteur.
 installer-val-reparse = La destination ne peut pas traverser un lien symbolique ou une jonction de répertoire.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Texte sélectionné ajouté au presse-papiers.
+panel-append-clipboard = Ajouter au presse-papiers
+panel-append-clipboard-radial =
+    Ajouter au
+    presse-pap.
+panel-send-email = Envoyer un e-mail
+panel-send-email-radial =
+    Envoyer
+    un e-mail
+panel-wrap-quotes = Mettre entre guillemets
+panel-wrap-quotes-radial =
+    Entre
+    guillemets
+panel-wrap-code = Mettre en bloc de code
+panel-wrap-code-radial =
+    Mettre
+    en code
+settings-field-accent = Couleur d'accentuation
+settings-field-more = Bouton Plus
+accent-system = Couleur du système
+settings-more-none = Aucun (0) · Personnaliser
+settings-more-all = Tout ({ $total }) · Personnaliser
+settings-more-selected = { $count } sélectionnés · { $first }
+accent-picker-title = Couleur d'accentuation
+accent-picker-heading = Couleur d'accentuation
+accent-picker-system = Couleur du système
+accent-picker-presets = Couleurs prédéfinies
+accent-picker-apply = Appliquer
+accent-picker-hint = Saisissez un code #RRGGBB ou choisissez dans la palette
+accent-picker-invalid = Code couleur invalide · Exemple : #0078D4
+accent-picker-status-system = Couleur système Windows utilisée
+more-picker-title = Options de Plus
+more-picker-heading = Plus ({ $count }/{ $total })
+more-picker-smart-badge = Contextuel
+more-picker-hint-empty = Sélectionnez au moins 1 option pour afficher le menu
+more-picker-hint-default = Les éléments contextuels n'apparaissent que si le texte correspond · Alt+↑↓ ordre
+more-item-quick-calc = Calcul rapide (= résultat)
+more-item-transform = Menu Transformer
+more-item-stats = Nombre de mots et de caractères

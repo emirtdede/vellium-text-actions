@@ -260,3 +260,44 @@ installer-val-reserved-device = Uppsetningarmappa má ekki innihalda frátekna W
 installer-val-system-dir = Kerfismöppur má ekki nota sem uppsetningarstað.
 installer-val-subfolder = Veldu sérstaka undirmöppu forrits í stað drifrótar.
 installer-val-reparse = Uppsetningarstaður má ekki fara í gegnum táknrænan tengil eða möppumót.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Valinn texti bættist við klippiborðið.
+panel-append-clipboard = Bæta á klippiborð
+panel-append-clipboard-radial =
+    Bæta á
+    klippib.
+panel-send-email = Senda tölvupóst
+panel-send-email-radial =
+    Senda
+    póst
+panel-wrap-quotes = Setja í gæsalappir
+panel-wrap-quotes-radial =
+    Í gæsa-
+    lappir
+panel-wrap-code = Setja í kóða
+panel-wrap-code-radial =
+    Setja í
+    kóða
+settings-field-accent = Áherslulitur
+settings-field-more = Hnappurinn Meira
+accent-system = Sjálfgefið kerfis
+settings-more-none = Ekkert (0) · Sérsníða
+settings-more-all = Allt ({ $total }) · Sérsníða
+settings-more-selected = { $count } valið · { $first }
+accent-picker-title = Áherslulitur
+accent-picker-heading = Áherslulitur
+accent-picker-system = Kerfislitur
+accent-picker-presets = Forstilltir litir
+accent-picker-apply = Virkja
+accent-picker-hint = Sláðu inn #RRGGBB kóða eða veldu úr litaspjaldi
+accent-picker-invalid = Ógildur litakóði · Dæmi: #0078D4
+accent-picker-status-system = Notar kerfislit Windows
+more-picker-title = Valkostir fyrir Meira
+more-picker-heading = Meira ({ $count }/{ $total })
+more-picker-smart-badge = Snjallt
+more-picker-hint-empty = Veldu að minnsta kosti 1 kost til að sýna valmyndina
+more-picker-hint-default = Snjallatriði birtast aðeins við samsvarandi texta · Alt+↑↓ röð
+more-item-quick-calc = Flýtiútreikningur (= niðurstaða)
+more-item-transform = Umbreytingarvalmynd
+more-item-stats = Orða- og stafafjöldi

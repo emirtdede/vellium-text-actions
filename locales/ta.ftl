@@ -254,3 +254,44 @@ installer-val-reserved-device = நிறுவல் கோப்புறை�
 installer-val-system-dir = கணினி கோப்புறைகளை நிறுவல் இலக்காகப் பயன்படுத்த முடியாது.
 installer-val-subfolder = இயக்கக வேருக்குப் பதிலாக செயலிக்குத் தனி துணைக்கோப்புறையைத் தேர்ந்தெடுக்கவும்.
 installer-val-reparse = நிறுவல் இலக்கு குறியீட்டு இணைப்பு அல்லது கோப்புறை சந்திப்பைக் கடக்கக் கூடாது.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = தேர்ந்தெடுத்த உரை கிளிப்போர்டில் சேர்க்கப்பட்டது.
+panel-append-clipboard = கிளிப்போர்டில் சேர்
+panel-append-clipboard-radial =
+    கிளிப்போர்ட்
+    சேர்
+panel-send-email = மின்னஞ்சல் அனுப்பு
+panel-send-email-radial =
+    மின்னஞ்சல்
+    அனுப்பு
+panel-wrap-quotes = மேற்கோள் குறிகளில் இடு
+panel-wrap-quotes-radial =
+    மேற்கோளில்
+    இடு
+panel-wrap-code = குறியீடாக இடு
+panel-wrap-code-radial =
+    குறியீடாக
+    இடு
+settings-field-accent = சிறப்பு நிறம்
+settings-field-more = மேலும் பொத்தான்
+accent-system = கணினி இயல்புநிலை
+settings-more-none = எதுவுமில்லை (0) · தனிப்பயனாக்கு
+settings-more-all = அனைத்தும் ({ $total }) · தனிப்பயனாக்கு
+settings-more-selected = { $count } தேர்வு · { $first }
+accent-picker-title = சிறப்பு நிறம்
+accent-picker-heading = சிறப்பு நிறம்
+accent-picker-system = கணினி நிறம்
+accent-picker-presets = தயார் நிறங்கள்
+accent-picker-apply = பயன்படுத்து
+accent-picker-hint = #RRGGBB குறியீட்டை உள்ளிடவும் அல்லது தட்டில் தேர்வு செய்க
+accent-picker-invalid = தவறான நிறக் குறியீடு · எடுத்துக்காட்டு: #0078D4
+accent-picker-status-system = Windows கணினி நிறம் பயன்படுத்தப்படுகிறது
+more-picker-title = மேலும் விருப்பங்கள்
+more-picker-heading = மேலும் ({ $count }/{ $total })
+more-picker-smart-badge = நுண்ணறிவு
+more-picker-hint-empty = பட்டியைக் காட்ட குறைந்தது 1 விருப்பத்தைத் தேர்வு செய்க
+more-picker-hint-default = நுண்ணறிவு உருப்படிகள் பொருந்தும் உரையில் மட்டுமே தோன்றும் · Alt+↑↓ வரிசை
+more-item-quick-calc = விரைவுக் கணக்கீடு (= விடை)
+more-item-transform = மாற்றுப் பட்டி
+more-item-stats = சொல் மற்றும் எழுத்து எண்ணிக்கை

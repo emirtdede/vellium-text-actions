@@ -257,3 +257,44 @@ installer-val-reserved-device = Installationsmappen må ikke indeholde reservere
 installer-val-system-dir = Systemmapper kan ikke bruges som installationsdestination.
 installer-val-subfolder = Vælg en dedikeret app-undermappe i stedet for et drevs rodmappe.
 installer-val-reparse = Installationsdestinationen må ikke krydse et symbolsk link eller en mappeforbindelse.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Markeret tekst er tilføjet til udklipsholderen.
+panel-append-clipboard = Tilføj til udklipsholder
+panel-append-clipboard-radial =
+    Tilføj til
+    udklip
+panel-send-email = Send e-mail
+panel-send-email-radial =
+    Send
+    e-mail
+panel-wrap-quotes = Sæt i anførselstegn
+panel-wrap-quotes-radial =
+    Sæt i
+    citat
+panel-wrap-code = Sæt i kode
+panel-wrap-code-radial =
+    Sæt i
+    kode
+settings-field-accent = Accentfarve
+settings-field-more = Knappen Mere
+accent-system = Systemstandard
+settings-more-none = Ingen (0) · Tilpas
+settings-more-all = Alle ({ $total }) · Tilpas
+settings-more-selected = { $count } valgt · { $first }
+accent-picker-title = Accentfarve
+accent-picker-heading = Accentfarve
+accent-picker-system = Systemfarve
+accent-picker-presets = Forudvalgte farver
+accent-picker-apply = Anvend
+accent-picker-hint = Indtast en #RRGGBB-kode eller vælg fra paletten
+accent-picker-invalid = Ugyldig farvekode · Eksempel: #0078D4
+accent-picker-status-system = Bruger Windows-systemfarve
+more-picker-title = Flere indstillinger
+more-picker-heading = Mere ({ $count }/{ $total })
+more-picker-smart-badge = Kontekst
+more-picker-hint-empty = Vælg mindst 1 indstilling for at vise menuen
+more-picker-hint-default = Kontekstvalg vises kun ved matchende tekst · Alt+↑↓ rækkefølge
+more-item-quick-calc = Hurtig beregning (= resultat)
+more-item-transform = Omdan-menu
+more-item-stats = Ord- og tegntælling

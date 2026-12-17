@@ -263,3 +263,44 @@ installer-val-reserved-device = Instalēšanas mape nevar saturēt rezervētos W
 installer-val-system-dir = Sistēmas mapes nevar izmantot kā instalēšanas mērķi.
 installer-val-subfolder = Diska saknes vietā izvēlieties atsevišķu lietotnes apakšmapi.
 installer-val-reparse = Instalēšanas ceļš nedrīkst šķērsot simbolisko saiti vai mapju savienojumu.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Atlasītais teksts pievienots starpliktuvei.
+panel-append-clipboard = Pievienot starpliktuvei
+panel-append-clipboard-radial =
+    Pievienot
+    starplikt.
+panel-send-email = Sūtīt e-pastu
+panel-send-email-radial =
+    Sūtīt
+    e-pastu
+panel-wrap-quotes = Ietvert pēdiņās
+panel-wrap-quotes-radial =
+    Ietvert
+    pēdiņās
+panel-wrap-code = Ietvert kā kodu
+panel-wrap-code-radial =
+    Ietvert
+    kā kodu
+settings-field-accent = Akcenta krāsa
+settings-field-more = Poga Vairāk
+accent-system = Sistēmas noklusējums
+settings-more-none = Nav (0) · Pielāgot
+settings-more-all = Visi ({ $total }) · Pielāgot
+settings-more-selected = Atlasīti { $count } · { $first }
+accent-picker-title = Akcenta krāsa
+accent-picker-heading = Akcenta krāsa
+accent-picker-system = Sistēmas krāsa
+accent-picker-presets = Iepriekš iestatītās krāsas
+accent-picker-apply = Lietot
+accent-picker-hint = Ievadiet #RRGGBB kodu vai izvēlieties no paletes
+accent-picker-invalid = Nederīgs krāsas kods · Piemērs: #0078D4
+accent-picker-status-system = Tiek izmantota Windows sistēmas krāsa
+more-picker-title = Vairāk opcijas
+more-picker-heading = Vairāk ({ $count }/{ $total })
+more-picker-smart-badge = Vieds
+more-picker-hint-empty = Atlasiet vismaz 1 opciju, lai rādītu izvēlni
+more-picker-hint-default = Viedie vienumi parādās tikai atbilstošam tekstam · Alt+↑↓ secība
+more-item-quick-calc = Ātrais aprēķins (= rezultāts)
+more-item-transform = Pārveidošanas izvēlne
+more-item-stats = Vārdu un rakstzīmju skaits

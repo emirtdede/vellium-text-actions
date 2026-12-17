@@ -63,6 +63,135 @@ pub(crate) const DARK_INK: D2D1_COLOR_F = rgba_u8(255, 255, 255, 1.0);
 pub(crate) const DARK_CONFIRMED_INK: D2D1_COLOR_F = rgba_u8(158, 255, 199, 1.0);
 
 pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: bool) -> ThemeSurface {
+    resolve_theme_surface_with_accent(theme, light, use_backdrop, menu::custom_accent_rgb())
+}
+
+fn srgb_f_to_linear(c: f32) -> f32 {
+    let c = c.clamp(0.0, 1.0);
+    if c <= 0.03928 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn luminance_d2d(c: D2D1_COLOR_F) -> f32 {
+    0.2126 * srgb_f_to_linear(c.r) + 0.7152 * srgb_f_to_linear(c.g) + 0.0722 * srgb_f_to_linear(c.b)
+}
+
+fn blend_over_d2d(fg: D2D1_COLOR_F, bg: D2D1_COLOR_F) -> D2D1_COLOR_F {
+    let a = fg.a.clamp(0.0, 1.0);
+    D2D1_COLOR_F {
+        r: fg.r * a + bg.r * (1.0 - a),
+        g: fg.g * a + bg.g * (1.0 - a),
+        b: fg.b * a + bg.b * (1.0 - a),
+        a: 1.0,
+    }
+}
+
+fn contrast_d2d(a: D2D1_COLOR_F, b: D2D1_COLOR_F) -> f32 {
+    let la = luminance_d2d(a);
+    let lb = luminance_d2d(b);
+    let (hi, lo) = if la >= lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+fn derive_light_accent_arc(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
+    let white = (255, 255, 255);
+    if menu::contrast_ratio_rgb(rgb, white) >= 4.6 {
+        return rgb;
+    }
+    let mut lo = 0.0_f32;
+    let mut hi = 1.0_f32;
+    let mut best = (30, 36, 48);
+    for _ in 0..14 {
+        let mid = (lo + hi) * 0.5;
+        let cand = (
+            (f32::from(rgb.0) * mid).round() as u8,
+            (f32::from(rgb.1) * mid).round() as u8,
+            (f32::from(rgb.2) * mid).round() as u8,
+        );
+        if menu::contrast_ratio_rgb(cand, white) >= 4.6 {
+            best = cand;
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    best
+}
+
+fn derive_dark_accent_hover(rgb: (u8, u8, u8), alpha: f32, solid_gray: bool) -> D2D1_COLOR_F {
+    let (br, bg, bb, mix) = if solid_gray {
+        (28.0_f32, 32.0_f32, 40.0_f32, 0.56_f32)
+    } else {
+        (14.0_f32, 18.0_f32, 26.0_f32, 0.62_f32)
+    };
+    let base_r = (br + (f32::from(rgb.0) - br) * mix).clamp(0.0, 255.0);
+    let base_g = (bg + (f32::from(rgb.1) - bg) * mix).clamp(0.0, 255.0);
+    let base_b = (bb + (f32::from(rgb.2) - bb) * mix).clamp(0.0, 255.0);
+    let white = rgba_u8(255, 255, 255, 1.0);
+    let initial = D2D1_COLOR_F {
+        r: base_r / 255.0,
+        g: base_g / 255.0,
+        b: base_b / 255.0,
+        a: alpha,
+    };
+    if contrast_d2d(white, blend_over_d2d(initial, white)) >= 5.0 {
+        return initial;
+    }
+    let mut lo = 0.0_f32;
+    let mut hi = 1.0_f32;
+    for _ in 0..14 {
+        let mid = (lo + hi) * 0.5;
+        let cand = D2D1_COLOR_F {
+            r: (base_r * mid) / 255.0,
+            g: (base_g * mid) / 255.0,
+            b: (base_b * mid) / 255.0,
+            a: alpha,
+        };
+        if contrast_d2d(white, blend_over_d2d(cand, white)) >= 5.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    D2D1_COLOR_F {
+        r: (base_r * lo) / 255.0,
+        g: (base_g * lo) / 255.0,
+        b: (base_b * lo) / 255.0,
+        a: alpha,
+    }
+}
+
+fn derive_light_accent_hover(rgb: (u8, u8, u8), alpha: f32) -> D2D1_COLOR_F {
+    let black = rgba_u8(0, 0, 0, 1.0);
+    let ink = rgba_u8(12, 16, 24, 1.0);
+    let mut mix = 0.26_f32;
+    for _ in 0..8 {
+        let r = (255.0 + (f32::from(rgb.0) - 255.0) * mix).clamp(0.0, 255.0);
+        let g = (255.0 + (f32::from(rgb.1) - 255.0) * mix).clamp(0.0, 255.0);
+        let b = (255.0 + (f32::from(rgb.2) - 255.0) * mix).clamp(0.0, 255.0);
+        let cand = D2D1_COLOR_F {
+            r: r / 255.0,
+            g: g / 255.0,
+            b: b / 255.0,
+            a: alpha,
+        };
+        if contrast_d2d(ink, blend_over_d2d(cand, black)) >= 5.0 {
+            return cand;
+        }
+        mix *= 0.72;
+    }
+    rgba_u8(236, 240, 246, alpha)
+}
+
+pub(crate) fn resolve_theme_surface_with_accent(
+    theme: usize,
+    light: bool,
+    use_backdrop: bool,
+    custom_accent: Option<(u8, u8, u8)>,
+) -> ThemeSurface {
     let is_glass = matches!(theme, 0 | 3 | 4);
     let glass_active = use_backdrop && is_glass;
     let light_mode = match theme {
@@ -174,7 +303,54 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         }
     };
 
-    let (hover, confirmed, hub_hover, rim_hover) = if glass_active {
+    let (hover, confirmed, hub_hover, rim_hover) = if let Some(accent_rgb) = custom_accent {
+        if glass_active {
+            if light_mode {
+                let arc = derive_light_accent_arc(accent_rgb);
+                (
+                    derive_light_accent_hover(accent_rgb, 0.88),
+                    rgba_u8(214, 245, 228, 0.90),
+                    derive_light_accent_hover(accent_rgb, 0.90),
+                    rgba_u8(arc.0, arc.1, arc.2, 0.62),
+                )
+            } else {
+                let hover_alpha: f32 = match theme {
+                    0 => 0.84,
+                    4 => 0.86,
+                    _ => 0.89,
+                };
+                let hub_alpha = (hover_alpha + 0.04).min(0.92);
+                let bright = menu::amoled_readable_accent_rgb(accent_rgb);
+                (
+                    derive_dark_accent_hover(accent_rgb, hover_alpha, false),
+                    rgba_u8(12, 92, 56, hub_alpha),
+                    derive_dark_accent_hover(accent_rgb, hub_alpha, false),
+                    rgba_u8(bright.0, bright.1, bright.2, 0.74),
+                )
+            }
+        } else if light_mode {
+            let arc = derive_light_accent_arc(accent_rgb);
+            (
+                derive_light_accent_hover(accent_rgb, 1.0),
+                rgba_u8(214, 246, 228, 1.0),
+                derive_light_accent_hover(accent_rgb, 1.0),
+                rgba_u8(arc.0, arc.1, arc.2, 0.60),
+            )
+        } else {
+            let fill = derive_dark_accent_hover(accent_rgb, 1.0, theme == 5);
+            let bright = menu::amoled_readable_accent_rgb(accent_rgb);
+            (
+                fill,
+                if theme == 5 {
+                    rgba_u8(26, 78, 56, 1.0)
+                } else {
+                    rgba_u8(16, 68, 46, 1.0)
+                },
+                fill,
+                rgba_u8(bright.0, bright.1, bright.2, 0.76),
+            )
+        }
+    } else if glass_active {
         if light_mode {
             (
                 rgba_u8(218, 236, 255, 0.88),
@@ -218,7 +394,23 @@ pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: boo
         )
     };
 
-    let (arc_hover, arc_confirmed, hub_rim_hover) = if light_mode {
+    let (arc_hover, arc_confirmed, hub_rim_hover) = if let Some(accent_rgb) = custom_accent {
+        if light_mode {
+            let arc = derive_light_accent_arc(accent_rgb);
+            (
+                rgba_u8(arc.0, arc.1, arc.2, 0.98),
+                rgba_u8(10, 122, 62, 0.98),
+                rgba_u8(arc.0, arc.1, arc.2, 0.95),
+            )
+        } else {
+            let bright = menu::amoled_readable_accent_rgb(accent_rgb);
+            (
+                rgba_u8(bright.0, bright.1, bright.2, 0.98),
+                rgba_u8(82, 240, 162, 0.98),
+                rgba_u8(bright.0, bright.1, bright.2, 0.95),
+            )
+        }
+    } else if light_mode {
         (
             rgba_u8(0, 103, 192, 0.98),
             rgba_u8(10, 122, 62, 0.98),

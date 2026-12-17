@@ -266,3 +266,44 @@ installer-val-reserved-device = Folderul de instalare nu poate conține nume de 
 installer-val-system-dir = Folderele de sistem nu pot fi utilizate ca destinație de instalare.
 installer-val-subfolder = Alegeți un subfolder dedicat aplicației, nu rădăcina unei unități.
 installer-val-reparse = Destinația instalării nu poate traversa legături simbolice sau joncțiuni de directoare.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Textul selectat a fost adăugat în clipboard.
+panel-append-clipboard = Adaugă în clipboard
+panel-append-clipboard-radial =
+    Adaugă în
+    clipboard
+panel-send-email = Trimite e-mail
+panel-send-email-radial =
+    Trimite
+    e-mail
+panel-wrap-quotes = Încadrează în ghilimele
+panel-wrap-quotes-radial =
+    Între
+    ghilimele
+panel-wrap-code = Încadrează ca cod
+panel-wrap-code-radial =
+    Încadrează
+    ca cod
+settings-field-accent = Culoare de accent
+settings-field-more = Butonul Mai mult
+accent-system = Implicit sistem
+settings-more-none = Niciunul (0) · Personalizează
+settings-more-all = Toate ({ $total }) · Personalizează
+settings-more-selected = { $count } selectate · { $first }
+accent-picker-title = Culoare de accent
+accent-picker-heading = Culoare de accent
+accent-picker-system = Culoare de sistem
+accent-picker-presets = Culori presetate
+accent-picker-apply = Aplică
+accent-picker-hint = Introdu un cod #RRGGBB sau alege din paletă
+accent-picker-invalid = Cod de culoare invalid · Exemplu: #0078D4
+accent-picker-status-system = Se folosește culoarea de sistem Windows
+more-picker-title = Opțiuni Mai mult
+more-picker-heading = Mai mult ({ $count }/{ $total })
+more-picker-smart-badge = Inteligent
+more-picker-hint-empty = Selectează cel puțin 1 opțiune pentru a afișa meniul
+more-picker-hint-default = Elementele inteligente apar doar pe text potrivit · Alt+↑↓ ordine
+more-item-quick-calc = Calcul rapid (= rezultat)
+more-item-transform = Meniu Transformare
+more-item-stats = Număr de cuvinte și caractere

@@ -254,3 +254,44 @@ installer-val-reserved-device = Ifolda yokufaka ayikwazi ukuqukatha amagama amad
 installer-val-system-dir = Izinkomba zesistimu azikwazi ukusetshenziswa njengendawo yokufaka.
 installer-val-subfolder = Khetha ifolda engaphansi ekhethekile yohlelo kunempande yedrayivu.
 installer-val-reparse = Indawo yokufaka ayikwazi ukudlula isixhumanisi sesimpawu noma inhlangano yemibhalo.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Umbhalo okhethiwe ungeziwe ebhodini lokunameka.
+panel-append-clipboard = Engeza ebhodini lokunameka
+panel-append-clipboard-radial =
+    Engeza
+    ebhodini
+panel-send-email = Thumela i-imeyili
+panel-send-email-radial =
+    Thumela
+    i-imeyili
+panel-wrap-quotes = Faka phakathi kwabacaphuni
+panel-wrap-quotes-radial =
+    Faka
+    abacaph.
+panel-wrap-code = Faka njengekhodi
+panel-wrap-code-radial =
+    Faka
+    jengekhodi
+settings-field-accent = Umbala wokugqamisa
+settings-field-more = Inkinobho ethi Okuningi
+accent-system = Okuzenzakalelayo kwesistimu
+settings-more-none = Lutho (0) · Hlela
+settings-more-all = Konke ({ $total }) · Hlela
+settings-more-selected = Kukhethwe { $count } · { $first }
+accent-picker-title = Umbala wokugqamisa
+accent-picker-heading = Umbala wokugqamisa
+accent-picker-system = Umbala wesistimu
+accent-picker-presets = Imibala esilungisiwe
+accent-picker-apply = Sebenzisa
+accent-picker-hint = Faka ikhodi ye-#RRGGBB noma khetha kuphalethi
+accent-picker-invalid = Ikhodi yombala ayivumelekile · Isibonelo: #0078D4
+accent-picker-status-system = Isebenzisa umbala wesistimu ye-Windows
+more-picker-title = Izinketho zokuthi Okuningi
+more-picker-heading = Okuningi ({ $count }/{ $total })
+more-picker-smart-badge = Okuhlakaniphile
+more-picker-hint-empty = Khetha okungenani inketho engu-1 ukuze ubonise imenyu
+more-picker-hint-default = Izinto ezihlakaniphile zivela kumbhalo ofanayo kuphela · Alt+↑↓ hlela
+more-item-quick-calc = Ukubala okusheshayo (= umphumela)
+more-item-transform = Imenyu yokuguqula
+more-item-stats = Isibalo samagama nezinhlamvu

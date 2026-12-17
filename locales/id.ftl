@@ -254,3 +254,44 @@ installer-val-reserved-device = Jalur tidak boleh mengandung nama perangkat Wind
 installer-val-system-dir = Direktori sistem tidak dapat digunakan sebagai tujuan pemasangan.
 installer-val-subfolder = Pilih subfolder khusus aplikasi, bukan akar drive.
 installer-val-reparse = Tujuan pemasangan tidak boleh melewati tautan simbolis atau sambungan direktori.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Teks terpilih ditambahkan ke papan klip.
+panel-append-clipboard = Tambahkan ke papan klip
+panel-append-clipboard-radial =
+    Tambah ke
+    papan klip
+panel-send-email = Kirim email
+panel-send-email-radial =
+    Kirim
+    email
+panel-wrap-quotes = Bungkus dengan tanda kutip
+panel-wrap-quotes-radial =
+    Bungkus
+    kutip
+panel-wrap-code = Bungkus dengan kode
+panel-wrap-code-radial =
+    Bungkus
+    kode
+settings-field-accent = Warna aksen
+settings-field-more = Tombol Lainnya
+accent-system = Bawaan sistem
+settings-more-none = Tidak ada (0) · Sesuaikan
+settings-more-all = Semua ({ $total }) · Sesuaikan
+settings-more-selected = { $count } dipilih · { $first }
+accent-picker-title = Warna aksen
+accent-picker-heading = Warna aksen
+accent-picker-system = Warna sistem
+accent-picker-presets = Warna preset
+accent-picker-apply = Terapkan
+accent-picker-hint = Masukkan kode #RRGGBB atau pilih dari palet
+accent-picker-invalid = Kode warna tidak valid · Contoh: #0078D4
+accent-picker-status-system = Menggunakan warna sistem Windows
+more-picker-title = Opsi Lainnya
+more-picker-heading = Lainnya ({ $count }/{ $total })
+more-picker-smart-badge = Pintar
+more-picker-hint-empty = Pilih minimal 1 opsi untuk menampilkan menu
+more-picker-hint-default = Item pintar hanya muncul pada teks yang cocok · Alt+↑↓ urutkan
+more-item-quick-calc = Hitung cepat (= hasil)
+more-item-transform = Menu Ubah
+more-item-stats = Jumlah kata dan karakter

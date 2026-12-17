@@ -266,3 +266,44 @@ installer-val-reserved-device = Шлях не може містити зарез
 installer-val-system-dir = Системні каталоги не можна використовувати для встановлення.
 installer-val-subfolder = Виберіть окрему підпапку замість кореня диска.
 installer-val-reparse = Місце встановлення не може проходити через символічне посилання або точку з'єднання.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Виділений текст додано до буфера обміну.
+panel-append-clipboard = Додати до буфера обміну
+panel-append-clipboard-radial =
+    Додати
+    до буфера
+panel-send-email = Надіслати лист
+panel-send-email-radial =
+    Надіслати
+    лист
+panel-wrap-quotes = Взяти в лапки
+panel-wrap-quotes-radial =
+    Взяти в
+    лапки
+panel-wrap-code = Оформити як код
+panel-wrap-code-radial =
+    Оформити
+    як код
+settings-field-accent = Колір акценту
+settings-field-more = Кнопка Ще
+accent-system = Системний колір
+settings-more-none = Немає (0) · Налаштувати
+settings-more-all = Усі ({ $total }) · Налаштувати
+settings-more-selected = Вибрано { $count } · { $first }
+accent-picker-title = Колір акценту
+accent-picker-heading = Колір акценту
+accent-picker-system = Системний колір
+accent-picker-presets = Готові кольори
+accent-picker-apply = Застосувати
+accent-picker-hint = Введіть код #RRGGBB або виберіть із палітри
+accent-picker-invalid = Некоректний код кольору · Приклад: #0078D4
+accent-picker-status-system = Використовується системний колір Windows
+more-picker-title = Параметри «Ще»
+more-picker-heading = Ще ({ $count }/{ $total })
+more-picker-smart-badge = Розумний
+more-picker-hint-empty = Виберіть щонайменше 1 пункт для показу меню
+more-picker-hint-default = Розумні пункти з'являються лише на відповідному тексті · Alt+↑↓ порядок
+more-item-quick-calc = Швидкий розрахунок (= результат)
+more-item-transform = Меню перетворення
+more-item-stats = Лічильник слів і символів

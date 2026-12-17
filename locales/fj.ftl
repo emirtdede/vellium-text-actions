@@ -254,3 +254,44 @@ installer-val-reserved-device = E sega ni rawa ni tiko na yaca ni iyaya maroroi 
 installer-val-system-dir = E sega ni rawa ni vakayagataki na katonivola ni ivakarau me vanua ni vakacurumi.
 installer-val-subfolder = Digitaka e dua na katonivola lailai me baleta na polokalamu ka sega ni waka ni draivi.
 installer-val-reparse = Na vanua ni vakacurumi e sega ni rawa ni takosova na isema ivakatakilakila se isema ni katonivola.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Sa vakacurumi na vosa digitaki ki na clipboard.
+panel-append-clipboard = Vakuria ki na clipboard
+panel-append-clipboard-radial =
+    Vakuria ki
+    clipboard
+panel-send-email = Vakauta na imeli
+panel-send-email-radial =
+    Vakauta
+    imeli
+panel-wrap-quotes = Biuta ena ivakatakilakila ni vosa
+panel-wrap-quotes-radial =
+    Biuta ena
+    ivakatak.
+panel-wrap-code = Biuta ena kodi
+panel-wrap-code-radial =
+    Biuta ena
+    kodi
+settings-field-accent = Roka ni vakabibitaki
+settings-field-more = Batini ni Kuria
+accent-system = Roka ni ivakarau
+settings-more-none = Sega (0) · Veisautaka
+settings-more-all = Kece ({ $total }) · Veisautaka
+settings-more-selected = { $count } digitaki · { $first }
+accent-picker-title = Roka ni vakabibitaki
+accent-picker-heading = Roka ni vakabibitaki
+accent-picker-system = Roka ni ivakarau
+accent-picker-presets = Roka vakarautaki
+accent-picker-apply = Vakayagataka
+accent-picker-hint = Biuta e dua na kodi #RRGGBB se digitaka mai na peleti
+accent-picker-invalid = Kodi ni roka cala · Ivakaraitaki: #0078D4
+accent-picker-status-system = Vakayagataka tiko na roka ni Windows
+more-picker-title = Digidigi ni Kuria
+more-picker-heading = Kuria ({ $count }/{ $total })
+more-picker-smart-badge = Vuku
+more-picker-hint-empty = Digitaka e 1 se sivia me rairai na meniu
+more-picker-hint-default = Na ka vuku e rairai ga ena vosa veidonui · Alt+↑↓ tuvanaka
+more-item-quick-calc = Wiliwili totolo (= macala)
+more-item-transform = Meniu ni Veisau
+more-item-stats = Iwiliwili ni vosa kei na matanivola

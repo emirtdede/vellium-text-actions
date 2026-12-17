@@ -254,3 +254,44 @@ installer-val-reserved-device = Folda nwụnye enweghị ike ịnwe aha ngwaọr
 installer-val-system-dir = Enweghị ike iji folda sistemụ dị ka ebe nwụnye.
 installer-val-subfolder = Họrọ obere folda ngwa pụrụ iche kama mgbọrọgwụ draịvụ.
 installer-val-reparse = Ebe nwụnye enweghị ike ịgafe njikọ ihe nnọchianya ma ọ bụ nkwụsị folda.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Etinyela ederede ahọpụtara na klipbọọdụ.
+panel-append-clipboard = Tinye na klipbọọdụ
+panel-append-clipboard-radial =
+    Tinye na
+    klipbọọdụ
+panel-send-email = Zipu ozi-e
+panel-send-email-radial =
+    Zipu
+    ozi-e
+panel-wrap-quotes = Fụchie n'akara okwu
+panel-wrap-quotes-radial =
+    Fụchie
+    n'okwu
+panel-wrap-code = Fụchie na koodu
+panel-wrap-code-radial =
+    Fụchie
+    na koodu
+settings-field-accent = Agba njirimara
+settings-field-more = Bọtịnụ Ọzọ
+accent-system = Nke sistemụ
+settings-more-none = Ọ dịghị (0) · Hazie
+settings-more-all = Niile ({ $total }) · Hazie
+settings-more-selected = Ahọpụtara { $count } · { $first }
+accent-picker-title = Agba njirimara
+accent-picker-heading = Agba njirimara
+accent-picker-system = Agba sistemụ
+accent-picker-presets = Agba dị njikere
+accent-picker-apply = Tinye
+accent-picker-hint = Tinye koodu #RRGGBB ma ọ bụ họrọ na palet
+accent-picker-invalid = Koodu agba adịghị mma · Ọmụmaatụ: #0078D4
+accent-picker-status-system = Na-eji agba sistemụ Windows
+more-picker-title = Nhọrọ Ọzọ
+more-picker-heading = Ọzọ ({ $count }/{ $total })
+more-picker-smart-badge = Amamihe
+more-picker-hint-empty = Họrọ opekata mpe 1 nhọrọ iji gosi menu
+more-picker-hint-default = Ihe amamihe na-apụta naanị n'ederede dabara · Alt+↑↓ hazie
+more-item-quick-calc = Ngụkọ ọsọ (= nsonaazụ)
+more-item-transform = Menu Mgbanwe
+more-item-stats = Ọnụọgụ okwu na mkpụrụedemede

@@ -254,3 +254,44 @@ installer-val-reserved-device = Hanya ba za ta ƙunshi keɓaɓɓun sunayen na'ur
 installer-val-system-dir = Ba za a iya amfani da jakunkunan tsari a matsayin makomar girkawa ba.
 installer-val-subfolder = Zaɓi ƙaramar jaka ta musamman maimakon tushen diski.
 installer-val-reparse = Makomar girkawa ba za ta bi ta hanyar haɗin alama ko mahaɗin jaka ba.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = An ƙara rubutun da aka zaɓa zuwa allon kwafi.
+panel-append-clipboard = Ƙara zuwa allon kwafi
+panel-append-clipboard-radial =
+    Ƙara zuwa
+    kwafi
+panel-send-email = Aika imel
+panel-send-email-radial =
+    Aika
+    imel
+panel-wrap-quotes = Saka cikin alamun zance
+panel-wrap-quotes-radial =
+    Cikin
+    zance
+panel-wrap-code = Saka cikin lamba
+panel-wrap-code-radial =
+    Cikin
+    lamba
+settings-field-accent = Launin alama
+settings-field-more = Maɓallin Ƙari
+accent-system = Tsohon tsari
+settings-more-none = Babu (0) · Keɓance
+settings-more-all = Duka ({ $total }) · Keɓance
+settings-more-selected = An zaɓi { $count } · { $first }
+accent-picker-title = Launin alama
+accent-picker-heading = Launin alama
+accent-picker-system = Launin tsari
+accent-picker-presets = Launuka na musamman
+accent-picker-apply = Aiwatar
+accent-picker-hint = Shigar da lambar #RRGGBB ko zaɓa daga fentin launi
+accent-picker-invalid = Lambar launi ba ta dace ba · Misali: #0078D4
+accent-picker-status-system = Ana amfani da launin tsarin Windows
+more-picker-title = Zaɓuɓɓukan Ƙari
+more-picker-heading = Ƙari ({ $count }/{ $total })
+more-picker-smart-badge = Wayo
+more-picker-hint-empty = Zaɓi aƙalla zaɓi 1 don nuna jerin zaɓuka
+more-picker-hint-default = Abubuwan wayo suna bayyana ne kawai a rubutun da ya dace · Alt+↑↓ jera
+more-item-quick-calc = Lissafi mai sauri (= sakamako)
+more-item-transform = Jerin Canza
+more-item-stats = Adadin kalmomi da haruffa

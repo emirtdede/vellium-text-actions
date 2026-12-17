@@ -338,6 +338,16 @@ pub(super) fn close() {
     }
 }
 
+pub(super) fn invalidate() {
+    let hwnd = DIALOG.with(Cell::get);
+    if !hwnd.is_invalid() {
+        // SAFETY: Requests repaint of our own language picker HWND on the UI thread.
+        unsafe {
+            let _ = InvalidateRect(Some(hwnd), None, false);
+        }
+    }
+}
+
 const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
     D2D_RECT_F {
         left,
@@ -1186,8 +1196,22 @@ impl DialogPainter {
         };
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            let accent = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0);
-            let accent_text = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0);
+            let accent = colorref_to_d2d(
+                if hc {
+                    COLORREF(GetSysColor(COLOR_HIGHLIGHT))
+                } else {
+                    menu::effective_accent_colorref()
+                },
+                1.0,
+            );
+            let accent_text = colorref_to_d2d(
+                if hc {
+                    COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT))
+                } else {
+                    menu::effective_accent_text_colorref()
+                },
+                1.0,
+            );
             let bg = if hc {
                 colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0)
             } else {
@@ -1291,14 +1315,21 @@ impl DialogPainter {
                     } else if row_hovered {
                         rgba(26, 26, 33, 1.0)
                     } else if is_selected {
-                        rgba(16, 24, 36, 1.0)
+                        let a = menu::effective_accent_rgb();
+                        rgba(
+                            (12.0 + f32::from(a.0) * 0.10).round() as u8,
+                            (12.0 + f32::from(a.1) * 0.10).round() as u8,
+                            (16.0 + f32::from(a.2) * 0.10).round() as u8,
+                            1.0,
+                        )
                     } else {
                         rgba(20, 20, 26, 1.0)
                     };
                     let row_border = if row_focused {
                         if hc && row_hovered { text_main } else { accent }
                     } else if is_selected && !hc {
-                        rgba(48, 86, 128, 0.85)
+                        let a = menu::effective_amoled_accent_rgb();
+                        rgba(a.0, a.1, a.2, 0.52)
                     } else {
                         rgba(0, 0, 0, 0.0)
                     };

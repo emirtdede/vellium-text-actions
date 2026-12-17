@@ -254,3 +254,44 @@ installer-val-reserved-device = مسیر نمی‌تواند شامل نام‌�
 installer-val-system-dir = پوشه‌های سیستمی را نمی‌توان به عنوان مقصد نصب انتخاب کرد.
 installer-val-subfolder = به جای ریشه درایو، یک زیرپوشه اختصاصی برای برنامه انتخاب کنید.
 installer-val-reparse = مقصد نصب نمی‌تواند از پیوند نمادین یا نقطه اتصال پوشه عبور کند.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = متن انتخاب‌شده به کلیپ‌بورد اضافه شد.
+panel-append-clipboard = افزودن به کلیپ‌بورد
+panel-append-clipboard-radial =
+    افزودن به
+    کلیپ‌بورد
+panel-send-email = ارسال ایمیل
+panel-send-email-radial =
+    ارسال
+    ایمیل
+panel-wrap-quotes = قرار دادن در گیومه
+panel-wrap-quotes-radial =
+    قرار دادن
+    در گیومه
+panel-wrap-code = قرار دادن در قالب کد
+panel-wrap-code-radial =
+    در قالب
+    کد
+settings-field-accent = رنگ تأکید
+settings-field-more = دکمه بیشتر
+accent-system = پیش‌فرض سیستم
+settings-more-none = هیچ‌کدام (0) · سفارشی‌سازی
+settings-more-all = همه ({ $total }) · سفارشی‌سازی
+settings-more-selected = { $count } انتخاب شده · { $first }
+accent-picker-title = رنگ تأکید
+accent-picker-heading = رنگ تأکید
+accent-picker-system = رنگ سیستم
+accent-picker-presets = رنگ‌های آماده
+accent-picker-apply = اعمال
+accent-picker-hint = کد #RRGGBB وارد کنید یا از پالت انتخاب کنید
+accent-picker-invalid = کد رنگ نامعتبر است · نمونه: #0078D4
+accent-picker-status-system = استفاده از رنگ سیستم Windows
+more-picker-title = گزینه‌های بیشتر
+more-picker-heading = بیشتر ({ $count }/{ $total })
+more-picker-smart-badge = هوشمند
+more-picker-hint-empty = برای نمایش منو حداقل ۱ گزینه را انتخاب کنید
+more-picker-hint-default = موارد هوشمند فقط در متن مرتبط نمایش داده می‌شوند · Alt+↑↓ ترتیب
+more-item-quick-calc = محاسبه سریع (= نتیجه)
+more-item-transform = منوی تبدیل
+more-item-stats = تعداد واژه‌ها و نویسه‌ها

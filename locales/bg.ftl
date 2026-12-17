@@ -266,3 +266,44 @@ installer-val-reserved-device = Папката за инсталиране не 
 installer-val-system-dir = Системните директории не могат да се използват за инсталация.
 installer-val-subfolder = Изберете отделна подпапка за приложението вместо корена на диска.
 installer-val-reparse = Целевата папка не може да преминава през символна връзка или директорийна връзка.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = Избраният текст е добавен в клипборда.
+panel-append-clipboard = Добави към клипборда
+panel-append-clipboard-radial =
+    Добави в
+    клипборда
+panel-send-email = Изпрати имейл
+panel-send-email-radial =
+    Изпрати
+    имейл
+panel-wrap-quotes = Огради в кавички
+panel-wrap-quotes-radial =
+    Огради в
+    кавички
+panel-wrap-code = Огради като код
+panel-wrap-code-radial =
+    Огради
+    като код
+settings-field-accent = Акцентен цвят
+settings-field-more = Бутон Още
+accent-system = Системен цвят
+settings-more-none = Нищо (0) · Персонализиране
+settings-more-all = Всички ({ $total }) · Персонализиране
+settings-more-selected = Избрани { $count } · { $first }
+accent-picker-title = Акцентен цвят
+accent-picker-heading = Акцентен цвят
+accent-picker-system = Системен цвят
+accent-picker-presets = Готови цветове
+accent-picker-apply = Приложи
+accent-picker-hint = Въведете #RRGGBB код или изберете от палитрата
+accent-picker-invalid = Невалиден код на цвят · Пример: #0078D4
+accent-picker-status-system = Използва се системният цвят на Windows
+more-picker-title = Опции за Още
+more-picker-heading = Още ({ $count }/{ $total })
+more-picker-smart-badge = Умно
+more-picker-hint-empty = Изберете поне 1 опция за показване на менюто
+more-picker-hint-default = Умните елементи се появяват при съвпадащ текст · Alt+↑↓ ред
+more-item-quick-calc = Бързо изчисление (= резултат)
+more-item-transform = Меню за преобразуване
+more-item-stats = Брой думи и знаци

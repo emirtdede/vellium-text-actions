@@ -254,3 +254,44 @@ installer-val-reserved-device = 路徑不可包含 Windows 保留裝置名稱。
 installer-val-system-dir = 不可將系統目錄作為安裝目標。
 installer-val-subfolder = 請選擇專用的應用程式子資料夾，而非磁碟機根目錄。
 installer-val-reparse = 安裝目標不可經過符號連結或目錄連接點。
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = 已將選取的文字附加至剪貼簿。
+panel-append-clipboard = 附加至剪貼簿
+panel-append-clipboard-radial =
+    附加至
+    剪貼簿
+panel-send-email = 傳送電子郵件
+panel-send-email-radial =
+    傳送
+    郵件
+panel-wrap-quotes = 加上引號
+panel-wrap-quotes-radial =
+    加上
+    引號
+panel-wrap-code = 加上程式碼格式
+panel-wrap-code-radial =
+    程式碼
+    格式
+settings-field-accent = 強調色
+settings-field-more = 更多按鈕
+accent-system = 系統預設
+settings-more-none = 無 (0) · 自訂
+settings-more-all = 全部 ({ $total }) · 自訂
+settings-more-selected = 已選 { $count } 項 · { $first }
+accent-picker-title = 強調色
+accent-picker-heading = 強調色
+accent-picker-system = 系統色彩
+accent-picker-presets = 預設色彩
+accent-picker-apply = 套用
+accent-picker-hint = 輸入 #RRGGBB 色碼或從調色盤選取
+accent-picker-invalid = 無效的色碼 · 範例：#0078D4
+accent-picker-status-system = 正使用 Windows 系統色彩
+more-picker-title = 更多選項
+more-picker-heading = 更多 ({ $count }/{ $total })
+more-picker-smart-badge = 智慧
+more-picker-hint-empty = 請至少選取 1 個選項以顯示選單
+more-picker-hint-default = 智慧項目僅於符合文字時顯示 · Alt+↑↓ 排序
+more-item-quick-calc = 快速計算 (= 結果)
+more-item-transform = 轉換選單
+more-item-stats = 字數與字元統計

@@ -254,3 +254,44 @@ installer-val-reserved-device = ინსტალაციის საქა�
 installer-val-system-dir = სისტემური საქაღალდეები ინსტალაციის დანიშნულებად ვერ გამოდგება.
 installer-val-subfolder = დისკის ფესვის ნაცვლად აირჩიეთ აპლიკაციის ქვესაქაღალდე.
 installer-val-reparse = ინსტალაციის გზა ვერ გაივლის სიმბოლურ ბმულს ან საქაღალდის შეერთებას.
+
+# Accent Color & Customizable More Menu
+toast-appended-copied = მონიშნული ტექსტი ბუფერს დაემატა.
+panel-append-clipboard = ბუფერში დამატება
+panel-append-clipboard-radial =
+    ბუფერში
+    დამატება
+panel-send-email = ელფოსტის გაგზავნა
+panel-send-email-radial =
+    ელფოსტის
+    გაგზავნა
+panel-wrap-quotes = ბრჭყალებში ჩასმა
+panel-wrap-quotes-radial =
+    ბრჭყალ.
+    ჩასმა
+panel-wrap-code = კოდში ჩასმა
+panel-wrap-code-radial =
+    კოდში
+    ჩასმა
+settings-field-accent = აქცენტის ფერი
+settings-field-more = ღილაკი მეტი
+accent-system = სისტემის ნაგულისხმევი
+settings-more-none = არცერთი (0) · მორგება
+settings-more-all = ყველა ({ $total }) · მორგება
+settings-more-selected = არჩეულია { $count } · { $first }
+accent-picker-title = აქცენტის ფერი
+accent-picker-heading = აქცენტის ფერი
+accent-picker-system = სისტემის ფერი
+accent-picker-presets = მზა ფერები
+accent-picker-apply = გამოყენება
+accent-picker-hint = შეიყვანეთ #RRGGBB კოდი ან აირჩიეთ პალიტრიდან
+accent-picker-invalid = ფერის კოდი არასწორია · მაგალითი: #0078D4
+accent-picker-status-system = გამოიყენება Windows სისტემის ფერი
+more-picker-title = მეტის პარამეტრები
+more-picker-heading = მეტი ({ $count }/{ $total })
+more-picker-smart-badge = ჭკვიანი
+more-picker-hint-empty = მენიუს საჩვენებლად აირჩიეთ მინიმუმ 1 ვარიანტი
+more-picker-hint-default = ჭკვიანი ელემენტები მხოლოდ შესაბამის ტექსტზე ჩანს · Alt+↑↓ რიგი
+more-item-quick-calc = სწრაფი გამოთვლა (= შედეგი)
+more-item-transform = გარდაქმნის მენიუ
+more-item-stats = სიტყვებისა და სიმბოლოების რაოდენობა

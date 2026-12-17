@@ -232,6 +232,16 @@ pub(super) fn close() {
     }
 }
 
+pub(super) fn invalidate() {
+    let hwnd = DIALOG.with(Cell::get);
+    if !hwnd.is_invalid() {
+        // SAFETY: Requests repaint of our own transform picker HWND on the UI thread.
+        unsafe {
+            let _ = InvalidateRect(Some(hwnd), None, false);
+        }
+    }
+}
+
 fn max_scroll() -> f32 {
     let content_h = menu::TRANSFORM_COUNT as f32 * ROW_H + 12.0;
     let viewport_h = LIST_BOTTOM - LIST_TOP;
@@ -1033,8 +1043,16 @@ impl DialogPainter {
             .2;
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            let accent = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHT)));
-            let accent_text = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)));
+            let accent = from_colorref(if hc {
+                COLORREF(GetSysColor(COLOR_HIGHLIGHT))
+            } else {
+                menu::effective_accent_colorref()
+            });
+            let accent_text = from_colorref(if hc {
+                COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT))
+            } else {
+                menu::effective_accent_text_colorref()
+            });
             let bg = if hc {
                 from_colorref(COLORREF(GetSysColor(COLOR_WINDOW)))
             } else {
@@ -1367,7 +1385,11 @@ impl DialogPainter {
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            let accent = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHT)));
+            let accent = from_colorref(if hc {
+                COLORREF(GetSysColor(COLOR_HIGHLIGHT))
+            } else {
+                menu::effective_accent_colorref()
+            });
             let (fill, border, ink) = if hc {
                 let win = from_colorref(COLORREF(GetSysColor(COLOR_WINDOW)));
                 let txt = from_colorref(COLORREF(GetSysColor(COLOR_WINDOWTEXT)));
