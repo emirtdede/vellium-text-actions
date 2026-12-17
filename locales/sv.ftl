@@ -1,7 +1,7 @@
-# Context Actions - Svenska (sv)
+# Vellium Text Actions - Svenska (sv)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Pausad)
+tray-paused-tip = Vellium Text Actions (Pausad)
 tray-settings = Inställningar
 tray-enabled = Aktiverad
 tray-about = Om
@@ -14,7 +14,7 @@ toast-replace-failed = Texten kunde inte ersättas eller kopieras.
 toast-plain-copied = Oformaterad text kopierad till urklipp.
 toast-plain-failed = Kunde inte kopiera texten till urklipp.
 toast-lang-preflight-failed = Det valda språkpaketet kunde inte verifieras. Nuvarande språk behålls.
-toast-lang-restart-failed = Kunde inte starta om Context Actions automatiskt. Föregående språk återställdes.
+toast-lang-restart-failed = Kunde inte starta om Vellium Text Actions automatiskt. Föregående språk återställdes.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Klipp ut
@@ -51,7 +51,7 @@ panel-stats-radial =
     { $chars } tkn · { $lines } rad
 
 # Settings Window
-settings-window-title = Context Actions · Inställningar
+settings-window-title = Vellium Text Actions · Inställningar
 settings-section-toolbar = Verktygsfält
 settings-section-appearance = Utseende
 settings-section-behavior = Beteende
@@ -146,7 +146,7 @@ transform-base64-encode = Base64-koda
 transform-base64-decode = Base64-avkoda
 
 # About & Legal Dialog
-about-window-title = Context Actions · Om och juridisk information
+about-window-title = Vellium Text Actions · Om och juridisk information
 about-heading = Om och juridisk information
 about-subtitle = Officiell företagsidentitet, juridiska länkar och datasäkerhetsåtagande från Vellium Teknoloji Anonim Şirketi
 about-entity = Juridisk person
@@ -196,10 +196,10 @@ about-licenses-title = Öppen källkod från tredje part
 about-licenses-subtitle = Faktiska Rust-beroenden och licensmeddelanden i denna app
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Installation av Context Actions
-installer-uninstall-title = Avinstallera Context Actions
-installer-welcome-install = Installationsprogrammet installerar Context Actions { $ver } på den här datorn.
-installer-welcome-upgrade = Installationsprogrammet uppdaterar Context Actions från version { $old } till { $ver }.
+installer-setup-title = Installation av Vellium Text Actions
+installer-uninstall-title = Avinstallera Vellium Text Actions
+installer-welcome-install = Installationsprogrammet installerar Vellium Text Actions { $ver } på den här datorn.
+installer-welcome-upgrade = Installationsprogrammet uppdaterar Vellium Text Actions från version { $old } till { $ver }.
 installer-cta-install = Installera
 installer-cta-update = Uppdatera
 installer-options-btn = Alternativ
@@ -210,12 +210,12 @@ installer-dir-label = Installationsmapp
 installer-browse-btn = Ändra...
 installer-opt-desktop = Skapa genväg på skrivbordet
 installer-opt-start-menu = Skapa genväg i Start-menyn
-installer-opt-autostart = Starta Context Actions när jag loggar in
+installer-opt-autostart = Starta Vellium Text Actions när jag loggar in
 installer-options-hint = Du kan ändra dessa val senare under Inställningar i appen.
-installer-disk-space = Context Actions behöver cirka { $mb } MB diskutrymme.
-installer-installing-title = Installerar Context Actions...
-installer-updating-title = Uppdaterar Context Actions...
-installer-uninstalling-title = Tar bort Context Actions...
+installer-disk-space = Vellium Text Actions behöver cirka { $mb } MB diskutrymme.
+installer-installing-title = Installerar Vellium Text Actions...
+installer-updating-title = Uppdaterar Vellium Text Actions...
+installer-uninstalling-title = Tar bort Vellium Text Actions...
 installer-stage-validate = Validerar målmappen...
 installer-stage-stop = Stänger körande appinstans...
 installer-stage-copy = Kopierar programfiler...
@@ -223,17 +223,17 @@ installer-stage-shortcuts = Skapar genvägar och Windows-registrering...
 installer-stage-finalize = Slutför installationen...
 installer-stage-remove-shortcuts = Tar bort genvägar och registerposter...
 installer-stage-remove-files = Rensar programfiler...
-installer-done-title = Context Actions är klart
+installer-done-title = Vellium Text Actions är klart
 installer-done-desc = Installationen är klar. Markera valfri text för att använda verktygsfältet direkt.
 installer-close-btn = Stäng
-installer-launch-btn = Starta Context Actions
-installer-uninstall-heading = Avinstallera Context Actions
-installer-uninstall-desc = Detta tar bort Context Actions { $ver } samt genvägar på skrivbordet och i Start-menyn.
+installer-launch-btn = Starta Vellium Text Actions
+installer-uninstall-heading = Avinstallera Vellium Text Actions
+installer-uninstall-desc = Detta tar bort Vellium Text Actions { $ver } samt genvägar på skrivbordet och i Start-menyn.
 installer-uninstall-data-label = Ta även bort mina sparade inställningar och val
-installer-uninstall-data-hint = Sparas i HKCU\Software\Vellium\Context Actions Native. Behåll dem vid ominstallation.
+installer-uninstall-data-hint = Sparas i HKCU\Software\Vellium\Vellium Text Actions. Behåll dem vid ominstallation.
 installer-cancel-btn = Avbryt
 installer-uninstall-btn = Avinstallera
-installer-uninstalled-title = Context Actions har tagits bort
+installer-uninstalled-title = Vellium Text Actions har tagits bort
 installer-uninstalled-kept-desc = Appen har tagits bort. Dina inställningar behölls för framtida ominstallation.
 installer-uninstalled-deleted-desc = Appen och alla lokala inställningar har tagits bort från datorn.
 installer-failed-install-title = Installationen slutfördes inte
@@ -241,7 +241,7 @@ installer-failed-uninstall-title = Avinstallationen slutfördes inte
 installer-copy-details-btn = Kopiera detaljer
 installer-copied-btn = Kopierad
 installer-err-dir-access = Kunde inte skapa eller skriva till målmappen. Välj en annan mapp.
-installer-err-copy-files = Kunde inte kopiera programfiler. Stäng Context Actions och försök igen.
+installer-err-copy-files = Kunde inte kopiera programfiler. Stäng Vellium Text Actions och försök igen.
 installer-err-shortcuts = Kunde inte uppdatera genvägar eller Windows-registrering. Ändringar återställdes.
 installer-err-remove-files = Kunde inte ta bort programfiler. En fil kan användas eller sakna behörighet.
 installer-err-generic-install = Installationen kunde inte slutföras på grund av ett systemfel.

@@ -1,7 +1,7 @@
-# Context Actions - Հայերեն (hy)
+# Vellium Text Actions - Հայերեն (hy)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Դադարեցված)
+tray-paused-tip = Vellium Text Actions (Դադարեցված)
 tray-settings = Կարգավորումներ
 tray-enabled = Միացված
 tray-about = Մասին
@@ -14,7 +14,7 @@ toast-replace-failed = Տեքստը չհաջողվեց փոխարինել կամ
 toast-plain-copied = Պարզ տեքստը պատճենվեց սեղմատախտակին։
 toast-plain-failed = Տեքստը չհաջողվեց պատճենել սեղմատախտակին։
 toast-lang-preflight-failed = Ընտրված լեզվի փաթեթը չհաջողվեց ստուգել։ Պահպանվում է ընթացիկ լեզուն։
-toast-lang-restart-failed = Context Actions-ը չհաջողվեց ավտոմատ վերագործարկել։ Վերականգնվեց նախորդ լեզուն։
+toast-lang-restart-failed = Vellium Text Actions-ը չհաջողվեց ավտոմատ վերագործարկել։ Վերականգնվեց նախորդ լեզուն։
 
 # Toolbar & Radial Wheel Actions
 action-cut = Կտրել
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } նիշ · { $lines } տղ
 
 # Settings Window
-settings-window-title = Context Actions · Կարգավորումներ
+settings-window-title = Vellium Text Actions · Կարգավորումներ
 settings-section-toolbar = Գործիքագոտի
 settings-section-appearance = Արտաքին տեսք
 settings-section-behavior = Վարքագիծ
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 կոդավորում
 transform-base64-decode = Base64 ապակոդավորում
 
 # About & Legal Dialog
-about-window-title = Context Actions · Մասին և իրավական
+about-window-title = Vellium Text Actions · Մասին և իրավական
 about-heading = Մասին և իրավական տեղեկություն
 about-subtitle = Vellium Teknoloji Anonim Şirketi ընկերության պաշտոնական ինքնությունը, իրավական հղումները և տվյալների անվտանգության պարտավորությունը
 about-entity = Իրավաբանական անձ
@@ -193,10 +193,10 @@ about-licenses-title = Երրորդ կողմի բաց կոդով լիցենզի�
 about-licenses-subtitle = Այս ծրագրում օգտագործված իրական Rust կախվածությունները և լիցենզիաները
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions-ի տեղադրում
-installer-uninstall-title = Հեռացնել Context Actions-ը
-installer-welcome-install = Տեղադրիչն այս համակարգչում կտեղադրի Context Actions { $ver }-ը։
-installer-welcome-upgrade = Տեղադրիչը կթարմացնի Context Actions-ը { $old } տարբերակից { $ver }-ի։
+installer-setup-title = Vellium Text Actions-ի տեղադրում
+installer-uninstall-title = Հեռացնել Vellium Text Actions-ը
+installer-welcome-install = Տեղադրիչն այս համակարգչում կտեղադրի Vellium Text Actions { $ver }-ը։
+installer-welcome-upgrade = Տեղադրիչը կթարմացնի Vellium Text Actions-ը { $old } տարբերակից { $ver }-ի։
 installer-cta-install = Տեղադրել
 installer-cta-update = Թարմացնել
 installer-options-btn = Ընտրանքներ
@@ -207,12 +207,12 @@ installer-dir-label = Տեղադրման պանակ
 installer-browse-btn = Փոխել...
 installer-opt-desktop = Ստեղծել աշխատասեղանի դյուրանցում
 installer-opt-start-menu = Ստեղծել Start ընտրացանկի դյուրանցում
-installer-opt-autostart = Գործարկել Context Actions-ը մուտք գործելիս
+installer-opt-autostart = Գործարկել Vellium Text Actions-ը մուտք գործելիս
 installer-options-hint = Այս նախապատվությունները կարող եք փոխել ավելի ուշ ծրագրի Կարգավորումներում։
-installer-disk-space = Context Actions-ին անհրաժեշտ է մոտ { $mb } ՄԲ ազատ տարածք։
-installer-installing-title = Տեղադրվում է Context Actions-ը...
-installer-updating-title = Թարմացվում է Context Actions-ը...
-installer-uninstalling-title = Հեռացվում է Context Actions-ը...
+installer-disk-space = Vellium Text Actions-ին անհրաժեշտ է մոտ { $mb } ՄԲ ազատ տարածք։
+installer-installing-title = Տեղադրվում է Vellium Text Actions-ը...
+installer-updating-title = Թարմացվում է Vellium Text Actions-ը...
+installer-uninstalling-title = Հեռացվում է Vellium Text Actions-ը...
 installer-stage-validate = Նպատակային պանակի ստուգում...
 installer-stage-stop = Աշխատող ծրագրի փակում...
 installer-stage-copy = Ծրագրի ֆայլերի պատճենում...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Դյուրանցումների և Windows գրանց
 installer-stage-finalize = Տեղադրման ավարտում...
 installer-stage-remove-shortcuts = Դյուրանցումների և Windows գրանցման հեռացում...
 installer-stage-remove-files = Ծրագրի ֆայլերի մաքրում...
-installer-done-title = Context Actions-ը պատրաստ է
+installer-done-title = Vellium Text Actions-ը պատրաստ է
 installer-done-desc = Տեղադրումն ավարտվեց։ Նշեք ցանկացած տեքստ՝ լողացող գործիքագոտուց անմիջապես օգտվելու համար։
 installer-close-btn = Փակել
-installer-launch-btn = Բացել Context Actions-ը
-installer-uninstall-heading = Հեռացնել Context Actions-ը
-installer-uninstall-desc = Սա կհեռացնի Context Actions { $ver }-ը և աշխատասեղանի ու Start ընտրացանկի դյուրանցումները։
+installer-launch-btn = Բացել Vellium Text Actions-ը
+installer-uninstall-heading = Հեռացնել Vellium Text Actions-ը
+installer-uninstall-desc = Սա կհեռացնի Vellium Text Actions { $ver }-ը և աշխատասեղանի ու Start ընտրացանկի դյուրանցումները։
 installer-uninstall-data-label = Ջնջել նաև պահպանված կարգավորումներն ու նախապատվությունները
-installer-uninstall-data-hint = Պահվում է HKCU\Software\Vellium\Context Actions Native-ում։ Պահեք կրկին տեղադրելու դեպքում։
+installer-uninstall-data-hint = Պահվում է HKCU\Software\Vellium\Vellium Text Actions-ում։ Պահեք կրկին տեղադրելու դեպքում։
 installer-cancel-btn = Չեղարկել
 installer-uninstall-btn = Հեռացնել
-installer-uninstalled-title = Context Actions-ը հեռացվեց
+installer-uninstalled-title = Vellium Text Actions-ը հեռացվեց
 installer-uninstalled-kept-desc = Ծրագիրը հեռացվեց։ Ձեր կարգավորումները պահպանվեցին ապագա տեղադրման համար։
 installer-uninstalled-deleted-desc = Ծրագիրը և բոլոր տեղային կարգավորումները հեռացվեցին այս համակարգչից։
 installer-failed-install-title = Տեղադրումը չավարտվեց
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Հեռացումը չավարտվեց
 installer-copy-details-btn = Պատճենել մանրամասները
 installer-copied-btn = Պատճենված
 installer-err-dir-access = Նպատակային պանակը չհաջողվեց ստեղծել կամ գրել։ Ընտրեք այլ պանակ և փորձեք կրկին։
-installer-err-copy-files = Ծրագրի ֆայլերը չհաջողվեց պատճենել։ Փակեք Context Actions-ը և փորձեք կրկին։
+installer-err-copy-files = Ծրագրի ֆայլերը չհաջողվեց պատճենել։ Փակեք Vellium Text Actions-ը և փորձեք կրկին։
 installer-err-shortcuts = Դյուրանցումները կամ Windows գրանցումը չհաջողվեց թարմացնել։ Փոփոխությունները չեղարկվեցին։
 installer-err-remove-files = Ծրագրի ֆայլերը չհաջողվեց հեռացնել։ Ֆայլը կարող է օգտագործվել կամ մուտքն արգելված է։
 installer-err-generic-install = Համակարգային սխալի պատճառով տեղադրումը չավարտվեց։

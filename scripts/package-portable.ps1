@@ -19,10 +19,10 @@ if ([BitConverter]::ToUInt32($binaryBytes, $peOffset) -ne 0x4550 -or $machine -n
     throw "The binary is not a PE executable for $Architecture."
 }
 $destDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
-$folder = Join-Path $destDir "Context Actions $Architecture"
+$folder = Join-Path $destDir "Vellium Text Actions $Architecture"
 if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
-$exe = Join-Path $folder "Context Actions.exe"
+$exe = Join-Path $folder "Vellium Text Actions.exe"
 Copy-Item -LiteralPath $source -Destination $exe -Force
 foreach ($name in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../$name") -Destination $folder -Force
@@ -74,10 +74,10 @@ $sbomJson = $sbom | ConvertTo-Json -Depth 8
 $binaryHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
 $pakHash = (Get-FileHash -LiteralPath $pakDst -Algorithm SHA256).Hash.ToLowerInvariant()
 @(
-    "$binaryHash  Context Actions.exe"
+    "$binaryHash  Vellium Text Actions.exe"
     "$pakHash  locales.pak"
 ) | Set-Content -LiteralPath (Join-Path $folder "SHA256SUMS.txt") -Encoding ascii
-$zip = Join-Path $destDir "Context Actions $Architecture.zip"
+$zip = Join-Path $destDir "Vellium Text Actions $Architecture.zip"
 Compress-Archive -LiteralPath $folder -DestinationPath $zip -Force
 $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$zipHash  Context Actions $Architecture.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+"$zipHash  Vellium Text Actions $Architecture.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii

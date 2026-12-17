@@ -15,22 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
-name = "context-actions"
-version = "1.0.0"
-dependencies = [
- "base64",
- "fluent-bundle",
- "html-escape",
- "miniz_oxide",
- "unic-langid",
- "unicode-normalization",
- "unicode-segmentation",
- "windows",
- "windows-core",
- "windows-numerics",
-]
-
-[[package]]
 name = "displaydoc"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -297,6 +281,22 @@ name = "utf8-width"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "159a7cadce548703edd50d24069bc294c5415ecab0a480e0cd1ca06d112dc94a"
+
+[[package]]
+name = "vellium-text-actions"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "fluent-bundle",
+ "html-escape",
+ "miniz_oxide",
+ "unic-langid",
+ "unicode-normalization",
+ "unicode-segmentation",
+ "windows",
+ "windows-core",
+ "windows-numerics",
+]
 
 [[package]]
 name = "windows"

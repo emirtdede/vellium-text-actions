@@ -1,7 +1,7 @@
-# Context Actions - Eesti (et)
+# Vellium Text Actions - Eesti (et)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Peatatud)
+tray-paused-tip = Vellium Text Actions (Peatatud)
 tray-settings = Seaded
 tray-enabled = Lubatud
 tray-about = Teave
@@ -14,7 +14,7 @@ toast-replace-failed = Teksti ei õnnestunud asendada ega kopeerida.
 toast-plain-copied = Lihttekst kopeeriti lõikelauale.
 toast-plain-failed = Teksti ei õnnestunud lõikelauale kopeerida.
 toast-lang-preflight-failed = Valitud keelepaketti ei õnnestunud kinnitada. Praegune keel jääb alles.
-toast-lang-restart-failed = Context Actions ei saanud automaatselt taaskäivituda. Eelmine keel taastati.
+toast-lang-restart-failed = Vellium Text Actions ei saanud automaatselt taaskäivituda. Eelmine keel taastati.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Lõika
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } mk · { $lines } r
 
 # Settings Window
-settings-window-title = Context Actions · Seaded
+settings-window-title = Vellium Text Actions · Seaded
 settings-section-toolbar = Tööriistariba
 settings-section-appearance = Välimus
 settings-section-behavior = Käitumine
@@ -152,7 +152,7 @@ transform-base64-encode = Kodeeri Base64
 transform-base64-decode = Dekodeeri Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Teave ja õiguslik
+about-window-title = Vellium Text Actions · Teave ja õiguslik
 about-heading = Teave ja õigusteave
 about-subtitle = Vellium Teknoloji Anonim Şirketi ametlik ettevõtte identiteet, õiguslingid ja andmeturbe kohustus
 about-entity = Juriidiline isik
@@ -202,10 +202,10 @@ about-licenses-title = Kolmandate osapoolte avatud lähtekoodi litsentsid
 about-licenses-subtitle = Selles rakenduses kasutatavad tegelikud Rusti sõltuvused ja litsentsiteated
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions paigaldus
-installer-uninstall-title = Eemalda Context Actions
-installer-welcome-install = Paigaldaja paigaldab Context Actions { $ver } sellesse arvutisse.
-installer-welcome-upgrade = Paigaldaja uuendab Context Actions versioonilt { $old } versioonile { $ver }.
+installer-setup-title = Vellium Text Actions paigaldus
+installer-uninstall-title = Eemalda Vellium Text Actions
+installer-welcome-install = Paigaldaja paigaldab Vellium Text Actions { $ver } sellesse arvutisse.
+installer-welcome-upgrade = Paigaldaja uuendab Vellium Text Actions versioonilt { $old } versioonile { $ver }.
 installer-cta-install = Paigalda
 installer-cta-update = Uuenda
 installer-options-btn = Valikud
@@ -216,12 +216,12 @@ installer-dir-label = Paigalduskaust
 installer-browse-btn = Muuda...
 installer-opt-desktop = Loo töölaua otsetee
 installer-opt-start-menu = Loo Start-menüü otsetee
-installer-opt-autostart = Käivita Context Actions sisselogimisel
+installer-opt-autostart = Käivita Vellium Text Actions sisselogimisel
 installer-options-hint = Neid eelistusi saate hiljem muuta rakenduse Seadetes.
-installer-disk-space = Context Actions vajab umbes { $mb } MB kettaruumi.
-installer-installing-title = Context Actions paigaldamine...
-installer-updating-title = Context Actions uuendamine...
-installer-uninstalling-title = Context Actions eemaldamine...
+installer-disk-space = Vellium Text Actions vajab umbes { $mb } MB kettaruumi.
+installer-installing-title = Vellium Text Actions paigaldamine...
+installer-updating-title = Vellium Text Actions uuendamine...
+installer-uninstalling-title = Vellium Text Actions eemaldamine...
 installer-stage-validate = Sihtkausta kontrollimine...
 installer-stage-stop = Töötava rakenduse sulgemine...
 installer-stage-copy = Rakenduse failide kopeerimine...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = Otseteede ja Windowsi registreerimise loomine...
 installer-stage-finalize = Paigalduse lõpetamine...
 installer-stage-remove-shortcuts = Otseteede ja Windowsi registreerimise eemaldamine...
 installer-stage-remove-files = Rakenduse failide puhastamine...
-installer-done-title = Context Actions on valmis
+installer-done-title = Vellium Text Actions on valmis
 installer-done-desc = Paigaldamine on lõppenud. Valige mis tahes tekst, et kohe kasutada ujuvat tööriistariba.
 installer-close-btn = Sulge
-installer-launch-btn = Käivita Context Actions
-installer-uninstall-heading = Eemalda Context Actions
-installer-uninstall-desc = See eemaldab Context Actions { $ver } ning töölaua ja Start-menüü otseteed.
+installer-launch-btn = Käivita Vellium Text Actions
+installer-uninstall-heading = Eemalda Vellium Text Actions
+installer-uninstall-desc = See eemaldab Vellium Text Actions { $ver } ning töölaua ja Start-menüü otseteed.
 installer-uninstall-data-label = Kustuta ka salvestatud eelistused ja rakenduse seaded
-installer-uninstall-data-hint = Salvestatud asukohas HKCU\Software\Vellium\Context Actions Native. Jätke alles hilisemaks paigalduseks.
+installer-uninstall-data-hint = Salvestatud asukohas HKCU\Software\Vellium\Vellium Text Actions. Jätke alles hilisemaks paigalduseks.
 installer-cancel-btn = Loobu
 installer-uninstall-btn = Eemalda
-installer-uninstalled-title = Context Actions eemaldati
+installer-uninstalled-title = Vellium Text Actions eemaldati
 installer-uninstalled-kept-desc = Rakendus on eemaldatud. Teie eelistused säilitati tulevaseks paigalduseks.
 installer-uninstalled-deleted-desc = Rakendus ja kõik kohalikud eelistused on sellest arvutist eemaldatud.
 installer-failed-install-title = Paigaldus ei lõppenud
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = Eemaldamine ei lõppenud
 installer-copy-details-btn = Kopeeri üksikasjad
 installer-copied-btn = Kopeeritud
 installer-err-dir-access = Sihtkausta ei saanud luua ega sinna kirjutada. Valige teine kaust ja proovige uuesti.
-installer-err-copy-files = Rakenduse faile ei saanud kopeerida. Sulgege töötav Context Actions ja proovige uuesti.
+installer-err-copy-files = Rakenduse faile ei saanud kopeerida. Sulgege töötav Vellium Text Actions ja proovige uuesti.
 installer-err-shortcuts = Otseteid või Windowsi registreerimist ei saanud uuendada. Muudatused tühistati.
 installer-err-remove-files = Rakenduse faile ei saanud eemaldada. Fail võib olla kasutuses või juurdepääs keelatud.
 installer-err-generic-install = Paigaldust ei saanud süsteemivea tõttu lõpetada.

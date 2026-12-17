@@ -684,7 +684,7 @@ pub(super) fn open(owner: HWND) {
             return;
         };
         let module = HINSTANCE(module_handle.0);
-        let class = w!("ContextActionsNativeAbout");
+        let class = w!("VelliumTextActionsAbout");
         let big_icon = menu::app_icon_large().unwrap_or_default();
         let small_icon = menu::titlebar_icon().unwrap_or_default();
         let definition = WNDCLASSEXW {
@@ -2122,7 +2122,7 @@ impl AboutPainter {
             self.round_box(hl, 12.0, p.card, p.border);
             self.draw_app_badge(inline_start_x(hl, 18.0, 42.0, rtl), hl.top + 16.0, 42.0, &p);
             self.text(
-                "Context Actions",
+                "Vellium Text Actions",
                 &self.card_title_fmt,
                 inline_rect(hl, 72.0, 18.0, hl.top + 16.0, hl.top + 38.0, rtl),
                 p.text,

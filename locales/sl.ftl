@@ -1,7 +1,7 @@
-# Context Actions - Slovenščina (sl)
+# Vellium Text Actions - Slovenščina (sl)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Začasno ustavljeno)
+tray-paused-tip = Vellium Text Actions (Začasno ustavljeno)
 tray-settings = Nastavitve
 tray-enabled = Omogočeno
 tray-about = O programu
@@ -14,7 +14,7 @@ toast-replace-failed = Besedila ni bilo mogoče zamenjati ali kopirati.
 toast-plain-copied = Navadno besedilo je kopirano v odložišče.
 toast-plain-failed = Besedila ni bilo mogoče kopirati v odložišče.
 toast-lang-preflight-failed = Izbranega jezikovnega paketa ni bilo mogoče preveriti. Ohranja se trenutni jezik.
-toast-lang-restart-failed = Context Actions se ni mogel samodejno znova zagnati. Prejšnji jezik je bil obnovljen.
+toast-lang-restart-failed = Vellium Text Actions se ni mogel samodejno znova zagnati. Prejšnji jezik je bil obnovljen.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Izreži
@@ -66,7 +66,7 @@ panel-stats-radial =
     { $chars } zn · { $lines } vr
 
 # Settings Window
-settings-window-title = Context Actions · Nastavitve
+settings-window-title = Vellium Text Actions · Nastavitve
 settings-section-toolbar = Orodna vrstica
 settings-section-appearance = Videz
 settings-section-behavior = Vedenje
@@ -161,7 +161,7 @@ transform-base64-encode = Kodiraj Base64
 transform-base64-decode = Dekodiraj Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · O programu in pravno
+about-window-title = Vellium Text Actions · O programu in pravno
 about-heading = O programu in pravna obvestila
 about-subtitle = Uradna korporativna identiteta, pravne povezave in zaveza varnosti podatkov družbe Vellium Teknoloji Anonim Şirketi
 about-entity = Pravna oseba
@@ -211,10 +211,10 @@ about-licenses-title = Odprtokodne licence tretjih oseb
 about-licenses-subtitle = Dejanske odvisnosti Rust in licenčna obvestila v tej aplikaciji
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Namestitev Context Actions
-installer-uninstall-title = Odstrani Context Actions
-installer-welcome-install = Namestitveni program bo na ta računalnik namestil Context Actions { $ver }.
-installer-welcome-upgrade = Namestitveni program bo posodobil Context Actions iz različice { $old } na { $ver }.
+installer-setup-title = Namestitev Vellium Text Actions
+installer-uninstall-title = Odstrani Vellium Text Actions
+installer-welcome-install = Namestitveni program bo na ta računalnik namestil Vellium Text Actions { $ver }.
+installer-welcome-upgrade = Namestitveni program bo posodobil Vellium Text Actions iz različice { $old } na { $ver }.
 installer-cta-install = Namesti
 installer-cta-update = Posodobi
 installer-options-btn = Možnosti
@@ -225,12 +225,12 @@ installer-dir-label = Namestitvena mapa
 installer-browse-btn = Spremeni...
 installer-opt-desktop = Ustvari bližnjico na namizju
 installer-opt-start-menu = Ustvari bližnjico v meniju Start
-installer-opt-autostart = Zaženi Context Actions ob prijavi
+installer-opt-autostart = Zaženi Vellium Text Actions ob prijavi
 installer-options-hint = Te nastavitve lahko pozneje spremenite v Nastavitvah aplikacije.
-installer-disk-space = Context Actions potrebuje približno { $mb } MB prostora na disku.
-installer-installing-title = Nameščanje Context Actions...
-installer-updating-title = Posodabljanje Context Actions...
-installer-uninstalling-title = Odstranjevanje Context Actions...
+installer-disk-space = Vellium Text Actions potrebuje približno { $mb } MB prostora na disku.
+installer-installing-title = Nameščanje Vellium Text Actions...
+installer-updating-title = Posodabljanje Vellium Text Actions...
+installer-uninstalling-title = Odstranjevanje Vellium Text Actions...
 installer-stage-validate = Preverjanje ciljne mape...
 installer-stage-stop = Zapiranje zagnane aplikacije...
 installer-stage-copy = Kopiranje datotek aplikacije...
@@ -238,17 +238,17 @@ installer-stage-shortcuts = Ustvarjanje bližnjic in registracije Windows...
 installer-stage-finalize = Dokončevanje namestitve...
 installer-stage-remove-shortcuts = Odstranjevanje bližnjic in registracije Windows...
 installer-stage-remove-files = Čiščenje datotek aplikacije...
-installer-done-title = Context Actions je pripravljen
+installer-done-title = Vellium Text Actions je pripravljen
 installer-done-desc = Namestitev je zaključena. Izberite poljubno besedilo za takojšnjo uporabo plavajoče vrstice.
 installer-close-btn = Zapri
-installer-launch-btn = Zaženi Context Actions
-installer-uninstall-heading = Odstrani Context Actions
-installer-uninstall-desc = To bo odstranilo Context Actions { $ver } ter bližnjice na namizju in v meniju Start.
+installer-launch-btn = Zaženi Vellium Text Actions
+installer-uninstall-heading = Odstrani Vellium Text Actions
+installer-uninstall-desc = To bo odstranilo Vellium Text Actions { $ver } ter bližnjice na namizju in v meniju Start.
 installer-uninstall-data-label = Izbriši tudi shranjene nastavitve in preference aplikacije
-installer-uninstall-data-hint = Shranjeno v HKCU\Software\Vellium\Context Actions Native. Ohranite jih za poznejšo ponovno namestitev.
+installer-uninstall-data-hint = Shranjeno v HKCU\Software\Vellium\Vellium Text Actions. Ohranite jih za poznejšo ponovno namestitev.
 installer-cancel-btn = Prekliči
 installer-uninstall-btn = Odstrani
-installer-uninstalled-title = Context Actions je bil odstranjen
+installer-uninstalled-title = Vellium Text Actions je bil odstranjen
 installer-uninstalled-kept-desc = Aplikacija je bila odstranjena. Vaše nastavitve so bile ohranjene za prihodnjo namestitev.
 installer-uninstalled-deleted-desc = Aplikacija in vse lokalne nastavitve so bile odstranjene s tega računalnika.
 installer-failed-install-title = Namestitev ni bila dokončana
@@ -256,7 +256,7 @@ installer-failed-uninstall-title = Odstranitev ni bila dokončana
 installer-copy-details-btn = Kopiraj podrobnosti
 installer-copied-btn = Kopirano
 installer-err-dir-access = Ciljne mape ni bilo mogoče ustvariti ali vanjo pisati. Izberite drugo mapo in poskusite znova.
-installer-err-copy-files = Datotek aplikacije ni bilo mogoče kopirati. Zaprite Context Actions, če teče, in poskusite znova.
+installer-err-copy-files = Datotek aplikacije ni bilo mogoče kopirati. Zaprite Vellium Text Actions, če teče, in poskusite znova.
 installer-err-shortcuts = Bližnjic ali registracije Windows ni bilo mogoče posodobiti. Spremembe so bile razveljavljene.
 installer-err-remove-files = Datotek aplikacije ni bilo mogoče odstraniti. Datoteka je morda v uporabi ali je dostop zavrnjen.
 installer-err-generic-install = Namestitve ni bilo mogoče dokončati zaradi sistemske napake.

@@ -51,7 +51,7 @@ const MAX_INSTALL_DIR_UTF16: usize = 240;
 const ANIM_TIMER: usize = 1;
 const COPIED_TIMER: usize = 2;
 const WM_WORKER_EVENT: u32 = WM_APP + 40;
-const INSTALLER_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.ContextActions.Installer");
+const INSTALLER_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.TextActions.Installer");
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
@@ -401,7 +401,7 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
     let Some(_guard) = crate::acquire_single_instance(INSTALLER_MUTEX_NAME) else {
         // SAFETY: Brings the already-running installer window to the foreground.
         unsafe {
-            if let Ok(existing) = FindWindowW(w!("VelliumContextActionsSetup"), None)
+            if let Ok(existing) = FindWindowW(w!("VelliumTextActionsSetup"), None)
                 && !existing.is_invalid()
             {
                 let mut pid = 0_u32;
@@ -419,7 +419,7 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let instance = HINSTANCE(GetModuleHandleW(None)?.0);
-        let class = w!("VelliumContextActionsSetup");
+        let class = w!("VelliumTextActionsSetup");
         let big_icon = crate::menu::app_icon_large().unwrap_or_default();
         let small_icon = crate::menu::app_icon_small().unwrap_or_default();
         let def = WNDCLASSEXW {
@@ -4175,7 +4175,7 @@ mod tests {
         assert!(validate_install_dir(std::path::Path::new(""), tr).is_err());
         assert!(validate_install_dir(std::path::Path::new("relative\\dir"), en).is_err());
         assert!(validate_install_dir(std::path::Path::new(r"C:\"), en).is_err());
-        assert!(validate_install_dir(std::path::Path::new(r"C:\ContextActions"), en).is_err());
+        assert!(validate_install_dir(std::path::Path::new(r"C:\VelliumTextActions"), en).is_err());
         assert!(
             validate_install_dir(std::path::Path::new(r"C:\Windows\System32\App"), tr).is_err()
         );
@@ -4208,12 +4208,14 @@ mod tests {
         assert!(
             validate_install_dir(std::path::Path::new(r"C:\Users\Public\App<bad>"), en).is_err()
         );
-        let normalized =
-            validate_install_dir(std::path::Path::new("C:/Users/Public/ContextActions"), en)
-                .expect("forward-slash valid path must normalize");
+        let normalized = validate_install_dir(
+            std::path::Path::new("C:/Users/Public/VelliumTextActions"),
+            en,
+        )
+        .expect("forward-slash valid path must normalize");
         assert_eq!(
             normalized.to_string_lossy(),
-            r"C:\Users\Public\ContextActions"
+            r"C:\Users\Public\VelliumTextActions"
         );
         assert!(validate_install_dir(&default_install_dir(), tr).is_ok());
     }
@@ -4253,7 +4255,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let dir = std::env::temp_dir().join(format!(
-            "Vellium Context Actions !TEMP! Cleanup Test ({})",
+            "Vellium Text Actions !TEMP! Cleanup Test ({})",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -4312,8 +4314,8 @@ mod tests {
     #[test]
     fn sanitize_pasted_path_strips_quotes_and_control_chars() {
         assert_eq!(
-            sanitize_pasted_path("  \"C:\\Users\\Test\\Apps\\Context Actions\"\r\n"),
-            r"C:\Users\Test\Apps\Context Actions"
+            sanitize_pasted_path("  \"C:\\Users\\Test\\Apps\\Vellium Text Actions\"\r\n"),
+            r"C:\Users\Test\Apps\Vellium Text Actions"
         );
         assert_eq!(sanitize_pasted_path("\r\n\t  "), "");
         // Typing and pasting enforce the exact same 240 UTF-16 code-unit cap on non-ASCII paths.
@@ -4343,8 +4345,8 @@ mod tests {
         let fresh_pak = fresh_dir.join(crate::i18n::LOCALES_PAK_NAME);
         let fresh_pak_bak = fresh_dir.join("locales.pak.bak");
         let fresh_doc = fresh_dir.join("README.md");
-        let fresh_lnk = shortcut_dir.join("Context Actions.lnk");
-        let fresh_bak = fresh_dir.join("Context Actions.exe.bak");
+        let fresh_lnk = shortcut_dir.join("Vellium Text Actions.lnk");
+        let fresh_bak = fresh_dir.join("Vellium Text Actions.exe.bak");
         std::fs::write(&fresh_exe, b"new-exe").expect("write exe");
         std::fs::write(&fresh_pak, b"new-pak").expect("write pak");
         std::fs::write(&fresh_doc, b"readme").expect("write doc");
@@ -4380,10 +4382,10 @@ mod tests {
         let up_dir = base.join("upgrade_app");
         std::fs::create_dir_all(&up_dir).expect("create upgrade dir");
         let up_exe = up_dir.join(ops::EXE_NAME);
-        let up_bak = up_dir.join("Context Actions.exe.bak");
+        let up_bak = up_dir.join("Vellium Text Actions.exe.bak");
         let up_pak = up_dir.join(crate::i18n::LOCALES_PAK_NAME);
         let up_pak_bak = up_dir.join("locales.pak.bak");
-        let existing_lnk = shortcut_dir.join("Context Actions.lnk");
+        let existing_lnk = shortcut_dir.join("Vellium Text Actions.lnk");
         let new_lnk = shortcut_dir.join("NewShortcut.lnk");
         std::fs::write(&up_exe, b"new-v2").expect("write new exe");
         std::fs::write(&up_bak, b"old-v1").expect("write backup exe");

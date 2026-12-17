@@ -1,7 +1,7 @@
-# Context Actions - Tiếng Việt (vi)
+# Vellium Text Actions - Tiếng Việt (vi)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Tạm dừng)
+tray-paused-tip = Vellium Text Actions (Tạm dừng)
 tray-settings = Cài đặt
 tray-enabled = Đang bật
 tray-about = Giới thiệu
@@ -14,7 +14,7 @@ toast-replace-failed = Không thể thay thế hoặc sao chép văn bản.
 toast-plain-copied = Đã sao chép văn bản thuần vào bộ nhớ tạm.
 toast-plain-failed = Không thể sao chép văn bản vào bộ nhớ tạm.
 toast-lang-preflight-failed = Không thể xác minh gói ngôn ngữ đã chọn. Giữ nguyên ngôn ngữ hiện tại.
-toast-lang-restart-failed = Không thể tự động khởi động lại Context Actions. Đã khôi phục ngôn ngữ trước đó.
+toast-lang-restart-failed = Không thể tự động khởi động lại Vellium Text Actions. Đã khôi phục ngôn ngữ trước đó.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Cắt
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } kt · { $lines } dg
 
 # Settings Window
-settings-window-title = Context Actions · Cài đặt
+settings-window-title = Vellium Text Actions · Cài đặt
 settings-section-toolbar = Thanh công cụ
 settings-section-appearance = Giao diện
 settings-section-behavior = Hành vi
@@ -143,7 +143,7 @@ transform-base64-encode = Mã hóa Base64
 transform-base64-decode = Giải mã Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Giới thiệu và pháp lý
+about-window-title = Vellium Text Actions · Giới thiệu và pháp lý
 about-heading = Giới thiệu và pháp lý
 about-subtitle = Danh tính doanh nghiệp chính thức, liên kết pháp lý và cam kết bảo mật dữ liệu của Vellium Teknoloji Anonim Şirketi
 about-entity = Pháp nhân
@@ -193,10 +193,10 @@ about-licenses-title = Giấy phép mã nguồn mở bên thứ ba
 about-licenses-subtitle = Các thư viện Rust thực tế và thông báo giấy phép dùng trong ứng dụng này
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Cài đặt Context Actions
-installer-uninstall-title = Gỡ cài đặt Context Actions
-installer-welcome-install = Trình cài đặt sẽ cài đặt Context Actions { $ver } trên máy tính này.
-installer-welcome-upgrade = Trình cài đặt sẽ cập nhật Context Actions từ phiên bản { $old } lên { $ver }.
+installer-setup-title = Cài đặt Vellium Text Actions
+installer-uninstall-title = Gỡ cài đặt Vellium Text Actions
+installer-welcome-install = Trình cài đặt sẽ cài đặt Vellium Text Actions { $ver } trên máy tính này.
+installer-welcome-upgrade = Trình cài đặt sẽ cập nhật Vellium Text Actions từ phiên bản { $old } lên { $ver }.
 installer-cta-install = Cài đặt
 installer-cta-update = Cập nhật
 installer-options-btn = Tùy chọn
@@ -207,12 +207,12 @@ installer-dir-label = Thư mục cài đặt
 installer-browse-btn = Thay đổi...
 installer-opt-desktop = Tạo lối tắt trên màn hình nền
 installer-opt-start-menu = Tạo lối tắt trong menu Start
-installer-opt-autostart = Khởi chạy Context Actions khi đăng nhập
+installer-opt-autostart = Khởi chạy Vellium Text Actions khi đăng nhập
 installer-options-hint = Bạn có thể thay đổi các tùy chọn này sau trong phần Cài đặt của ứng dụng.
-installer-disk-space = Context Actions cần khoảng { $mb } MB dung lượng ổ đĩa.
-installer-installing-title = Đang cài đặt Context Actions...
-installer-updating-title = Đang cập nhật Context Actions...
-installer-uninstalling-title = Đang gỡ bỏ Context Actions...
+installer-disk-space = Vellium Text Actions cần khoảng { $mb } MB dung lượng ổ đĩa.
+installer-installing-title = Đang cài đặt Vellium Text Actions...
+installer-updating-title = Đang cập nhật Vellium Text Actions...
+installer-uninstalling-title = Đang gỡ bỏ Vellium Text Actions...
 installer-stage-validate = Đang kiểm tra thư mục đích...
 installer-stage-stop = Đang đóng phiên bản đang chạy...
 installer-stage-copy = Đang sao chép tệp ứng dụng...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Đang tạo lối tắt và đăng ký Windows...
 installer-stage-finalize = Đang hoàn tất cài đặt...
 installer-stage-remove-shortcuts = Đang xóa lối tắt và mục đăng ký Windows...
 installer-stage-remove-files = Đang dọn dẹp tệp ứng dụng...
-installer-done-title = Context Actions đã sẵn sàng
+installer-done-title = Vellium Text Actions đã sẵn sàng
 installer-done-desc = Cài đặt hoàn tất. Chọn bất kỳ văn bản nào để dùng thanh công cụ nổi ngay lập tức.
 installer-close-btn = Đóng
-installer-launch-btn = Mở Context Actions
-installer-uninstall-heading = Gỡ cài đặt Context Actions
-installer-uninstall-desc = Thao tác này sẽ gỡ Context Actions { $ver } cùng các lối tắt trên màn hình nền và menu Start.
+installer-launch-btn = Mở Vellium Text Actions
+installer-uninstall-heading = Gỡ cài đặt Vellium Text Actions
+installer-uninstall-desc = Thao tác này sẽ gỡ Vellium Text Actions { $ver } cùng các lối tắt trên màn hình nền và menu Start.
 installer-uninstall-data-label = Xóa cả tùy chọn và cài đặt đã lưu của tôi
-installer-uninstall-data-hint = Lưu tại HKCU\Software\Vellium\Context Actions Native. Hãy giữ lại nếu dự định cài lại.
+installer-uninstall-data-hint = Lưu tại HKCU\Software\Vellium\Vellium Text Actions. Hãy giữ lại nếu dự định cài lại.
 installer-cancel-btn = Hủy
 installer-uninstall-btn = Gỡ cài đặt
-installer-uninstalled-title = Đã gỡ Context Actions
+installer-uninstalled-title = Đã gỡ Vellium Text Actions
 installer-uninstalled-kept-desc = Ứng dụng đã được gỡ bỏ. Các tùy chọn của bạn được giữ lại.
 installer-uninstalled-deleted-desc = Ứng dụng và mọi tùy chọn cục bộ đã được xóa khỏi máy tính này.
 installer-failed-install-title = Cài đặt chưa hoàn tất
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Gỡ cài đặt chưa hoàn tất
 installer-copy-details-btn = Sao chép chi tiết
 installer-copied-btn = Đã chép
 installer-err-dir-access = Không thể tạo hoặc ghi vào thư mục đích. Hãy chọn thư mục khác và thử lại.
-installer-err-copy-files = Không thể sao chép tệp ứng dụng. Hãy đóng Context Actions nếu đang chạy rồi thử lại.
+installer-err-copy-files = Không thể sao chép tệp ứng dụng. Hãy đóng Vellium Text Actions nếu đang chạy rồi thử lại.
 installer-err-shortcuts = Không thể cập nhật lối tắt hoặc mục đăng ký Windows. Đã hoàn tác thay đổi.
 installer-err-remove-files = Không thể xóa tệp ứng dụng. Tệp có thể đang được dùng hoặc bị từ chối quyền.
 installer-err-generic-install = Không thể hoàn tất cài đặt do lỗi hệ thống.

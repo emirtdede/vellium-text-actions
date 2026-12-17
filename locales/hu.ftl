@@ -1,7 +1,7 @@
-# Context Actions - Magyar (hu)
+# Vellium Text Actions - Magyar (hu)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Szüneteltetve)
+tray-paused-tip = Vellium Text Actions (Szüneteltetve)
 tray-settings = Beállítások
 tray-enabled = Engedélyezve
 tray-about = Névjegy
@@ -14,7 +14,7 @@ toast-replace-failed = A szöveg cseréje vagy másolása nem sikerült.
 toast-plain-copied = Az egyszerű szöveg a vágólapra került.
 toast-plain-failed = A szöveg másolása a vágólapra nem sikerült.
 toast-lang-preflight-failed = A kiválasztott nyelvi csomag nem ellenőrizhető. A jelenlegi nyelv marad aktív.
-toast-lang-restart-failed = A Context Actions automatikus újraindítása nem sikerült. Az előző nyelv visszaállt.
+toast-lang-restart-failed = A Vellium Text Actions automatikus újraindítása nem sikerült. Az előző nyelv visszaállt.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Kivágás
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } kar · { $lines } sor
 
 # Settings Window
-settings-window-title = Context Actions · Beállítások
+settings-window-title = Vellium Text Actions · Beállítások
 settings-section-toolbar = Eszköztár
 settings-section-appearance = Megjelenés
 settings-section-behavior = Viselkedés
@@ -143,7 +143,7 @@ transform-base64-encode = Base64-kódolás
 transform-base64-decode = Base64-dekódolás
 
 # About & Legal Dialog
-about-window-title = Context Actions · Névjegy és jogi tudnivalók
+about-window-title = Vellium Text Actions · Névjegy és jogi tudnivalók
 about-heading = Névjegy és jogi információk
 about-subtitle = A Vellium Teknoloji Anonim Şirketi hivatalos vállalati adatai, jogi hivatkozásai és adatbiztonsági kötelezettségvállalása
 about-entity = Jogi személy
@@ -193,10 +193,10 @@ about-licenses-title = Harmadik féltől származó nyílt forráskódú licence
 about-licenses-subtitle = Az alkalmazásban használt tényleges Rust-függőségek és licencértesítések
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions telepítő
-installer-uninstall-title = Context Actions eltávolítása
-installer-welcome-install = A telepítő feltelepíti a Context Actions { $ver } verzióját erre a számítógépre.
-installer-welcome-upgrade = A telepítő frissíti a Context Actions alkalmazást { $old } verzióról { $ver } verzióra.
+installer-setup-title = Vellium Text Actions telepítő
+installer-uninstall-title = Vellium Text Actions eltávolítása
+installer-welcome-install = A telepítő feltelepíti a Vellium Text Actions { $ver } verzióját erre a számítógépre.
+installer-welcome-upgrade = A telepítő frissíti a Vellium Text Actions alkalmazást { $old } verzióról { $ver } verzióra.
 installer-cta-install = Telepítés
 installer-cta-update = Frissítés
 installer-options-btn = Beállítások
@@ -207,12 +207,12 @@ installer-dir-label = Telepítési mappa
 installer-browse-btn = Módosítás...
 installer-opt-desktop = Asztali parancsikon létrehozása
 installer-opt-start-menu = Start menü parancsikon létrehozása
-installer-opt-autostart = Context Actions indítása bejelentkezéskor
+installer-opt-autostart = Vellium Text Actions indítása bejelentkezéskor
 installer-options-hint = Ezeket a beállításokat később az alkalmazás Beállításaiban is módosíthatja.
-installer-disk-space = A Context Actions körülbelül { $mb } MB lemezterületet igényel.
-installer-installing-title = A Context Actions telepítése...
-installer-updating-title = A Context Actions frissítése...
-installer-uninstalling-title = A Context Actions eltávolítása...
+installer-disk-space = A Vellium Text Actions körülbelül { $mb } MB lemezterületet igényel.
+installer-installing-title = A Vellium Text Actions telepítése...
+installer-updating-title = A Vellium Text Actions frissítése...
+installer-uninstalling-title = A Vellium Text Actions eltávolítása...
 installer-stage-validate = Célmappa ellenőrzése...
 installer-stage-stop = Futó alkalmazáspéldány bezárása...
 installer-stage-copy = Alkalmazásfájlok másolása...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Parancsikonok és Windows-regisztráció létrehozá
 installer-stage-finalize = Telepítés véglegesítése...
 installer-stage-remove-shortcuts = Parancsikonok és Windows-regisztráció eltávolítása...
 installer-stage-remove-files = Alkalmazásfájlok törlése...
-installer-done-title = A Context Actions készen áll
+installer-done-title = A Vellium Text Actions készen áll
 installer-done-desc = A telepítés befejeződött. Jelöljön ki bármilyen szöveget a lebegő eszköztár azonnali használatához.
 installer-close-btn = Bezárás
-installer-launch-btn = Context Actions indítása
-installer-uninstall-heading = Context Actions eltávolítása
-installer-uninstall-desc = Ez eltávolítja a Context Actions { $ver } alkalmazást, valamint az asztali és Start menü parancsikonokat.
+installer-launch-btn = Vellium Text Actions indítása
+installer-uninstall-heading = Vellium Text Actions eltávolítása
+installer-uninstall-desc = Ez eltávolítja a Vellium Text Actions { $ver } alkalmazást, valamint az asztali és Start menü parancsikonokat.
 installer-uninstall-data-label = A mentett beállítások és preferenciák törlése is
-installer-uninstall-data-hint = Tárolási hely: HKCU\Software\Vellium\Context Actions Native. Tartsa meg, ha később újratelepíti.
+installer-uninstall-data-hint = Tárolási hely: HKCU\Software\Vellium\Vellium Text Actions. Tartsa meg, ha később újratelepíti.
 installer-cancel-btn = Mégse
 installer-uninstall-btn = Eltávolítás
-installer-uninstalled-title = A Context Actions el lett távolítva
+installer-uninstalled-title = A Vellium Text Actions el lett távolítva
 installer-uninstalled-kept-desc = Az alkalmazás eltávolítása megtörtént. Beállításai megmaradtak egy későbbi telepítéshez.
 installer-uninstalled-deleted-desc = Az alkalmazás és minden helyi beállítás el lett távolítva erről a számítógépről.
 installer-failed-install-title = A telepítés nem fejeződött be
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Az eltávolítás nem fejeződött be
 installer-copy-details-btn = Részletek másolása
 installer-copied-btn = Másolva
 installer-err-dir-access = A célmappa nem hozható létre vagy nem írható. Válasszon másik mappát, és próbálja újra.
-installer-err-copy-files = Az alkalmazásfájlok másolása nem sikerült. Zárja be a futó Context Actions példányt, és próbálja újra.
+installer-err-copy-files = Az alkalmazásfájlok másolása nem sikerült. Zárja be a futó Vellium Text Actions példányt, és próbálja újra.
 installer-err-shortcuts = A parancsikonok vagy a Windows-regisztráció frissítése nem sikerült. A módosítások visszavonva.
 installer-err-remove-files = Az alkalmazásfájlok eltávolítása nem sikerült. Egy fájl használatban lehet vagy a hozzáférés megtagadva.
 installer-err-generic-install = A telepítés rendszerhiba miatt nem fejeződhetett be.

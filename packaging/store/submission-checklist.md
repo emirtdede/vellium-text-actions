@@ -1,40 +1,42 @@
-# Microsoft Store & GitHub Submission Checklist - Context Actions v1.0.0
+# Microsoft Store & GitHub Submission Checklist - Vellium Text Actions v1.0.0
 
 ## 1. MSIX Package Identity (Verify Against Partner Center App Reservation)
-- **Package Identity Name:** `Vellium.ContextActions` *(Confirm exact reserved name in Partner Center -> Product Identity before upload; update `packaging/msix/AppxManifest.xml` if Microsoft assigns a different prefix.)*
+- **Package Identity Name:** `Vellium.TextActions` *(Confirm exact reserved name in Partner Center -> Product Identity before upload; update `packaging/msix/AppxManifest.xml` if Microsoft assigns a different prefix.)*
 - **Publisher:** `CN=1DDB196A-421B-4090-8DC2-62C1AD43C8F0`
 - **Publisher Display Name:** `Vellium`
 - **Version:** `1.0.0.0`
 - **Architecture:** `x64` (`arm64` also supported via `scripts/package-msix.ps1 -Architecture arm64` on an ARM64 runner)
-- **Supported Runtime Locales:** `en-US`, `tr-TR`
+- **Package Manifest Resources:** `en-US`, `tr-TR` (runtime loads all 73 localized languages on demand from `locales.pak`)
+- **Startup Task:** `VelliumTextActionsStartup` (`Enabled="true"`, silent background startup via `ActivationKind::StartupTask`, toggleable anytime in Settings or Windows Startup Apps)
 - **Store Signing:** Microsoft Store signs the uploaded MSIX automatically during certification; no third-party code-signing certificate is required for Store submission.
 - **Store Policy 10.8.2 Compliance:** When running with MSIX package identity (`GetCurrentPackageFullName` succeeds), external donation links (`GitHub Sponsors`) are automatically hidden in the About dialog.
 
-## 2. Restricted Capability Justification (`runFullTrust` - 484 chars, <= 500 limit)
-> Context Actions is a floating desktop productivity utility showing quick text actions (Copy, Cut, Paste, Delete, local text transforms, and user-initiated browser Search/Translate) when selecting text in Windows desktop apps. It requires runFullTrust to listen to Windows UI Automation selection events, register a global hotkey (Ctrl+Alt+Shift+Space), observe pointer clicks outside the floating bar, and send verified edit actions. No background network requests or telemetry occur.
+## 2. Restricted Capability Justification (`runFullTrust` - 489 chars, <= 500 limit)
+> Vellium Text Actions is a floating desktop productivity utility showing quick text actions (Copy, Cut, Paste, Delete, local text transforms, and user-initiated browser Search/Translate) when selecting text in Windows desktop apps. It requires runFullTrust to listen to Windows UI Automation selection events, register a global hotkey (Ctrl+Alt+Shift+Space), observe pointer clicks outside the floating bar, and send verified edit actions. No background network requests or telemetry occur.
 
 ## 3. Notes for Certification (Reviewers)
-1. Launch Context Actions from the Start menu; its monochrome icon appears in the Windows notification area (system tray).
+1. Launch Vellium Text Actions from the Start menu; Settings opens and its monochrome icon appears in the Windows notification area (system tray).
 2. Open Notepad or any text editor, type a sentence, and highlight a word with the mouse (or press `Ctrl+Alt+Shift+Space`).
 3. The floating toolbar / radial wheel appears near the selection. Try Copy, Transform (e.g., Title Case or UPPERCASE), or More -> Copy plain text.
-4. Click the notification-area icon to open Settings, preview all 6 themes and 5 sizes, open Transform options, and view About & Legal.
+4. Click the notification-area icon to open Settings, preview all 6 themes and 5 sizes, switch among 73 languages, open Transform options, and view About & Legal.
 5. Password fields are intentionally suppressed during automatic selection and never read.
 6. The application runs 100% offline locally; Search and Translate open the chosen website in the default browser only after an explicit click.
-7. Press `Ctrl+Alt+Shift+Q` or click `Exit app` in Settings to close the app cleanly.
+7. Start with Windows is enabled by default for convenience and can be toggled off anytime in Settings or Windows Startup Apps.
+8. Press `Ctrl+Alt+Shift+Q` or click `Exit app` in Settings to close the app cleanly.
 
 ## 4. Local WACK (Windows App Certification Kit) Verification
 Run from an **elevated Administrator PowerShell** before Partner Center upload:
 ```powershell
 & "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test `
-  -appxpackagepath ".\dist\ContextActions_1.0.0.0_x64.msix" `
+  -appxpackagepath ".\dist\VelliumTextActions_1.0.0.0_x64.msix" `
   -reportoutputpath ".\dist\wack-report.xml"
 ```
 *(Note: WACK requires interactive elevation and a locally trusted test certificate if testing unsigned MSIX locally; Partner Center signs automatically on upload.)*
 
 ## 5. Partner Center Manual / Authorized Steps Remaining
-- [ ] Reserve product name `Context Actions` in Partner Center and confirm exact `Identity Name` matches `packaging/msix/AppxManifest.xml`.
+- [ ] Reserve product name `Vellium Text Actions` in Partner Center and confirm exact `Identity Name` matches `packaging/msix/AppxManifest.xml`.
 - [ ] Complete Age Ratings questionnaire in Partner Center UI.
 - [ ] Set Pricing, Availability, and Markets per explicit publisher decision.
-- [ ] Upload `dist/ContextActions_1.0.0.0_x64.msix` (and optional `arm64` MSIX from GitHub Actions).
+- [ ] Upload `dist/VelliumTextActions_1.0.0.0_x64.msix` (and optional `arm64` MSIX from GitHub Actions).
 - [ ] Upload all 13 verified PNGs from `dist/store-submission/images/` and apply `listing-en-US.md` + `listing-tr-TR.md`.
 - [ ] Submit for Microsoft Store certification only after explicit approval.

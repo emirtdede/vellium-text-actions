@@ -1,7 +1,7 @@
-# Context Actions - Lietuvių (lt)
+# Vellium Text Actions - Lietuvių (lt)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Pristabdyta)
+tray-paused-tip = Vellium Text Actions (Pristabdyta)
 tray-settings = Nustatymai
 tray-enabled = Įjungta
 tray-about = Apie
@@ -14,7 +14,7 @@ toast-replace-failed = Nepavyko pakeisti ar nukopijuoti teksto.
 toast-plain-copied = Paprastas tekstas nukopijuotas į iškarpinę.
 toast-plain-failed = Nepavyko nukopijuoti teksto į iškarpinę.
 toast-lang-preflight-failed = Nepavyko patikrinti pasirinkto kalbos paketo. Paliekama dabartinė kalba.
-toast-lang-restart-failed = Nepavyko automatiškai paleisti Context Actions iš naujo. Atkurta ankstesnė kalba.
+toast-lang-restart-failed = Nepavyko automatiškai paleisti Vellium Text Actions iš naujo. Atkurta ankstesnė kalba.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Iškirpti
@@ -60,7 +60,7 @@ panel-stats-radial =
     { $chars } simb. · { $lines } eil.
 
 # Settings Window
-settings-window-title = Context Actions · Nustatymai
+settings-window-title = Vellium Text Actions · Nustatymai
 settings-section-toolbar = Įrankių juosta
 settings-section-appearance = Išvaizda
 settings-section-behavior = Elgsena
@@ -155,7 +155,7 @@ transform-base64-encode = Koduoti Base64
 transform-base64-decode = Dekoduoti Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Apie ir teisinė informacija
+about-window-title = Vellium Text Actions · Apie ir teisinė informacija
 about-heading = Apie ir teisinė informacija
 about-subtitle = Oficiali įmonės tapatybė, teisinės nuorodos ir duomenų saugumo įsipareigojimas · Vellium Teknoloji Anonim Şirketi
 about-entity = Juridinis asmuo
@@ -205,10 +205,10 @@ about-licenses-title = Trečiųjų šalių atvirojo kodo licencijos
 about-licenses-subtitle = Tikrosios Rust priklausomybės ir licencijų pranešimai šioje programoje
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions diegimas
-installer-uninstall-title = Pašalinti Context Actions
-installer-welcome-install = Diegimo programa įdiegs Context Actions { $ver } šiame kompiuteryje.
-installer-welcome-upgrade = Diegimo programa atnaujins Context Actions iš versijos { $old } į { $ver }.
+installer-setup-title = Vellium Text Actions diegimas
+installer-uninstall-title = Pašalinti Vellium Text Actions
+installer-welcome-install = Diegimo programa įdiegs Vellium Text Actions { $ver } šiame kompiuteryje.
+installer-welcome-upgrade = Diegimo programa atnaujins Vellium Text Actions iš versijos { $old } į { $ver }.
 installer-cta-install = Įdiegti
 installer-cta-update = Atnaujinti
 installer-options-btn = Parinktys
@@ -219,12 +219,12 @@ installer-dir-label = Diegimo aplankas
 installer-browse-btn = Keisti...
 installer-opt-desktop = Sukurti nuorodą darbalaukyje
 installer-opt-start-menu = Sukurti nuorodą meniu Pradėti
-installer-opt-autostart = Paleisti Context Actions prisijungus
+installer-opt-autostart = Paleisti Vellium Text Actions prisijungus
 installer-options-hint = Šias nuostatas vėliau galėsite pakeisti programos Nustatymuose.
-installer-disk-space = Context Actions reikia apie { $mb } MB vietos diske.
-installer-installing-title = Diegiama Context Actions...
-installer-updating-title = Atnaujinama Context Actions...
-installer-uninstalling-title = Šalinama Context Actions...
+installer-disk-space = Vellium Text Actions reikia apie { $mb } MB vietos diske.
+installer-installing-title = Diegiama Vellium Text Actions...
+installer-updating-title = Atnaujinama Vellium Text Actions...
+installer-uninstalling-title = Šalinama Vellium Text Actions...
 installer-stage-validate = Tikrinamas paskirties aplankas...
 installer-stage-stop = Uždaroma veikianti programa...
 installer-stage-copy = Kopijuojami programos failai...
@@ -232,17 +232,17 @@ installer-stage-shortcuts = Kuriamos nuorodos ir Windows registracija...
 installer-stage-finalize = Užbaigiamas diegimas...
 installer-stage-remove-shortcuts = Šalinamos nuorodos ir Windows registracija...
 installer-stage-remove-files = Valomi programos failai...
-installer-done-title = Context Actions paruošta
+installer-done-title = Vellium Text Actions paruošta
 installer-done-desc = Diegimas baigtas. Pažymėkite bet kurį tekstą, kad iškart naudotumėte slankiąją juostą.
 installer-close-btn = Uždaryti
-installer-launch-btn = Paleisti Context Actions
-installer-uninstall-heading = Pašalinti Context Actions
-installer-uninstall-desc = Tai pašalins Context Actions { $ver } bei darbalaukio ir meniu Pradėti nuorodas.
+installer-launch-btn = Paleisti Vellium Text Actions
+installer-uninstall-heading = Pašalinti Vellium Text Actions
+installer-uninstall-desc = Tai pašalins Vellium Text Actions { $ver } bei darbalaukio ir meniu Pradėti nuorodas.
 installer-uninstall-data-label = Taip pat ištrinti išsaugotas nuostatas ir programos nustatymus
-installer-uninstall-data-hint = Saugoma HKCU\Software\Vellium\Context Actions Native. Palikite, jei planuojate įdiegti vėliau.
+installer-uninstall-data-hint = Saugoma HKCU\Software\Vellium\Vellium Text Actions. Palikite, jei planuojate įdiegti vėliau.
 installer-cancel-btn = Atšaukti
 installer-uninstall-btn = Pašalinti
-installer-uninstalled-title = Context Actions pašalinta
+installer-uninstalled-title = Vellium Text Actions pašalinta
 installer-uninstalled-kept-desc = Programa pašalinta. Jūsų nuostatos išsaugotos būsimam įdiegimui.
 installer-uninstalled-deleted-desc = Programa ir visi vietiniai nustatymai pašalinti iš šio kompiuterio.
 installer-failed-install-title = Diegimas nebaigtas
@@ -250,7 +250,7 @@ installer-failed-uninstall-title = Šalinimas nebaigtas
 installer-copy-details-btn = Kopijuoti informaciją
 installer-copied-btn = Nukopijuota
 installer-err-dir-access = Nepavyko sukurti ar įrašyti į paskirties aplanką. Pasirinkite kitą aplanką ir bandykite dar kartą.
-installer-err-copy-files = Nepavyko nukopijuoti programos failų. Uždarykite veikiančią Context Actions ir bandykite dar kartą.
+installer-err-copy-files = Nepavyko nukopijuoti programos failų. Uždarykite veikiančią Vellium Text Actions ir bandykite dar kartą.
 installer-err-shortcuts = Nepavyko atnaujinti nuorodų ar Windows registracijos. Pakeitimai buvo atšaukti.
 installer-err-remove-files = Nepavyko pašalinti programos failų. Failas gali būti naudojamas arba prieiga uždrausta.
 installer-err-generic-install = Diegimo nepavyko užbaigti dėl sistemos klaidos.

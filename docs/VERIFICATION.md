@@ -9,7 +9,7 @@ double-click invocation at an empty caret, global `Ctrl+Alt+Shift+Space` and
 `Ctrl+Alt+Shift+Q` hotkeys, localized browser-provider menus, 27 local Unicode
 transforms with multi-select and custom ordering, basic text counts, HTTP(S)
 link opening, notification-area controls with automatically saved AMOLED
-Settings, opt-in per-user startup (HKCU Run and MSIX `StartupTask`), radial
+Settings, default-enabled per-user startup (HKCU Run and MSIX `StartupTask`, toggleable anytime), 73 lazily loaded global languages (`locales.pak`) with RTL support, radial
 wheel with pure circular second-layer sub-wheels, five size presets, three
 display modes, High Contrast support, a built-in 640x420 monochrome Setup and
 Uninstall wizard (`--setup` / `--uninstall`), local portable ZIP + MSIX

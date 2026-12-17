@@ -1,7 +1,7 @@
-# Context Actions - বাংলা (bn)
+# Vellium Text Actions - বাংলা (bn)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (বিরতি)
+tray-paused-tip = Vellium Text Actions (বিরতি)
 tray-settings = সেটিংস
 tray-enabled = সক্রিয়
 tray-about = সম্পর্কে
@@ -14,7 +14,7 @@ toast-replace-failed = লেখাটি প্রতিস্থাপন ব�
 toast-plain-copied = সাধারণ লেখা ক্লিপবোর্ডে কপি হয়েছে।
 toast-plain-failed = লেখাটি ক্লিপবোর্ডে কপি করা যায়নি।
 toast-lang-preflight-failed = নির্বাচিত ভাষা প্যাক যাচাই করা যায়নি। বর্তমান ভাষা চালু থাকছে।
-toast-lang-restart-failed = Context Actions স্বয়ংক্রিয়ভাবে পুনরায় চালু করা যায়নি। আগের ভাষা ফিরিয়ে আনা হয়েছে।
+toast-lang-restart-failed = Vellium Text Actions স্বয়ংক্রিয়ভাবে পুনরায় চালু করা যায়নি। আগের ভাষা ফিরিয়ে আনা হয়েছে।
 
 # Toolbar & Radial Wheel Actions
 action-cut = কাট
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } অ · { $lines } ল
 
 # Settings Window
-settings-window-title = Context Actions · সেটিংস
+settings-window-title = Vellium Text Actions · সেটিংস
 settings-section-toolbar = টুলবার
 settings-section-appearance = চেহারা
 settings-section-behavior = আচরণ
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 এনকোড
 transform-base64-decode = Base64 ডিকোড
 
 # About & Legal Dialog
-about-window-title = Context Actions · সম্পর্কে ও আইনি
+about-window-title = Vellium Text Actions · সম্পর্কে ও আইনি
 about-heading = সম্পর্কে ও আইনি তথ্য
 about-subtitle = Vellium Teknoloji Anonim Şirketi-এর প্রাতিষ্ঠানিক পরিচয়, আইনি লিংক ও ডেটা নিরাপত্তা অঙ্গীকার
 about-entity = আইনি সত্তা
@@ -193,10 +193,10 @@ about-licenses-title = তৃতীয় পক্ষের ওপেন সো
 about-licenses-subtitle = এই অ্যাপে ব্যবহৃত প্রকৃত Rust নির্ভরতা ও লাইসেন্স বিজ্ঞপ্তি
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions সেটআপ
-installer-uninstall-title = Context Actions আনইনস্টল
-installer-welcome-install = সেটআপ এই কম্পিউটারে Context Actions { $ver } ইনস্টল করবে।
-installer-welcome-upgrade = সেটআপ Context Actions-কে সংস্করণ { $old } থেকে { $ver }-এ আপডেট করবে।
+installer-setup-title = Vellium Text Actions সেটআপ
+installer-uninstall-title = Vellium Text Actions আনইনস্টল
+installer-welcome-install = সেটআপ এই কম্পিউটারে Vellium Text Actions { $ver } ইনস্টল করবে।
+installer-welcome-upgrade = সেটআপ Vellium Text Actions-কে সংস্করণ { $old } থেকে { $ver }-এ আপডেট করবে।
 installer-cta-install = ইনস্টল করুন
 installer-cta-update = আপডেট করুন
 installer-options-btn = বিকল্প
@@ -207,12 +207,12 @@ installer-dir-label = ইনস্টল ফোল্ডার
 installer-browse-btn = পরিবর্তন...
 installer-opt-desktop = ডেস্কটপ শর্টকাট তৈরি করুন
 installer-opt-start-menu = স্টার্ট মেনু শর্টকাট তৈরি করুন
-installer-opt-autostart = সাইন ইন করার সময় Context Actions চালু করুন
+installer-opt-autostart = সাইন ইন করার সময় Vellium Text Actions চালু করুন
 installer-options-hint = আপনি পরে অ্যাপের সেটিংস থেকে এসব পরিবর্তন করতে পারবেন।
-installer-disk-space = Context Actions-এর জন্য প্রায় { $mb } MB ডিস্ক স্পেস প্রয়োজন।
-installer-installing-title = Context Actions ইনস্টল হচ্ছে...
-installer-updating-title = Context Actions আপডেট হচ্ছে...
-installer-uninstalling-title = Context Actions সরানো হচ্ছে...
+installer-disk-space = Vellium Text Actions-এর জন্য প্রায় { $mb } MB ডিস্ক স্পেস প্রয়োজন।
+installer-installing-title = Vellium Text Actions ইনস্টল হচ্ছে...
+installer-updating-title = Vellium Text Actions আপডেট হচ্ছে...
+installer-uninstalling-title = Vellium Text Actions সরানো হচ্ছে...
 installer-stage-validate = গন্তব্য ফোল্ডার যাচাই হচ্ছে...
 installer-stage-stop = চলমান অ্যাপ বন্ধ করা হচ্ছে...
 installer-stage-copy = অ্যাপ ফাইল কপি করা হচ্ছে...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = শর্টকাট ও Windows নিবন্ধ
 installer-stage-finalize = ইনস্টলেশন সম্পন্ন হচ্ছে...
 installer-stage-remove-shortcuts = শর্টকাট ও Windows নিবন্ধন সরানো হচ্ছে...
 installer-stage-remove-files = অ্যাপ ফাইল পরিষ্কার করা হচ্ছে...
-installer-done-title = Context Actions প্রস্তুত
+installer-done-title = Vellium Text Actions প্রস্তুত
 installer-done-desc = ইনস্টলেশন সম্পন্ন হয়েছে। ভাসমান টুলবার ব্যবহার করতে যেকোনো লেখা নির্বাচন করুন।
 installer-close-btn = বন্ধ করুন
-installer-launch-btn = Context Actions চালু করুন
-installer-uninstall-heading = Context Actions আনইনস্টল
-installer-uninstall-desc = এটি Context Actions { $ver } এবং ডেস্কটপ ও স্টার্ট মেনু শর্টকাট মুছে ফেলবে।
+installer-launch-btn = Vellium Text Actions চালু করুন
+installer-uninstall-heading = Vellium Text Actions আনইনস্টল
+installer-uninstall-desc = এটি Vellium Text Actions { $ver } এবং ডেস্কটপ ও স্টার্ট মেনু শর্টকাট মুছে ফেলবে।
 installer-uninstall-data-label = আমার সংরক্ষিত পছন্দ ও অ্যাপ সেটিংসও মুছুন
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native-এ সংরক্ষিত। পরে পুনরায় ইনস্টল করতে চাইলে রেখে দিন।
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions-এ সংরক্ষিত। পরে পুনরায় ইনস্টল করতে চাইলে রেখে দিন।
 installer-cancel-btn = বাতিল
 installer-uninstall-btn = আনইনস্টল
-installer-uninstalled-title = Context Actions সরানো হয়েছে
+installer-uninstalled-title = Vellium Text Actions সরানো হয়েছে
 installer-uninstalled-kept-desc = অ্যাপটি সরানো হয়েছে। ভবিষ্যতে ইনস্টলের জন্য আপনার পছন্দগুলো রাখা হয়েছে।
 installer-uninstalled-deleted-desc = অ্যাপ ও আপনার সব স্থানীয় পছন্দ এই কম্পিউটার থেকে মুছে ফেলা হয়েছে।
 installer-failed-install-title = ইনস্টলেশন সম্পন্ন হয়নি
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = আনইনস্টল সম্পন্�
 installer-copy-details-btn = বিবরণ কপি করুন
 installer-copied-btn = কপি হয়েছে
 installer-err-dir-access = গন্তব্য ফোল্ডার তৈরি বা লেখা যায়নি। অন্য ফোল্ডার বেছে আবার চেষ্টা করুন।
-installer-err-copy-files = অ্যাপ ফাইল কপি করা যায়নি। Context Actions চালু থাকলে বন্ধ করে আবার চেষ্টা করুন।
+installer-err-copy-files = অ্যাপ ফাইল কপি করা যায়নি। Vellium Text Actions চালু থাকলে বন্ধ করে আবার চেষ্টা করুন।
 installer-err-shortcuts = শর্টকাট বা Windows নিবন্ধন আপডেট করা যায়নি। পরিবর্তনগুলো বাতিল করা হয়েছে।
 installer-err-remove-files = অ্যাপ ফাইল সরানো যায়নি। কোনো ফাইল ব্যবহৃত হতে পারে বা অনুমতি নেই।
 installer-err-generic-install = সিস্টেম ত্রুটির কারণে ইনস্টলেশন সম্পন্ন করা যায়নি।

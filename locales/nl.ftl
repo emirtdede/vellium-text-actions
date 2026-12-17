@@ -1,7 +1,7 @@
-# Context Actions - Nederlands (nl)
+# Vellium Text Actions - Nederlands (nl)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Gepauzeerd)
+tray-paused-tip = Vellium Text Actions (Gepauzeerd)
 tray-settings = Instellingen
 tray-enabled = Ingeschakeld
 tray-about = Over
@@ -14,7 +14,7 @@ toast-replace-failed = De tekst kon niet worden vervangen of gekopieerd.
 toast-plain-copied = Platte tekst naar klembord gekopieerd.
 toast-plain-failed = Kon tekst niet naar klembord kopiëren.
 toast-lang-preflight-failed = Het geselecteerde taalpakket kon niet worden geverifieerd. Huidige taal blijft actief.
-toast-lang-restart-failed = Context Actions kon niet automatisch opnieuw starten. Vorige taal hersteld.
+toast-lang-restart-failed = Vellium Text Actions kon niet automatisch opnieuw starten. Vorige taal hersteld.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Knippen
@@ -60,7 +60,7 @@ panel-stats-radial =
     { $chars } tek. · { $lines } reg.
 
 # Settings Window
-settings-window-title = Context Actions · Instellingen
+settings-window-title = Vellium Text Actions · Instellingen
 settings-section-toolbar = Werkbalk
 settings-section-appearance = Weergave
 settings-section-behavior = Gedrag
@@ -155,7 +155,7 @@ transform-base64-encode = Base64 coderen
 transform-base64-decode = Base64 decoderen
 
 # About & Legal Dialog
-about-window-title = Context Actions · Over en juridisch
+about-window-title = Vellium Text Actions · Over en juridisch
 about-heading = Over en juridisch
 about-subtitle = Officiële bedrijfsidentiteit, juridische links en gegevensbeveiliging van Vellium Teknoloji Anonim Şirketi
 about-entity = Rechtspersoon
@@ -205,10 +205,10 @@ about-licenses-title = Open-sourcelicenties van derden
 about-licenses-subtitle = Werkelijke Rust-afhankelijkheden en licentiemeldingen in deze app
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions-installatie
-installer-uninstall-title = Context Actions verwijderen
-installer-welcome-install = Setup installeert Context Actions { $ver } op deze computer.
-installer-welcome-upgrade = Setup werkt Context Actions bij van versie { $old } naar { $ver }.
+installer-setup-title = Vellium Text Actions-installatie
+installer-uninstall-title = Vellium Text Actions verwijderen
+installer-welcome-install = Setup installeert Vellium Text Actions { $ver } op deze computer.
+installer-welcome-upgrade = Setup werkt Vellium Text Actions bij van versie { $old } naar { $ver }.
 installer-cta-install = Installeren
 installer-cta-update = Bijwerken
 installer-options-btn = Opties
@@ -219,12 +219,12 @@ installer-dir-label = Installatiemap
 installer-browse-btn = Wijzigen...
 installer-opt-desktop = Snelkoppeling op bureaublad maken
 installer-opt-start-menu = Snelkoppeling in Startmenu maken
-installer-opt-autostart = Context Actions starten bij aanmelden
+installer-opt-autostart = Vellium Text Actions starten bij aanmelden
 installer-options-hint = Je kunt deze voorkeuren later aanpassen in de Instellingen van de app.
-installer-disk-space = Context Actions heeft ongeveer { $mb } MB schijfruimte nodig.
-installer-installing-title = Context Actions installeren...
-installer-updating-title = Context Actions bijwerken...
-installer-uninstalling-title = Context Actions verwijderen...
+installer-disk-space = Vellium Text Actions heeft ongeveer { $mb } MB schijfruimte nodig.
+installer-installing-title = Vellium Text Actions installeren...
+installer-updating-title = Vellium Text Actions bijwerken...
+installer-uninstalling-title = Vellium Text Actions verwijderen...
 installer-stage-validate = Doelmap valideren...
 installer-stage-stop = Actieve instantie sluiten...
 installer-stage-copy = Toepassingsbestanden kopiëren...
@@ -232,17 +232,17 @@ installer-stage-shortcuts = Snelkoppelingen en Windows-registratie maken...
 installer-stage-finalize = Installatie voltooien...
 installer-stage-remove-shortcuts = Snelkoppelingen en registratie verwijderen...
 installer-stage-remove-files = Toepassingsbestanden opschonen...
-installer-done-title = Context Actions is gereed
+installer-done-title = Vellium Text Actions is gereed
 installer-done-desc = De installatie is voltooid. Selecteer tekst om de zwevende werkbalk direct te gebruiken.
 installer-close-btn = Sluiten
-installer-launch-btn = Context Actions starten
-installer-uninstall-heading = Context Actions verwijderen
-installer-uninstall-desc = Hiermee worden Context Actions { $ver } en snelkoppelingen van deze computer verwijderd.
+installer-launch-btn = Vellium Text Actions starten
+installer-uninstall-heading = Vellium Text Actions verwijderen
+installer-uninstall-desc = Hiermee worden Vellium Text Actions { $ver } en snelkoppelingen van deze computer verwijderd.
 installer-uninstall-data-label = Ook mijn opgeslagen voorkeuren en instellingen verwijderen
-installer-uninstall-data-hint = Opgeslagen in HKCU\Software\Vellium\Context Actions Native. Bewaar ze bij herinstallatie.
+installer-uninstall-data-hint = Opgeslagen in HKCU\Software\Vellium\Vellium Text Actions. Bewaar ze bij herinstallatie.
 installer-cancel-btn = Annuleren
 installer-uninstall-btn = Verwijderen
-installer-uninstalled-title = Context Actions is verwijderd
+installer-uninstalled-title = Vellium Text Actions is verwijderd
 installer-uninstalled-kept-desc = De app is verwijderd. Je voorkeuren zijn bewaard voor herinstallatie.
 installer-uninstalled-deleted-desc = De app en alle lokale voorkeuren zijn van deze computer verwijderd.
 installer-failed-install-title = Installatie niet voltooid
@@ -250,7 +250,7 @@ installer-failed-uninstall-title = Verwijderen niet voltooid
 installer-copy-details-btn = Details kopiëren
 installer-copied-btn = Gekopieerd
 installer-err-dir-access = Kon de doelmap niet maken of beschrijven. Kies een andere map.
-installer-err-copy-files = Kon bestanden niet kopiëren. Sluit Context Actions als deze actief is en probeer opnieuw.
+installer-err-copy-files = Kon bestanden niet kopiëren. Sluit Vellium Text Actions als deze actief is en probeer opnieuw.
 installer-err-shortcuts = Kon snelkoppelingen of Windows-registratie niet bijwerken. Wijzigingen zijn teruggedraaid.
 installer-err-remove-files = Kon bestanden niet verwijderen. Een bestand is mogelijk in gebruik of toegang geweigerd.
 installer-err-generic-install = Installatie kon niet worden voltooid door een systeemfout.

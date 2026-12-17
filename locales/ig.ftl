@@ -1,7 +1,7 @@
-# Context Actions - Igbo (ig)
+# Vellium Text Actions - Igbo (ig)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Kwụsịtụrụ)
+tray-paused-tip = Vellium Text Actions (Kwụsịtụrụ)
 tray-settings = Ntọala
 tray-enabled = Agbanyere
 tray-about = Banyere
@@ -14,7 +14,7 @@ toast-replace-failed = Enweghị ike dochie ma ọ bụ detuo ederede ahụ.
 toast-plain-copied = Edeturu ederede nkịtị na bọọdụ nchekwa.
 toast-plain-failed = Enweghị ike detuo ederede na bọọdụ nchekwa.
 toast-lang-preflight-failed = Enweghị ike nyochaa ngwugwu asụsụ a họọrọ. A na-ejigide asụsụ dị ugbu a.
-toast-lang-restart-failed = Enweghị ike ịmalitegharị Context Actions na akpaghị aka. E weghachiri asụsụ gara aga.
+toast-lang-restart-failed = Enweghị ike ịmalitegharị Vellium Text Actions na akpaghị aka. E weghachiri asụsụ gara aga.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Bee
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } mkp · { $lines } ah
 
 # Settings Window
-settings-window-title = Context Actions · Ntọala
+settings-window-title = Vellium Text Actions · Ntọala
 settings-section-toolbar = Ogwe ngwaọrụ
 settings-section-appearance = Ọdịdị
 settings-section-behavior = Omume
@@ -143,7 +143,7 @@ transform-base64-encode = Tinye koodu Base64
 transform-base64-decode = Kọwaa Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Banyere na Iwu
+about-window-title = Vellium Text Actions · Banyere na Iwu
 about-heading = Banyere na Ozi Iwu
 about-subtitle = Njirimara ụlọ ọrụ gọọmentị, njikọ iwu na nkwa nchekwa data nke Vellium Teknoloji Anonim Şirketi
 about-entity = Ụlọ Ọrụ Iwu
@@ -193,10 +193,10 @@ about-licenses-title = Ikikere Isi Iyi Mepee nke Ndị Ọzọ
 about-licenses-subtitle = Ndabere Rust n'ezie na ọkwa ikikere ejiri na ngwa a
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Nwụnye Context Actions
-installer-uninstall-title = Wepụ Context Actions
-installer-welcome-install = Onye nrụnye ga-etinye Context Actions { $ver } na kọmputa a.
-installer-welcome-upgrade = Onye nrụnye ga-emelite Context Actions site na ụdị { $old } gaa na { $ver }.
+installer-setup-title = Nwụnye Vellium Text Actions
+installer-uninstall-title = Wepụ Vellium Text Actions
+installer-welcome-install = Onye nrụnye ga-etinye Vellium Text Actions { $ver } na kọmputa a.
+installer-welcome-upgrade = Onye nrụnye ga-emelite Vellium Text Actions site na ụdị { $old } gaa na { $ver }.
 installer-cta-install = Tinye
 installer-cta-update = Melite
 installer-options-btn = Nhọrọ
@@ -207,12 +207,12 @@ installer-dir-label = Folda nwụnye
 installer-browse-btn = Gbanwee...
 installer-opt-desktop = Mepụta ụzọ mkpirisi desktọpụ
 installer-opt-start-menu = Mepụta ụzọ mkpirisi menu Start
-installer-opt-autostart = Bido Context Actions mgbe m banyere
+installer-opt-autostart = Bido Vellium Text Actions mgbe m banyere
 installer-options-hint = Ị nwere ike ịgbanwe nhọrọ ndị a emechaa na Ntọala ngwa ahụ.
-installer-disk-space = Context Actions chọrọ ihe dịka { $mb } MB ohere diski.
-installer-installing-title = Na-etinye Context Actions...
-installer-updating-title = Na-emelite Context Actions...
-installer-uninstalling-title = Na-ewepụ Context Actions...
+installer-disk-space = Vellium Text Actions chọrọ ihe dịka { $mb } MB ohere diski.
+installer-installing-title = Na-etinye Vellium Text Actions...
+installer-updating-title = Na-emelite Vellium Text Actions...
+installer-uninstalling-title = Na-ewepụ Vellium Text Actions...
 installer-stage-validate = Na-enyocha folda ebe a ga-etinye...
 installer-stage-stop = Na-emechi ngwa na-agba ọsọ...
 installer-stage-copy = Na-edetu faịlụ ngwa...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Na-emepụta ụzọ mkpirisi na ndebanye Windows...
 installer-stage-finalize = Na-emecha nwụnye...
 installer-stage-remove-shortcuts = Na-ewepụ ụzọ mkpirisi na ndebanye Windows...
 installer-stage-remove-files = Na-ehicha faịlụ ngwa...
-installer-done-title = Context Actions dị njikere
+installer-done-title = Vellium Text Actions dị njikere
 installer-done-desc = Nwụnye ezuola. Họrọ ederede ọ bụla ka ị jiri ogwe ngwaọrụ na-ese n'elu ozugbo.
 installer-close-btn = Mechie
-installer-launch-btn = Mepee Context Actions
-installer-uninstall-heading = Wepụ Context Actions
-installer-uninstall-desc = Nke a ga-ewepụ Context Actions { $ver } na ụzọ mkpirisi desktọpụ na menu Start.
+installer-launch-btn = Mepee Vellium Text Actions
+installer-uninstall-heading = Wepụ Vellium Text Actions
+installer-uninstall-desc = Nke a ga-ewepụ Vellium Text Actions { $ver } na ụzọ mkpirisi desktọpụ na menu Start.
 installer-uninstall-data-label = Hichapụkwa nhọrọ na ntọala ngwa m echekwara
-installer-uninstall-data-hint = Echekwara na HKCU\Software\Vellium\Context Actions Native. Debe ha ma ọ bụrụ na ị ga-etinyeghachi.
+installer-uninstall-data-hint = Echekwara na HKCU\Software\Vellium\Vellium Text Actions. Debe ha ma ọ bụrụ na ị ga-etinyeghachi.
 installer-cancel-btn = Kagbuo
 installer-uninstall-btn = Wepụ
-installer-uninstalled-title = Ewepụla Context Actions
+installer-uninstalled-title = Ewepụla Vellium Text Actions
 installer-uninstalled-kept-desc = Ewepụla ngwa ahụ. Echekwara nhọrọ gị maka nwụnye ọzọ n'ọdịnihu.
 installer-uninstalled-deleted-desc = Ewepụla ngwa ahụ na nhọrọ mpaghara gị niile na kọmputa a.
 installer-failed-install-title = Nwụnye agwụghị
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Mwepụ agwụghị
 installer-copy-details-btn = Detuo nkọwa
 installer-copied-btn = Edeturu
 installer-err-dir-access = Enweghị ike mepụta ma ọ bụ dee na folda ahụ. Họrọ folda ọzọ ma nwaa ọzọ.
-installer-err-copy-files = Enweghị ike detuo faịlụ ngwa. Mechie Context Actions ma ọ bụrụ na ọ na-agba ma nwaa ọzọ.
+installer-err-copy-files = Enweghị ike detuo faịlụ ngwa. Mechie Vellium Text Actions ma ọ bụrụ na ọ na-agba ma nwaa ọzọ.
 installer-err-shortcuts = Enweghị ike melite ụzọ mkpirisi ma ọ bụ ndebanye Windows. E weghachiri mgbanwe.
 installer-err-remove-files = Enweghị ike wepụ faịlụ ngwa. Faịlụ nwere ike ịdị na ojiji ma ọ bụ enweghị ikike.
 installer-err-generic-install = Enweghị ike mezue nwụnye n'ihi njehie sistemụ.

@@ -1,7 +1,7 @@
-# Context Actions - Català (ca)
+# Vellium Text Actions - Català (ca)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (En pausa)
+tray-paused-tip = Vellium Text Actions (En pausa)
 tray-settings = Configuració
 tray-enabled = Activat
 tray-about = Quant a
@@ -14,7 +14,7 @@ toast-replace-failed = No s'ha pogut substituir ni copiar el text.
 toast-plain-copied = El text pla s'ha copiat al porta-retalls.
 toast-plain-failed = No s'ha pogut copiar el text al porta-retalls.
 toast-lang-preflight-failed = No s'ha pogut verificar el paquet d'idioma seleccionat. Es manté l'idioma actual.
-toast-lang-restart-failed = No s'ha pogut reiniciar Context Actions automàticament. S'ha restaurat l'idioma anterior.
+toast-lang-restart-failed = No s'ha pogut reiniciar Vellium Text Actions automàticament. S'ha restaurat l'idioma anterior.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Retalla
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } car · { $lines } lín
 
 # Settings Window
-settings-window-title = Context Actions · Configuració
+settings-window-title = Vellium Text Actions · Configuració
 settings-section-toolbar = Barra d'eines
 settings-section-appearance = Aparença
 settings-section-behavior = Comportament
@@ -152,7 +152,7 @@ transform-base64-encode = Codifica Base64
 transform-base64-decode = Descodifica Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Quant a i legal
+about-window-title = Vellium Text Actions · Quant a i legal
 about-heading = Quant a i informació legal
 about-subtitle = Identitat corporativa oficial, enllaços legals i compromís de seguretat de dades de Vellium Teknoloji Anonim Şirketi
 about-entity = Entitat jurídica
@@ -202,10 +202,10 @@ about-licenses-title = Llicències de codi obert de tercers
 about-licenses-subtitle = Dependències Rust reals i avisos de llicència utilitzats en aquesta aplicació
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Instal·lació de Context Actions
-installer-uninstall-title = Desinstal·la Context Actions
-installer-welcome-install = L'assistent instal·larà Context Actions { $ver } en aquest ordinador.
-installer-welcome-upgrade = L'assistent actualitzarà Context Actions de la versió { $old } a la { $ver }.
+installer-setup-title = Instal·lació de Vellium Text Actions
+installer-uninstall-title = Desinstal·la Vellium Text Actions
+installer-welcome-install = L'assistent instal·larà Vellium Text Actions { $ver } en aquest ordinador.
+installer-welcome-upgrade = L'assistent actualitzarà Vellium Text Actions de la versió { $old } a la { $ver }.
 installer-cta-install = Instal·la
 installer-cta-update = Actualitza
 installer-options-btn = Opcions
@@ -216,12 +216,12 @@ installer-dir-label = Carpeta d'instal·lació
 installer-browse-btn = Canvia...
 installer-opt-desktop = Crea una drecera a l'escriptori
 installer-opt-start-menu = Crea una drecera al menú Inici
-installer-opt-autostart = Inicia Context Actions en iniciar sessió
+installer-opt-autostart = Inicia Vellium Text Actions en iniciar sessió
 installer-options-hint = Podeu canviar aquestes preferències més tard a la Configuració de l'aplicació.
-installer-disk-space = Context Actions necessita uns { $mb } MB d'espai en disc.
-installer-installing-title = S'està instal·lant Context Actions...
-installer-updating-title = S'està actualitzant Context Actions...
-installer-uninstalling-title = S'està suprimint Context Actions...
+installer-disk-space = Vellium Text Actions necessita uns { $mb } MB d'espai en disc.
+installer-installing-title = S'està instal·lant Vellium Text Actions...
+installer-updating-title = S'està actualitzant Vellium Text Actions...
+installer-uninstalling-title = S'està suprimint Vellium Text Actions...
 installer-stage-validate = S'està validant la carpeta de destinació...
 installer-stage-stop = S'està tancant la instància en execució...
 installer-stage-copy = S'estan copiant els fitxers de l'aplicació...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = S'estan creant dreceres i el registre de Windows...
 installer-stage-finalize = S'està finalitzant la instal·lació...
 installer-stage-remove-shortcuts = S'estan suprimint dreceres i el registre de Windows...
 installer-stage-remove-files = S'estan netejant els fitxers de l'aplicació...
-installer-done-title = Context Actions està a punt
+installer-done-title = Vellium Text Actions està a punt
 installer-done-desc = La instal·lació s'ha completat. Seleccioneu qualsevol text per usar la barra flotant immediatament.
 installer-close-btn = Tanca
-installer-launch-btn = Obre Context Actions
-installer-uninstall-heading = Desinstal·la Context Actions
-installer-uninstall-desc = Això suprimirà Context Actions { $ver } i les dreceres de l'escriptori i del menú Inici.
+installer-launch-btn = Obre Vellium Text Actions
+installer-uninstall-heading = Desinstal·la Vellium Text Actions
+installer-uninstall-desc = Això suprimirà Vellium Text Actions { $ver } i les dreceres de l'escriptori i del menú Inici.
 installer-uninstall-data-label = Suprimeix també les preferències i la configuració desades
-installer-uninstall-data-hint = Desat a HKCU\Software\Vellium\Context Actions Native. Conserveu-ho si voleu reinstal·lar.
+installer-uninstall-data-hint = Desat a HKCU\Software\Vellium\Vellium Text Actions. Conserveu-ho si voleu reinstal·lar.
 installer-cancel-btn = Cancel·la
 installer-uninstall-btn = Desinstal·la
-installer-uninstalled-title = S'ha suprimit Context Actions
+installer-uninstalled-title = S'ha suprimit Vellium Text Actions
 installer-uninstalled-kept-desc = L'aplicació s'ha suprimit. Les vostres preferències s'han conservat per a futures instal·lacions.
 installer-uninstalled-deleted-desc = L'aplicació i totes les preferències locals s'han suprimit d'aquest ordinador.
 installer-failed-install-title = La instal·lació no s'ha completat
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = La desinstal·lació no s'ha completat
 installer-copy-details-btn = Copia els detalls
 installer-copied-btn = Copiat
 installer-err-dir-access = No s'ha pogut crear o escriure a la carpeta de destinació. Trieu-ne una altra i torneu-ho a provar.
-installer-err-copy-files = No s'han pogut copiar els fitxers. Tanqueu Context Actions si està obert i torneu-ho a provar.
+installer-err-copy-files = No s'han pogut copiar els fitxers. Tanqueu Vellium Text Actions si està obert i torneu-ho a provar.
 installer-err-shortcuts = No s'han pogut actualitzar les dreceres o el registre de Windows. Els canvis s'han revertit.
 installer-err-remove-files = No s'han pogut suprimir els fitxers. Un fitxer pot estar en ús o l'accés denegat.
 installer-err-generic-install = No s'ha pogut completar la instal·lació per un error del sistema.

@@ -1,7 +1,7 @@
-# Context Actions - Kiswahili (sw)
+# Vellium Text Actions - Kiswahili (sw)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Imesitishwa)
+tray-paused-tip = Vellium Text Actions (Imesitishwa)
 tray-settings = Mipangilio
 tray-enabled = Imewashwa
 tray-about = Kuhusu
@@ -14,7 +14,7 @@ toast-replace-failed = Maandishi hayakuweza kubadilishwa au kunakiliwa.
 toast-plain-copied = Maandishi wazi yamenakiliwa kwenye ubao wa kunakili.
 toast-plain-failed = Haikuweza kunakili maandishi kwenye ubao wa kunakili.
 toast-lang-preflight-failed = Haikuweza kuthibitisha kifurushi cha lugha kilichochaguliwa. Lugha ya sasa imehifadhiwa.
-toast-lang-restart-failed = Haikuweza kuanzisha upya Context Actions kiotomatiki. Lugha ya awali imerejeshwa.
+toast-lang-restart-failed = Haikuweza kuanzisha upya Vellium Text Actions kiotomatiki. Lugha ya awali imerejeshwa.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Kata
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } her. · { $lines } mst.
 
 # Settings Window
-settings-window-title = Context Actions · Mipangilio
+settings-window-title = Vellium Text Actions · Mipangilio
 settings-section-toolbar = Mwambaa zana
 settings-section-appearance = Mwonekano
 settings-section-behavior = Tabia
@@ -152,7 +152,7 @@ transform-base64-encode = Simba Base64
 transform-base64-decode = Simbua Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Kuhusu na Sheria
+about-window-title = Vellium Text Actions · Kuhusu na Sheria
 about-heading = Kuhusu na Sheria
 about-subtitle = Utambulisho rasmi wa kampuni, viungo vya kisheria na ahadi ya usalama wa data ya Vellium Teknoloji Anonim Şirketi
 about-entity = Chombo cha Kisheria
@@ -202,10 +202,10 @@ about-licenses-title = Leseni za Chanzo Huria za Wahusika Wengine
 about-licenses-subtitle = Maktaba halisi za Rust na taarifa za leseni katika programu hii
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Usakinishaji wa Context Actions
-installer-uninstall-title = Ondoa Context Actions
-installer-welcome-install = Kisakinishaji kitasakinisha Context Actions { $ver } kwenye kompyuta hii.
-installer-welcome-upgrade = Kisakinishaji kitasasisha Context Actions kutoka toleo { $old } hadi { $ver }.
+installer-setup-title = Usakinishaji wa Vellium Text Actions
+installer-uninstall-title = Ondoa Vellium Text Actions
+installer-welcome-install = Kisakinishaji kitasakinisha Vellium Text Actions { $ver } kwenye kompyuta hii.
+installer-welcome-upgrade = Kisakinishaji kitasasisha Vellium Text Actions kutoka toleo { $old } hadi { $ver }.
 installer-cta-install = Sakinisha
 installer-cta-update = Sasisha
 installer-options-btn = Chaguo
@@ -216,12 +216,12 @@ installer-dir-label = Folda ya usakinishaji
 installer-browse-btn = Badilisha...
 installer-opt-desktop = Unda njia ya mkato kwenye eneo-kazi
 installer-opt-start-menu = Unda njia ya mkato kwenye menyu ya Anza
-installer-opt-autostart = Anzisha Context Actions ninapoingia
+installer-opt-autostart = Anzisha Vellium Text Actions ninapoingia
 installer-options-hint = Unaweza kubadilisha chaguo hizi baadaye katika Mipangilio ndani ya programu.
-installer-disk-space = Context Actions inahitaji takriban MB { $mb } za nafasi ya diski.
-installer-installing-title = Inasakinisha Context Actions...
-installer-updating-title = Inasasisha Context Actions...
-installer-uninstalling-title = Inaondoa Context Actions...
+installer-disk-space = Vellium Text Actions inahitaji takriban MB { $mb } za nafasi ya diski.
+installer-installing-title = Inasakinisha Vellium Text Actions...
+installer-updating-title = Inasasisha Vellium Text Actions...
+installer-uninstalling-title = Inaondoa Vellium Text Actions...
 installer-stage-validate = Inathibitisha folda lengwa...
 installer-stage-stop = Inafunga programu inayoendelea...
 installer-stage-copy = Inanakili faili za programu...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = Inaunda njia za mkato na usajili wa Windows...
 installer-stage-finalize = Inakamilisha usakinishaji...
 installer-stage-remove-shortcuts = Inaondoa njia za mkato na usajili wa Windows...
 installer-stage-remove-files = Inasafisha faili za programu...
-installer-done-title = Context Actions iko tayari
+installer-done-title = Vellium Text Actions iko tayari
 installer-done-desc = Usakinishaji umekamilika. Chagua maandishi yoyote kutumia mwambaa zana mara moja.
 installer-close-btn = Funga
-installer-launch-btn = Fungua Context Actions
-installer-uninstall-heading = Ondoa Context Actions
-installer-uninstall-desc = Hii itaondoa Context Actions { $ver } na njia za mkato za eneo-kazi na menyu ya Anza.
+installer-launch-btn = Fungua Vellium Text Actions
+installer-uninstall-heading = Ondoa Vellium Text Actions
+installer-uninstall-desc = Hii itaondoa Vellium Text Actions { $ver } na njia za mkato za eneo-kazi na menyu ya Anza.
 installer-uninstall-data-label = Futa pia mapendeleo na mipangilio yangu iliyohifadhiwa
-installer-uninstall-data-hint = Huhifadhiwa katika HKCU\Software\Vellium\Context Actions Native. Zihifadhi ikiwa utasakinisha tena.
+installer-uninstall-data-hint = Huhifadhiwa katika HKCU\Software\Vellium\Vellium Text Actions. Zihifadhi ikiwa utasakinisha tena.
 installer-cancel-btn = Ghairi
 installer-uninstall-btn = Ondoa
-installer-uninstalled-title = Context Actions imeondolewa
+installer-uninstalled-title = Vellium Text Actions imeondolewa
 installer-uninstalled-kept-desc = Programu imeondolewa. Mapendeleo yako yamehifadhiwa kwa usakinishaji ujao.
 installer-uninstalled-deleted-desc = Programu na mapendeleo yako yote ya ndani yameondolewa kwenye kompyuta hii.
 installer-failed-install-title = Usakinishaji haukukamilika
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = Uondoaji haukukamilika
 installer-copy-details-btn = Nakili maelezo
 installer-copied-btn = Imenakiliwa
 installer-err-dir-access = Haikuweza kuunda au kuandika kwenye folda lengwa. Chagua folda nyingine ujaribu tena.
-installer-err-copy-files = Haikuweza kunakili faili za programu. Funga Context Actions ikiwa imefunguliwa kisha jaribu tena.
+installer-err-copy-files = Haikuweza kunakili faili za programu. Funga Vellium Text Actions ikiwa imefunguliwa kisha jaribu tena.
 installer-err-shortcuts = Haikuweza kusasisha njia za mkato au usajili wa Windows. Mabadiliko yamerudishwa.
 installer-err-remove-files = Haikuweza kuondoa faili za programu. Faili inaweza kuwa inatumika au ruhusa imekataliwa.
 installer-err-generic-install = Usakinishaji haukukamilika kutokana na hitilafu ya mfumo.

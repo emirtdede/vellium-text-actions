@@ -1,7 +1,7 @@
-# Context Actions - Suomi (fi)
+# Vellium Text Actions - Suomi (fi)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Keskeytetty)
+tray-paused-tip = Vellium Text Actions (Keskeytetty)
 tray-settings = Asetukset
 tray-enabled = Käytössä
 tray-about = Tietoja
@@ -14,7 +14,7 @@ toast-replace-failed = Tekstiä ei voitu korvata tai kopioida.
 toast-plain-copied = Pelkkä teksti kopioitiin leikepöydälle.
 toast-plain-failed = Tekstiä ei voitu kopioida leikepöydälle.
 toast-lang-preflight-failed = Valittua kielipakettia ei voitu vahvistaa. Nykyinen kieli säilytetään.
-toast-lang-restart-failed = Context Actions -sovellusta ei voitu käynnistää uudelleen automaattisesti. Edellinen kieli palautettiin.
+toast-lang-restart-failed = Vellium Text Actions -sovellusta ei voitu käynnistää uudelleen automaattisesti. Edellinen kieli palautettiin.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Leikkaa
@@ -60,7 +60,7 @@ panel-stats-radial =
     { $chars } mrk · { $lines } rv
 
 # Settings Window
-settings-window-title = Context Actions · Asetukset
+settings-window-title = Vellium Text Actions · Asetukset
 settings-section-toolbar = Työkalupalkki
 settings-section-appearance = Ulkoasu
 settings-section-behavior = Toiminta
@@ -155,7 +155,7 @@ transform-base64-encode = Base64-koodaa
 transform-base64-decode = Base64-pura
 
 # About & Legal Dialog
-about-window-title = Context Actions · Tietoja ja lakiasiat
+about-window-title = Vellium Text Actions · Tietoja ja lakiasiat
 about-heading = Tietoja ja lakitiedot
 about-subtitle = Vellium Teknoloji Anonim Şirketi -yhtiön virallinen yritystieto, lakilinkit ja tietoturvasitoumus
 about-entity = Oikeushenkilö
@@ -205,10 +205,10 @@ about-licenses-title = Kolmannen osapuolen avoimen lähdekoodin lisenssit
 about-licenses-subtitle = Tässä sovelluksessa käytetyt todelliset Rust-riippuvuudet ja lisenssi-ilmoitukset
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions -asennus
-installer-uninstall-title = Poista Context Actions
-installer-welcome-install = Ohjelma asentaa Context Actions { $ver } -version tälle tietokoneelle.
-installer-welcome-upgrade = Ohjelma päivittää Context Actions -sovelluksen versiosta { $old } versioon { $ver }.
+installer-setup-title = Vellium Text Actions -asennus
+installer-uninstall-title = Poista Vellium Text Actions
+installer-welcome-install = Ohjelma asentaa Vellium Text Actions { $ver } -version tälle tietokoneelle.
+installer-welcome-upgrade = Ohjelma päivittää Vellium Text Actions -sovelluksen versiosta { $old } versioon { $ver }.
 installer-cta-install = Asenna
 installer-cta-update = Päivitä
 installer-options-btn = Valinnat
@@ -219,12 +219,12 @@ installer-dir-label = Asennuskansio
 installer-browse-btn = Vaihda...
 installer-opt-desktop = Luo työpöytäpikakuvake
 installer-opt-start-menu = Luo Käynnistä-valikon pikakuvake
-installer-opt-autostart = Käynnistä Context Actions kirjautuessa
+installer-opt-autostart = Käynnistä Vellium Text Actions kirjautuessa
 installer-options-hint = Voit muuttaa näitä asetuksia myöhemmin sovelluksen Asetuksissa.
-installer-disk-space = Context Actions vaatii noin { $mb } Mt levytilaa.
-installer-installing-title = Asennetaan Context Actions...
-installer-updating-title = Päivitetään Context Actions...
-installer-uninstalling-title = Poistetaan Context Actions...
+installer-disk-space = Vellium Text Actions vaatii noin { $mb } Mt levytilaa.
+installer-installing-title = Asennetaan Vellium Text Actions...
+installer-updating-title = Päivitetään Vellium Text Actions...
+installer-uninstalling-title = Poistetaan Vellium Text Actions...
 installer-stage-validate = Tarkistetaan kohdekansiota...
 installer-stage-stop = Suljetaan käynnissä oleva sovellus...
 installer-stage-copy = Kopioidaan sovellustiedostoja...
@@ -232,17 +232,17 @@ installer-stage-shortcuts = Luodaan pikakuvakkeita ja Windows-rekisteröintiä..
 installer-stage-finalize = Viimeistellään asennusta...
 installer-stage-remove-shortcuts = Poistetaan pikakuvakkeita ja Windows-rekisteröintiä...
 installer-stage-remove-files = Siivotaan sovellustiedostoja...
-installer-done-title = Context Actions on valmis
+installer-done-title = Vellium Text Actions on valmis
 installer-done-desc = Asennus on valmis. Valitse mikä tahansa teksti käyttääksesi kelluvaa työkalupalkkia heti.
 installer-close-btn = Sulje
-installer-launch-btn = Käynnistä Context Actions
-installer-uninstall-heading = Poista Context Actions
-installer-uninstall-desc = Tämä poistaa Context Actions { $ver } -sovelluksen sekä työpöydän ja Käynnistä-valikon pikakuvakkeet.
+installer-launch-btn = Käynnistä Vellium Text Actions
+installer-uninstall-heading = Poista Vellium Text Actions
+installer-uninstall-desc = Tämä poistaa Vellium Text Actions { $ver } -sovelluksen sekä työpöydän ja Käynnistä-valikon pikakuvakkeet.
 installer-uninstall-data-label = Poista myös tallennetut asetukset ja mieltymykset
-installer-uninstall-data-hint = Tallennettu sijaintiin HKCU\Software\Vellium\Context Actions Native. Säilytä, jos asennat uudelleen.
+installer-uninstall-data-hint = Tallennettu sijaintiin HKCU\Software\Vellium\Vellium Text Actions. Säilytä, jos asennat uudelleen.
 installer-cancel-btn = Peruuta
 installer-uninstall-btn = Poista asennus
-installer-uninstalled-title = Context Actions poistettiin
+installer-uninstalled-title = Vellium Text Actions poistettiin
 installer-uninstalled-kept-desc = Sovellus on poistettu. Asetuksesi säilytettiin mahdollista uudelleenasennusta varten.
 installer-uninstalled-deleted-desc = Sovellus ja kaikki paikalliset asetuksesi on poistettu tältä tietokoneelta.
 installer-failed-install-title = Asennus ei valmistunut
@@ -250,7 +250,7 @@ installer-failed-uninstall-title = Poisto ei valmistunut
 installer-copy-details-btn = Kopioi tiedot
 installer-copied-btn = Kopioitu
 installer-err-dir-access = Kohdekansiota ei voitu luoda tai siihen ei voitu kirjoittaa. Valitse toinen kansio ja yritä uudelleen.
-installer-err-copy-files = Sovellustiedostoja ei voitu kopioida. Sulje käynnissä oleva Context Actions ja yritä uudelleen.
+installer-err-copy-files = Sovellustiedostoja ei voitu kopioida. Sulje käynnissä oleva Vellium Text Actions ja yritä uudelleen.
 installer-err-shortcuts = Pikakuvakkeita tai Windows-rekisteröintiä ei voitu päivittää. Muutokset peruttiin.
 installer-err-remove-files = Sovellustiedostoja ei voitu poistaa. Tiedosto voi olla käytössä tai pääsy estetty.
 installer-err-generic-install = Asennusta ei voitu suorittaa järjestelmävirheen vuoksi.

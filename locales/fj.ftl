@@ -1,7 +1,7 @@
-# Context Actions - Na Vosa Vakaviti (fj)
+# Vellium Text Actions - Na Vosa Vakaviti (fj)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Vakatatabutaki vakawawa)
+tray-paused-tip = Vellium Text Actions (Vakatatabutaki vakawawa)
 tray-settings = Tuvatuva
 tray-enabled = Vakayagataki
 tray-about = Baleta
@@ -14,7 +14,7 @@ toast-replace-failed = Sega ni veisautaki se lavetaki rawa na matanivola.
 toast-plain-copied = Sa lavetaki na matanivola rawarawa ki na clipboard.
 toast-plain-failed = Sega ni lavetaki rawa na matanivola ki na clipboard.
 toast-lang-preflight-failed = Sega ni vakadeitaki rawa na vosa digitaki. Sa tomani tiko ga na vosa oqo.
-toast-lang-restart-failed = Sega ni tekivu tale vakai koya na Context Actions. Sa vakalesui na vosa e liu.
+toast-lang-restart-failed = Sega ni tekivu tale vakai koya na Vellium Text Actions. Sa vakalesui na vosa e liu.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Koti
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } mt · { $lines } ln
 
 # Settings Window
-settings-window-title = Context Actions · Tuvatuva
+settings-window-title = Vellium Text Actions · Tuvatuva
 settings-section-toolbar = Pa ni iyaya
 settings-section-appearance = Iriki
 settings-section-behavior = Ivakarau
@@ -143,7 +143,7 @@ transform-base64-encode = Vakaikoditaka Base64
 transform-base64-decode = Dolava kodi ni Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Baleta kei na Lawa
+about-window-title = Vellium Text Actions · Baleta kei na Lawa
 about-heading = Baleta kei na Itukutuku Vakailawa
 about-subtitle = Ivakatakilakila vakamatanitu, isema vakailawa kei na yalayala ni taqomaki ni itukutuku ni Vellium Teknoloji Anonim Şirketi
 about-entity = Kabani Vakailawa
@@ -193,10 +193,10 @@ about-licenses-title = Laiseni Open Source ni Tolu ni Veiwase
 about-licenses-subtitle = Veika e vakayagataki ena Rust kei na laiseni ena polokalamu oqo
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Vakacurumi Context Actions
-installer-uninstall-title = Kauta tani Context Actions
-installer-welcome-install = Na tuvatuva ena vakacuruma na Context Actions { $ver } ena kompiuta oqo.
-installer-welcome-upgrade = Na tuvatuva ena vakavoutaka na Context Actions mai na { $old } ki na { $ver }.
+installer-setup-title = Vakacurumi Vellium Text Actions
+installer-uninstall-title = Kauta tani Vellium Text Actions
+installer-welcome-install = Na tuvatuva ena vakacuruma na Vellium Text Actions { $ver } ena kompiuta oqo.
+installer-welcome-upgrade = Na tuvatuva ena vakavoutaka na Vellium Text Actions mai na { $old } ki na { $ver }.
 installer-cta-install = Vakacuruma
 installer-cta-update = Vakavoutaka
 installer-options-btn = Digidigi
@@ -207,12 +207,12 @@ installer-dir-label = Katonivola ni vakacurumi
 installer-browse-btn = Veisautaka...
 installer-opt-desktop = Bulia sala lekaleka ena desktop
 installer-opt-start-menu = Bulia sala lekaleka ena lisi Start
-installer-opt-autostart = Tekivu Context Actions niu curu ki loma
+installer-opt-autostart = Tekivu Vellium Text Actions niu curu ki loma
 installer-options-hint = E rawa ni o veisautaka na digidigi oqo e muri ena Tuvatuva ni polokalamu.
-installer-disk-space = E gadreva na Context Actions e rauta ni { $mb } MB na vanua ena disi.
-installer-installing-title = Vakacurumi tiko Context Actions...
-installer-updating-title = Vakavoutaki tiko Context Actions...
-installer-uninstalling-title = Kau tani tiko Context Actions...
+installer-disk-space = E gadreva na Vellium Text Actions e rauta ni { $mb } MB na vanua ena disi.
+installer-installing-title = Vakacurumi tiko Vellium Text Actions...
+installer-updating-title = Vakavoutaki tiko Vellium Text Actions...
+installer-uninstalling-title = Kau tani tiko Vellium Text Actions...
 installer-stage-validate = Vakadeitaki tiko na katonivola...
 installer-stage-stop = Sogoti tiko na polokalamu e cakacaka...
 installer-stage-copy = Lavetaki tiko na faile ni polokalamu...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Buli tiko na sala lekaleka kei na volayaca Windows..
 installer-stage-finalize = Vakaoti tiko na vakacurumi...
 installer-stage-remove-shortcuts = Kau tani tiko na sala lekaleka kei na volayaca Windows...
 installer-stage-remove-files = Vakasavasavataki tiko na faile ni polokalamu...
-installer-done-title = Sa vakarau tu na Context Actions
+installer-done-title = Sa vakarau tu na Vellium Text Actions
 installer-done-desc = Sa oti na vakacurumi. Digitaka e dua na matanivola mo vakayagataka sara na pa ni iyaya.
 installer-close-btn = Sogota
-installer-launch-btn = Dolava Context Actions
-installer-uninstall-heading = Kauta tani Context Actions
-installer-uninstall-desc = Oqo ena kauta tani na Context Actions { $ver } kei na sala lekaleka ena desktop kei Start.
+installer-launch-btn = Dolava Vellium Text Actions
+installer-uninstall-heading = Kauta tani Vellium Text Actions
+installer-uninstall-desc = Oqo ena kauta tani na Vellium Text Actions { $ver } kei na sala lekaleka ena desktop kei Start.
 installer-uninstall-data-label = Bokoca talega na noqu digidigi kei na tuvatuva maroroi
-installer-uninstall-data-hint = Maroroi ena HKCU\Software\Vellium\Context Actions Native. Maroroya ke o via vakacuruma tale.
+installer-uninstall-data-hint = Maroroi ena HKCU\Software\Vellium\Vellium Text Actions. Maroroya ke o via vakacuruma tale.
 installer-cancel-btn = Bokoca
 installer-uninstall-btn = Kauta tani
-installer-uninstalled-title = Sa kau tani na Context Actions
+installer-uninstalled-title = Sa kau tani na Vellium Text Actions
 installer-uninstalled-kept-desc = Sa kau tani na polokalamu. E maroroi tu na nomu digidigi me baleta na vakacurumi tale.
 installer-uninstalled-deleted-desc = Sa kau tani na polokalamu kei na nomu digidigi kece mai na kompiuta oqo.
 installer-failed-install-title = Sega ni oti na vakacurumi
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Sega ni oti na kau tani
 installer-copy-details-btn = Lavetaka itukutuku
 installer-copied-btn = Lavetaki
 installer-err-dir-access = Sega ni buli se volai rawa na katonivola. Digitaka e dua tale na katonivola ka tovolea tale.
-installer-err-copy-files = Sega ni lavetaki rawa na faile. Sogota na Context Actions ke dolavi tiko ka tovolea tale.
+installer-err-copy-files = Sega ni lavetaki rawa na faile. Sogota na Vellium Text Actions ke dolavi tiko ka tovolea tale.
 installer-err-shortcuts = Sega ni vakavoutaki rawa na sala lekaleka se volayaca Windows. Sa vakalesui na veisau.
 installer-err-remove-files = Sega ni kau tani rawa na faile. E rawa ni vakayagataki tiko e dua na faile se sega na veivakadonui.
 installer-err-generic-install = Sega ni oti rawa na vakacurumi ena vuku ni cala ni ivakarau.

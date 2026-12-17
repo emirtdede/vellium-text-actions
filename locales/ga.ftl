@@ -1,7 +1,7 @@
-# Context Actions - Gaeilge (ga)
+# Vellium Text Actions - Gaeilge (ga)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Curtha ar sos)
+tray-paused-tip = Vellium Text Actions (Curtha ar sos)
 tray-settings = Socruithe
 tray-enabled = Cumasaithe
 tray-about = Maidir leis
@@ -14,7 +14,7 @@ toast-replace-failed = Níorbh fhéidir an téacs a athsholáthar ná a chóipe�
 toast-plain-copied = Cóipeáladh gnáth-théacs chuig an ngearrthaisce.
 toast-plain-failed = Níorbh fhéidir an téacs a chóipeáil chuig an ngearrthaisce.
 toast-lang-preflight-failed = Níorbh fhéidir an pacáiste teanga roghnaithe a fhíorú. Coimeádtar an teanga reatha.
-toast-lang-restart-failed = Níorbh fhéidir Context Actions a atosú go huathoibríoch. Athchóiríodh an teanga roimhe seo.
+toast-lang-restart-failed = Níorbh fhéidir Vellium Text Actions a atosú go huathoibríoch. Athchóiríodh an teanga roimhe seo.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Gearr
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } car · { $lines } lín
 
 # Settings Window
-settings-window-title = Context Actions · Socruithe
+settings-window-title = Vellium Text Actions · Socruithe
 settings-section-toolbar = Barra uirlisí
 settings-section-appearance = Cuma
 settings-section-behavior = Iompar
@@ -152,7 +152,7 @@ transform-base64-encode = Ionchódaigh Base64
 transform-base64-decode = Díchódaigh Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Maidir leis agus Dlíthiúil
+about-window-title = Vellium Text Actions · Maidir leis agus Dlíthiúil
 about-heading = Maidir leis agus Eolas Dlíthiúil
 about-subtitle = Aitheantas corparáideach oifigiúil, naisc dhlíthiúla agus gealltanas slándála sonraí Vellium Teknoloji Anonim Şirketi
 about-entity = Aonán Dlíthiúil
@@ -202,10 +202,10 @@ about-licenses-title = Ceadúnais Foinse Oscailte Tríú Páirtí
 about-licenses-subtitle = Spleáchais iarbhír Rust agus fógraí ceadúnais a úsáidtear san aip seo
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Socrú Context Actions
-installer-uninstall-title = Díshuiteáil Context Actions
-installer-welcome-install = Suiteálfaidh an socrú Context Actions { $ver } ar an ríomhaire seo.
-installer-welcome-upgrade = Nuashonróidh an socrú Context Actions ó leagan { $old } go { $ver }.
+installer-setup-title = Socrú Vellium Text Actions
+installer-uninstall-title = Díshuiteáil Vellium Text Actions
+installer-welcome-install = Suiteálfaidh an socrú Vellium Text Actions { $ver } ar an ríomhaire seo.
+installer-welcome-upgrade = Nuashonróidh an socrú Vellium Text Actions ó leagan { $old } go { $ver }.
 installer-cta-install = Suiteáil
 installer-cta-update = Nuashonraigh
 installer-options-btn = Roghanna
@@ -216,12 +216,12 @@ installer-dir-label = Fillteán suiteála
 installer-browse-btn = Athraigh...
 installer-opt-desktop = Cruthaigh aicearra deisce
 installer-opt-start-menu = Cruthaigh aicearra sa roghchlár Tosaigh
-installer-opt-autostart = Tosaigh Context Actions nuair a shíním isteach
+installer-opt-autostart = Tosaigh Vellium Text Actions nuair a shíním isteach
 installer-options-hint = Is féidir na roghanna seo a athrú níos déanaí i Socruithe na haipe.
-installer-disk-space = Teastaíonn thart ar { $mb } MB de spás diosca ó Context Actions.
-installer-installing-title = Ag suiteáil Context Actions...
-installer-updating-title = Ag nuashonrú Context Actions...
-installer-uninstalling-title = Ag baint Context Actions...
+installer-disk-space = Teastaíonn thart ar { $mb } MB de spás diosca ó Vellium Text Actions.
+installer-installing-title = Ag suiteáil Vellium Text Actions...
+installer-updating-title = Ag nuashonrú Vellium Text Actions...
+installer-uninstalling-title = Ag baint Vellium Text Actions...
 installer-stage-validate = Ag fíorú an fhillteáin sprice...
 installer-stage-stop = Ag dúnadh an ásc atá ag rith...
 installer-stage-copy = Ag cóipeáil comhaid na haipe...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = Ag cruthú aicearraí agus clárú Windows...
 installer-stage-finalize = Ag críochnú na suiteála...
 installer-stage-remove-shortcuts = Ag baint aicearraí agus clárú Windows...
 installer-stage-remove-files = Ag glanadh comhaid na haipe...
-installer-done-title = Tá Context Actions réidh
+installer-done-title = Tá Vellium Text Actions réidh
 installer-done-desc = Tá an tsuiteáil críochnaithe. Roghnaigh aon téacs chun an barra uirlisí a úsáid láithreach.
 installer-close-btn = Dún
-installer-launch-btn = Oscail Context Actions
-installer-uninstall-heading = Díshuiteáil Context Actions
-installer-uninstall-desc = Bainfidh sé seo Context Actions { $ver } agus aicearraí deisce agus an roghchláir Tosaigh.
+installer-launch-btn = Oscail Vellium Text Actions
+installer-uninstall-heading = Díshuiteáil Vellium Text Actions
+installer-uninstall-desc = Bainfidh sé seo Vellium Text Actions { $ver } agus aicearraí deisce agus an roghchláir Tosaigh.
 installer-uninstall-data-label = Scrios mo roghanna agus socruithe sábháilte freisin
-installer-uninstall-data-hint = Stóráilte in HKCU\Software\Vellium\Context Actions Native. Coimeád iad má shuiteálann tú arís.
+installer-uninstall-data-hint = Stóráilte in HKCU\Software\Vellium\Vellium Text Actions. Coimeád iad má shuiteálann tú arís.
 installer-cancel-btn = Cealaigh
 installer-uninstall-btn = Díshuiteáil
-installer-uninstalled-title = Baineadh Context Actions
+installer-uninstalled-title = Baineadh Vellium Text Actions
 installer-uninstalled-kept-desc = Baineadh an aip. Coimeádadh do shocruithe le haghaidh athshuiteála amach anseo.
 installer-uninstalled-deleted-desc = Baineadh an aip agus do shocruithe áitiúla go léir ón ríomhaire seo.
 installer-failed-install-title = Níor críochnaíodh an tsuiteáil
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = Níor críochnaíodh an díshuiteáil
 installer-copy-details-btn = Cóipeáil sonraí
 installer-copied-btn = Cóipeáilte
 installer-err-dir-access = Níorbh fhéidir an fillteán sprice a chruthú ná scríobh ann. Roghnaigh fillteán eile agus bain triail arís.
-installer-err-copy-files = Níorbh fhéidir comhaid na haipe a chóipeáil. Dún Context Actions má tá sé ag rith agus bain triail arís.
+installer-err-copy-files = Níorbh fhéidir comhaid na haipe a chóipeáil. Dún Vellium Text Actions má tá sé ag rith agus bain triail arís.
 installer-err-shortcuts = Níorbh fhéidir aicearraí ná clárú Windows a nuashonrú. Cuireadh na hathruithe ar ceal.
 installer-err-remove-files = Níorbh fhéidir comhaid na haipe a bhaint. B'fhéidir go bhfuil comhad in úsáid nó rochtain diúltaithe.
 installer-err-generic-install = Níorbh fhéidir an tsuiteáil a chríochnú mar gheall ar earráid chórais.

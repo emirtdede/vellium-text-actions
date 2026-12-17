@@ -1,16 +1,16 @@
 # Microsoft Store Listelemesi - Türkçe (tr-TR)
 
 ## Ürün Adı
-Context Actions
+Vellium Text Actions
 
 ## Kısa Ad
-Context Actions
+Vellium Text Actions
 
 ## Kısa Açıklama
 Windows 11'de metin seçtiğiniz anda imlecinizde açılan canlı cam araç çubuğu veya yuvarlak çark ile kopyalayın, arayın, çevirin ve dönüştürün.
 
 ## Açıklama
-Context Actions, Windows 11'de seçtiğiniz metinler için hızlı ve odak bozmayan işlemleri doğrudan imlecinize getirir. Desteklenen masaüstü uygulamalarında, düzenleyicilerde veya tarayıcılarda metin seçtiğinizde pencere değiştirmeden canlı cam araç çubuğu ya da yuvarlak eylem çarkı anında açılır.
+Vellium Text Actions, Windows 11'de seçtiğiniz metinler için hızlı ve odak bozmayan işlemleri doğrudan imlecinize getirir. Desteklenen masaüstü uygulamalarında, düzenleyicilerde veya tarayıcılarda metin seçtiğinizde pencere değiştirmeden canlı cam araç çubuğu ya da yuvarlak eylem çarkı anında açılır.
 
 Çalışma biçiminize göre uyarlayın:
 - Yuvarlak Çark ve Yatay Çubuk: Saf dairesel ikinci alt çarklı radyal düzen ile klasik yatay araç çubuğu arasında dilediğiniz zaman geçiş yapın.
@@ -18,15 +18,15 @@ Context Actions, Windows 11'de seçtiğiniz metinler için hızlı ve odak bozma
 - Çoklu Seçim ve Sıralama: Dönüştür menüsünde hangi işlemlerin hangi sırada görüneceğini belirleyin veya tek tıkla çalışacak favori bir dönüştürücü atayın.
 - Hızlı Arama ve Çeviri: Seçili metni yalnızca siz tıkladığınızda varsayılan tarayıcınızda seçtiğiniz arama motoru veya çeviri servisinde açın.
 - Altı Tema ve Beş Boyut: Windows Cam, Mat Cam (Mika), Buzlu Cam (Akrilik), AMOLED Siyah, Saf Beyaz ve Koyu Gri temalarını Çok küçükten Çok büyüğe beş farklı boyutta ve Yüksek Karşıtlık desteğiyle kullanın.
-- Gizlilik Öncelikli Mimari: %100 yerel çalışır; arka planda ağ isteği, telemetri, tuş kaydı veya pano geçmişi yoktur ve parola alanlarında otomatik araç çubuğu gizlenir.
-- Türkçe ve İngilizce Arayüz: Windows sistem dilini otomatik algılayan tam Türkçe ve İngilizce destek.
+- Gizlilik Öncelikli Mimari: %100 yerel çalışır; arka planda ağ isteği, telemetri, tuş kaydı veya pano geçmişi yoktur ve parola alanlarında araç çubuğu otomatik gizlenir.
+- 73 Küresel Dil Desteği: Windows sistem dilini otomatik algılar veya Arapça, İbranice, Farsça ve Urduca sağdan sola (RTL) düzenler dahil 73 dil arasında yalnızca seçili dili belleğe yükleyerek çalışır.
 
 ## 1.0.0 Sürümündeki Yenilikler
-- Vellium Teknoloji Anonim Şirketi tarafından geliştirilen Context Actions ilk Windows 11 sürümü.
+- Vellium Teknoloji Anonim Şirketi tarafından geliştirilen Vellium Text Actions ilk Windows 11 sürümü.
 - Canlı Windows Composition cam araç çubuğu ve dairesel alt çarklı yuvarlak menü.
 - Çoklu seçim ve özel sıralama destekli 27 yerel metin dönüştürme işlemi.
 - Altı tema, beş boyut ve beş önizleme arka planı sunan AMOLED Siyah ayarlar penceresi.
-- Türkçe ve İngilizce dil desteği ile Windows Yüksek Karşıtlık uyumu.
+- İsteğe bağlı yüklenen 73 küresel dil, RTL düzen ve Windows Yüksek Karşıtlık uyumu.
 
 ## Öne Çıkan Özellikler
 - Canlı Windows Cam yuvarlak çark ve yatay eylem çubuğu
@@ -36,7 +36,7 @@ Context Actions, Windows 11'de seçtiğiniz metinler için hızlı ve odak bozma
 - Altı tema (Windows Cam, Mika, Akrilik, AMOLED Siyah, Saf Beyaz, Koyu Gri)
 - Beş boyut seçeneği (Çok küçük - Çok büyük) ve yalnızca ikon modu
 - %100 yerel çalışma, sıfır telemetri ve parola alanı koruması
-- Tam Türkçe ve İngilizce arayüz ile Yüksek Karşıtlık desteği
+- 73 küresel dil desteği, RTL düzen ve Yüksek Karşıtlık uyumu
 
 ## Arama Terimleri (En fazla 7 terim, her biri <= 30 karakter)
 1. metin araç çubuğu

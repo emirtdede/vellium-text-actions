@@ -1,7 +1,7 @@
-# Context Actions - Runa Simi (qu)
+# Vellium Text Actions - Runa Simi (qu)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Sayachisqa)
+tray-paused-tip = Vellium Text Actions (Sayachisqa)
 tray-settings = Wakichiykuna
 tray-enabled = Llamk'achisqa
 tray-about = Kaymanta
@@ -14,7 +14,7 @@ toast-replace-failed = Qillqaqa mana tikrakuyta nitaq kupyakuyta atikurqanchu.
 toast-plain-copied = Ch'uya qillqaqa k'askachinapi kupyasqañam.
 toast-plain-failed = Qillqaqa mana k'askachinaman kupyakuyta atikurqanchu.
 toast-lang-preflight-failed = Akllasqa simi q'ipiqa mana chiqaqchayta atikurqanchu. Kunan simiqa qhipanmi.
-toast-lang-restart-failed = Context Actions mana kikinmanta musuqmanta qallariyta atirqanchu. Ñawpaq simi kutichisqañam.
+toast-lang-restart-failed = Vellium Text Actions mana kikinmanta musuqmanta qallariyta atirqanchu. Ñawpaq simi kutichisqañam.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Kuchuy
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } san · { $lines } siq
 
 # Settings Window
-settings-window-title = Context Actions · Wakichiykuna
+settings-window-title = Vellium Text Actions · Wakichiykuna
 settings-section-toolbar = Llamk'ana chaka
 settings-section-appearance = Rikch'aynin
 settings-section-behavior = Ruwaynin
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 qillqachay
 transform-base64-decode = Base64 paskay
 
 # About & Legal Dialog
-about-window-title = Context Actions · Kaymanta hinaspa Kamachiy
+about-window-title = Vellium Text Actions · Kaymanta hinaspa Kamachiy
 about-heading = Kaymanta hinaspa Kamachiy Willakuy
 about-subtitle = Vellium Teknoloji Anonim Şirketi ruruchiqpa kamachisqa sutin, kamachiy t'inkikuna hinaspa willakuy waqaychaynin
 about-entity = Kamachiy Ruruchiq
@@ -193,10 +193,10 @@ about-licenses-title = Hukkunap Kichasqa Qillqa Lisinsiyankuna
 about-licenses-subtitle = Kay ruwanapi llamk'achisqa chiqaq Rust yanapaykuna hinaspa lisinsiya willakuykuna
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions Churay
-installer-uninstall-title = Context Actions Qichuy
-installer-welcome-install = Churaqqa kay antañiqiqpi Context Actions { $ver } churanqa.
-installer-welcome-upgrade = Churaqqa Context Actions nisqata { $old } musuqyachiymanta { $ver } nisqaman musuqyachinqa.
+installer-setup-title = Vellium Text Actions Churay
+installer-uninstall-title = Vellium Text Actions Qichuy
+installer-welcome-install = Churaqqa kay antañiqiqpi Vellium Text Actions { $ver } churanqa.
+installer-welcome-upgrade = Churaqqa Vellium Text Actions nisqata { $old } musuqyachiymanta { $ver } nisqaman musuqyachinqa.
 installer-cta-install = Churay
 installer-cta-update = Musuqyachiy
 installer-options-btn = Akllanakuna
@@ -207,12 +207,12 @@ installer-dir-label = Churana q'ipi
 installer-browse-btn = Tikray...
 installer-opt-desktop = Hamp'arapi utqaylla ñanta ruray
 installer-opt-start-menu = Qallariy akllanapi utqaylla ñanta ruray
-installer-opt-autostart = Yaykuptiy Context Actions qallariy
+installer-opt-autostart = Yaykuptiy Vellium Text Actions qallariy
 installer-options-hint = Kay akllanakunataqa qhipaman ruwana Wakichiykunapi tikrayta atinki.
-installer-disk-space = Context Actionsqa yaqa { $mb } MB diskopi k'itita mañakun.
-installer-installing-title = Context Actions churachkan...
-installer-updating-title = Context Actions musuqyachichkan...
-installer-uninstalling-title = Context Actions qichuchkan...
+installer-disk-space = Vellium Text Actionsqa yaqa { $mb } MB diskopi k'itita mañakun.
+installer-installing-title = Vellium Text Actions churachkan...
+installer-updating-title = Vellium Text Actions musuqyachichkan...
+installer-uninstalling-title = Vellium Text Actions qichuchkan...
 installer-stage-validate = Chayana q'ipita chiqaqchachkan...
 installer-stage-stop = Llamk'achkaq ruwanata wichq'achkan...
 installer-stage-copy = Ruwana willañiqikunata kupyachkan...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Utqaylla ñankunata Windows qillqaytapas rurachkan..
 installer-stage-finalize = Churayta tukuchichkan...
 installer-stage-remove-shortcuts = Utqaylla ñankunata Windows qillqaytapas qichuchkan...
 installer-stage-remove-files = Ruwana willañiqikunata pichachkan...
-installer-done-title = Context Actions wakichisqañam
+installer-done-title = Vellium Text Actions wakichisqañam
 installer-done-desc = Churayqa tukukunñam. Mayqin qillqatapas akllay tuytuq llamk'ana chakata kunanlla llamk'achinaykipaq.
 installer-close-btn = Wichq'ay
-installer-launch-btn = Context Actions kichay
-installer-uninstall-heading = Context Actions Qichuy
-installer-uninstall-desc = Kayqa Context Actions { $ver } nisqata hamp'arapi Qallariy akllanapipas utqaylla ñankunata qichunqa.
+installer-launch-btn = Vellium Text Actions kichay
+installer-uninstall-heading = Vellium Text Actions Qichuy
+installer-uninstall-desc = Kayqa Vellium Text Actions { $ver } nisqata hamp'arapi Qallariy akllanapipas utqaylla ñankunata qichunqa.
 installer-uninstall-data-label = Waqaychasqa akllaykunata wakichiykunatapas chinkachiy
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native nisqapi waqaychasqa. Qhipaman wakmanta churanaykipaq waqaychay.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions nisqapi waqaychasqa. Qhipaman wakmanta churanaykipaq waqaychay.
 installer-cancel-btn = Saqiy
 installer-uninstall-btn = Qichuy
-installer-uninstalled-title = Context Actions qichusqañam
+installer-uninstalled-title = Vellium Text Actions qichusqañam
 installer-uninstalled-kept-desc = Ruwanaqa qichusqañam. Akllayniykikunaqa qhipa churanapaq waqaychasqam.
 installer-uninstalled-deleted-desc = Ruwanaqa tukuy kaypi wakichiykunapas kay antañiqiqmanta qichusqañam.
 installer-failed-install-title = Churayqa mana tukukurqanchu
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Qichuyqa mana tukukurqanchu
 installer-copy-details-btn = Willakuyta kupyay
 installer-copied-btn = Kupyasqa
 installer-err-dir-access = Chayana q'ipiqa mana rurakuyta nitaq qillqakuyta atikurqanchu. Huk q'ipita akllay wakmanta ruray.
-installer-err-copy-files = Ruwana willañiqikunaqa mana kupyakuyta atikurqanchu. Llamk'achkaptinqa Context Actions wichq'ay wakmanta ruray.
+installer-err-copy-files = Ruwana willañiqikunaqa mana kupyakuyta atikurqanchu. Llamk'achkaptinqa Vellium Text Actions wichq'ay wakmanta ruray.
 installer-err-shortcuts = Utqaylla ñankuna Windows qillqaypas mana musuqyachikurqanchu. Tikraykunaqa kutichisqam.
 installer-err-remove-files = Ruwana willañiqikunaqa mana qichukuyta atikurqanchu. Huk willañiqi llamk'achkanman utaq yaykuy hark'asqa.
 installer-err-generic-install = Llikacha pantayrayku churayqa mana tukukuyta atirqanchu.

@@ -1,7 +1,7 @@
-# Context Actions - Türkçe (tr)
+# Vellium Text Actions - Türkçe (tr)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Duraklatıldı)
+tray-paused-tip = Vellium Text Actions (Duraklatıldı)
 tray-settings = Ayarlar
 tray-enabled = Etkin
 tray-about = Hakkında
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } krk · { $lines } str
 
 # Settings Window
-settings-window-title = Context Actions · Ayarlar
+settings-window-title = Vellium Text Actions · Ayarlar
 settings-section-toolbar = Araç çubuğu
 settings-section-appearance = Görünüm
 settings-section-behavior = Davranış
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 kodla
 transform-base64-decode = Base64 kodunu çöz
 
 # About & Legal Dialog
-about-window-title = Context Actions · Hakkında ve Yasal Bilgiler
+about-window-title = Vellium Text Actions · Hakkında ve Yasal Bilgiler
 about-heading = Hakkında ve Yasal Bilgiler
 about-subtitle = Vellium Teknoloji Anonim Şirketi resmi kurumsal kimliği, yasal bağlantılar ve veri güvenliği taahhüdü
 about-entity = Şirket Ünvanı
@@ -193,10 +193,10 @@ about-licenses-title = Üçüncü Taraf Açık Kaynak Lisansları
 about-licenses-subtitle = Bu uygulamada kullanılan gerçek Rust bağımlılıkları ve lisans bildirimleri
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions Kurulumu
-installer-uninstall-title = Context Actions Kaldırma
-installer-welcome-install = Kurulum, bu bilgisayara Context Actions { $ver } sürümünü kurar.
-installer-welcome-upgrade = Kurulum, Context Actions uygulamasını { $old } sürümünden { $ver } sürümüne günceller.
+installer-setup-title = Vellium Text Actions Kurulumu
+installer-uninstall-title = Vellium Text Actions Kaldırma
+installer-welcome-install = Kurulum, bu bilgisayara Vellium Text Actions { $ver } sürümünü kurar.
+installer-welcome-upgrade = Kurulum, Vellium Text Actions uygulamasını { $old } sürümünden { $ver } sürümüne günceller.
 installer-cta-install = Kur
 installer-cta-update = Güncelle
 installer-options-btn = Seçenekler
@@ -207,12 +207,12 @@ installer-dir-label = Kurulum klasörü
 installer-browse-btn = Değiştir...
 installer-opt-desktop = Masaüstü kısayolu oluştur
 installer-opt-start-menu = Başlat menüsü kısayolu oluştur
-installer-opt-autostart = Oturum açtığımda Context Actions uygulamasını başlat
+installer-opt-autostart = Oturum açtığımda Vellium Text Actions uygulamasını başlat
 installer-options-hint = Bu tercihleri daha sonra uygulama içinden Ayarlar bölümünden değiştirebilirsiniz.
-installer-disk-space = Context Actions yaklaşık { $mb } MB disk alanına ihtiyaç duyar.
-installer-installing-title = Context Actions kuruluyor...
-installer-updating-title = Context Actions güncelleniyor...
-installer-uninstalling-title = Context Actions kaldırılıyor...
+installer-disk-space = Vellium Text Actions yaklaşık { $mb } MB disk alanına ihtiyaç duyar.
+installer-installing-title = Vellium Text Actions kuruluyor...
+installer-updating-title = Vellium Text Actions güncelleniyor...
+installer-uninstalling-title = Vellium Text Actions kaldırılıyor...
 installer-stage-validate = Kurulum hedefi doğrulanıyor...
 installer-stage-stop = Çalışan uygulama örneği kapatılıyor...
 installer-stage-copy = Uygulama dosyaları kopyalanıyor...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Kısayollar ve Windows kaydı oluşturuluyor...
 installer-stage-finalize = Kurulum tamamlanıyor...
 installer-stage-remove-shortcuts = Kısayollar ve kayıt girdileri kaldırılıyor...
 installer-stage-remove-files = Uygulama dosyaları temizleniyor...
-installer-done-title = Context Actions hazır
+installer-done-title = Vellium Text Actions hazır
 installer-done-desc = Kurulum tamamlandı. Metin seçtiğinizde akıllı araç çubuğu hemen kullanıma hazır.
 installer-close-btn = Kapat
-installer-launch-btn = Context Actions uygulamasını başlat
-installer-uninstall-heading = Context Actions'ı kaldır
-installer-uninstall-desc = Bu işlem Context Actions { $ver } sürümünü, masaüstü ve Başlat menüsü kısayollarını bu bilgisayardan kaldırır.
+installer-launch-btn = Vellium Text Actions uygulamasını başlat
+installer-uninstall-heading = Vellium Text Actions'ı kaldır
+installer-uninstall-desc = Bu işlem Vellium Text Actions { $ver } sürümünü, masaüstü ve Başlat menüsü kısayollarını bu bilgisayardan kaldırır.
 installer-uninstall-data-label = Kayıtlı tercihlerimi ve uygulama ayarlarımı da sil
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native içinde bulunurlar. Yeniden kurduğunuzda geri gelmeleri için saklayın.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions içinde bulunurlar. Yeniden kurduğunuzda geri gelmeleri için saklayın.
 installer-cancel-btn = İptal
 installer-uninstall-btn = Kaldır
-installer-uninstalled-title = Context Actions kaldırıldı
+installer-uninstalled-title = Vellium Text Actions kaldırıldı
 installer-uninstalled-kept-desc = Uygulama kaldırıldı. Tercihleriniz yeniden kurulum için saklandı.
 installer-uninstalled-deleted-desc = Uygulama ve tüm yerel tercihleriniz bu bilgisayardan temizlendi.
 installer-failed-install-title = Kurulum tamamlanamadı
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Kaldırma tamamlanamadı
 installer-copy-details-btn = Detayları kopyala
 installer-copied-btn = Kopyalandı
 installer-err-dir-access = Kurulum klasörü oluşturulamadı veya yazma izni alınamadı. Farklı bir klasör seçip tekrar deneyin.
-installer-err-copy-files = Uygulama dosyaları kopyalanamadı. Context Actions açıksa kapatıp tekrar deneyin.
+installer-err-copy-files = Uygulama dosyaları kopyalanamadı. Vellium Text Actions açıksa kapatıp tekrar deneyin.
 installer-err-shortcuts = Kısayollar veya Windows kurulum kaydı güncellenemedi. Değişiklikler geri alındı.
 installer-err-remove-files = Uygulama dosyaları kaldırılamadı. Dosya kullanımda olabilir veya erişim izni yok.
 installer-err-generic-install = Sistem hatası nedeniyle kurulum tamamlanamadı.

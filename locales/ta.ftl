@@ -1,7 +1,7 @@
-# Context Actions - தமிழ் (ta)
+# Vellium Text Actions - தமிழ் (ta)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (இடைநிறுத்தப்பட்டது)
+tray-paused-tip = Vellium Text Actions (இடைநிறுத்தப்பட்டது)
 tray-settings = அமைப்புகள்
 tray-enabled = இயக்கப்பட்டது
 tray-about = பற்றி
@@ -14,7 +14,7 @@ toast-replace-failed = உரையை மாற்றவோ நகலெடு�
 toast-plain-copied = எளிய உரை கிளிப்போர்டில் நகலெடுக்கப்பட்டது.
 toast-plain-failed = உரையை கிளிப்போர்டில் நகலெடுக்க முடியவில்லை.
 toast-lang-preflight-failed = தேர்ந்தெடுத்த மொழி தொகுப்பை சரிபார்க்க முடியவில்லை. தற்போதைய மொழி தொடர்கிறது.
-toast-lang-restart-failed = Context Actions தானாக மறுதொடக்கம் ஆகவில்லை. முந்தைய மொழி மீட்டெடுக்கப்பட்டது.
+toast-lang-restart-failed = Vellium Text Actions தானாக மறுதொடக்கம் ஆகவில்லை. முந்தைய மொழி மீட்டெடுக்கப்பட்டது.
 
 # Toolbar & Radial Wheel Actions
 action-cut = வெட்டு
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } எ · { $lines } வ
 
 # Settings Window
-settings-window-title = Context Actions · அமைப்புகள்
+settings-window-title = Vellium Text Actions · அமைப்புகள்
 settings-section-toolbar = கருவிப்பட்டி
 settings-section-appearance = தோற்றம்
 settings-section-behavior = நடத்தை
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 குறியாக்கம்
 transform-base64-decode = Base64 குறிவிலக்கம்
 
 # About & Legal Dialog
-about-window-title = Context Actions · பற்றி & சட்ட தகவல்
+about-window-title = Vellium Text Actions · பற்றி & சட்ட தகவல்
 about-heading = பற்றி & சட்ட தகவல்
 about-subtitle = Vellium Teknoloji Anonim Şirketi அதிகாரப்பூர்வ நிறுவன அடையாளம், சட்ட இணைப்புகள் மற்றும் தரவு பாதுகாப்பு உறுதிமொழி
 about-entity = சட்ட நிறுவனம்
@@ -193,10 +193,10 @@ about-licenses-title = மூன்றாம் தரப்பு திறந�
 about-licenses-subtitle = இந்த செயலியில் பயன்படுத்தப்படும் உண்மையான Rust சார்புகள் மற்றும் உரிம அறிவிப்புகள்
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions அமைப்பு
-installer-uninstall-title = Context Actions நீக்குதல்
-installer-welcome-install = அமைப்பு இந்தக் கணினியில் Context Actions { $ver }-ஐ நிறுவும்.
-installer-welcome-upgrade = அமைப்பு Context Actions-ஐ பதிப்பு { $old }-இலிருந்து { $ver }-க்கு புதுப்பிக்கும்.
+installer-setup-title = Vellium Text Actions அமைப்பு
+installer-uninstall-title = Vellium Text Actions நீக்குதல்
+installer-welcome-install = அமைப்பு இந்தக் கணினியில் Vellium Text Actions { $ver }-ஐ நிறுவும்.
+installer-welcome-upgrade = அமைப்பு Vellium Text Actions-ஐ பதிப்பு { $old }-இலிருந்து { $ver }-க்கு புதுப்பிக்கும்.
 installer-cta-install = நிறுவு
 installer-cta-update = புதுப்பி
 installer-options-btn = விருப்பங்கள்
@@ -207,12 +207,12 @@ installer-dir-label = நிறுவல் கோப்புறை
 installer-browse-btn = மாற்று...
 installer-opt-desktop = டெஸ்க்டாப் குறுக்குவழி உருவாக்கு
 installer-opt-start-menu = Start பட்டியல் குறுக்குவழி உருவாக்கு
-installer-opt-autostart = உள்நுழையும்போது Context Actions தொடங்கு
+installer-opt-autostart = உள்நுழையும்போது Vellium Text Actions தொடங்கு
 installer-options-hint = இந்த விருப்பங்களைப் பின்னர் செயலியின் அமைப்புகளில் மாற்றலாம்.
-installer-disk-space = Context Actions-க்கு சுமார் { $mb } MB வட்டு இடம் தேவை.
-installer-installing-title = Context Actions நிறுவப்படுகிறது...
-installer-updating-title = Context Actions புதுப்பிக்கப்படுகிறது...
-installer-uninstalling-title = Context Actions அகற்றப்படுகிறது...
+installer-disk-space = Vellium Text Actions-க்கு சுமார் { $mb } MB வட்டு இடம் தேவை.
+installer-installing-title = Vellium Text Actions நிறுவப்படுகிறது...
+installer-updating-title = Vellium Text Actions புதுப்பிக்கப்படுகிறது...
+installer-uninstalling-title = Vellium Text Actions அகற்றப்படுகிறது...
 installer-stage-validate = இலக்கு கோப்புறை சரிபார்க்கப்படுகிறது...
 installer-stage-stop = இயங்கும் செயலி மூடப்படுகிறது...
 installer-stage-copy = செயலி கோப்புகள் நகலெடுக்கப்படுகின்றன...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = குறுக்குவழிகள் மற்
 installer-stage-finalize = நிறுவல் நிறைவடைகிறது...
 installer-stage-remove-shortcuts = குறுக்குவழிகள் மற்றும் Windows பதிவு அகற்றப்படுகிறது...
 installer-stage-remove-files = செயலி கோப்புகள் சுத்தம் செய்யப்படுகின்றன...
-installer-done-title = Context Actions தயார்
+installer-done-title = Vellium Text Actions தயார்
 installer-done-desc = நிறுவல் முடிந்தது. மிதக்கும் கருவிப்பட்டியைப் பயன்படுத்த எந்த உரையையும் தேர்ந்தெடுக்கவும்.
 installer-close-btn = மூடு
-installer-launch-btn = Context Actions திற
-installer-uninstall-heading = Context Actions நீக்குதல்
-installer-uninstall-desc = இது Context Actions { $ver } மற்றும் டெஸ்க்டாப், Start பட்டியல் குறுக்குவழிகளை அகற்றும்.
+installer-launch-btn = Vellium Text Actions திற
+installer-uninstall-heading = Vellium Text Actions நீக்குதல்
+installer-uninstall-desc = இது Vellium Text Actions { $ver } மற்றும் டெஸ்க்டாப், Start பட்டியல் குறுக்குவழிகளை அகற்றும்.
 installer-uninstall-data-label = சேமித்த விருப்பங்கள் மற்றும் செயலி அமைப்புகளையும் நீக்கு
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native-இல் சேமிக்கப்பட்டது. மீண்டும் நிறுவ வேண்டுமானால் வைத்திருக்கவும்.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions-இல் சேமிக்கப்பட்டது. மீண்டும் நிறுவ வேண்டுமானால் வைத்திருக்கவும்.
 installer-cancel-btn = ரத்து செய்
 installer-uninstall-btn = நீக்கு
-installer-uninstalled-title = Context Actions அகற்றப்பட்டது
+installer-uninstalled-title = Vellium Text Actions அகற்றப்பட்டது
 installer-uninstalled-kept-desc = செயலி அகற்றப்பட்டது. எதிர்கால நிறுவலுக்காக உங்கள் விருப்பங்கள் பாதுகாக்கப்பட்டுள்ளன.
 installer-uninstalled-deleted-desc = செயலியும் அனைத்து உள்ளூர் விருப்பங்களும் இந்தக் கணினியிலிருந்து அகற்றப்பட்டன.
 installer-failed-install-title = நிறுவல் நிறைவடையவில்லை
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = நீக்குதல் நிறைவ�
 installer-copy-details-btn = விவரங்களை நகலெடு
 installer-copied-btn = நகலெடுக்கப்பட்டது
 installer-err-dir-access = இலக்கு கோப்புறையை உருவாக்கவோ எழுதவோ முடியவில்லை. வேறொரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.
-installer-err-copy-files = செயலி கோப்புகளை நகலெடுக்க முடியவில்லை. Context Actions இயங்கினால் மூடிவிட்டு மீண்டும் முயலவும்.
+installer-err-copy-files = செயலி கோப்புகளை நகலெடுக்க முடியவில்லை. Vellium Text Actions இயங்கினால் மூடிவிட்டு மீண்டும் முயலவும்.
 installer-err-shortcuts = குறுக்குவழிகள் அல்லது Windows பதிவைப் புதுப்பிக்க முடியவில்லை. மாற்றங்கள் திரும்பப் பெறப்பட்டன.
 installer-err-remove-files = செயலி கோப்புகளை அகற்ற முடியவில்லை. கோப்பு பயன்பாட்டில் இருக்கலாம் அல்லது அனுமதி மறுக்கப்பட்டது.
 installer-err-generic-install = கணினி பிழையால் நிறுவலை முடிக்க முடியவில்லை.

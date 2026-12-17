@@ -1,7 +1,7 @@
-# Context Actions - Azərbaycanca (az)
+# Vellium Text Actions - Azərbaycanca (az)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Dayandırılıb)
+tray-paused-tip = Vellium Text Actions (Dayandırılıb)
 tray-settings = Parametrlər
 tray-enabled = Aktiv
 tray-about = Haqqında
@@ -14,7 +14,7 @@ toast-replace-failed = Mətn əvəz edilə və ya kopyalana bilmədi.
 toast-plain-copied = Sadə mətn mübadilə buferinə kopyalandı.
 toast-plain-failed = Mətn mübadilə buferinə kopyalana bilmədi.
 toast-lang-preflight-failed = Seçilmiş dil paketi təsdiqlənə bilmədi. Cari dil saxlanılır.
-toast-lang-restart-failed = Context Actions avtomatik yenidən başladıla bilmədi. Əvvəlki dil bərpa olundu.
+toast-lang-restart-failed = Vellium Text Actions avtomatik yenidən başladıla bilmədi. Əvvəlki dil bərpa olundu.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Kəs
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } sim · { $lines } sət
 
 # Settings Window
-settings-window-title = Context Actions · Parametrlər
+settings-window-title = Vellium Text Actions · Parametrlər
 settings-section-toolbar = Alət paneli
 settings-section-appearance = Görünüş
 settings-section-behavior = Davranış
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 kodlaşdır
 transform-base64-decode = Base64 dekodlaşdır
 
 # About & Legal Dialog
-about-window-title = Context Actions · Haqqında və Hüquqi
+about-window-title = Vellium Text Actions · Haqqında və Hüquqi
 about-heading = Haqqında və Hüquqi Məlumat
 about-subtitle = Vellium Teknoloji Anonim Şirketi rəsmi korporativ kimliyi, hüquqi keçidləri və məlumat təhlükəsizliyi öhdəliyi
 about-entity = Hüquqi Şəxs
@@ -193,10 +193,10 @@ about-licenses-title = Üçüncü Tərəf Açıq Mənbə Lisenziyaları
 about-licenses-subtitle = Bu tətbiqdə istifadə olunan real Rust asılılıqları və lisenziya bildirişləri
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions Quraşdırılması
-installer-uninstall-title = Context Actions Silinməsi
-installer-welcome-install = Quraşdırıcı bu kompüterə Context Actions { $ver } quraşdıracaq.
-installer-welcome-upgrade = Quraşdırıcı Context Actions tətbiqini { $old } versiyasından { $ver } versiyasına yeniləyəcək.
+installer-setup-title = Vellium Text Actions Quraşdırılması
+installer-uninstall-title = Vellium Text Actions Silinməsi
+installer-welcome-install = Quraşdırıcı bu kompüterə Vellium Text Actions { $ver } quraşdıracaq.
+installer-welcome-upgrade = Quraşdırıcı Vellium Text Actions tətbiqini { $old } versiyasından { $ver } versiyasına yeniləyəcək.
 installer-cta-install = Quraşdır
 installer-cta-update = Yenilə
 installer-options-btn = Seçimlər
@@ -207,12 +207,12 @@ installer-dir-label = Quraşdırma qovluğu
 installer-browse-btn = Dəyişdir...
 installer-opt-desktop = İş masasında qısayol yarat
 installer-opt-start-menu = Başlat menyusunda qısayol yarat
-installer-opt-autostart = Sistemə daxil olduqda Context Actions başlat
+installer-opt-autostart = Sistemə daxil olduqda Vellium Text Actions başlat
 installer-options-hint = Bu seçimləri sonra tətbiqin Parametrlər bölməsində dəyişə bilərsiniz.
-installer-disk-space = Context Actions təxminən { $mb } MB disk sahəsi tələb edir.
-installer-installing-title = Context Actions quraşdırılır...
-installer-updating-title = Context Actions yenilənir...
-installer-uninstalling-title = Context Actions silinir...
+installer-disk-space = Vellium Text Actions təxminən { $mb } MB disk sahəsi tələb edir.
+installer-installing-title = Vellium Text Actions quraşdırılır...
+installer-updating-title = Vellium Text Actions yenilənir...
+installer-uninstalling-title = Vellium Text Actions silinir...
 installer-stage-validate = Hədəf qovluq yoxlanılır...
 installer-stage-stop = İşləyən tətbiq bağlanır...
 installer-stage-copy = Tətbiq faylları kopyalanır...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Qısayollar və Windows qeydiyyatı yaradılır...
 installer-stage-finalize = Quraşdırma tamamlanır...
 installer-stage-remove-shortcuts = Qısayollar və Windows qeydiyyatı silinir...
 installer-stage-remove-files = Tətbiq faylları təmizlənir...
-installer-done-title = Context Actions hazırdır
+installer-done-title = Vellium Text Actions hazırdır
 installer-done-desc = Quraşdırma tamamlandı. Üzən alət panelindən dərhal istifadə etmək üçün istənilən mətni seçin.
 installer-close-btn = Bağla
-installer-launch-btn = Context Actions aç
-installer-uninstall-heading = Context Actions Silinməsi
-installer-uninstall-desc = Bu əməliyyat Context Actions { $ver } tətbiqini, iş masası və Başlat menyusu qısayollarını siləcək.
+installer-launch-btn = Vellium Text Actions aç
+installer-uninstall-heading = Vellium Text Actions Silinməsi
+installer-uninstall-desc = Bu əməliyyat Vellium Text Actions { $ver } tətbiqini, iş masası və Başlat menyusu qısayollarını siləcək.
 installer-uninstall-data-label = Saxlanmış seçimlərimi və tətbiq parametrlərini də sil
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native yolunda saxlanılır. Yenidən quraşdıracaqsınızsa saxlayın.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions yolunda saxlanılır. Yenidən quraşdıracaqsınızsa saxlayın.
 installer-cancel-btn = Ləğv et
 installer-uninstall-btn = Sil
-installer-uninstalled-title = Context Actions silindi
+installer-uninstalled-title = Vellium Text Actions silindi
 installer-uninstalled-kept-desc = Tətbiq silindi. Seçimləriniz gələcək quraşdırma üçün qorundu.
 installer-uninstalled-deleted-desc = Tətbiq və bütün yerli seçimləriniz bu kompüterdən silindi.
 installer-failed-install-title = Quraşdırma tamamlanmadı
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Silinmə tamamlanmadı
 installer-copy-details-btn = Təfərrüatları kopyala
 installer-copied-btn = Kopyalandı
 installer-err-dir-access = Hədəf qovluq yaradıla və ya yazıla bilmədi. Başqa qovluq seçib yenidən cəhd edin.
-installer-err-copy-files = Tətbiq faylları kopyalana bilmədi. İşləyirsə Context Actions bağlayıb yenidən cəhd edin.
+installer-err-copy-files = Tətbiq faylları kopyalana bilmədi. İşləyirsə Vellium Text Actions bağlayıb yenidən cəhd edin.
 installer-err-shortcuts = Qısayollar və ya Windows qeydiyyatı yenilənə bilmədi. Dəyişikliklər geri alındı.
 installer-err-remove-files = Tətbiq faylları silinə bilmədi. Fayl istifadədə ola bilər və ya icazə rədd edilib.
 installer-err-generic-install = Sistem xətası səbəbindən quraşdırma tamamlana bilmədi.

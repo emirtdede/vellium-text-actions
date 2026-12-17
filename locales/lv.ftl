@@ -1,7 +1,7 @@
-# Context Actions - Latviešu (lv)
+# Vellium Text Actions - Latviešu (lv)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Pauzēts)
+tray-paused-tip = Vellium Text Actions (Pauzēts)
 tray-settings = Iestatījumi
 tray-enabled = Iespējots
 tray-about = Par lietotni
@@ -14,7 +14,7 @@ toast-replace-failed = Tekstu neizdevās aizstāt vai nokopēt.
 toast-plain-copied = Vienkāršs teksts nokopēts starpliktuvē.
 toast-plain-failed = Neizdevās nokopēt tekstu starpliktuvē.
 toast-lang-preflight-failed = Neizdevās pārbaudīt izvēlēto valodas pakotni. Tiek saglabāta pašreizējā valoda.
-toast-lang-restart-failed = Neizdevās automātiski restartēt Context Actions. Atjaunota iepriekšējā valoda.
+toast-lang-restart-failed = Neizdevās automātiski restartēt Vellium Text Actions. Atjaunota iepriekšējā valoda.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Izgriezt
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } z. · { $lines } r.
 
 # Settings Window
-settings-window-title = Context Actions · Iestatījumi
+settings-window-title = Vellium Text Actions · Iestatījumi
 settings-section-toolbar = Rīkjosla
 settings-section-appearance = Izskats
 settings-section-behavior = Uzvedība
@@ -152,7 +152,7 @@ transform-base64-encode = Kodēt Base64
 transform-base64-decode = Dekodēt Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Par un juridiskā informācija
+about-window-title = Vellium Text Actions · Par un juridiskā informācija
 about-heading = Par lietotni un juridiskā informācija
 about-subtitle = Oficiālā korporatīvā identitāte, juridiskās saites un datu drošības saistības · Vellium Teknoloji Anonim Şirketi
 about-entity = Juridiskā persona
@@ -202,10 +202,10 @@ about-licenses-title = Trešo pušu atvērtā pirmkoda licences
 about-licenses-subtitle = Šajā lietotnē izmantotās faktiskās Rust atkarības un licenču paziņojumi
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions instalēšana
-installer-uninstall-title = Atinstalēt Context Actions
-installer-welcome-install = Instalētājs šajā datorā instalēs Context Actions { $ver }.
-installer-welcome-upgrade = Instalētājs atjauninās Context Actions no versijas { $old } uz { $ver }.
+installer-setup-title = Vellium Text Actions instalēšana
+installer-uninstall-title = Atinstalēt Vellium Text Actions
+installer-welcome-install = Instalētājs šajā datorā instalēs Vellium Text Actions { $ver }.
+installer-welcome-upgrade = Instalētājs atjauninās Vellium Text Actions no versijas { $old } uz { $ver }.
 installer-cta-install = Instalēt
 installer-cta-update = Atjaunināt
 installer-options-btn = Opcijas
@@ -216,12 +216,12 @@ installer-dir-label = Instalēšanas mape
 installer-browse-btn = Mainīt...
 installer-opt-desktop = Izveidot saīsni uz darbvirsmas
 installer-opt-start-menu = Izveidot saīsni izvēlnē Sākt
-installer-opt-autostart = Palaist Context Actions pie pieteikšanās
+installer-opt-autostart = Palaist Vellium Text Actions pie pieteikšanās
 installer-options-hint = Šos iestatījumus vēlāk varēsiet mainīt lietotnes Iestatījumos.
-installer-disk-space = Context Actions nepieciešami aptuveni { $mb } MB brīvas vietas diskā.
-installer-installing-title = Instalē Context Actions...
-installer-updating-title = Atjaunina Context Actions...
-installer-uninstalling-title = Noņem Context Actions...
+installer-disk-space = Vellium Text Actions nepieciešami aptuveni { $mb } MB brīvas vietas diskā.
+installer-installing-title = Instalē Vellium Text Actions...
+installer-updating-title = Atjaunina Vellium Text Actions...
+installer-uninstalling-title = Noņem Vellium Text Actions...
 installer-stage-validate = Pārbauda mērķa mapi...
 installer-stage-stop = Aizver darbojošos lietotni...
 installer-stage-copy = Kopē lietotnes failus...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = Izveido saīsnes un Windows reģistrāciju...
 installer-stage-finalize = Pabeidz instalēšanu...
 installer-stage-remove-shortcuts = Noņem saīsnes un Windows reģistrāciju...
 installer-stage-remove-files = Attīra lietotnes failus...
-installer-done-title = Context Actions ir gatavs
+installer-done-title = Vellium Text Actions ir gatavs
 installer-done-desc = Instalēšana ir pabeigta. Atlasiet jebkuru tekstu, lai uzreiz izmantotu peldošo rīkjoslu.
 installer-close-btn = Aizvērt
-installer-launch-btn = Palaist Context Actions
-installer-uninstall-heading = Atinstalēt Context Actions
-installer-uninstall-desc = Tas noņems Context Actions { $ver }, kā arī darbvirsmas un izvēlnes Sākt saīsnes.
+installer-launch-btn = Palaist Vellium Text Actions
+installer-uninstall-heading = Atinstalēt Vellium Text Actions
+installer-uninstall-desc = Tas noņems Vellium Text Actions { $ver }, kā arī darbvirsmas un izvēlnes Sākt saīsnes.
 installer-uninstall-data-label = Dzēst arī saglabātos iestatījumus un lietotnes preferences
-installer-uninstall-data-hint = Glabājas HKCU\Software\Vellium\Context Actions Native. Saglabājiet, ja plānojat pārinstalēt.
+installer-uninstall-data-hint = Glabājas HKCU\Software\Vellium\Vellium Text Actions. Saglabājiet, ja plānojat pārinstalēt.
 installer-cancel-btn = Atcelt
 installer-uninstall-btn = Atinstalēt
-installer-uninstalled-title = Context Actions tika noņemts
+installer-uninstalled-title = Vellium Text Actions tika noņemts
 installer-uninstalled-kept-desc = Lietotne tika noņemta. Jūsu iestatījumi tika saglabāti turpmākai instalēšanai.
 installer-uninstalled-deleted-desc = Lietotne un visi lokālie iestatījumi tika noņemti no šī datora.
 installer-failed-install-title = Instalēšana netika pabeigta
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = Atinstalēšana netika pabeigta
 installer-copy-details-btn = Kopēt detaļas
 installer-copied-btn = Nokopēts
 installer-err-dir-access = Neizdevās izveidot vai rakstīt mērķa mapē. Izvēlieties citu mapi un mēģiniet vēlreiz.
-installer-err-copy-files = Neizdevās nokopēt lietotnes failus. Aizveriet Context Actions, ja tā darbojas, un mēģiniet vēlreiz.
+installer-err-copy-files = Neizdevās nokopēt lietotnes failus. Aizveriet Vellium Text Actions, ja tā darbojas, un mēģiniet vēlreiz.
 installer-err-shortcuts = Neizdevās atjaunināt saīsnes vai Windows reģistrāciju. Izmaiņas tika atsauktas.
 installer-err-remove-files = Neizdevās noņemt lietotnes failus. Fails var būt lietošanā vai piekļuve liegta.
 installer-err-generic-install = Instalēšanu nevarēja pabeigt sistēmas kļūdas dēļ.

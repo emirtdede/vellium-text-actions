@@ -1,7 +1,7 @@
-# Context Actions - ไทย (th)
+# Vellium Text Actions - ไทย (th)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (หยุดชั่วคราว)
+tray-paused-tip = Vellium Text Actions (หยุดชั่วคราว)
 tray-settings = การตั้งค่า
 tray-enabled = เปิดใช้งาน
 tray-about = เกี่ยวกับ
@@ -14,7 +14,7 @@ toast-replace-failed = ไม่สามารถแทนที่หรือ
 toast-plain-copied = คัดลอกข้อความธรรมดาไปยังคลิปบอร์ดแล้ว
 toast-plain-failed = ไม่สามารถคัดลอกข้อความไปยังคลิปบอร์ดได้
 toast-lang-preflight-failed = ไม่สามารถตรวจสอบชุดภาษาที่เลือกได้ ยังคงใช้ภาษาปัจจุบัน
-toast-lang-restart-failed = ไม่สามารถรีสตาร์ต Context Actions อัตโนมัติได้ กู้คืนภาษาก่อนหน้าแล้ว
+toast-lang-restart-failed = ไม่สามารถรีสตาร์ต Vellium Text Actions อัตโนมัติได้ กู้คืนภาษาก่อนหน้าแล้ว
 
 # Toolbar & Radial Wheel Actions
 action-cut = ตัด
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } ต. · { $lines } บ.
 
 # Settings Window
-settings-window-title = Context Actions · การตั้งค่า
+settings-window-title = Vellium Text Actions · การตั้งค่า
 settings-section-toolbar = แถบเครื่องมือ
 settings-section-appearance = รูปลักษณ์
 settings-section-behavior = พฤติกรรม
@@ -143,7 +143,7 @@ transform-base64-encode = เข้ารหัส Base64
 transform-base64-decode = ถอดรหัส Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · เกี่ยวกับและกฎหมาย
+about-window-title = Vellium Text Actions · เกี่ยวกับและกฎหมาย
 about-heading = เกี่ยวกับและข้อมูลกฎหมาย
 about-subtitle = ข้อมูลองค์กรอย่างเป็นทางการ ลิงก์กฎหมาย และคำมั่นด้านความปลอดภัยข้อมูลของ Vellium Teknoloji Anonim Şirketi
 about-entity = นิติบุคคล
@@ -193,10 +193,10 @@ about-licenses-title = ใบอนุญาตโอเพนซอร์สข
 about-licenses-subtitle = ไลบรารี Rust ที่ใช้งานจริงและประกาศใบอนุญาตในแอปนี้
 
 # Setup & Uninstall (640x420)
-installer-setup-title = ติดตั้ง Context Actions
-installer-uninstall-title = ถอนการติดตั้ง Context Actions
-installer-welcome-install = โปรแกรมจะติดตั้ง Context Actions { $ver } บนคอมพิวเตอร์เครื่องนี้
-installer-welcome-upgrade = โปรแกรมจะอัปเดต Context Actions จากเวอร์ชัน { $old } เป็น { $ver }
+installer-setup-title = ติดตั้ง Vellium Text Actions
+installer-uninstall-title = ถอนการติดตั้ง Vellium Text Actions
+installer-welcome-install = โปรแกรมจะติดตั้ง Vellium Text Actions { $ver } บนคอมพิวเตอร์เครื่องนี้
+installer-welcome-upgrade = โปรแกรมจะอัปเดต Vellium Text Actions จากเวอร์ชัน { $old } เป็น { $ver }
 installer-cta-install = ติดตั้ง
 installer-cta-update = อัปเดต
 installer-options-btn = ตัวเลือก
@@ -207,12 +207,12 @@ installer-dir-label = โฟลเดอร์ติดตั้ง
 installer-browse-btn = เปลี่ยน...
 installer-opt-desktop = สร้างทางลัดบนเดสก์ท็อป
 installer-opt-start-menu = สร้างทางลัดในเมนูเริ่ม
-installer-opt-autostart = เปิด Context Actions เมื่อลงชื่อเข้าใช้
+installer-opt-autostart = เปิด Vellium Text Actions เมื่อลงชื่อเข้าใช้
 installer-options-hint = คุณสามารถเปลี่ยนค่าเหล่านี้ภายหลังได้ในการตั้งค่าของแอป
-installer-disk-space = Context Actions ต้องการพื้นที่ดิสก์ประมาณ { $mb } MB
-installer-installing-title = กำลังติดตั้ง Context Actions...
-installer-updating-title = กำลังอัปเดต Context Actions...
-installer-uninstalling-title = กำลังลบ Context Actions...
+installer-disk-space = Vellium Text Actions ต้องการพื้นที่ดิสก์ประมาณ { $mb } MB
+installer-installing-title = กำลังติดตั้ง Vellium Text Actions...
+installer-updating-title = กำลังอัปเดต Vellium Text Actions...
+installer-uninstalling-title = กำลังลบ Vellium Text Actions...
 installer-stage-validate = กำลังตรวจสอบโฟลเดอร์ปลายทาง...
 installer-stage-stop = กำลังปิดแอปที่ทำงานอยู่...
 installer-stage-copy = กำลังคัดลอกไฟล์แอป...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = กำลังสร้างทางลัดแ�
 installer-stage-finalize = กำลังดำเนินการติดตั้งให้เสร็จสิ้น...
 installer-stage-remove-shortcuts = กำลังลบทางลัดและรายการรีจิสทรี...
 installer-stage-remove-files = กำลังลบไฟล์แอป...
-installer-done-title = Context Actions พร้อมใช้งานแล้ว
+installer-done-title = Vellium Text Actions พร้อมใช้งานแล้ว
 installer-done-desc = ติดตั้งเสร็จสมบูรณ์ เลือกข้อความใดก็ได้เพื่อใช้งานแถบเครื่องมือลอยทันที
 installer-close-btn = ปิด
-installer-launch-btn = เปิด Context Actions
-installer-uninstall-heading = ถอนการติดตั้ง Context Actions
-installer-uninstall-desc = การดำเนินการนี้จะลบ Context Actions { $ver } พร้อมทางลัดบนเดสก์ท็อปและเมนูเริ่ม
+installer-launch-btn = เปิด Vellium Text Actions
+installer-uninstall-heading = ถอนการติดตั้ง Vellium Text Actions
+installer-uninstall-desc = การดำเนินการนี้จะลบ Vellium Text Actions { $ver } พร้อมทางลัดบนเดสก์ท็อปและเมนูเริ่ม
 installer-uninstall-data-label = ลบการตั้งค่าและค่ากำหนดที่บันทึกไว้ของฉันด้วย
-installer-uninstall-data-hint = เก็บไว้ที่ HKCU\Software\Vellium\Context Actions Native เก็บไว้หากต้องการติดตั้งใหม่
+installer-uninstall-data-hint = เก็บไว้ที่ HKCU\Software\Vellium\Vellium Text Actions เก็บไว้หากต้องการติดตั้งใหม่
 installer-cancel-btn = ยกเลิก
 installer-uninstall-btn = ถอนการติดตั้ง
-installer-uninstalled-title = ลบ Context Actions แล้ว
+installer-uninstalled-title = ลบ Vellium Text Actions แล้ว
 installer-uninstalled-kept-desc = ลบแอปแล้ว โดยคงการตั้งค่าของคุณไว้สำหรับการติดตั้งใหม่
 installer-uninstalled-deleted-desc = ลบแอปและการตั้งค่าในเครื่องทั้งหมดออกจากคอมพิวเตอร์นี้แล้ว
 installer-failed-install-title = การติดตั้งไม่สมบูรณ์
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = การถอนการติดตั้
 installer-copy-details-btn = คัดลอกรายละเอียด
 installer-copied-btn = คัดลอกแล้ว
 installer-err-dir-access = ไม่สามารถสร้างหรือเขียนลงโฟลเดอร์ปลายทางได้ โปรดเลือกโฟลเดอร์อื่น
-installer-err-copy-files = ไม่สามารถคัดลอกไฟล์แอปได้ โปรดปิด Context Actions หากเปิดอยู่แล้วลองใหม่
+installer-err-copy-files = ไม่สามารถคัดลอกไฟล์แอปได้ โปรดปิด Vellium Text Actions หากเปิดอยู่แล้วลองใหม่
 installer-err-shortcuts = ไม่สามารถอัปเดตทางลัดหรือรีจิสทรี Windows ได้ ย้อนกลับการเปลี่ยนแปลงแล้ว
 installer-err-remove-files = ไม่สามารถลบไฟล์แอปได้ ไฟล์อาจถูกใช้งานอยู่หรือไม่มีสิทธิ์เข้าถึง
 installer-err-generic-install = ไม่สามารถติดตั้งให้เสร็จสิ้นได้เนื่องจากข้อผิดพลาดของระบบ

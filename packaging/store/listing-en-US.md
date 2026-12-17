@@ -1,16 +1,16 @@
 # Microsoft Store Listing - English (en-US)
 
 ## Product Title
-Context Actions
+Vellium Text Actions
 
 ## Short Title
-Context Actions
+Vellium Text Actions
 
 ## Short Description
 Select text in any Windows app to copy, search, translate, and format instantly from a floating glass toolbar or radial wheel.
 
 ## Description
-Context Actions brings fast, distraction-free text tools directly to your cursor on Windows 11. Select any text in supported desktop applications, editors, or browsers to open a clean floating glass toolbar or circular radial wheel without switching windows or losing your place.
+Vellium Text Actions brings fast, distraction-free text tools directly to your cursor on Windows 11. Select any text in supported desktop applications, editors, or browsers to open a clean floating glass toolbar or circular radial wheel without switching windows or losing your place.
 
 Choose how you work:
 - Radial Action Wheel and Horizontal Bar: Switch between a segmented radial wheel with a pure circular second menu and a classic horizontal action bar.
@@ -18,15 +18,15 @@ Choose how you work:
 - Multi-Select and Custom Ordering: Pick exactly which text transforms you want and arrange them in your preferred order, or assign one favorite transform for single-click execution.
 - Instant Search and Translation: Send selected text straight to your preferred search engine or translation service in your default browser only when you click.
 - Six Themes and Five Sizes: Match your desktop with Windows Glass, Soft Glass (Mica), Frosted Glass (Acrylic), AMOLED Black, Pure White, or Dark Gray across five sizes from Extra small to Extra large, plus High Contrast support.
-- Built for Privacy: Context Actions runs 100% locally with zero telemetry, no background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields.
-- Bilingual Interface: Native English and Turkish interfaces with automatic Windows language detection.
+- Built for Privacy: Vellium Text Actions runs 100% locally with zero telemetry, no background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields.
+- 73 Global Languages: Automatically detects your Windows language or lets you switch across 73 languages worldwide (including Arabic, Hebrew, Persian, and Urdu RTL layouts), loading only your active language into memory.
 
 ## What's New in 1.0.0
-- Initial Windows 11 release of Context Actions by Vellium Teknoloji Anonim Sirketi.
+- Initial Windows 11 release of Vellium Text Actions by Vellium Teknoloji Anonim Sirketi.
 - Live Windows Composition glass toolbar and segmented radial action wheel with circular second-layer menus.
 - 27 local text transforms with multi-select and custom ordering.
 - AMOLED Black settings window with live preview across six themes, five sizes, and five backdrops.
-- Full English and Turkish support with Windows High Contrast compatibility.
+- 73 localized languages with on-demand loading, RTL layout support, and Windows High Contrast compatibility.
 
 ## Product Features (Highlights)
 - Floating Windows Glass radial wheel and horizontal action bar
@@ -36,7 +36,7 @@ Choose how you work:
 - Six themes (Windows Glass, Mica, Acrylic, AMOLED Black, Pure White, Dark Gray)
 - Five size presets (Extra small to Extra large) and icon-only mode
 - 100% local execution with zero telemetry and password-field protection
-- Native English and Turkish interfaces with High Contrast support
+- 73 global languages with RTL layout and High Contrast support
 
 ## Search Terms (Max 7 terms, each <= 30 chars)
 1. text toolbar

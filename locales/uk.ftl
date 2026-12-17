@@ -1,7 +1,7 @@
-# Context Actions - Українська (uk)
+# Vellium Text Actions - Українська (uk)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Призупинено)
+tray-paused-tip = Vellium Text Actions (Призупинено)
 tray-settings = Налаштування
 tray-enabled = Увімкнено
 tray-about = Про програму
@@ -14,7 +14,7 @@ toast-replace-failed = Не вдалося замінити або скопію�
 toast-plain-copied = Звичайний текст скопійовано в буфер обміну.
 toast-plain-failed = Не вдалося скопіювати текст у буфер обміну.
 toast-lang-preflight-failed = Не вдалося перевірити вибраний мовний пакет. Поточну мову збережено.
-toast-lang-restart-failed = Не вдалося автоматично перезапустити Context Actions. Попередню мову відновлено.
+toast-lang-restart-failed = Не вдалося автоматично перезапустити Vellium Text Actions. Попередню мову відновлено.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Вирізати
@@ -60,7 +60,7 @@ panel-stats-radial =
     { $chars } зн. · { $lines } р.
 
 # Settings Window
-settings-window-title = Context Actions · Налаштування
+settings-window-title = Vellium Text Actions · Налаштування
 settings-section-toolbar = Панель інструментів
 settings-section-appearance = Вигляд
 settings-section-behavior = Поведінка
@@ -155,7 +155,7 @@ transform-base64-encode = Кодувати Base64
 transform-base64-decode = Декодувати Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Про програму та правові відомості
+about-window-title = Vellium Text Actions · Про програму та правові відомості
 about-heading = Про програму та правові відомості
 about-subtitle = Офіційні реквізити, правові посилання та зобов'язання безпеки даних Vellium Teknoloji Anonim Şirketi
 about-entity = Юридична особа
@@ -205,10 +205,10 @@ about-licenses-title = Ліцензії стороннього відкрито�
 about-licenses-subtitle = Фактичні залежності Rust та повідомлення про ліцензії у цьому застосунку
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Встановлення Context Actions
-installer-uninstall-title = Видалення Context Actions
-installer-welcome-install = Інсталятор встановить Context Actions { $ver } на цей комп'ютер.
-installer-welcome-upgrade = Інсталятор оновить Context Actions з версії { $old } до { $ver }.
+installer-setup-title = Встановлення Vellium Text Actions
+installer-uninstall-title = Видалення Vellium Text Actions
+installer-welcome-install = Інсталятор встановить Vellium Text Actions { $ver } на цей комп'ютер.
+installer-welcome-upgrade = Інсталятор оновить Vellium Text Actions з версії { $old } до { $ver }.
 installer-cta-install = Встановити
 installer-cta-update = Оновити
 installer-options-btn = Параметри
@@ -219,12 +219,12 @@ installer-dir-label = Папка встановлення
 installer-browse-btn = Змінити...
 installer-opt-desktop = Створити ярлик на робочому столі
 installer-opt-start-menu = Створити ярлик у меню «Пуск»
-installer-opt-autostart = Запускати Context Actions під час входу в систему
+installer-opt-autostart = Запускати Vellium Text Actions під час входу в систему
 installer-options-hint = Ви зможете змінити ці параметри пізніше в Налаштуваннях застосунку.
-installer-disk-space = Для Context Actions потрібно близько { $mb } МБ на диску.
-installer-installing-title = Встановлення Context Actions...
-installer-updating-title = Оновлення Context Actions...
-installer-uninstalling-title = Видалення Context Actions...
+installer-disk-space = Для Vellium Text Actions потрібно близько { $mb } МБ на диску.
+installer-installing-title = Встановлення Vellium Text Actions...
+installer-updating-title = Оновлення Vellium Text Actions...
+installer-uninstalling-title = Видалення Vellium Text Actions...
 installer-stage-validate = Перевірка папки призначення...
 installer-stage-stop = Закриття запущеного примірника...
 installer-stage-copy = Копіювання файлів застосунку...
@@ -232,17 +232,17 @@ installer-stage-shortcuts = Створення ярликів та реєстр�
 installer-stage-finalize = Завершення встановлення...
 installer-stage-remove-shortcuts = Видалення ярликів та записів реєстру...
 installer-stage-remove-files = Очищення файлів застосунку...
-installer-done-title = Context Actions готовий до роботи
+installer-done-title = Vellium Text Actions готовий до роботи
 installer-done-desc = Встановлення завершено. Виділіть будь-який текст, щоб одразу скористатися панеллю.
 installer-close-btn = Закрити
-installer-launch-btn = Запустити Context Actions
-installer-uninstall-heading = Видалити Context Actions
-installer-uninstall-desc = Буде видалено Context Actions { $ver } і ярлики на робочому столі та в меню «Пуск».
+installer-launch-btn = Запустити Vellium Text Actions
+installer-uninstall-heading = Видалити Vellium Text Actions
+installer-uninstall-desc = Буде видалено Vellium Text Actions { $ver } і ярлики на робочому столі та в меню «Пуск».
 installer-uninstall-data-label = Також видалити збережені налаштування та параметри
-installer-uninstall-data-hint = Зберігаються в HKCU\Software\Vellium\Context Actions Native. Залиште їх для повторного встановлення.
+installer-uninstall-data-hint = Зберігаються в HKCU\Software\Vellium\Vellium Text Actions. Залиште їх для повторного встановлення.
 installer-cancel-btn = Скасувати
 installer-uninstall-btn = Видалити
-installer-uninstalled-title = Context Actions видалено
+installer-uninstalled-title = Vellium Text Actions видалено
 installer-uninstalled-kept-desc = Застосунок видалено. Ваші налаштування збережено для повторного встановлення.
 installer-uninstalled-deleted-desc = Застосунок і всі локальні налаштування видалено з цього комп'ютера.
 installer-failed-install-title = Встановлення не завершено
@@ -250,7 +250,7 @@ installer-failed-uninstall-title = Видалення не завершено
 installer-copy-details-btn = Копіювати деталі
 installer-copied-btn = Скопійовано
 installer-err-dir-access = Не вдалося створити папку призначення або записати в неї. Виберіть іншу папку.
-installer-err-copy-files = Не вдалося скопіювати файли. Закрийте Context Actions і повторіть спробу.
+installer-err-copy-files = Не вдалося скопіювати файли. Закрийте Vellium Text Actions і повторіть спробу.
 installer-err-shortcuts = Не вдалося оновити ярлики або реєстр Windows. Зміни скасовано.
 installer-err-remove-files = Не вдалося видалити файли. Файл може використовуватися або доступ заборонено.
 installer-err-generic-install = Встановлення не завершено через системну помилку.

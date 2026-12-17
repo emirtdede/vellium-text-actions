@@ -1,7 +1,7 @@
-# Context Actions - Soomaali (so)
+# Vellium Text Actions - Soomaali (so)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Waa la hakiyay)
+tray-paused-tip = Vellium Text Actions (Waa la hakiyay)
 tray-settings = Dejinta
 tray-enabled = Waa shidan yahay
 tray-about = Ku saabsan
@@ -14,7 +14,7 @@ toast-replace-failed = Qoraalka lama beddeli karin lamana koobiyeyn karin.
 toast-plain-copied = Qoraal caadi ah ayaa la koobiyeeyay.
 toast-plain-failed = Qoraalka lama koobiyeyn karin.
 toast-lang-preflight-failed = Xirmada luqadda la doortay lama xaqiijin karin. Luqadda hadda jirta ayaa sii soconaysa.
-toast-lang-restart-failed = Context Actions si toos ah dib uma bilaaban karin. Luqaddii hore ayaa la soo celiyay.
+toast-lang-restart-failed = Vellium Text Actions si toos ah dib uma bilaaban karin. Luqaddii hore ayaa la soo celiyay.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Jar
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } xr · { $lines } sd
 
 # Settings Window
-settings-window-title = Context Actions · Dejinta
+settings-window-title = Vellium Text Actions · Dejinta
 settings-section-toolbar = Baarka qalabka
 settings-section-appearance = Muuqaalka
 settings-section-behavior = Dhaqanka
@@ -143,7 +143,7 @@ transform-base64-encode = Koodee Base64
 transform-base64-decode = Fur koodka Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Ku saabsan iyo Sharci
+about-window-title = Vellium Text Actions · Ku saabsan iyo Sharci
 about-heading = Ku saabsan iyo Macluumaadka Sharciga
 about-subtitle = Aqoonsiga rasmiga ah ee shirkadda, xiriiriyeyaasha sharciga iyo ballanqaadka amniga xogta ee Vellium Teknoloji Anonim Şirketi
 about-entity = Hay'adda Sharciga
@@ -193,10 +193,10 @@ about-licenses-title = Shatiyada Isha Furan ee Qolo Saddexaad
 about-licenses-subtitle = Ku-tiirsanaanta dhabta ah ee Rust iyo ogeysiisyada shatiyada ee barnaamijkan
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Rakibidda Context Actions
-installer-uninstall-title = Ka saar Context Actions
-installer-welcome-install = Rakibuhu wuxuu kombiyuutarkan ku rakibi doonaa Context Actions { $ver }.
-installer-welcome-upgrade = Rakibuhu wuxuu Context Actions ka cusboonaysiin doonaa nooca { $old } ilaa { $ver }.
+installer-setup-title = Rakibidda Vellium Text Actions
+installer-uninstall-title = Ka saar Vellium Text Actions
+installer-welcome-install = Rakibuhu wuxuu kombiyuutarkan ku rakibi doonaa Vellium Text Actions { $ver }.
+installer-welcome-upgrade = Rakibuhu wuxuu Vellium Text Actions ka cusboonaysiin doonaa nooca { $old } ilaa { $ver }.
 installer-cta-install = Rakib
 installer-cta-update = Cusboonaysii
 installer-options-btn = Xulashooyin
@@ -207,12 +207,12 @@ installer-dir-label = Galka rakibidda
 installer-browse-btn = Beddel...
 installer-opt-desktop = Samee gaabiye shaashadda sare
 installer-opt-start-menu = Samee gaabiye liiska Start
-installer-opt-autostart = Billow Context Actions marka aan galo
+installer-opt-autostart = Billow Vellium Text Actions marka aan galo
 installer-options-hint = Waxaad dookhyadan hadhow ka beddeli kartaa Dejinta barnaamijka.
-installer-disk-space = Context Actions wuxuu u baahan yahay ku dhowaad { $mb } MB meel banaan.
-installer-installing-title = Waxaa la rakibayaa Context Actions...
-installer-updating-title = Waxaa la cusboonaysiinayaa Context Actions...
-installer-uninstalling-title = Waxaa laga saarayaa Context Actions...
+installer-disk-space = Vellium Text Actions wuxuu u baahan yahay ku dhowaad { $mb } MB meel banaan.
+installer-installing-title = Waxaa la rakibayaa Vellium Text Actions...
+installer-updating-title = Waxaa la cusboonaysiinayaa Vellium Text Actions...
+installer-uninstalling-title = Waxaa laga saarayaa Vellium Text Actions...
 installer-stage-validate = Waxaa la hubinayaa galka loo socdo...
 installer-stage-stop = Waxaa la xirayaa barnaamijka shaqeynaya...
 installer-stage-copy = Waxaa la koobiyeynayaa faylasha barnaamijka...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Waxaa la samaynayaa gaabiyeyaasha iyo diiwaangelinta
 installer-stage-finalize = Waxaa la dhammaystirayaa rakibidda...
 installer-stage-remove-shortcuts = Waxaa laga saarayaa gaabiyeyaasha iyo diiwaangelinta Windows...
 installer-stage-remove-files = Waxaa la nadiifinayaa faylasha barnaamijka...
-installer-done-title = Context Actions waa diyaar
+installer-done-title = Vellium Text Actions waa diyaar
 installer-done-desc = Rakibiddii way dhammaatay. Dooro qoraal kasta si aad isla markiiba u isticmaasho baarka sabbaynaya.
 installer-close-btn = Xir
-installer-launch-btn = Fur Context Actions
-installer-uninstall-heading = Ka saar Context Actions
-installer-uninstall-desc = Tani waxay ka saari doontaa Context Actions { $ver } iyo gaabiyeyaasha shaashadda iyo Start.
+installer-launch-btn = Fur Vellium Text Actions
+installer-uninstall-heading = Ka saar Vellium Text Actions
+installer-uninstall-desc = Tani waxay ka saari doontaa Vellium Text Actions { $ver } iyo gaabiyeyaasha shaashadda iyo Start.
 installer-uninstall-data-label = Sidoo kale tirtir dookhyadayda iyo dejinta barnaamijka ee keydsan
-installer-uninstall-data-hint = Waxaa lagu keydiyay HKCU\Software\Vellium\Context Actions Native. Hayso haddii aad dib u rakibayso.
+installer-uninstall-data-hint = Waxaa lagu keydiyay HKCU\Software\Vellium\Vellium Text Actions. Hayso haddii aad dib u rakibayso.
 installer-cancel-btn = Jooji
 installer-uninstall-btn = Ka saar
-installer-uninstalled-title = Context Actions waa laga saaray
+installer-uninstalled-title = Vellium Text Actions waa laga saaray
 installer-uninstalled-kept-desc = Barnaamijka waa laga saaray. Dookhyadaada waa la keydiyay si mustaqbalka loo rakibo.
 installer-uninstalled-deleted-desc = Barnaamijka iyo dhammaan dookhyadaada gudaha waa laga saaray kombiyuutarkan.
 installer-failed-install-title = Rakibiddii ma dhammaan
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Ka saariddii ma dhammaan
 installer-copy-details-btn = Koobiyee faahfaahinta
 installer-copied-btn = Waa la koobiyeeyay
 installer-err-dir-access = Lama samayn karin lamana qori karin galka. Dooro gal kale oo isku day mar kale.
-installer-err-copy-files = Lama koobiyeyn karin faylasha barnaamijka. Xir Context Actions haddii uu furan yahay oo isku day mar kale.
+installer-err-copy-files = Lama koobiyeyn karin faylasha barnaamijka. Xir Vellium Text Actions haddii uu furan yahay oo isku day mar kale.
 installer-err-shortcuts = Lama cusboonaysiin karin gaabiyeyaasha ama diiwaangelinta Windows. Isbeddellada waa la noqday.
 installer-err-remove-files = Lama saari karin faylasha barnaamijka. Fayl ayaa laga yaabaa inuu furan yahay ama oggolaansho la diiday.
 installer-err-generic-install = Rakibidda lama dhammaystiri karin cilad nidaam awgeed.

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Context Actions are documented in this file.
+All notable changes to Vellium Text Actions are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -12,11 +12,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Six surface themes for the floating toolbar and live preview: Windows Glass, Soft Glass (Mica), Frosted Glass (Acrylic), AMOLED Black, Pure White, and Dark Gray, with automatic Windows High Contrast and WARP fallback support.
 - Five toolbar size presets (Extra small, Small, Normal, Large, Extra large) and three button display modes (Icon and label, Icons only, Labels only).
 - 27 local Unicode text transforms across casing, identifier styles, whitespace cleanup, line deduplication/sorting/reversing, Unicode NFC normalization, URL encoding, HTML entities, and Base64, with multi-select and custom ordering in the AMOLED Transform Manager (supporting High Contrast, Per-Monitor DPI, and keyboard reordering).
-- Single-instance session guards (`Local\Vellium.ContextActions.SingleInstance` and `Installer`), direct-launch Settings activation, silent `--background` / MSIX `StartupTask` startup, native tray right-click context menu, persistent `Enabled` toggle, GPU reset / `WM_DISPLAYCHANGE` Composition recovery, and `WM_ENDSESSION` clean shutdown.
-- AMOLED Settings window with live interactive preview across five selectable sample backdrops, automatic saving, visible action toggles, browser Search and Translate provider selection, and optional Start with Windows registration.
-- Full bilingual Turkish (`tr-TR`) and English (`en-US`) interface following the Windows UI language or manual user selection.
+- Single-instance session guards (`Local\Vellium.TextActions.SingleInstance` and `Installer`), direct-launch Settings activation, silent `--background` / MSIX `StartupTask` startup, native tray right-click context menu, persistent `Enabled` toggle, GPU reset / `WM_DISPLAYCHANGE` Composition recovery, and `WM_ENDSESSION` clean shutdown.
+- AMOLED Settings window with live interactive preview across five selectable sample backdrops, automatic saving, visible action toggles, browser Search and Translate provider selection, equal-width 2+3 footer controls, and default-enabled Start with Windows registration (toggleable anytime).
+- 73 localized languages across five continents (including Arabic, Hebrew, Persian, and Urdu RTL layouts) loaded lazily on demand from `locales.pak`, following the Windows UI language or manual user selection with controlled automatic restart.
 - Native AMOLED About & Legal window displaying Vellium Teknoloji Anonim Şirketi identity, live legal references, official `@vellium.dev` copyable contact addresses, open-source license notices, and channel-aware Microsoft Store (MSIX) presentation.
-- Built-in 100% pure-Rust frameless 640x420 monochrome Setup and Uninstall wizard (`--setup` / `--uninstall`) with 7 localized languages (English, Turkish, German, French, Spanish, Arabic RTL, Persian RTL), atomic install/upgrade rollback, Start Menu and Desktop shortcuts, custom folder picker, and Apps & Features uninstall registration.
+- Built-in 100% pure-Rust frameless 640x420 monochrome Setup and Uninstall wizard (`--setup` / `--uninstall`) supporting all 73 languages (including RTL), atomic install/upgrade rollback, Start Menu and Desktop shortcuts, custom folder picker, and Apps & Features uninstall registration.
 - Microsoft Store MSIX packaging pipeline (`packaging/msix/AppxManifest.xml`, 27 monochrome tile assets, `scripts/package-msix.ps1`) and portable release pipeline (`scripts/package-portable.ps1` with CycloneDX 1.5 SBOM and SHA-256 verification).
 
 ### Security

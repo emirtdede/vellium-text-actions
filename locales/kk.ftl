@@ -1,7 +1,7 @@
-# Context Actions - Қазақша (kk)
+# Vellium Text Actions - Қазақша (kk)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Тоқтатылған)
+tray-paused-tip = Vellium Text Actions (Тоқтатылған)
 tray-settings = Баптаулар
 tray-enabled = Қосулы
 tray-about = Бағдарлама туралы
@@ -14,7 +14,7 @@ toast-replace-failed = Мәтінді ауыстыру немесе көшіру
 toast-plain-copied = Қарапайым мәтін алмасу буферіне көшірілді.
 toast-plain-failed = Мәтінді алмасу буферіне көшіру мүмкін болмады.
 toast-lang-preflight-failed = Таңдалған тіл бумасын тексеру сәтсіз болды. Ағымдағы тіл сақталды.
-toast-lang-restart-failed = Context Actions автоматты түрде қайта іске қосылмады. Алдыңғы тіл қалпына келтірілді.
+toast-lang-restart-failed = Vellium Text Actions автоматты түрде қайта іске қосылмады. Алдыңғы тіл қалпына келтірілді.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Қию
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } тңб · { $lines } жл
 
 # Settings Window
-settings-window-title = Context Actions · Баптаулар
+settings-window-title = Vellium Text Actions · Баптаулар
 settings-section-toolbar = Құралдар тақтасы
 settings-section-appearance = Сыртқы түрі
 settings-section-behavior = Әрекеті
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 кодтау
 transform-base64-decode = Base64 декодтау
 
 # About & Legal Dialog
-about-window-title = Context Actions · Туралы және құқықтық
+about-window-title = Vellium Text Actions · Туралы және құқықтық
 about-heading = Туралы және құқықтық ақпарат
 about-subtitle = Vellium Teknoloji Anonim Şirketi ресми корпоративтік сәйкестігі, құқықтық сілтемелері және деректер қауіпсіздігі міндеттемесі
 about-entity = Заңды тұлға
@@ -193,10 +193,10 @@ about-licenses-title = Үшінші тарап ашық бастапқы код 
 about-licenses-subtitle = Осы қолданбада қолданылатын нақты Rust тәуелділіктері мен лицензия ескертулері
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions орнату
-installer-uninstall-title = Context Actions жою
-installer-welcome-install = Орнатушы осы компьютерге Context Actions { $ver } нұсқасын орнатады.
-installer-welcome-upgrade = Орнатушы Context Actions қолданбасын { $old } нұсқасынан { $ver } нұсқасына жаңартады.
+installer-setup-title = Vellium Text Actions орнату
+installer-uninstall-title = Vellium Text Actions жою
+installer-welcome-install = Орнатушы осы компьютерге Vellium Text Actions { $ver } нұсқасын орнатады.
+installer-welcome-upgrade = Орнатушы Vellium Text Actions қолданбасын { $old } нұсқасынан { $ver } нұсқасына жаңартады.
 installer-cta-install = Орнату
 installer-cta-update = Жаңарту
 installer-options-btn = Опциялар
@@ -207,12 +207,12 @@ installer-dir-label = Орнату қалтасы
 installer-browse-btn = Өзгерту...
 installer-opt-desktop = Жұмыс үстелінде таңбаша жасау
 installer-opt-start-menu = Бастау мәзірінде таңбаша жасау
-installer-opt-autostart = Жүйеге кіргенде Context Actions іске қосу
+installer-opt-autostart = Жүйеге кіргенде Vellium Text Actions іске қосу
 installer-options-hint = Бұл параметрлерді кейінірек қолданбаның Баптаулар бөлімінде өзгерте аласыз.
-installer-disk-space = Context Actions шамамен { $mb } МБ диск орнын қажет етеді.
-installer-installing-title = Context Actions орнатылуда...
-installer-updating-title = Context Actions жаңартылуда...
-installer-uninstalling-title = Context Actions жойылуда...
+installer-disk-space = Vellium Text Actions шамамен { $mb } МБ диск орнын қажет етеді.
+installer-installing-title = Vellium Text Actions орнатылуда...
+installer-updating-title = Vellium Text Actions жаңартылуда...
+installer-uninstalling-title = Vellium Text Actions жойылуда...
 installer-stage-validate = Мақсатты қалта тексерілуде...
 installer-stage-stop = Жұмыс істеп тұрған дана жабылуда...
 installer-stage-copy = Қолданба файлдары көшірілуде...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Таңбашалар мен Windows тіркеуі �
 installer-stage-finalize = Орнату аяқталуда...
 installer-stage-remove-shortcuts = Таңбашалар мен Windows тіркеуі жойылуда...
 installer-stage-remove-files = Қолданба файлдары тазалануда...
-installer-done-title = Context Actions дайын
+installer-done-title = Vellium Text Actions дайын
 installer-done-desc = Орнату аяқталды. Қалқымалы панельді бірден қолдану үшін кез келген мәтінді таңдаңыз.
 installer-close-btn = Жабу
-installer-launch-btn = Context Actions ашу
-installer-uninstall-heading = Context Actions жою
-installer-uninstall-desc = Бұл Context Actions { $ver } қолданбасын және жұмыс үстелі мен Бастау мәзіріндегі таңбашаларды жояды.
+installer-launch-btn = Vellium Text Actions ашу
+installer-uninstall-heading = Vellium Text Actions жою
+installer-uninstall-desc = Бұл Vellium Text Actions { $ver } қолданбасын және жұмыс үстелі мен Бастау мәзіріндегі таңбашаларды жояды.
 installer-uninstall-data-label = Сақталған баптаулар мен қолданба параметрлерін де жою
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native ішінде сақталады. Қайта орнатсаңыз қалдырыңыз.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions ішінде сақталады. Қайта орнатсаңыз қалдырыңыз.
 installer-cancel-btn = Болдырмау
 installer-uninstall-btn = Жою
-installer-uninstalled-title = Context Actions жойылды
+installer-uninstalled-title = Vellium Text Actions жойылды
 installer-uninstalled-kept-desc = Қолданба жойылды. Баптауларыңыз болашақта қайта орнату үшін сақталды.
 installer-uninstalled-deleted-desc = Қолданба және барлық жергілікті баптаулар осы компьютерден жойылды.
 installer-failed-install-title = Орнату аяқталмады
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Жою аяқталмады
 installer-copy-details-btn = Мәліметтерді көшіру
 installer-copied-btn = Көшірілді
 installer-err-dir-access = Мақсатты қалтаны жасау немесе оған жазу мүмкін болмады. Басқа қалта таңдап қайта көріңіз.
-installer-err-copy-files = Қолданба файлдарын көшіру мүмкін болмады. Context Actions іске қосулы болса жауып қайта көріңіз.
+installer-err-copy-files = Қолданба файлдарын көшіру мүмкін болмады. Vellium Text Actions іске қосулы болса жауып қайта көріңіз.
 installer-err-shortcuts = Таңбашаларды немесе Windows тіркеуін жаңарту сәтсіз болды. Өзгерістер қайтарылды.
 installer-err-remove-files = Қолданба файлдарын жою мүмкін болмады. Файл қолданыста болуы немесе рұқсат болмауы мүмкін.
 installer-err-generic-install = Жүйелік қатеге байланысты орнату аяқталмады.

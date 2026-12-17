@@ -1,7 +1,7 @@
-# Context Actions - Polski (pl)
+# Vellium Text Actions - Polski (pl)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Wstrzymano)
+tray-paused-tip = Vellium Text Actions (Wstrzymano)
 tray-settings = Ustawienia
 tray-enabled = Włączono
 tray-about = Informacje
@@ -60,7 +60,7 @@ panel-stats-radial =
     { $chars } zn. · { $lines } w.
 
 # Settings Window
-settings-window-title = Context Actions · Ustawienia
+settings-window-title = Vellium Text Actions · Ustawienia
 settings-section-toolbar = Pasek narzędzi
 settings-section-appearance = Wygląd
 settings-section-behavior = Zachowanie
@@ -155,7 +155,7 @@ transform-base64-encode = Koduj Base64
 transform-base64-decode = Dekoduj Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Informacje i kwestie prawne
+about-window-title = Vellium Text Actions · Informacje i kwestie prawne
 about-heading = Informacje i kwestie prawne
 about-subtitle = Oficjalna tożsamość firmowa, linki prawne i zobowiązanie bezpieczeństwa danych Vellium Teknoloji Anonim Şirketi
 about-entity = Podmiot prawny
@@ -205,10 +205,10 @@ about-licenses-title = Licencje open source firm trzecich
 about-licenses-subtitle = Rzeczywiste zależności Rust i informacje licencyjne tej aplikacji
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Instalator Context Actions
-installer-uninstall-title = Odinstaluj Context Actions
-installer-welcome-install = Instalator zainstaluje Context Actions { $ver } na tym komputerze.
-installer-welcome-upgrade = Instalator zaktualizuje Context Actions z wersji { $old } do { $ver }.
+installer-setup-title = Instalator Vellium Text Actions
+installer-uninstall-title = Odinstaluj Vellium Text Actions
+installer-welcome-install = Instalator zainstaluje Vellium Text Actions { $ver } na tym komputerze.
+installer-welcome-upgrade = Instalator zaktualizuje Vellium Text Actions z wersji { $old } do { $ver }.
 installer-cta-install = Zainstaluj
 installer-cta-update = Aktualizuj
 installer-options-btn = Opcje
@@ -219,12 +219,12 @@ installer-dir-label = Folder instalacji
 installer-browse-btn = Zmień...
 installer-opt-desktop = Utwórz skrót na pulpicie
 installer-opt-start-menu = Utwórz skrót w menu Start
-installer-opt-autostart = Uruchamiaj Context Actions po zalogowaniu
+installer-opt-autostart = Uruchamiaj Vellium Text Actions po zalogowaniu
 installer-options-hint = Możesz później zmienić te preferencje w Ustawieniach aplikacji.
-installer-disk-space = Context Actions wymaga około { $mb } MB wolnego miejsca.
-installer-installing-title = Instalowanie Context Actions...
-installer-updating-title = Aktualizowanie Context Actions...
-installer-uninstalling-title = Usuwanie Context Actions...
+installer-disk-space = Vellium Text Actions wymaga około { $mb } MB wolnego miejsca.
+installer-installing-title = Instalowanie Vellium Text Actions...
+installer-updating-title = Aktualizowanie Vellium Text Actions...
+installer-uninstalling-title = Usuwanie Vellium Text Actions...
 installer-stage-validate = Sprawdzanie folderu docelowego...
 installer-stage-stop = Zamykanie działającej instancji...
 installer-stage-copy = Kopiowanie plików aplikacji...
@@ -232,17 +232,17 @@ installer-stage-shortcuts = Tworzenie skrótów i wpisów Windows...
 installer-stage-finalize = Kończenie instalacji...
 installer-stage-remove-shortcuts = Usuwanie skrótów i wpisów rejestru...
 installer-stage-remove-files = Czyszczenie plików aplikacji...
-installer-done-title = Context Actions jest gotowy
+installer-done-title = Vellium Text Actions jest gotowy
 installer-done-desc = Instalacja zakończona. Zaznacz dowolny tekst, aby od razu używać pływającego paska.
 installer-close-btn = Zamknij
-installer-launch-btn = Uruchom Context Actions
-installer-uninstall-heading = Odinstaluj Context Actions
-installer-uninstall-desc = Spowoduje to usunięcie Context Actions { $ver } oraz skrótów z pulpitu i menu Start.
+installer-launch-btn = Uruchom Vellium Text Actions
+installer-uninstall-heading = Odinstaluj Vellium Text Actions
+installer-uninstall-desc = Spowoduje to usunięcie Vellium Text Actions { $ver } oraz skrótów z pulpitu i menu Start.
 installer-uninstall-data-label = Usuń także zapisane preferencje i ustawienia aplikacji
-installer-uninstall-data-hint = Zapisane w HKCU\Software\Vellium\Context Actions Native. Zachowaj je przed ponowną instalacją.
+installer-uninstall-data-hint = Zapisane w HKCU\Software\Vellium\Vellium Text Actions. Zachowaj je przed ponowną instalacją.
 installer-cancel-btn = Anuluj
 installer-uninstall-btn = Odinstaluj
-installer-uninstalled-title = Context Actions został usunięty
+installer-uninstalled-title = Vellium Text Actions został usunięty
 installer-uninstalled-kept-desc = Aplikacja została usunięta. Twoje preferencje zostały zachowane.
 installer-uninstalled-deleted-desc = Aplikacja oraz wszystkie lokalne preferencje zostały usunięte.
 installer-failed-install-title = Instalacja nie została ukończona
@@ -250,7 +250,7 @@ installer-failed-uninstall-title = Odinstalowanie nie zostało ukończone
 installer-copy-details-btn = Kopiuj szczegóły
 installer-copied-btn = Skopiowano
 installer-err-dir-access = Nie można utworzyć folderu docelowego ani zapisać w nim danych. Wybierz inny folder.
-installer-err-copy-files = Nie udało się skopiować plików. Zamknij Context Actions, jeśli działa, i spróbuj ponownie.
+installer-err-copy-files = Nie udało się skopiować plików. Zamknij Vellium Text Actions, jeśli działa, i spróbuj ponownie.
 installer-err-shortcuts = Nie udało się zaktualizować skrótów ani rejestru Windows. Zmiany zostały wycofane.
 installer-err-remove-files = Nie udało się usunąć plików. Plik może być używany lub odmówiono dostępu.
 installer-err-generic-install = Instalacja nie mogła zostać ukończona z powodu błędu systemu.

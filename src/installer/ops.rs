@@ -22,18 +22,18 @@ use windows::{
     core::{Interface, PCWSTR, PWSTR, w},
 };
 
-pub(super) const APP_NAME: &str = "Context Actions";
+pub(super) const APP_NAME: &str = "Vellium Text Actions";
 pub(super) const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub(super) const EXE_NAME: &str = "Context Actions.exe";
+pub(super) const EXE_NAME: &str = "Vellium Text Actions.exe";
 pub(super) const UNINSTALL_REG_KEY: PCWSTR =
-    w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\VelliumContextActions");
+    w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\VelliumTextActions");
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-const RUN_VALUE: PCWSTR = w!("Context Actions Native");
-const PREFS_KEY: PCWSTR = w!("Software\\Vellium\\Context Actions Native");
+const RUN_VALUE: PCWSTR = w!("Vellium Text Actions");
+const PREFS_KEY: PCWSTR = w!("Software\\Vellium\\Vellium Text Actions");
 const COMPANY_NAME: &str = "Vellium Teknoloji Anonim Şirketi";
 const SITE_URL: &str = "https://vellium.dev";
 const SUPPORT_URL: &str = "https://vellium.dev/en/legal/support";
-const SHORTCUT_NAME: &str = "Context Actions.lnk";
+const SHORTCUT_NAME: &str = "Vellium Text Actions.lnk";
 const DOC_FILES: [&str; 5] = [
     "README.md",
     "LICENSE",
@@ -401,11 +401,11 @@ pub(super) fn run_install(
     report(48, ProgressStage::CopyFiles);
     let target_exe = target_dir.join(EXE_NAME);
     let same_file = same_path(&source_exe, &target_exe);
-    let backup_exe = target_dir.join("Context Actions.exe.bak");
+    let backup_exe = target_dir.join("Vellium Text Actions.exe.bak");
     let mut had_existing = false;
     let mut replaced_binary = false;
     if !same_file {
-        let tmp_exe = target_dir.join("Context Actions.exe.tmp");
+        let tmp_exe = target_dir.join("Vellium Text Actions.exe.tmp");
         let copied = match fs::copy(&source_exe, &tmp_exe) {
             Ok(bytes) => bytes,
             Err(e) => {
@@ -745,8 +745,8 @@ pub(super) fn run_uninstall(
     {
         let validated_dir = validate_install_dir(&dir, cfg.locale).map_err(OpError::validation)?;
         let installed_exe = validated_dir.join(EXE_NAME);
-        let backup_exe = validated_dir.join("Context Actions.exe.bak");
-        let tmp_exe = validated_dir.join("Context Actions.exe.tmp");
+        let backup_exe = validated_dir.join("Vellium Text Actions.exe.bak");
+        let tmp_exe = validated_dir.join("Vellium Text Actions.exe.tmp");
         let self_exe = std::env::current_exe().ok();
         let is_self = self_exe
             .as_ref()
@@ -864,7 +864,7 @@ fn collect_toolbar_windows() -> Vec<HWND> {
         unsafe {
             let len = GetClassNameW(hwnd, &mut cls);
             if len > 0
-                && String::from_utf16_lossy(&cls[..len as usize]) == "ContextActionsNativeToolbar"
+                && String::from_utf16_lossy(&cls[..len as usize]) == "VelliumTextActionsToolbar"
             {
                 let out = &mut *(lparam.0 as *mut Vec<HWND>);
                 out.push(hwnd);
@@ -934,7 +934,7 @@ fn create_shortcut(
                 .map_err(|e| format!("Failed to create shortcut COM object: {e}"))?;
             let target_w = to_wide_os(target_exe.as_os_str());
             let dir_w = to_wide_os(work_dir.as_os_str());
-            let desc_w = to_wide_str("Context Actions · Vellium");
+            let desc_w = to_wide_str("Vellium Text Actions");
             link.SetPath(PCWSTR(target_w.as_ptr()))
                 .map_err(|e| format!("Failed to set shortcut target: {e}"))?;
             link.SetWorkingDirectory(PCWSTR(dir_w.as_ptr()))

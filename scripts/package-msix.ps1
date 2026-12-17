@@ -2,7 +2,7 @@
 param(
     [ValidateSet("x64", "arm64")]
     [string] $Architecture = "x64",
-    [string] $Binary = "target\release\context-actions.exe",
+    [string] $Binary = "target\release\vellium-text-actions.exe",
     [string] $Version = "1.0.0.0",
     [string] $Destination = "dist",
     [string] $PfxPath = "",
@@ -66,7 +66,7 @@ if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
 New-Item -ItemType Directory -Path (Join-Path $stageDir "Assets") -Force | Out-Null
 
 # Stage binary, docs, manifest, and PNG tile assets
-Copy-Item -LiteralPath $binPath -Destination (Join-Path $stageDir "Context Actions.exe") -Force
+Copy-Item -LiteralPath $binPath -Destination (Join-Path $stageDir "Vellium Text Actions.exe") -Force
 foreach ($doc in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
     $p = Join-Path $repoRoot $doc
     if (Test-Path $p) { Copy-Item -LiteralPath $p -Destination $stageDir -Force }
@@ -130,7 +130,7 @@ if ($strayPris.Count -gt 0) {
     throw ("Unexpected split PRI files generated: " + (($strayPris | ForEach-Object { $_.Name }) -join ", "))
 }
 
-$msixPath = Join-Path $destDir "ContextActions_${Version}_${Architecture}.msix"
+$msixPath = Join-Path $destDir "VelliumTextActions_${Version}_${Architecture}.msix"
 if (Test-Path $msixPath) { Remove-Item -LiteralPath $msixPath -Force }
 & $makeAppx.FullName pack /d $stageDir /p $msixPath /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed." }

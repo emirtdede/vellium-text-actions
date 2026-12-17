@@ -306,7 +306,7 @@ pub(super) fn open(owner: HWND) -> Result<()> {
         }
         OWNER.with(|slot| slot.set(owner));
         let module = HINSTANCE(GetModuleHandleW(None)?.0);
-        let class = w!("ContextActionsNativeSettings");
+        let class = w!("VelliumTextActionsSettings");
         let big_icon = menu::app_icon_large().unwrap_or_default();
         let small_icon = menu::titlebar_icon().unwrap_or_default();
         let definition = WNDCLASSEXW {

@@ -1889,7 +1889,7 @@ mod tests {
             let hwnd = CreateWindowExW(
                 WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP,
                 w!("STATIC"),
-                w!("Context Actions renderer test"),
+                w!("Vellium Text Actions renderer test"),
                 WS_POPUP,
                 0,
                 0,

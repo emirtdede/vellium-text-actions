@@ -1,7 +1,7 @@
-# Context Actions - Dansk (da)
+# Vellium Text Actions - Dansk (da)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Sat på pause)
+tray-paused-tip = Vellium Text Actions (Sat på pause)
 tray-settings = Indstillinger
 tray-enabled = Aktiveret
 tray-about = Om
@@ -14,7 +14,7 @@ toast-replace-failed = Teksten kunne ikke erstattes eller kopieres.
 toast-plain-copied = Ren tekst er kopieret til udklipsholderen.
 toast-plain-failed = Kunne ikke kopiere teksten til udklipsholderen.
 toast-lang-preflight-failed = Den valgte sprogpakke kunne ikke verificeres. Beholder det nuværende sprog.
-toast-lang-restart-failed = Context Actions kunne ikke genstarte automatisk. Det forrige sprog blev gendannet.
+toast-lang-restart-failed = Vellium Text Actions kunne ikke genstarte automatisk. Det forrige sprog blev gendannet.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Klip
@@ -51,7 +51,7 @@ panel-stats-radial =
     { $chars } tegn · { $lines } ln
 
 # Settings Window
-settings-window-title = Context Actions · Indstillinger
+settings-window-title = Vellium Text Actions · Indstillinger
 settings-section-toolbar = Værktøjslinje
 settings-section-appearance = Udseende
 settings-section-behavior = Adfærd
@@ -146,7 +146,7 @@ transform-base64-encode = Base64-kod
 transform-base64-decode = Base64-afkod
 
 # About & Legal Dialog
-about-window-title = Context Actions · Om og juridisk
+about-window-title = Vellium Text Actions · Om og juridisk
 about-heading = Om og juridiske oplysninger
 about-subtitle = Officiel virksomhedsidentitet, juridiske links og datasikkerhedsløfte for Vellium Teknoloji Anonim Şirketi
 about-entity = Juridisk enhed
@@ -196,10 +196,10 @@ about-licenses-title = Open source-licenser fra tredjepart
 about-licenses-subtitle = Faktiske Rust-afhængigheder og licensmeddelelser brugt i denne app
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions-installation
-installer-uninstall-title = Afinstallér Context Actions
-installer-welcome-install = Installationsprogrammet installerer Context Actions { $ver } på denne computer.
-installer-welcome-upgrade = Installationsprogrammet opdaterer Context Actions fra version { $old } til { $ver }.
+installer-setup-title = Vellium Text Actions-installation
+installer-uninstall-title = Afinstallér Vellium Text Actions
+installer-welcome-install = Installationsprogrammet installerer Vellium Text Actions { $ver } på denne computer.
+installer-welcome-upgrade = Installationsprogrammet opdaterer Vellium Text Actions fra version { $old } til { $ver }.
 installer-cta-install = Installér
 installer-cta-update = Opdatér
 installer-options-btn = Indstillinger
@@ -210,12 +210,12 @@ installer-dir-label = Installationsmappe
 installer-browse-btn = Skift...
 installer-opt-desktop = Opret genvej på skrivebordet
 installer-opt-start-menu = Opret genvej i menuen Start
-installer-opt-autostart = Start Context Actions ved logon
+installer-opt-autostart = Start Vellium Text Actions ved logon
 installer-options-hint = Du kan ændre disse valg senere i appens Indstillinger.
-installer-disk-space = Context Actions kræver cirka { $mb } MB diskplads.
-installer-installing-title = Installerer Context Actions...
-installer-updating-title = Opdaterer Context Actions...
-installer-uninstalling-title = Fjerner Context Actions...
+installer-disk-space = Vellium Text Actions kræver cirka { $mb } MB diskplads.
+installer-installing-title = Installerer Vellium Text Actions...
+installer-updating-title = Opdaterer Vellium Text Actions...
+installer-uninstalling-title = Fjerner Vellium Text Actions...
 installer-stage-validate = Validerer destinationsmappe...
 installer-stage-stop = Lukker kørende app-instans...
 installer-stage-copy = Kopierer app-filer...
@@ -223,17 +223,17 @@ installer-stage-shortcuts = Opretter genveje og Windows-registrering...
 installer-stage-finalize = Færdiggør installationen...
 installer-stage-remove-shortcuts = Fjerner genveje og Windows-registrering...
 installer-stage-remove-files = Rydder op i app-filer...
-installer-done-title = Context Actions er klar
+installer-done-title = Vellium Text Actions er klar
 installer-done-desc = Installationen er fuldført. Markér en tekst for straks at bruge den flydende værktøjslinje.
 installer-close-btn = Luk
-installer-launch-btn = Start Context Actions
-installer-uninstall-heading = Afinstallér Context Actions
-installer-uninstall-desc = Dette fjerner Context Actions { $ver } samt genveje på skrivebordet og i menuen Start.
+installer-launch-btn = Start Vellium Text Actions
+installer-uninstall-heading = Afinstallér Vellium Text Actions
+installer-uninstall-desc = Dette fjerner Vellium Text Actions { $ver } samt genveje på skrivebordet og i menuen Start.
 installer-uninstall-data-label = Slet også mine gemte præferencer og app-indstillinger
-installer-uninstall-data-hint = Gemt i HKCU\Software\Vellium\Context Actions Native. Behold dem ved senere geninstallation.
+installer-uninstall-data-hint = Gemt i HKCU\Software\Vellium\Vellium Text Actions. Behold dem ved senere geninstallation.
 installer-cancel-btn = Annuller
 installer-uninstall-btn = Afinstallér
-installer-uninstalled-title = Context Actions blev fjernet
+installer-uninstalled-title = Vellium Text Actions blev fjernet
 installer-uninstalled-kept-desc = Appen er blevet fjernet. Dine indstillinger er bevaret til fremtidig geninstallation.
 installer-uninstalled-deleted-desc = Appen og alle dine lokale indstillinger er blevet fjernet fra denne computer.
 installer-failed-install-title = Installationen blev ikke fuldført
@@ -241,7 +241,7 @@ installer-failed-uninstall-title = Afinstallationen blev ikke fuldført
 installer-copy-details-btn = Kopiér detaljer
 installer-copied-btn = Kopieret
 installer-err-dir-access = Kunne ikke oprette eller skrive til destinationsmappen. Vælg en anden mappe og prøv igen.
-installer-err-copy-files = Kunne ikke kopiere app-filerne. Luk Context Actions hvis den kører, og prøv igen.
+installer-err-copy-files = Kunne ikke kopiere app-filerne. Luk Vellium Text Actions hvis den kører, og prøv igen.
 installer-err-shortcuts = Kunne ikke opdatere genveje eller Windows-registrering. Ændringer blev rullet tilbage.
 installer-err-remove-files = Kunne ikke fjerne app-filerne. En fil kan være i brug eller adgang nægtet.
 installer-err-generic-install = Installationen kunne ikke fuldføres på grund af en systemfejl.

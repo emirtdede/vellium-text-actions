@@ -1,7 +1,7 @@
-# Context Actions - አማርኛ (am)
+# Vellium Text Actions - አማርኛ (am)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (ቆሟል)
+tray-paused-tip = Vellium Text Actions (ቆሟል)
 tray-settings = ቅንብሮች
 tray-enabled = ነቅቷል
 tray-about = ስለ መተግበሪያው
@@ -14,7 +14,7 @@ toast-replace-failed = ጽሑፉን መተካት ወይም መቅዳት አል�
 toast-plain-copied = ንጹሕ ጽሑፍ ወደ ቅንጥብ ሰሌዳ ተቀድቷል።
 toast-plain-failed = ጽሑፉን ወደ ቅንጥብ ሰሌዳ መቅዳት አልተቻለም።
 toast-lang-preflight-failed = የተመረጠውን የቋንቋ ጥቅል ማረጋገጥ አልተቻለም። የአሁኑ ቋንቋ ይቀጥላል።
-toast-lang-restart-failed = Context Actions በራስ-ሰር እንደገና መጀመር አልቻለም። የቀድሞው ቋንቋ ተመልሷል።
+toast-lang-restart-failed = Vellium Text Actions በራስ-ሰር እንደገና መጀመር አልቻለም። የቀድሞው ቋንቋ ተመልሷል።
 
 # Toolbar & Radial Wheel Actions
 action-cut = ቁረጥ
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } ቁ · { $lines } መ
 
 # Settings Window
-settings-window-title = Context Actions · ቅንብሮች
+settings-window-title = Vellium Text Actions · ቅንብሮች
 settings-section-toolbar = የመሳሪያ አሞሌ
 settings-section-appearance = መልክ
 settings-section-behavior = ባህሪ
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 ኮድ አድርግ
 transform-base64-decode = Base64 ፍታ
 
 # About & Legal Dialog
-about-window-title = Context Actions · ስለ እና ሕጋዊ
+about-window-title = Vellium Text Actions · ስለ እና ሕጋዊ
 about-heading = ስለ መተግበሪያው እና ሕጋዊ መረጃ
 about-subtitle = የVellium Teknoloji Anonim Şirketi ኦፊሴላዊ የኩባንያ ማንነት፣ ሕጋዊ አገናኞች እና የውሂብ ደህንነት ቃል ኪዳን
 about-entity = ሕጋዊ አካል
@@ -193,10 +193,10 @@ about-licenses-title = የሶስተኛ ወገን ክፍት ምንጭ ፈቃዶ�
 about-licenses-subtitle = በዚህ መተግበሪያ ውስጥ ጥቅም ላይ የዋሉ ትክክለኛ የRust ጥገኛዎች እና የፈቃድ ማስታወቂያዎች
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions ጭነት
-installer-uninstall-title = Context Actions ማራገፍ
-installer-welcome-install = ጫኚው Context Actions { $ver } በዚህ ኮምፒውተር ላይ ይጭናል።
-installer-welcome-upgrade = ጫኚው Context Actions ከስሪት { $old } ወደ { $ver } ያዘምናል።
+installer-setup-title = Vellium Text Actions ጭነት
+installer-uninstall-title = Vellium Text Actions ማራገፍ
+installer-welcome-install = ጫኚው Vellium Text Actions { $ver } በዚህ ኮምፒውተር ላይ ይጭናል።
+installer-welcome-upgrade = ጫኚው Vellium Text Actions ከስሪት { $old } ወደ { $ver } ያዘምናል።
 installer-cta-install = ጫን
 installer-cta-update = አዘምን
 installer-options-btn = አማራጮች
@@ -207,12 +207,12 @@ installer-dir-label = የመጫኛ አቃፊ
 installer-browse-btn = ቀይር...
 installer-opt-desktop = በዴስክቶፕ ላይ አቋራጭ ፍጠር
 installer-opt-start-menu = በStart ምናሌ ውስጥ አቋራጭ ፍጠር
-installer-opt-autostart = ስገባ Context Actions ጀምር
+installer-opt-autostart = ስገባ Vellium Text Actions ጀምር
 installer-options-hint = እነዚህን ምርጫዎች በኋላ በመተግበሪያው ቅንብሮች ውስጥ መቀየር ይችላሉ።
-installer-disk-space = Context Actions ወደ { $mb } MB የዲስክ ቦታ ይፈልጋል።
-installer-installing-title = Context Actions በመጫን ላይ...
-installer-updating-title = Context Actions በማዘመን ላይ...
-installer-uninstalling-title = Context Actions በማስወገድ ላይ...
+installer-disk-space = Vellium Text Actions ወደ { $mb } MB የዲስክ ቦታ ይፈልጋል።
+installer-installing-title = Vellium Text Actions በመጫን ላይ...
+installer-updating-title = Vellium Text Actions በማዘመን ላይ...
+installer-uninstalling-title = Vellium Text Actions በማስወገድ ላይ...
 installer-stage-validate = የመድረሻ አቃፊ በማረጋገጥ ላይ...
 installer-stage-stop = እየሰራ ያለውን መተግበሪያ በመዝጋት ላይ...
 installer-stage-copy = የመተግበሪያ ፋይሎችን በመቅዳት ላይ...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = አቋራጮችን እና የWindows ምዝገባን
 installer-stage-finalize = ጭነት በማጠናቀቅ ላይ...
 installer-stage-remove-shortcuts = አቋራጮችን እና የWindows ምዝገባን በማስወገድ ላይ...
 installer-stage-remove-files = የመተግበሪያ ፋይሎችን በማጽዳት ላይ...
-installer-done-title = Context Actions ዝግጁ ነው
+installer-done-title = Vellium Text Actions ዝግጁ ነው
 installer-done-desc = ጭነት ተጠናቋል። ተንሳፋፊውን አሞሌ ለመጠቀም ማንኛውንም ጽሑፍ ይምረጡ።
 installer-close-btn = ዝጋ
-installer-launch-btn = Context Actions ክፈት
-installer-uninstall-heading = Context Actions ማራገፍ
-installer-uninstall-desc = ይህ Context Actions { $ver } እንዲሁም የዴስክቶፕ እና Start ምናሌ አቋራጮችን ያስወግዳል።
+installer-launch-btn = Vellium Text Actions ክፈት
+installer-uninstall-heading = Vellium Text Actions ማራገፍ
+installer-uninstall-desc = ይህ Vellium Text Actions { $ver } እንዲሁም የዴስክቶፕ እና Start ምናሌ አቋራጮችን ያስወግዳል።
 installer-uninstall-data-label = የተቀመጡ ምርጫዎቼን እና የመተግበሪያ ቅንብሮችንም ሰርዝ
-installer-uninstall-data-hint = በHKCU\Software\Vellium\Context Actions Native ተቀምጧል። እንደገና ለመጫን ካሰቡ ያቆዩት።
+installer-uninstall-data-hint = በHKCU\Software\Vellium\Vellium Text Actions ተቀምጧል። እንደገና ለመጫን ካሰቡ ያቆዩት።
 installer-cancel-btn = ሰርዝ
 installer-uninstall-btn = አራግፍ
-installer-uninstalled-title = Context Actions ተወግዷል
+installer-uninstalled-title = Vellium Text Actions ተወግዷል
 installer-uninstalled-kept-desc = መተግበሪያው ተወግዷል። ምርጫዎችዎ ለወደፊት ጭነት ተቀምጠዋል።
 installer-uninstalled-deleted-desc = መተግበሪያው እና ሁሉም አካባቢያዊ ምርጫዎችዎ ከዚህ ኮምፒውተር ተወግደዋል።
 installer-failed-install-title = ጭነት አልተጠናቀቀም
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = ማራገፍ አልተጠናቀቀም
 installer-copy-details-btn = ዝርዝሮችን ቅዳ
 installer-copied-btn = ተቀድቷል
 installer-err-dir-access = የመድረሻ አቃፊውን መፍጠር ወይም መጻፍ አልተቻለም። ሌላ አቃፊ ይምረጡ እና እንደገና ይሞክሩ።
-installer-err-copy-files = የመተግበሪያ ፋይሎችን መቅዳት አልተቻለም። Context Actions ክፍት ከሆነ ዘግተው እንደገና ይሞክሩ።
+installer-err-copy-files = የመተግበሪያ ፋይሎችን መቅዳት አልተቻለም። Vellium Text Actions ክፍት ከሆነ ዘግተው እንደገና ይሞክሩ።
 installer-err-shortcuts = አቋራጮችን ወይም የWindows ምዝገባን ማዘመን አልተቻለም። ለውጦች ተመልሰዋል።
 installer-err-remove-files = የመተግበሪያ ፋይሎችን ማስወገድ አልተቻለም። ፋይል ጥቅም ላይ ሊሆን ወይም ፈቃድ ሊከለከል ይችላል።
 installer-err-generic-install = በስርዓት ስህተት ምክንያት ጭነቱ አልተጠናቀቀም።

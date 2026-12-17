@@ -1,7 +1,7 @@
-# Context Actions - Deutsch (de)
+# Vellium Text Actions - Deutsch (de)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Pausiert)
+tray-paused-tip = Vellium Text Actions (Pausiert)
 tray-settings = Einstellungen
 tray-enabled = Aktiviert
 tray-about = Über
@@ -14,7 +14,7 @@ toast-replace-failed = Der Text konnte weder ersetzt noch kopiert werden.
 toast-plain-copied = Reintext in die Zwischenablage kopiert.
 toast-plain-failed = Text konnte nicht in die Zwischenablage kopiert werden.
 toast-lang-preflight-failed = Das ausgewählte Sprachpaket konnte nicht überprüft werden. Aktuelle Sprache wird beibehalten.
-toast-lang-restart-failed = Context Actions konnte nicht automatisch neu gestartet werden. Vorherige Sprache wurde wiederhergestellt.
+toast-lang-restart-failed = Vellium Text Actions konnte nicht automatisch neu gestartet werden. Vorherige Sprache wurde wiederhergestellt.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Ausschneiden
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } Z. · { $lines } Zl.
 
 # Settings Window
-settings-window-title = Context Actions · Einstellungen
+settings-window-title = Vellium Text Actions · Einstellungen
 settings-section-toolbar = Symbolleiste
 settings-section-appearance = Darstellung
 settings-section-behavior = Verhalten
@@ -152,7 +152,7 @@ transform-base64-encode = Base64-kodieren
 transform-base64-decode = Base64-dekodieren
 
 # About & Legal Dialog
-about-window-title = Context Actions · Über und Rechtliches
+about-window-title = Vellium Text Actions · Über und Rechtliches
 about-heading = Über und Rechtliches
 about-subtitle = Offizielle Unternehmensidentität, rechtliche Links und Datensicherheitszusage von Vellium Teknoloji Anonim Şirketi
 about-entity = Unternehmen
@@ -202,10 +202,10 @@ about-licenses-title = Open-Source-Lizenzen von Drittanbietern
 about-licenses-subtitle = Tatsächlich verwendete Rust-Abhängigkeiten und Lizenzhinweise
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions-Einrichtung
-installer-uninstall-title = Context Actions deinstallieren
-installer-welcome-install = Setup installiert Context Actions { $ver } auf diesem Computer.
-installer-welcome-upgrade = Setup aktualisiert Context Actions von Version { $old } auf { $ver }.
+installer-setup-title = Vellium Text Actions-Einrichtung
+installer-uninstall-title = Vellium Text Actions deinstallieren
+installer-welcome-install = Setup installiert Vellium Text Actions { $ver } auf diesem Computer.
+installer-welcome-upgrade = Setup aktualisiert Vellium Text Actions von Version { $old } auf { $ver }.
 installer-cta-install = Installieren
 installer-cta-update = Aktualisieren
 installer-options-btn = Optionen
@@ -216,12 +216,12 @@ installer-dir-label = Installationsordner
 installer-browse-btn = Ändern...
 installer-opt-desktop = Desktop-Verknüpfung erstellen
 installer-opt-start-menu = Startmenü-Verknüpfung erstellen
-installer-opt-autostart = Context Actions beim Anmelden starten
+installer-opt-autostart = Vellium Text Actions beim Anmelden starten
 installer-options-hint = Sie können diese Einstellungen später in der App unter Einstellungen ändern.
-installer-disk-space = Context Actions benötigt etwa { $mb } MB Speicherplatz.
-installer-installing-title = Context Actions wird installiert...
-installer-updating-title = Context Actions wird aktualisiert...
-installer-uninstalling-title = Context Actions wird entfernt...
+installer-disk-space = Vellium Text Actions benötigt etwa { $mb } MB Speicherplatz.
+installer-installing-title = Vellium Text Actions wird installiert...
+installer-updating-title = Vellium Text Actions wird aktualisiert...
+installer-uninstalling-title = Vellium Text Actions wird entfernt...
 installer-stage-validate = Zielordner wird überprüft...
 installer-stage-stop = Laufende Instanz wird beendet...
 installer-stage-copy = Anwendungsdateien werden kopiert...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = Verknüpfungen und Windows-Einträge werden erstellt
 installer-stage-finalize = Installation wird abgeschlossen...
 installer-stage-remove-shortcuts = Verknüpfungen und Registrierung werden entfernt...
 installer-stage-remove-files = Anwendungsdateien werden bereinigt...
-installer-done-title = Context Actions ist bereit
+installer-done-title = Vellium Text Actions ist bereit
 installer-done-desc = Die Installation ist abgeschlossen. Markieren Sie beliebigen Text, um die schwebende Symbolleiste zu verwenden.
 installer-close-btn = Schließen
-installer-launch-btn = Context Actions starten
-installer-uninstall-heading = Context Actions deinstallieren
-installer-uninstall-desc = Dadurch werden Context Actions { $ver } sowie Desktop- und Startmenü-Verknüpfungen von diesem Computer entfernt.
+installer-launch-btn = Vellium Text Actions starten
+installer-uninstall-heading = Vellium Text Actions deinstallieren
+installer-uninstall-desc = Dadurch werden Vellium Text Actions { $ver } sowie Desktop- und Startmenü-Verknüpfungen von diesem Computer entfernt.
 installer-uninstall-data-label = Auch meine gespeicherten Einstellungen und Daten löschen
-installer-uninstall-data-hint = Gespeichert unter HKCU\Software\Vellium\Context Actions Native. Behalten Sie diese für eine spätere Neuinstallation.
+installer-uninstall-data-hint = Gespeichert unter HKCU\Software\Vellium\Vellium Text Actions. Behalten Sie diese für eine spätere Neuinstallation.
 installer-cancel-btn = Abbrechen
 installer-uninstall-btn = Deinstallieren
-installer-uninstalled-title = Context Actions wurde entfernt
+installer-uninstalled-title = Vellium Text Actions wurde entfernt
 installer-uninstalled-kept-desc = Die Anwendung wurde entfernt. Ihre Einstellungen wurden für eine Neuinstallation behalten.
 installer-uninstalled-deleted-desc = Die Anwendung und alle lokalen Einstellungen wurden von diesem Computer entfernt.
 installer-failed-install-title = Installation fehlgeschlagen
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = Deinstallation fehlgeschlagen
 installer-copy-details-btn = Details kopieren
 installer-copied-btn = Kopiert
 installer-err-dir-access = Der Zielordner konnte nicht erstellt oder beschrieben werden. Wählen Sie einen anderen Ordner.
-installer-err-copy-files = Anwendungsdateien konnten nicht kopiert werden. Schließen Sie Context Actions und versuchen Sie es erneut.
+installer-err-copy-files = Anwendungsdateien konnten nicht kopiert werden. Schließen Sie Vellium Text Actions und versuchen Sie es erneut.
 installer-err-shortcuts = Verknüpfungen oder Windows-Registrierung konnten nicht aktualisiert werden. Änderungen wurden rückgängig gemacht.
 installer-err-remove-files = Anwendungsdateien konnten nicht entfernt werden. Eine Datei wird verwendet oder der Zugriff wurde verweigert.
 installer-err-generic-install = Die Installation konnte aufgrund eines Systemfehlers nicht abgeschlossen werden.

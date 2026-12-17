@@ -96,7 +96,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             return;
         };
         let module = HINSTANCE(module_handle.0);
-        let class = w!("ContextActionsNativeTransforms");
+        let class = w!("VelliumTextActionsTransforms");
         let big_icon = menu::app_icon_large().unwrap_or_default();
         let small_icon = menu::titlebar_icon().unwrap_or_default();
         let definition = WNDCLASSEXW {

@@ -864,7 +864,7 @@ pub(crate) fn locales_dir() -> Option<PathBuf> {
         if beside_exe.is_dir() {
             return Some(beside_exe);
         }
-        // Development convenience for `target/{debug,release}/context-actions.exe` and test runners.
+        // Development convenience for `target/{debug,release}/vellium-text-actions.exe` and test runners.
         if !crate::menu::is_msix_packaged() {
             let mut cursor = dir.to_path_buf();
             for _ in 0..4 {

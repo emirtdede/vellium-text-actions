@@ -1,7 +1,7 @@
-# Context Actions - עברית (he)
+# Vellium Text Actions - עברית (he)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (מושהה)
+tray-paused-tip = Vellium Text Actions (מושהה)
 tray-settings = הגדרות
 tray-enabled = פעיל
 tray-about = אודות
@@ -14,7 +14,7 @@ toast-replace-failed = לא ניתן להחליף או להעתיק את הטק�
 toast-plain-copied = טקסט רגיל הועתק ללוח.
 toast-plain-failed = לא ניתן להעתיק את הטקסט ללוח.
 toast-lang-preflight-failed = לא ניתן לאמת את חבילת השפה שנבחרה. השפה הנוכחית נשמרת.
-toast-lang-restart-failed = לא ניתן להפעיל מחדש את Context Actions אוטומטית. השפה הקודמת שוחזרה.
+toast-lang-restart-failed = לא ניתן להפעיל מחדש את Vellium Text Actions אוטומטית. השפה הקודמת שוחזרה.
 
 # Toolbar & Radial Wheel Actions
 action-cut = גזור
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } תוו. · { $lines } שור.
 
 # Settings Window
-settings-window-title = Context Actions · הגדרות
+settings-window-title = Vellium Text Actions · הגדרות
 settings-section-toolbar = סרגל כלים
 settings-section-appearance = מראה
 settings-section-behavior = התנהגות
@@ -143,7 +143,7 @@ transform-base64-encode = קידוד Base64
 transform-base64-decode = פענוח Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · אודות ומידע משפטי
+about-window-title = Vellium Text Actions · אודות ומידע משפטי
 about-heading = אודות ומידע משפטי
 about-subtitle = זהות תאגידית רשמית, קישורים משפטיים ומחויבות לאבטחת מידע של Vellium Teknoloji Anonim Şirketi
 about-entity = ישות משפטית
@@ -193,10 +193,10 @@ about-licenses-title = רישיונות קוד פתוח של צד שלישי
 about-licenses-subtitle = תלויות Rust בפועל והודעות רישיון המשמשות ביישום זה
 
 # Setup & Uninstall (640x420)
-installer-setup-title = התקנת Context Actions
-installer-uninstall-title = הסרת Context Actions
-installer-welcome-install = תוכנית ההתקנה תתקין את Context Actions { $ver } במחשב זה.
-installer-welcome-upgrade = תוכנית ההתקנה תעדכן את Context Actions מגרסה { $old } אל { $ver }.
+installer-setup-title = התקנת Vellium Text Actions
+installer-uninstall-title = הסרת Vellium Text Actions
+installer-welcome-install = תוכנית ההתקנה תתקין את Vellium Text Actions { $ver } במחשב זה.
+installer-welcome-upgrade = תוכנית ההתקנה תעדכן את Vellium Text Actions מגרסה { $old } אל { $ver }.
 installer-cta-install = התקן
 installer-cta-update = עדכן
 installer-options-btn = אפשרויות
@@ -207,12 +207,12 @@ installer-dir-label = תיקיית התקנה
 installer-browse-btn = שנה...
 installer-opt-desktop = צור קיצור דרך בשולחן העבודה
 installer-opt-start-menu = צור קיצור דרך בתפריט ההתחלה
-installer-opt-autostart = הפעל את Context Actions בכניסה למערכת
+installer-opt-autostart = הפעל את Vellium Text Actions בכניסה למערכת
 installer-options-hint = תוכל לשנות העדפות אלו מאוחר יותר בהגדרות היישום.
-installer-disk-space = Context Actions דורש כ-{ $mb } מ"ב של שטח דיסק.
-installer-installing-title = מתקין את Context Actions...
-installer-updating-title = מעדכן את Context Actions...
-installer-uninstalling-title = מסיר את Context Actions...
+installer-disk-space = Vellium Text Actions דורש כ-{ $mb } מ"ב של שטח דיסק.
+installer-installing-title = מתקין את Vellium Text Actions...
+installer-updating-title = מעדכן את Vellium Text Actions...
+installer-uninstalling-title = מסיר את Vellium Text Actions...
 installer-stage-validate = מאמת את תיקיית היעד...
 installer-stage-stop = סוגר מופע פעיל של היישום...
 installer-stage-copy = מעתיק קובצי יישום...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = יוצר קיצורי דרך ורישום Windows...
 installer-stage-finalize = מסיים את ההתקנה...
 installer-stage-remove-shortcuts = מסיר קיצורי דרך וערכי רישום...
 installer-stage-remove-files = מנקה קובצי יישום...
-installer-done-title = Context Actions מוכן
+installer-done-title = Vellium Text Actions מוכן
 installer-done-desc = ההתקנה הושלמה. בחר כל טקסט כדי להשתמש מיד בסרגל הכלים הצף.
 installer-close-btn = סגור
-installer-launch-btn = הפעל את Context Actions
-installer-uninstall-heading = הסרת Context Actions
-installer-uninstall-desc = פעולה זו תסיר את Context Actions { $ver } ואת קיצורי הדרך משולחן העבודה ומתפריט ההתחלה.
+installer-launch-btn = הפעל את Vellium Text Actions
+installer-uninstall-heading = הסרת Vellium Text Actions
+installer-uninstall-desc = פעולה זו תסיר את Vellium Text Actions { $ver } ואת קיצורי הדרך משולחן העבודה ומתפריט ההתחלה.
 installer-uninstall-data-label = מחק גם את ההעדפות והגדרות היישום השמורות שלי
-installer-uninstall-data-hint = שמורות ב-HKCU\Software\Vellium\Context Actions Native. שמור אותן להתקנה חוזרת.
+installer-uninstall-data-hint = שמורות ב-HKCU\Software\Vellium\Vellium Text Actions. שמור אותן להתקנה חוזרת.
 installer-cancel-btn = ביטול
 installer-uninstall-btn = הסר התקנה
-installer-uninstalled-title = Context Actions הוסר
+installer-uninstalled-title = Vellium Text Actions הוסר
 installer-uninstalled-kept-desc = היישום הוסר. ההעדפות שלך נשמרו להתקנה עתידית.
 installer-uninstalled-deleted-desc = היישום וכל ההעדפות המקומיות הוסרו ממחשב זה.
 installer-failed-install-title = ההתקנה לא הושלמה
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = ההסרה לא הושלמה
 installer-copy-details-btn = העתק פרטים
 installer-copied-btn = הועתק
 installer-err-dir-access = לא ניתן ליצור או לכתוב לתיקיית היעד. בחר תיקייה אחרת ונסה שוב.
-installer-err-copy-files = לא ניתן להעתיק את קובצי היישום. סגור את Context Actions אם הוא פתוח ונסה שוב.
+installer-err-copy-files = לא ניתן להעתיק את קובצי היישום. סגור את Vellium Text Actions אם הוא פתוח ונסה שוב.
 installer-err-shortcuts = לא ניתן לעדכן קיצורי דרך או רישום Windows. השינויים בוטלו.
 installer-err-remove-files = לא ניתן להסיר את קובצי היישום. ייתכן שקובץ בשימוש או שהגישה נדחתה.
 installer-err-generic-install = ההתקנה לא הושלמה עקב שגיאת מערכת.

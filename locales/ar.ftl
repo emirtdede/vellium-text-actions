@@ -1,7 +1,7 @@
-# Context Actions - العربية (ar)
+# Vellium Text Actions - العربية (ar)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (متوقف مؤقتًا)
+tray-paused-tip = Vellium Text Actions (متوقف مؤقتًا)
 tray-settings = الإعدادات
 tray-enabled = مفعّل
 tray-about = حول
@@ -14,7 +14,7 @@ toast-replace-failed = تعذّر استبدال النص أو نسخه.
 toast-plain-copied = تم نسخ النص العادي إلى الحافظة.
 toast-plain-failed = تعذّر نسخ النص إلى الحافظة.
 toast-lang-preflight-failed = تعذّر التحقق من حزمة اللغة المحددة. سيتم الإبقاء على اللغة الحالية.
-toast-lang-restart-failed = تعذّر إعادة تشغيل Context Actions تلقائيًا. تمت استعادة اللغة السابقة.
+toast-lang-restart-failed = تعذّر إعادة تشغيل Vellium Text Actions تلقائيًا. تمت استعادة اللغة السابقة.
 
 # Toolbar & Radial Wheel Actions
 action-cut = قص
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } ح. · { $lines } س.
 
 # Settings Window
-settings-window-title = Context Actions · الإعدادات
+settings-window-title = Vellium Text Actions · الإعدادات
 settings-section-toolbar = شريط الأدوات
 settings-section-appearance = المظهر
 settings-section-behavior = السلوك
@@ -143,7 +143,7 @@ transform-base64-encode = ترميز Base64
 transform-base64-decode = فك ترميز Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · حول والمعلومات القانونية
+about-window-title = Vellium Text Actions · حول والمعلومات القانونية
 about-heading = حول والمعلومات القانونية
 about-subtitle = الهوية الرسمية للشركة، الروابط القانونية والتزام أمن البيانات لدى Vellium Teknoloji Anonim Şirketi
 about-entity = الكيان القانوني
@@ -193,10 +193,10 @@ about-licenses-title = تراخيص المصدر المفتوح للجهات ا�
 about-licenses-subtitle = اعتمادات Rust الفعلية وإشعارات التراخيص المستخدمة في هذا التطبيق
 
 # Setup & Uninstall (640x420)
-installer-setup-title = تثبيت Context Actions
-installer-uninstall-title = إزالة تثبيت Context Actions
-installer-welcome-install = سيقوم المثبّت بتثبيت Context Actions { $ver } على هذا الجهاز.
-installer-welcome-upgrade = سيقوم المثبّت بتحديث Context Actions من الإصدار { $old } إلى { $ver }.
+installer-setup-title = تثبيت Vellium Text Actions
+installer-uninstall-title = إزالة تثبيت Vellium Text Actions
+installer-welcome-install = سيقوم المثبّت بتثبيت Vellium Text Actions { $ver } على هذا الجهاز.
+installer-welcome-upgrade = سيقوم المثبّت بتحديث Vellium Text Actions من الإصدار { $old } إلى { $ver }.
 installer-cta-install = تثبيت
 installer-cta-update = تحديث
 installer-options-btn = خيارات
@@ -207,12 +207,12 @@ installer-dir-label = مجلد التثبيت
 installer-browse-btn = تغيير...
 installer-opt-desktop = إنشاء اختصار على سطح المكتب
 installer-opt-start-menu = إنشاء اختصار في قائمة ابدأ
-installer-opt-autostart = تشغيل Context Actions عند تسجيل الدخول
+installer-opt-autostart = تشغيل Vellium Text Actions عند تسجيل الدخول
 installer-options-hint = يمكنك تغيير هذه الإعدادات لاحقًا من قسم الإعدادات داخل التطبيق.
-installer-disk-space = يحتاج Context Actions إلى نحو { $mb } ميجابايت من مساحة القرص.
-installer-installing-title = جارٍ تثبيت Context Actions...
-installer-updating-title = جارٍ تحديث Context Actions...
-installer-uninstalling-title = جارٍ إزالة Context Actions...
+installer-disk-space = يحتاج Vellium Text Actions إلى نحو { $mb } ميجابايت من مساحة القرص.
+installer-installing-title = جارٍ تثبيت Vellium Text Actions...
+installer-updating-title = جارٍ تحديث Vellium Text Actions...
+installer-uninstalling-title = جارٍ إزالة Vellium Text Actions...
 installer-stage-validate = جارٍ التحقق من مجلد الوجهة...
 installer-stage-stop = جارٍ إغلاق النسخة قيد التشغيل...
 installer-stage-copy = جارٍ نسخ ملفات التطبيق...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = جارٍ إنشاء الاختصارات وتسجي�
 installer-stage-finalize = جارٍ إنهاء التثبيت...
 installer-stage-remove-shortcuts = جارٍ إزالة الاختصارات وإدخالات السجل...
 installer-stage-remove-files = جارٍ تنظيف ملفات التطبيق...
-installer-done-title = تطبيق Context Actions جاهز
+installer-done-title = تطبيق Vellium Text Actions جاهز
 installer-done-desc = اكتمل التثبيت بنجاح. حدّد أي نص لاستخدام الشريط العائم فورًا.
 installer-close-btn = إغلاق
-installer-launch-btn = تشغيل Context Actions
-installer-uninstall-heading = إزالة تثبيت Context Actions
-installer-uninstall-desc = سيؤدي هذا إلى إزالة Context Actions { $ver } واختصارات سطح المكتب وقائمة ابدأ من هذا الجهاز.
+installer-launch-btn = تشغيل Vellium Text Actions
+installer-uninstall-heading = إزالة تثبيت Vellium Text Actions
+installer-uninstall-desc = سيؤدي هذا إلى إزالة Vellium Text Actions { $ver } واختصارات سطح المكتب وقائمة ابدأ من هذا الجهاز.
 installer-uninstall-data-label = حذف تفضيلاتي وإعدادات التطبيق المحفوظة أيضًا
-installer-uninstall-data-hint = محفوظة في HKCU\Software\Vellium\Context Actions Native. احتفظ بها إذا رغبت بإعادة التثبيت.
+installer-uninstall-data-hint = محفوظة في HKCU\Software\Vellium\Vellium Text Actions. احتفظ بها إذا رغبت بإعادة التثبيت.
 installer-cancel-btn = إلغاء
 installer-uninstall-btn = إزالة التثبيت
-installer-uninstalled-title = تمت إزالة Context Actions
+installer-uninstalled-title = تمت إزالة Vellium Text Actions
 installer-uninstalled-kept-desc = تمت إزالة التطبيق مع الاحتفاظ بتفضيلاتك لإعادة التثبيت لاحقًا.
 installer-uninstalled-deleted-desc = تمت إزالة التطبيق وجميع تفضيلاتك المحلية من هذا الجهاز.
 installer-failed-install-title = لم يكتمل التثبيت
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = لم تكتمل إزالة التثبيت
 installer-copy-details-btn = نسخ التفاصيل
 installer-copied-btn = تم النسخ
 installer-err-dir-access = تعذّر إنشاء مجلد الوجهة أو الكتابة فيه. اختر مجلدًا آخر وحاول مجددًا.
-installer-err-copy-files = تعذّر نسخ ملفات التطبيق. أغلق Context Actions إن كان يعمل ثم أعد المحاولة.
+installer-err-copy-files = تعذّر نسخ ملفات التطبيق. أغلق Vellium Text Actions إن كان يعمل ثم أعد المحاولة.
 installer-err-shortcuts = تعذّر تحديث الاختصارات أو تسجيل Windows. تم التراجع عن التغييرات.
 installer-err-remove-files = تعذّر إزالة ملفات التطبيق. قد يكون أحد الملفات قيد الاستخدام أو رُفض الوصول.
 installer-err-generic-install = تعذّر إكمال التثبيت بسبب خطأ في النظام.

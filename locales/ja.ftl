@@ -1,7 +1,7 @@
-# Context Actions - 日本語 (ja)
+# Vellium Text Actions - 日本語 (ja)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (一時停止中)
+tray-paused-tip = Vellium Text Actions (一時停止中)
 tray-settings = 設定
 tray-enabled = 有効
 tray-about = このアプリについて
@@ -14,7 +14,7 @@ toast-replace-failed = テキストの置換およびコピーができません
 toast-plain-copied = プレーンテキストをクリップボードにコピーしました。
 toast-plain-failed = テキストをクリップボードにコピーできませんでした。
 toast-lang-preflight-failed = 選択した言語パックを検証できませんでした。現在の言語を維持します。
-toast-lang-restart-failed = Context Actions を自動再起動できませんでした。以前の言語に戻しました。
+toast-lang-restart-failed = Vellium Text Actions を自動再起動できませんでした。以前の言語に戻しました。
 
 # Toolbar & Radial Wheel Actions
 action-cut = 切り取り
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } 字 · { $lines } 行
 
 # Settings Window
-settings-window-title = Context Actions · 設定
+settings-window-title = Vellium Text Actions · 設定
 settings-section-toolbar = ツールバー
 settings-section-appearance = 外観
 settings-section-behavior = 動作
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 エンコード
 transform-base64-decode = Base64 デコード
 
 # About & Legal Dialog
-about-window-title = Context Actions · アプリ情報と法的情報
+about-window-title = Vellium Text Actions · アプリ情報と法的情報
 about-heading = アプリ情報と法的情報
 about-subtitle = Vellium Teknoloji Anonim Şirketi の公式企業情報、法的リンク、およびデータ保護方針
 about-entity = 法人名
@@ -193,10 +193,10 @@ about-licenses-title = サードパーティのオープンソースライセン
 about-licenses-subtitle = 本アプリで使用している実際の Rust 依存パッケージとライセンス表記
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions セットアップ
-installer-uninstall-title = Context Actions のアンインストール
-installer-welcome-install = セットアップはこのコンピューターに Context Actions { $ver } をインストールします。
-installer-welcome-upgrade = セットアップは Context Actions をバージョン { $old } から { $ver } に更新します。
+installer-setup-title = Vellium Text Actions セットアップ
+installer-uninstall-title = Vellium Text Actions のアンインストール
+installer-welcome-install = セットアップはこのコンピューターに Vellium Text Actions { $ver } をインストールします。
+installer-welcome-upgrade = セットアップは Vellium Text Actions をバージョン { $old } から { $ver } に更新します。
 installer-cta-install = インストール
 installer-cta-update = 更新
 installer-options-btn = オプション
@@ -207,12 +207,12 @@ installer-dir-label = インストール先フォルダー
 installer-browse-btn = 変更...
 installer-opt-desktop = デスクトップにショートカットを作成
 installer-opt-start-menu = スタートメニューにショートカットを作成
-installer-opt-autostart = サインイン時に Context Actions を起動
+installer-opt-autostart = サインイン時に Vellium Text Actions を起動
 installer-options-hint = これらの設定は後でアプリ内の「設定」から変更できます。
-installer-disk-space = Context Actions には約 { $mb } MB のディスク空き容量が必要です。
-installer-installing-title = Context Actions をインストールしています...
-installer-updating-title = Context Actions を更新しています...
-installer-uninstalling-title = Context Actions を削除しています...
+installer-disk-space = Vellium Text Actions には約 { $mb } MB のディスク空き容量が必要です。
+installer-installing-title = Vellium Text Actions をインストールしています...
+installer-updating-title = Vellium Text Actions を更新しています...
+installer-uninstalling-title = Vellium Text Actions を削除しています...
 installer-stage-validate = インストール先フォルダーを確認しています...
 installer-stage-stop = 実行中のアプリを終了しています...
 installer-stage-copy = アプリケーションファイルをコピーしています...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = ショートカットと Windows 登録を作成し�
 installer-stage-finalize = インストールを完了しています...
 installer-stage-remove-shortcuts = ショートカットと登録情報を削除しています...
 installer-stage-remove-files = アプリケーションファイルを削除しています...
-installer-done-title = Context Actions の準備ができました
+installer-done-title = Vellium Text Actions の準備ができました
 installer-done-desc = インストールが完了しました。テキストを選択するとフローティングツールバーがすぐ使えます。
 installer-close-btn = 閉じる
-installer-launch-btn = Context Actions を起動
-installer-uninstall-heading = Context Actions をアンインストール
-installer-uninstall-desc = このコンピューターから Context Actions { $ver } およびデスクトップとスタートメニューのショートカットを削除します。
+installer-launch-btn = Vellium Text Actions を起動
+installer-uninstall-heading = Vellium Text Actions をアンインストール
+installer-uninstall-desc = このコンピューターから Vellium Text Actions { $ver } およびデスクトップとスタートメニューのショートカットを削除します。
 installer-uninstall-data-label = 保存済みの設定と環境設定も削除する
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native に保存されています。再インストールする場合は残してください。
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions に保存されています。再インストールする場合は残してください。
 installer-cancel-btn = キャンセル
 installer-uninstall-btn = アンインストール
-installer-uninstalled-title = Context Actions は削除されました
+installer-uninstalled-title = Vellium Text Actions は削除されました
 installer-uninstalled-kept-desc = アプリを削除しました。今後の再インストールに備えて設定は保持されました。
 installer-uninstalled-deleted-desc = アプリとすべてのローカル設定をこのコンピューターから削除しました。
 installer-failed-install-title = インストールを完了できませんでした
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = アンインストールを完了できませ
 installer-copy-details-btn = 詳細をコピー
 installer-copied-btn = コピー済み
 installer-err-dir-access = インストール先フォルダーを作成または書き込みできませんでした。別のフォルダーを選択してください。
-installer-err-copy-files = ファイルをコピーできませんでした。Context Actions が起動中の場合は閉じて再試行してください。
+installer-err-copy-files = ファイルをコピーできませんでした。Vellium Text Actions が起動中の場合は閉じて再試行してください。
 installer-err-shortcuts = ショートカットまたは Windows 登録を更新できませんでした。変更を元に戻しました。
 installer-err-remove-files = ファイルを削除できませんでした。使用中かアクセスが拒否されました。
 installer-err-generic-install = システムエラーによりインストールを完了できませんでした。

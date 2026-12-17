@@ -1,7 +1,7 @@
-# Context Actions - Hausa (ha)
+# Vellium Text Actions - Hausa (ha)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (An dakata)
+tray-paused-tip = Vellium Text Actions (An dakata)
 tray-settings = Saituna
 tray-enabled = An kunna
 tray-about = Game da
@@ -14,7 +14,7 @@ toast-replace-failed = Ba a iya maye ko kwafi rubutun ba.
 toast-plain-copied = An kwafi rubutu zalla zuwa clipboard.
 toast-plain-failed = Ba a iya kwafi rubutun zuwa clipboard ba.
 toast-lang-preflight-failed = Ba a iya tabbatar da fakitin harshen da aka zaɓa ba. Ana ci gaba da harshen yanzu.
-toast-lang-restart-failed = Ba a iya sake kunna Context Actions ta atomatik ba. An mayar da tsohon harshe.
+toast-lang-restart-failed = Ba a iya sake kunna Vellium Text Actions ta atomatik ba. An mayar da tsohon harshe.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Yanke
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } har. · { $lines } lay.
 
 # Settings Window
-settings-window-title = Context Actions · Saituna
+settings-window-title = Vellium Text Actions · Saituna
 settings-section-toolbar = Kayan aiki
 settings-section-appearance = Siffa
 settings-section-behavior = Hali
@@ -143,7 +143,7 @@ transform-base64-encode = Ɓoye Base64
 transform-base64-decode = Warware Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Game da da Dokoki
+about-window-title = Vellium Text Actions · Game da da Dokoki
 about-heading = Game da da Dokoki
 about-subtitle = Bayanin kamfani na hukuma, hanyoyin doka da alƙawarin tsaron bayanai na Vellium Teknoloji Anonim Şirketi
 about-entity = Kamfani
@@ -193,10 +193,10 @@ about-licenses-title = Lasisin Buɗaɗɗen Tushe na Wasu
 about-licenses-subtitle = Ainihin ɗakunan karatu na Rust da sanarwar lasisi a wannan manhaja
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Saita Context Actions
-installer-uninstall-title = Cire Context Actions
-installer-welcome-install = Mai saitawa zai girka Context Actions { $ver } akan wannan kwamfuta.
-installer-welcome-upgrade = Mai saitawa zai sabunta Context Actions daga sigar { $old } zuwa { $ver }.
+installer-setup-title = Saita Vellium Text Actions
+installer-uninstall-title = Cire Vellium Text Actions
+installer-welcome-install = Mai saitawa zai girka Vellium Text Actions { $ver } akan wannan kwamfuta.
+installer-welcome-upgrade = Mai saitawa zai sabunta Vellium Text Actions daga sigar { $old } zuwa { $ver }.
 installer-cta-install = Girka
 installer-cta-update = Sabunta
 installer-options-btn = Zaɓuɓɓuka
@@ -207,12 +207,12 @@ installer-dir-label = Jaka ta girkawa
 installer-browse-btn = Sauya...
 installer-opt-desktop = Ƙirƙiri gajeriyar hanya a tebur
 installer-opt-start-menu = Ƙirƙiri gajeriyar hanya a menu na Fara
-installer-opt-autostart = Fara Context Actions yayin shiga Windows
+installer-opt-autostart = Fara Vellium Text Actions yayin shiga Windows
 installer-options-hint = Za ka iya sauya waɗannan zaɓuɓɓukan daga baya a Saitunan manhajar.
-installer-disk-space = Context Actions yana buƙatar kimanin MB { $mb } na sararin diski.
-installer-installing-title = Ana girka Context Actions...
-installer-updating-title = Ana sabunta Context Actions...
-installer-uninstalling-title = Ana cire Context Actions...
+installer-disk-space = Vellium Text Actions yana buƙatar kimanin MB { $mb } na sararin diski.
+installer-installing-title = Ana girka Vellium Text Actions...
+installer-updating-title = Ana sabunta Vellium Text Actions...
+installer-uninstalling-title = Ana cire Vellium Text Actions...
 installer-stage-validate = Ana tantance jakar makoma...
 installer-stage-stop = Ana rufe manhajar da ke aiki...
 installer-stage-copy = Ana kwafi fayilolin manhaja...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Ana ƙirƙirar gajerun hanyoyi da rajistar Windows..
 installer-stage-finalize = Ana kammala girkawa...
 installer-stage-remove-shortcuts = Ana cire gajerun hanyoyi da rajistar Windows...
 installer-stage-remove-files = Ana share fayilolin manhaja...
-installer-done-title = Context Actions ya shirya
+installer-done-title = Vellium Text Actions ya shirya
 installer-done-desc = An kammala girkawa. Zaɓi kowane rubutu don amfani da sandar kayan aiki nan take.
 installer-close-btn = Rufe
-installer-launch-btn = Buɗe Context Actions
-installer-uninstall-heading = Cire Context Actions
-installer-uninstall-desc = Wannan zai cire Context Actions { $ver } da gajerun hanyoyin tebur da menu na Fara.
+installer-launch-btn = Buɗe Vellium Text Actions
+installer-uninstall-heading = Cire Vellium Text Actions
+installer-uninstall-desc = Wannan zai cire Vellium Text Actions { $ver } da gajerun hanyoyin tebur da menu na Fara.
 installer-uninstall-data-label = Goge saitunana da zaɓuɓɓukan da aka adana su ma
-installer-uninstall-data-hint = An adana a HKCU\Software\Vellium\Context Actions Native. Ajiye su idan za ka sake girkawa.
+installer-uninstall-data-hint = An adana a HKCU\Software\Vellium\Vellium Text Actions. Ajiye su idan za ka sake girkawa.
 installer-cancel-btn = Soke
 installer-uninstall-btn = Cire
-installer-uninstalled-title = An cire Context Actions
+installer-uninstalled-title = An cire Vellium Text Actions
 installer-uninstalled-kept-desc = An cire manhajar. An adana zaɓuɓɓukanka don sake girkawa.
 installer-uninstalled-deleted-desc = An cire manhajar da dukkan saitunanka na gida daga kwamfutar.
 installer-failed-install-title = Girkawa ba ta kammala ba
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Cirewa ba ta kammala ba
 installer-copy-details-btn = Kwafi bayanai
 installer-copied-btn = An kwafi
 installer-err-dir-access = Ba a iya ƙirƙira ko rubutawa a jakar makoma ba. Zaɓi wata jaka ka sake gwadawa.
-installer-err-copy-files = Ba a iya kwafi fayiloli ba. Rufe Context Actions idan yana buɗe sannan ka sake gwadawa.
+installer-err-copy-files = Ba a iya kwafi fayiloli ba. Rufe Vellium Text Actions idan yana buɗe sannan ka sake gwadawa.
 installer-err-shortcuts = Ba a iya sabunta gajerun hanyoyi ko rajistar Windows ba. An mayar da sauye-sauye baya.
 installer-err-remove-files = Ba a iya cire fayiloli ba. Wani fayil na iya zama yana aiki ko an hana izini.
 installer-err-generic-install = Ba a iya kammala girkawa ba saboda kuskuren tsari.

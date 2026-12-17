@@ -1,7 +1,7 @@
-# Context Actions - Gagana Sāmoa (sm)
+# Vellium Text Actions - Gagana Sāmoa (sm)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Taofi le tumau)
+tray-paused-tip = Vellium Text Actions (Taofi le tumau)
 tray-settings = Fa'atonuga
 tray-enabled = Fa'agaoioia
 tray-about = E uiga i le polokalame
@@ -14,7 +14,7 @@ toast-replace-failed = E le'i mafai ona sui pe kopi le tusitusiga.
 toast-plain-copied = Ua kopi le tusitusiga masani i le clipboard.
 toast-plain-failed = E le'i mafai ona kopi le tusitusiga i le clipboard.
 toast-lang-preflight-failed = E le'i mafai ona fa'amaonia le gagana ua filifilia. O lo'o fa'aauau le gagana o iai nei.
-toast-lang-restart-failed = E le'i mafai ona toe amata otometi le Context Actions. Ua toe fa'afo'i le gagana muamua.
+toast-lang-restart-failed = E le'i mafai ona toe amata otometi le Vellium Text Actions. Ua toe fa'afo'i le gagana muamua.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Tipi
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } mt · { $lines } ln
 
 # Settings Window
-settings-window-title = Context Actions · Fa'atonuga
+settings-window-title = Vellium Text Actions · Fa'atonuga
 settings-section-toolbar = Pa meafaigaluega
 settings-section-appearance = Foliga vaaia
 settings-section-behavior = Amioga
@@ -143,7 +143,7 @@ transform-base64-encode = Fa'ailoga Base64
 transform-base64-decode = Tatala fa'ailoga Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · E uiga i ma Tulafono
+about-window-title = Vellium Text Actions · E uiga i ma Tulafono
 about-heading = E uiga i ma Fa'amatalaga Fa'aletulafono
 about-subtitle = Fa'ailoga aloaia a le kamupani, so'oga fa'aletulafono ma le tautinoga o le puipuiga o fa'amaumauga a le Vellium Teknoloji Anonim Şirketi
 about-entity = Kamupani Fa'aletulafono
@@ -193,10 +193,10 @@ about-licenses-title = Laisene Open Source a Isi Vaega
 about-licenses-subtitle = Fa'alagolago Rust moni ma fa'asilasilaga o laisene i lenei polokalame
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Fa'apipi'i Context Actions
-installer-uninstall-title = Aveese Context Actions
-installer-welcome-install = O le polokalame fa'apipi'i o le a tu'uina le Context Actions { $ver } i luga o lenei komepiuta.
-installer-welcome-upgrade = O le polokalame fa'apipi'i o le a fa'afouina le Context Actions mai le { $old } i le { $ver }.
+installer-setup-title = Fa'apipi'i Vellium Text Actions
+installer-uninstall-title = Aveese Vellium Text Actions
+installer-welcome-install = O le polokalame fa'apipi'i o le a tu'uina le Vellium Text Actions { $ver } i luga o lenei komepiuta.
+installer-welcome-upgrade = O le polokalame fa'apipi'i o le a fa'afouina le Vellium Text Actions mai le { $old } i le { $ver }.
 installer-cta-install = Fa'apipi'i
 installer-cta-update = Fa'afou
 installer-options-btn = Filifiliga
@@ -207,12 +207,12 @@ installer-dir-label = Pusa fa'apipi'i
 installer-browse-btn = Sui...
 installer-opt-desktop = Fausia auala pupuu i le desktop
 installer-opt-start-menu = Fausia auala pupuu i le lisi Start
-installer-opt-autostart = Amata Context Actions pe a ou saini i totonu
+installer-opt-autostart = Amata Vellium Text Actions pe a ou saini i totonu
 installer-options-hint = E mafai ona e suia nei filifiliga mulimuli ane i Fa'atonuga o le polokalame.
-installer-disk-space = E mana'omia e Context Actions pe tusa ma le { $mb } MB o le avanoa.
-installer-installing-title = Fa'apipi'iina Context Actions...
-installer-updating-title = Fa'afouina Context Actions...
-installer-uninstalling-title = Aveeseina Context Actions...
+installer-disk-space = E mana'omia e Vellium Text Actions pe tusa ma le { $mb } MB o le avanoa.
+installer-installing-title = Fa'apipi'iina Vellium Text Actions...
+installer-updating-title = Fa'afouina Vellium Text Actions...
+installer-uninstalling-title = Aveeseina Vellium Text Actions...
 installer-stage-validate = Siakiina le pusa fa'amoemoe...
 installer-stage-stop = Tapuniina le polokalame o lo'o galue...
 installer-stage-copy = Kopiina faila o le polokalame...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Fausiaina auala pupuu ma le resitalaina Windows...
 installer-stage-finalize = Fa'amae'aina le fa'apipi'iina...
 installer-stage-remove-shortcuts = Aveeseina auala pupuu ma le resitalaina Windows...
 installer-stage-remove-files = Fa'amamāina faila o le polokalame...
-installer-done-title = Ua saunia Context Actions
+installer-done-title = Ua saunia Vellium Text Actions
 installer-done-desc = Ua mae'a le fa'apipi'iina. Filifili so'o se tusitusiga e fa'aaoga vave ai le pa meafaigaluega.
 installer-close-btn = Tapuni
-installer-launch-btn = Tatala Context Actions
-installer-uninstall-heading = Aveese Context Actions
-installer-uninstall-desc = O le a aveesea ai Context Actions { $ver } ma auala pupuu i le desktop ma le Start.
+installer-launch-btn = Tatala Vellium Text Actions
+installer-uninstall-heading = Aveese Vellium Text Actions
+installer-uninstall-desc = O le a aveesea ai Vellium Text Actions { $ver } ma auala pupuu i le desktop ma le Start.
 installer-uninstall-data-label = Tape fo'i a'u filifiliga ma fa'atonuga ua sefeina
-installer-uninstall-data-hint = Sefe i le HKCU\Software\Vellium\Context Actions Native. Taofi pe a toe fa'apipi'i mulimuli ane.
+installer-uninstall-data-hint = Sefe i le HKCU\Software\Vellium\Vellium Text Actions. Taofi pe a toe fa'apipi'i mulimuli ane.
 installer-cancel-btn = Fa'aleaogaina
 installer-uninstall-btn = Aveese
-installer-uninstalled-title = Ua aveesea Context Actions
+installer-uninstalled-title = Ua aveesea Vellium Text Actions
 installer-uninstalled-kept-desc = Ua aveesea le polokalame. Ua taofia au filifiliga mo se toe fa'apipi'i i le lumana'i.
 installer-uninstalled-deleted-desc = Ua aveesea le polokalame ma au filifiliga uma mai lenei komepiuta.
 installer-failed-install-title = E le'i mae'a le fa'apipi'iina
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = E le'i mae'a le aveeseina
 installer-copy-details-btn = Kopi fa'amatalaga
 installer-copied-btn = Ua kopi
 installer-err-dir-access = E le'i mafai ona fausia pe tusi i le pusa. Filifili se isi pusa ma toe taumafai.
-installer-err-copy-files = E le'i mafai ona kopi faila. Tapuni Context Actions pe a tatala ma toe taumafai.
+installer-err-copy-files = E le'i mafai ona kopi faila. Tapuni Vellium Text Actions pe a tatala ma toe taumafai.
 installer-err-shortcuts = E le'i mafai ona fa'afou auala pupuu po'o le resitala Windows. Ua toe fa'afo'i suiga.
 installer-err-remove-files = E le'i mafai ona aveese faila. Atonu o lo'o fa'aaogaina se faila pe leai se fa'atagaga.
 installer-err-generic-install = E le'i mafai ona mae'a le fa'apipi'iina ona o se mea sese o le faiga.

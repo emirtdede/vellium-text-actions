@@ -1,7 +1,7 @@
-# Context Actions - ქართული (ka)
+# Vellium Text Actions - ქართული (ka)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (შეჩერებულია)
+tray-paused-tip = Vellium Text Actions (შეჩერებულია)
 tray-settings = პარამეტრები
 tray-enabled = ჩართულია
 tray-about = შესახებ
@@ -14,7 +14,7 @@ toast-replace-failed = ტექსტის ჩანაცვლება ა�
 toast-plain-copied = სუფთა ტექსტი დაკოპირდა ბუფერში.
 toast-plain-failed = ტექსტის ბუფერში კოპირება ვერ მოხერხდა.
 toast-lang-preflight-failed = არჩეული ენის პაკეტი ვერ დამოწმდა. რჩება მიმდინარე ენა.
-toast-lang-restart-failed = Context Actions ავტომატურად ვერ გადაიტვირთა. აღდგა წინა ენა.
+toast-lang-restart-failed = Vellium Text Actions ავტომატურად ვერ გადაიტვირთა. აღდგა წინა ენა.
 
 # Toolbar & Radial Wheel Actions
 action-cut = ამოჭრა
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } სიმ · { $lines } ხზ
 
 # Settings Window
-settings-window-title = Context Actions · პარამეტრები
+settings-window-title = Vellium Text Actions · პარამეტრები
 settings-section-toolbar = ხელსაწყოთა ზოლი
 settings-section-appearance = გარეგნობა
 settings-section-behavior = ქცევა
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 კოდირება
 transform-base64-decode = Base64 დეკოდირება
 
 # About & Legal Dialog
-about-window-title = Context Actions · შესახებ და სამართლებრივი
+about-window-title = Vellium Text Actions · შესახებ და სამართლებრივი
 about-heading = შესახებ და სამართლებრივი ინფორმაცია
 about-subtitle = Vellium Teknoloji Anonim Şirketi-ის ოფიციალური კორპორატიული იდენტობა, სამართლებრივი ბმულები და მონაცემთა უსაფრთხოების ვალდებულება
 about-entity = იურიდიული პირი
@@ -193,10 +193,10 @@ about-licenses-title = მესამე მხარის ღია კოდ
 about-licenses-subtitle = ამ აპლიკაციაში გამოყენებული რეალური Rust დამოკიდებულებები და ლიცენზიები
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions ინსტალაცია
-installer-uninstall-title = Context Actions წაშლა
-installer-welcome-install = ინსტალერი ამ კომპიუტერზე დააინსტალირებს Context Actions { $ver }-ს.
-installer-welcome-upgrade = ინსტალერი განაახლებს Context Actions-ს { $old } ვერსიიდან { $ver }-მდე.
+installer-setup-title = Vellium Text Actions ინსტალაცია
+installer-uninstall-title = Vellium Text Actions წაშლა
+installer-welcome-install = ინსტალერი ამ კომპიუტერზე დააინსტალირებს Vellium Text Actions { $ver }-ს.
+installer-welcome-upgrade = ინსტალერი განაახლებს Vellium Text Actions-ს { $old } ვერსიიდან { $ver }-მდე.
 installer-cta-install = ინსტალაცია
 installer-cta-update = განახლება
 installer-options-btn = პარამეტრები
@@ -207,12 +207,12 @@ installer-dir-label = ინსტალაციის საქაღალდ
 installer-browse-btn = შეცვლა...
 installer-opt-desktop = შექმენი მალსახმობი სამუშაო მაგიდაზე
 installer-opt-start-menu = შექმენი მალსახმობი Start მენიუში
-installer-opt-autostart = გაუშვი Context Actions სისტემაში შესვლისას
+installer-opt-autostart = გაუშვი Vellium Text Actions სისტემაში შესვლისას
 installer-options-hint = ამ პარამეტრების შეცვლა მოგვიანებით აპლიკაციის პარამეტრებში შეგიძლიათ.
-installer-disk-space = Context Actions-ს დაახლოებით { $mb } მბ დისკის ადგილი სჭირდება.
-installer-installing-title = მიმდინარეობს Context Actions-ის ინსტალაცია...
-installer-updating-title = მიმდინარეობს Context Actions-ის განახლება...
-installer-uninstalling-title = მიმდინარეობს Context Actions-ის წაშლა...
+installer-disk-space = Vellium Text Actions-ს დაახლოებით { $mb } მბ დისკის ადგილი სჭირდება.
+installer-installing-title = მიმდინარეობს Vellium Text Actions-ის ინსტალაცია...
+installer-updating-title = მიმდინარეობს Vellium Text Actions-ის განახლება...
+installer-uninstalling-title = მიმდინარეობს Vellium Text Actions-ის წაშლა...
 installer-stage-validate = დანიშნულების საქაღალდის შემოწმება...
 installer-stage-stop = გაშვებული აპლიკაციის დახურვა...
 installer-stage-copy = აპლიკაციის ფაილების კოპირება...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = მალსახმობებისა და Wi
 installer-stage-finalize = ინსტალაციის დასრულება...
 installer-stage-remove-shortcuts = მალსახმობებისა და Windows რეგისტრაციის წაშლა...
 installer-stage-remove-files = აპლიკაციის ფაილების გასუფთავება...
-installer-done-title = Context Actions მზადაა
+installer-done-title = Vellium Text Actions მზადაა
 installer-done-desc = ინსტალაცია დასრულდა. მონიშნეთ ნებისმიერი ტექსტი მცურავი პანელის დაუყოვნებლივ გამოსაყენებლად.
 installer-close-btn = დახურვა
-installer-launch-btn = Context Actions-ის გაშვება
-installer-uninstall-heading = Context Actions წაშლა
-installer-uninstall-desc = ეს წაშლის Context Actions { $ver }-ს და სამუშაო მაგიდისა და Start მენიუს მალსახმობებს.
+installer-launch-btn = Vellium Text Actions-ის გაშვება
+installer-uninstall-heading = Vellium Text Actions წაშლა
+installer-uninstall-desc = ეს წაშლის Vellium Text Actions { $ver }-ს და სამუშაო მაგიდისა და Start მენიუს მალსახმობებს.
 installer-uninstall-data-label = წაიშალოს შენახული პარამეტრებიც
-installer-uninstall-data-hint = ინახება HKCU\Software\Vellium\Context Actions Native-ში. დატოვეთ ხელახალი ინსტალაციისთვის.
+installer-uninstall-data-hint = ინახება HKCU\Software\Vellium\Vellium Text Actions-ში. დატოვეთ ხელახალი ინსტალაციისთვის.
 installer-cancel-btn = გაუქმება
 installer-uninstall-btn = წაშლა
-installer-uninstalled-title = Context Actions წაიშალა
+installer-uninstalled-title = Vellium Text Actions წაიშალა
 installer-uninstalled-kept-desc = აპლიკაცია წაიშალა. თქვენი პარამეტრები შენახულია მომავალი ინსტალაციისთვის.
 installer-uninstalled-deleted-desc = აპლიკაცია და ყველა ლოკალური პარამეტრი წაიშალა ამ კომპიუტერიდან.
 installer-failed-install-title = ინსტალაცია ვერ დასრულდა
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = წაშლა ვერ დასრულ�
 installer-copy-details-btn = დეტალების კოპირება
 installer-copied-btn = დაკოპირდა
 installer-err-dir-access = დანიშნულების საქაღალდის შექმნა ან ჩაწერა ვერ მოხერხდა. აირჩიეთ სხვა საქაღალდე.
-installer-err-copy-files = ფაილების კოპირება ვერ მოხერხდა. დახურეთ Context Actions და ხელახლა სცადეთ.
+installer-err-copy-files = ფაილების კოპირება ვერ მოხერხდა. დახურეთ Vellium Text Actions და ხელახლა სცადეთ.
 installer-err-shortcuts = მალსახმობების ან Windows რეგისტრაციის განახლება ვერ მოხერხდა. ცვლილებები გაუქმდა.
 installer-err-remove-files = ფაილების წაშლა ვერ მოხერხდა. ფაილი შეიძლება გამოყენებაში იყოს ან წვდომა აკრძალულია.
 installer-err-generic-install = სისტემური შეცდომის გამო ინსტალაცია ვერ დასრულდა.

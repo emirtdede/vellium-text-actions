@@ -1,7 +1,7 @@
-# Context Actions - 简体中文 (zh-Hans)
+# Vellium Text Actions - 简体中文 (zh-Hans)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (已暂停)
+tray-paused-tip = Vellium Text Actions (已暂停)
 tray-settings = 设置
 tray-enabled = 已启用
 tray-about = 关于
@@ -14,7 +14,7 @@ toast-replace-failed = 无法替换或复制该文本。
 toast-plain-copied = 已将纯文本复制到剪贴板。
 toast-plain-failed = 无法将文本复制到剪贴板。
 toast-lang-preflight-failed = 无法验证所选语言包，已保留当前语言。
-toast-lang-restart-failed = 无法自动重启 Context Actions，已恢复之前的语言。
+toast-lang-restart-failed = 无法自动重启 Vellium Text Actions，已恢复之前的语言。
 
 # Toolbar & Radial Wheel Actions
 action-cut = 剪切
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } 字 · { $lines } 行
 
 # Settings Window
-settings-window-title = Context Actions · 设置
+settings-window-title = Vellium Text Actions · 设置
 settings-section-toolbar = 工具栏
 settings-section-appearance = 外观
 settings-section-behavior = 行为
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 编码
 transform-base64-decode = Base64 解码
 
 # About & Legal Dialog
-about-window-title = Context Actions · 关于与法律信息
+about-window-title = Vellium Text Actions · 关于与法律信息
 about-heading = 关于与法律信息
 about-subtitle = Vellium Teknoloji Anonim Şirketi 官方企业信息、法律链接与数据安全承诺
 about-entity = 法律实体
@@ -193,10 +193,10 @@ about-licenses-title = 第三方开源许可证
 about-licenses-subtitle = 本应用实际使用的 Rust 依赖项与许可声明
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions 安装程序
-installer-uninstall-title = 卸载 Context Actions
-installer-welcome-install = 安装程序将在此计算机上安装 Context Actions { $ver }。
-installer-welcome-upgrade = 安装程序将把 Context Actions 从版本 { $old } 更新至 { $ver }。
+installer-setup-title = Vellium Text Actions 安装程序
+installer-uninstall-title = 卸载 Vellium Text Actions
+installer-welcome-install = 安装程序将在此计算机上安装 Vellium Text Actions { $ver }。
+installer-welcome-upgrade = 安装程序将把 Vellium Text Actions 从版本 { $old } 更新至 { $ver }。
 installer-cta-install = 安装
 installer-cta-update = 更新
 installer-options-btn = 选项
@@ -207,12 +207,12 @@ installer-dir-label = 安装文件夹
 installer-browse-btn = 更改...
 installer-opt-desktop = 创建桌面快捷方式
 installer-opt-start-menu = 创建开始菜单快捷方式
-installer-opt-autostart = 登录时自动启动 Context Actions
+installer-opt-autostart = 登录时自动启动 Vellium Text Actions
 installer-options-hint = 您可以稍后在应用的“设置”中修改这些选项。
-installer-disk-space = Context Actions 约需 { $mb } MB 磁盘空间。
-installer-installing-title = 正在安装 Context Actions...
-installer-updating-title = 正在更新 Context Actions...
-installer-uninstalling-title = 正在卸载 Context Actions...
+installer-disk-space = Vellium Text Actions 约需 { $mb } MB 磁盘空间。
+installer-installing-title = 正在安装 Vellium Text Actions...
+installer-updating-title = 正在更新 Vellium Text Actions...
+installer-uninstalling-title = 正在卸载 Vellium Text Actions...
 installer-stage-validate = 正在验证目标文件夹...
 installer-stage-stop = 正在关闭运行中的实例...
 installer-stage-copy = 正在复制应用文件...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = 正在创建快捷方式与 Windows 注册项...
 installer-stage-finalize = 正在完成安装...
 installer-stage-remove-shortcuts = 正在移除快捷方式与注册表项...
 installer-stage-remove-files = 正在清理应用文件...
-installer-done-title = Context Actions 已就绪
+installer-done-title = Vellium Text Actions 已就绪
 installer-done-desc = 安装完成。选中任意文本即可立即使用悬浮工具栏。
 installer-close-btn = 关闭
-installer-launch-btn = 启动 Context Actions
-installer-uninstall-heading = 卸载 Context Actions
-installer-uninstall-desc = 此操作将从此计算机移除 Context Actions { $ver } 以及桌面和开始菜单快捷方式。
+installer-launch-btn = 启动 Vellium Text Actions
+installer-uninstall-heading = 卸载 Vellium Text Actions
+installer-uninstall-desc = 此操作将从此计算机移除 Vellium Text Actions { $ver } 以及桌面和开始菜单快捷方式。
 installer-uninstall-data-label = 同时删除已保存的偏好设置与应用配置
-installer-uninstall-data-hint = 保存在 HKCU\Software\Vellium\Context Actions Native 中。若计划重装建议保留。
+installer-uninstall-data-hint = 保存在 HKCU\Software\Vellium\Vellium Text Actions 中。若计划重装建议保留。
 installer-cancel-btn = 取消
 installer-uninstall-btn = 卸载
-installer-uninstalled-title = 已移除 Context Actions
+installer-uninstalled-title = 已移除 Vellium Text Actions
 installer-uninstalled-kept-desc = 应用已移除，您的偏好设置已保留供日后重装使用。
 installer-uninstalled-deleted-desc = 应用及所有本地偏好设置均已从此计算机删除。
 installer-failed-install-title = 安装未能完成
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = 卸载未能完成
 installer-copy-details-btn = 复制详情
 installer-copied-btn = 已复制
 installer-err-dir-access = 无法创建或写入目标文件夹，请选择其他文件夹重试。
-installer-err-copy-files = 无法复制应用文件，请先关闭运行中的 Context Actions 再重试。
+installer-err-copy-files = 无法复制应用文件，请先关闭运行中的 Vellium Text Actions 再重试。
 installer-err-shortcuts = 无法更新快捷方式或 Windows 注册项，已回滚更改。
 installer-err-remove-files = 无法移除应用文件，文件可能正在使用或缺少权限。
 installer-err-generic-install = 由于系统错误，无法完成安装。

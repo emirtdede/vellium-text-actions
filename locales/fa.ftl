@@ -1,7 +1,7 @@
-# Context Actions - فارسی (fa)
+# Vellium Text Actions - فارسی (fa)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (متوقف‌شده)
+tray-paused-tip = Vellium Text Actions (متوقف‌شده)
 tray-settings = تنظیمات
 tray-enabled = فعال
 tray-about = درباره
@@ -14,7 +14,7 @@ toast-replace-failed = جایگزینی یا کپی متن ممکن نشد.
 toast-plain-copied = متن ساده در کلیپ‌بورد کپی شد.
 toast-plain-failed = کپی متن در کلیپ‌بورد ممکن نشد.
 toast-lang-preflight-failed = تأیید بسته زبان انتخاب‌شده ممکن نشد. زبان فعلی حفظ می‌شود.
-toast-lang-restart-failed = راه‌اندازی مجدد خودکار Context Actions ممکن نشد. زبان قبلی بازیابی شد.
+toast-lang-restart-failed = راه‌اندازی مجدد خودکار Vellium Text Actions ممکن نشد. زبان قبلی بازیابی شد.
 
 # Toolbar & Radial Wheel Actions
 action-cut = برش
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } نو. · { $lines } خط
 
 # Settings Window
-settings-window-title = Context Actions · تنظیمات
+settings-window-title = Vellium Text Actions · تنظیمات
 settings-section-toolbar = نوار ابزار
 settings-section-appearance = ظاهر
 settings-section-behavior = رفتار
@@ -143,7 +143,7 @@ transform-base64-encode = کدگذاری Base64
 transform-base64-decode = رمزگشایی Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · درباره و اطلاعات حقوقی
+about-window-title = Vellium Text Actions · درباره و اطلاعات حقوقی
 about-heading = درباره و اطلاعات حقوقی
 about-subtitle = هویت رسمی شرکت، پیوندهای حقوقی و تعهد امنیت داده Vellium Teknoloji Anonim Şirketi
 about-entity = شخصیت حقوقی
@@ -193,10 +193,10 @@ about-licenses-title = مجوزهای متن‌باز شخص ثالث
 about-licenses-subtitle = وابستگی‌های واقعی Rust و اعلانات مجوز استفاده‌شده در این برنامه
 
 # Setup & Uninstall (640x420)
-installer-setup-title = نصب Context Actions
-installer-uninstall-title = حذف نصب Context Actions
-installer-welcome-install = برنامه نصب، نسخه { $ver } از Context Actions را روی این رایانه نصب می‌کند.
-installer-welcome-upgrade = برنامه نصب، Context Actions را از نسخه { $old } به { $ver } به‌روزرسانی می‌کند.
+installer-setup-title = نصب Vellium Text Actions
+installer-uninstall-title = حذف نصب Vellium Text Actions
+installer-welcome-install = برنامه نصب، نسخه { $ver } از Vellium Text Actions را روی این رایانه نصب می‌کند.
+installer-welcome-upgrade = برنامه نصب، Vellium Text Actions را از نسخه { $old } به { $ver } به‌روزرسانی می‌کند.
 installer-cta-install = نصب
 installer-cta-update = به‌روزرسانی
 installer-options-btn = گزینه‌ها
@@ -207,12 +207,12 @@ installer-dir-label = پوشه نصب
 installer-browse-btn = تغییر...
 installer-opt-desktop = ایجاد میانبر روی دسکتاپ
 installer-opt-start-menu = ایجاد میانبر در منوی استارت
-installer-opt-autostart = اجرای Context Actions هنگام ورود به ویندوز
+installer-opt-autostart = اجرای Vellium Text Actions هنگام ورود به ویندوز
 installer-options-hint = می‌توانید این تنظیمات را بعداً از بخش تنظیمات برنامه تغییر دهید.
-installer-disk-space = Context Actions حدود { $mb } مگابایت فضای دیسک نیاز دارد.
-installer-installing-title = در حال نصب Context Actions...
-installer-updating-title = در حال به‌روزرسانی Context Actions...
-installer-uninstalling-title = در حال حذف Context Actions...
+installer-disk-space = Vellium Text Actions حدود { $mb } مگابایت فضای دیسک نیاز دارد.
+installer-installing-title = در حال نصب Vellium Text Actions...
+installer-updating-title = در حال به‌روزرسانی Vellium Text Actions...
+installer-uninstalling-title = در حال حذف Vellium Text Actions...
 installer-stage-validate = در حال بررسی پوشه مقصد...
 installer-stage-stop = در حال بستن نمونه در حال اجرا...
 installer-stage-copy = در حال کپی فایل‌های برنامه...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = در حال ایجاد میانبرها و ثبت د
 installer-stage-finalize = در حال تکمیل نصب...
 installer-stage-remove-shortcuts = در حال حذف میانبرها و ورودی‌های ثبت ویندوز...
 installer-stage-remove-files = در حال پاک‌سازی فایل‌های برنامه...
-installer-done-title = Context Actions آماده است
+installer-done-title = Vellium Text Actions آماده است
 installer-done-desc = نصب کامل شد. هر متنی را انتخاب کنید تا نوار ابزار شناور بلافاصله ظاهر شود.
 installer-close-btn = بستن
-installer-launch-btn = اجرای Context Actions
-installer-uninstall-heading = حذف نصب Context Actions
-installer-uninstall-desc = این عملیات Context Actions { $ver } و میانبرهای دسکتاپ و منوی استارت را حذف می‌کند.
+installer-launch-btn = اجرای Vellium Text Actions
+installer-uninstall-heading = حذف نصب Vellium Text Actions
+installer-uninstall-desc = این عملیات Vellium Text Actions { $ver } و میانبرهای دسکتاپ و منوی استارت را حذف می‌کند.
 installer-uninstall-data-label = تنظیمات و ترجیحات ذخیره‌شده من نیز حذف شود
-installer-uninstall-data-hint = در HKCU\Software\Vellium\Context Actions Native ذخیره شده‌اند. برای نصب مجدد آن‌ها را نگه دارید.
+installer-uninstall-data-hint = در HKCU\Software\Vellium\Vellium Text Actions ذخیره شده‌اند. برای نصب مجدد آن‌ها را نگه دارید.
 installer-cancel-btn = انصراف
 installer-uninstall-btn = حذف نصب
-installer-uninstalled-title = Context Actions حذف شد
+installer-uninstalled-title = Vellium Text Actions حذف شد
 installer-uninstalled-kept-desc = برنامه حذف شد. تنظیمات شما برای نصب مجدد نگهداری شد.
 installer-uninstalled-deleted-desc = برنامه و تمام تنظیمات محلی شما از این رایانه حذف شدند.
 installer-failed-install-title = نصب کامل نشد
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = حذف نصب کامل نشد
 installer-copy-details-btn = کپی جزئیات
 installer-copied-btn = کپی شد
 installer-err-dir-access = ایجاد یا نوشتن در پوشه مقصد ممکن نشد. پوشه دیگری انتخاب کنید.
-installer-err-copy-files = کپی فایل‌های برنامه ممکن نشد. اگر Context Actions باز است آن را ببندید و دوباره تلاش کنید.
+installer-err-copy-files = کپی فایل‌های برنامه ممکن نشد. اگر Vellium Text Actions باز است آن را ببندید و دوباره تلاش کنید.
 installer-err-shortcuts = به‌روزرسانی میانبرها یا ثبت ویندوز ممکن نشد. تغییرات بازگردانده شدند.
 installer-err-remove-files = حذف فایل‌های برنامه ممکن نشد. ممکن است فایلی در حال استفاده باشد یا دسترسی مجاز نباشد.
 installer-err-generic-install = به دلیل خطای سیستم، نصب کامل نشد.

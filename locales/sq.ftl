@@ -1,7 +1,7 @@
-# Context Actions - Shqip (sq)
+# Vellium Text Actions - Shqip (sq)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Në pauzë)
+tray-paused-tip = Vellium Text Actions (Në pauzë)
 tray-settings = Cilësimet
 tray-enabled = Aktivizuar
 tray-about = Rreth
@@ -14,7 +14,7 @@ toast-replace-failed = Teksti nuk u zëvendësua apo kopjua dot.
 toast-plain-copied = Teksti i thjeshtë u kopjua në kujtesën e përkohshme.
 toast-plain-failed = Teksti nuk u kopjua dot në kujtesën e përkohshme.
 toast-lang-preflight-failed = Paketa e zgjedhur e gjuhës nuk u verifikua dot. Po mbahet gjuha aktuale.
-toast-lang-restart-failed = Context Actions nuk u rinis dot automatikisht. U rikthye gjuha e mëparshme.
+toast-lang-restart-failed = Vellium Text Actions nuk u rinis dot automatikisht. U rikthye gjuha e mëparshme.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Prit
@@ -51,7 +51,7 @@ panel-stats-radial =
     { $chars } kar · { $lines } rr
 
 # Settings Window
-settings-window-title = Context Actions · Cilësimet
+settings-window-title = Vellium Text Actions · Cilësimet
 settings-section-toolbar = Shiriti i veglave
 settings-section-appearance = Pamja
 settings-section-behavior = Sjellja
@@ -146,7 +146,7 @@ transform-base64-encode = Kodo Base64
 transform-base64-decode = Dekodo Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Rreth dhe Ligjore
+about-window-title = Vellium Text Actions · Rreth dhe Ligjore
 about-heading = Rreth dhe Informacione Ligjore
 about-subtitle = Identiteti zyrtar i korporatës, lidhjet ligjore dhe angazhimi i sigurisë së të dhënave i Vellium Teknoloji Anonim Şirketi
 about-entity = Subjekti Juridik
@@ -196,10 +196,10 @@ about-licenses-title = Licencat e Kodit të Hapur të Palëve të Treta
 about-licenses-subtitle = Varësitë reale Rust dhe njoftimet e licencave në këtë aplikacion
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Instalimi i Context Actions
-installer-uninstall-title = Çinstalo Context Actions
-installer-welcome-install = Instaluesi do të instalojë Context Actions { $ver } në këtë kompjuter.
-installer-welcome-upgrade = Instaluesi do të përditësojë Context Actions nga versioni { $old } në { $ver }.
+installer-setup-title = Instalimi i Vellium Text Actions
+installer-uninstall-title = Çinstalo Vellium Text Actions
+installer-welcome-install = Instaluesi do të instalojë Vellium Text Actions { $ver } në këtë kompjuter.
+installer-welcome-upgrade = Instaluesi do të përditësojë Vellium Text Actions nga versioni { $old } në { $ver }.
 installer-cta-install = Instalo
 installer-cta-update = Përditëso
 installer-options-btn = Opsione
@@ -210,12 +210,12 @@ installer-dir-label = Dosja e instalimit
 installer-browse-btn = Ndrysho...
 installer-opt-desktop = Krijo shkurtore në desktop
 installer-opt-start-menu = Krijo shkurtore në menynë Start
-installer-opt-autostart = Nis Context Actions kur hyj në sistem
+installer-opt-autostart = Nis Vellium Text Actions kur hyj në sistem
 installer-options-hint = Këto preferenca mund t'i ndryshoni më vonë te Cilësimet e aplikacionit.
-installer-disk-space = Context Actions kërkon rreth { $mb } MB hapësirë në disk.
-installer-installing-title = Po instalohet Context Actions...
-installer-updating-title = Po përditësohet Context Actions...
-installer-uninstalling-title = Po hiqet Context Actions...
+installer-disk-space = Vellium Text Actions kërkon rreth { $mb } MB hapësirë në disk.
+installer-installing-title = Po instalohet Vellium Text Actions...
+installer-updating-title = Po përditësohet Vellium Text Actions...
+installer-uninstalling-title = Po hiqet Vellium Text Actions...
 installer-stage-validate = Po verifikohet dosja e destinacionit...
 installer-stage-stop = Po mbyllet aplikacioni aktiv...
 installer-stage-copy = Po kopjohen skedarët e aplikacionit...
@@ -223,17 +223,17 @@ installer-stage-shortcuts = Po krijohen shkurtoret dhe regjistrimi në Windows..
 installer-stage-finalize = Po përfundohet instalimi...
 installer-stage-remove-shortcuts = Po hiqen shkurtoret dhe regjistrimi në Windows...
 installer-stage-remove-files = Po pastrohen skedarët e aplikacionit...
-installer-done-title = Context Actions është gati
+installer-done-title = Vellium Text Actions është gati
 installer-done-desc = Instalimi përfundoi. Zgjidhni çdo tekst për të përdorur menjëherë shiritin lundrues.
 installer-close-btn = Mbyll
-installer-launch-btn = Hap Context Actions
-installer-uninstall-heading = Çinstalo Context Actions
-installer-uninstall-desc = Kjo do të heqë Context Actions { $ver } dhe shkurtoret nga desktopi dhe menyja Start.
+installer-launch-btn = Hap Vellium Text Actions
+installer-uninstall-heading = Çinstalo Vellium Text Actions
+installer-uninstall-desc = Kjo do të heqë Vellium Text Actions { $ver } dhe shkurtoret nga desktopi dhe menyja Start.
 installer-uninstall-data-label = Fshi gjithashtu preferencat dhe cilësimet e ruajtura
-installer-uninstall-data-hint = Ruhet në HKCU\Software\Vellium\Context Actions Native. Mbajini nëse riinstaloni më vonë.
+installer-uninstall-data-hint = Ruhet në HKCU\Software\Vellium\Vellium Text Actions. Mbajini nëse riinstaloni më vonë.
 installer-cancel-btn = Anulo
 installer-uninstall-btn = Çinstalo
-installer-uninstalled-title = Context Actions u hoq
+installer-uninstalled-title = Vellium Text Actions u hoq
 installer-uninstalled-kept-desc = Aplikacioni u hoq. Preferencat tuaja u ruajtën për riinstalim të ardhshëm.
 installer-uninstalled-deleted-desc = Aplikacioni dhe të gjitha preferencat lokale u hoqën nga ky kompjuter.
 installer-failed-install-title = Instalimi nuk u përfundua
@@ -241,7 +241,7 @@ installer-failed-uninstall-title = Çinstalimi nuk u përfundua
 installer-copy-details-btn = Kopjo detajet
 installer-copied-btn = U kopjua
 installer-err-dir-access = Dosja e destinacionit nuk u krijua ose nuk u shkrua dot. Zgjidhni një dosje tjetër dhe provoni sërish.
-installer-err-copy-files = Skedarët e aplikacionit nuk u kopjuan dot. Mbyllni Context Actions nëse punon dhe provoni sërish.
+installer-err-copy-files = Skedarët e aplikacionit nuk u kopjuan dot. Mbyllni Vellium Text Actions nëse punon dhe provoni sërish.
 installer-err-shortcuts = Shkurtoret ose regjistrimi i Windows nuk u përditësuan dot. Ndryshimet u rikthyen.
 installer-err-remove-files = Skedarët e aplikacionit nuk u hoqën dot. Një skedar mund të jetë në përdorim ose qasja u mohua.
 installer-err-generic-install = Instalimi nuk mundi të përfundonte për shkak të një gabimi sistemi.

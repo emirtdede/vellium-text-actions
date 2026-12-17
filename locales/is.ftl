@@ -1,7 +1,7 @@
-# Context Actions - Íslenska (is)
+# Vellium Text Actions - Íslenska (is)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Í bið)
+tray-paused-tip = Vellium Text Actions (Í bið)
 tray-settings = Stillingar
 tray-enabled = Virkt
 tray-about = Um forritið
@@ -14,7 +14,7 @@ toast-replace-failed = Ekki tókst að skipta út eða afrita textann.
 toast-plain-copied = Hreinn texti afritaður á klippiborð.
 toast-plain-failed = Ekki tókst að afrita texta á klippiborð.
 toast-lang-preflight-failed = Ekki tókst að staðfesta valinn tungumálapakka. Núverandi tungumál helst.
-toast-lang-restart-failed = Ekki tókst að endurræsa Context Actions sjálfkrafa. Fyrra tungumál var endurheimt.
+toast-lang-restart-failed = Ekki tókst að endurræsa Vellium Text Actions sjálfkrafa. Fyrra tungumál var endurheimt.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Klippa
@@ -54,7 +54,7 @@ panel-stats-radial =
     { $chars } st · { $lines } ln
 
 # Settings Window
-settings-window-title = Context Actions · Stillingar
+settings-window-title = Vellium Text Actions · Stillingar
 settings-section-toolbar = Tækjastika
 settings-section-appearance = Útlit
 settings-section-behavior = Hegðun
@@ -149,7 +149,7 @@ transform-base64-encode = Base64-kóða
 transform-base64-decode = Base64-afkóða
 
 # About & Legal Dialog
-about-window-title = Context Actions · Um og lagalegt
+about-window-title = Vellium Text Actions · Um og lagalegt
 about-heading = Um forritið og lagalegar upplýsingar
 about-subtitle = Opinber fyrirtækisauðkenni, lagalegir tenglar og gagnaöryggisskuldbinding Vellium Teknoloji Anonim Şirketi
 about-entity = Lögaðili
@@ -199,10 +199,10 @@ about-licenses-title = Opin hugbúnaðarleyfi þriðja aðila
 about-licenses-subtitle = Raunveruleg Rust-tengsl og leyfistilkynningar sem notaðar eru í þessu forriti
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Uppsetning Context Actions
-installer-uninstall-title = Fjarlægja Context Actions
-installer-welcome-install = Uppsetningarforritið setur upp Context Actions { $ver } á þessari tölvu.
-installer-welcome-upgrade = Uppsetningarforritið uppfærir Context Actions úr útgáfu { $old } í { $ver }.
+installer-setup-title = Uppsetning Vellium Text Actions
+installer-uninstall-title = Fjarlægja Vellium Text Actions
+installer-welcome-install = Uppsetningarforritið setur upp Vellium Text Actions { $ver } á þessari tölvu.
+installer-welcome-upgrade = Uppsetningarforritið uppfærir Vellium Text Actions úr útgáfu { $old } í { $ver }.
 installer-cta-install = Setja upp
 installer-cta-update = Uppfæra
 installer-options-btn = Valkostir
@@ -213,12 +213,12 @@ installer-dir-label = Uppsetningarmappa
 installer-browse-btn = Breyta...
 installer-opt-desktop = Búa til flýtileið á skjáborði
 installer-opt-start-menu = Búa til flýtileið í Start-valmynd
-installer-opt-autostart = Ræsa Context Actions við innskráningu
+installer-opt-autostart = Ræsa Vellium Text Actions við innskráningu
 installer-options-hint = Þú getur breytt þessum stillingum síðar í Stillingum forritsins.
-installer-disk-space = Context Actions þarf um { $mb } MB af diskplássi.
-installer-installing-title = Set upp Context Actions...
-installer-updating-title = Uppfæri Context Actions...
-installer-uninstalling-title = Fjarlægi Context Actions...
+installer-disk-space = Vellium Text Actions þarf um { $mb } MB af diskplássi.
+installer-installing-title = Set upp Vellium Text Actions...
+installer-updating-title = Uppfæri Vellium Text Actions...
+installer-uninstalling-title = Fjarlægi Vellium Text Actions...
 installer-stage-validate = Staðfesti áfangamöppu...
 installer-stage-stop = Loka keyrandi eintaki forritsins...
 installer-stage-copy = Afrita skrár forritsins...
@@ -226,17 +226,17 @@ installer-stage-shortcuts = Bý til flýtileiðir og Windows-skráningu...
 installer-stage-finalize = Ljúka uppsetningu...
 installer-stage-remove-shortcuts = Fjarlægi flýtileiðir og Windows-skráningu...
 installer-stage-remove-files = Hreinsa skrár forritsins...
-installer-done-title = Context Actions er tilbúið
+installer-done-title = Vellium Text Actions er tilbúið
 installer-done-desc = Uppsetningu er lokið. Veldu hvaða texta sem er til að nota fljótandi tækjastikuna strax.
 installer-close-btn = Loka
-installer-launch-btn = Ræsa Context Actions
-installer-uninstall-heading = Fjarlægja Context Actions
-installer-uninstall-desc = Þetta fjarlægir Context Actions { $ver } og flýtileiðir af skjáborði og í Start-valmynd.
+installer-launch-btn = Ræsa Vellium Text Actions
+installer-uninstall-heading = Fjarlægja Vellium Text Actions
+installer-uninstall-desc = Þetta fjarlægir Vellium Text Actions { $ver } og flýtileiðir af skjáborði og í Start-valmynd.
 installer-uninstall-data-label = Eyða einnig vistuðum stillingum og kjörstillingum
-installer-uninstall-data-hint = Vistað í HKCU\Software\Vellium\Context Actions Native. Haltu þeim ef þú setur upp aftur.
+installer-uninstall-data-hint = Vistað í HKCU\Software\Vellium\Vellium Text Actions. Haltu þeim ef þú setur upp aftur.
 installer-cancel-btn = Hætta við
 installer-uninstall-btn = Fjarlægja
-installer-uninstalled-title = Context Actions var fjarlægt
+installer-uninstalled-title = Vellium Text Actions var fjarlægt
 installer-uninstalled-kept-desc = Forritið var fjarlægt. Stillingar þínar voru geymdar fyrir síðari uppsetningu.
 installer-uninstalled-deleted-desc = Forritið og allar staðbundnar stillingar voru fjarlægðar af þessari tölvu.
 installer-failed-install-title = Uppsetningu lauk ekki
@@ -244,7 +244,7 @@ installer-failed-uninstall-title = Fjarlægingu lauk ekki
 installer-copy-details-btn = Afrita nánar
 installer-copied-btn = Afritað
 installer-err-dir-access = Ekki tókst að búa til eða skrifa í áfangamöppu. Veldu aðra möppu og reyndu aftur.
-installer-err-copy-files = Ekki tókst að afrita skrár forritsins. Lokaðu Context Actions ef það keyrir og reyndu aftur.
+installer-err-copy-files = Ekki tókst að afrita skrár forritsins. Lokaðu Vellium Text Actions ef það keyrir og reyndu aftur.
 installer-err-shortcuts = Ekki tókst að uppfæra flýtileiðir eða Windows-skráningu. Breytingar voru afturkallaðar.
 installer-err-remove-files = Ekki tókst að fjarlægja skrár forritsins. Skrá gæti verið í notkun eða aðgangi hafnað.
 installer-err-generic-install = Ekki tókst að ljúka uppsetningu vegna kerfisvillu.

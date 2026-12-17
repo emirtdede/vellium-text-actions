@@ -1,7 +1,7 @@
-# Context Actions - Bahasa Melayu (ms)
+# Vellium Text Actions - Bahasa Melayu (ms)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Dijeda)
+tray-paused-tip = Vellium Text Actions (Dijeda)
 tray-settings = Tetapan
 tray-enabled = Didayakan
 tray-about = Perihal
@@ -14,7 +14,7 @@ toast-replace-failed = Teks tidak dapat diganti atau disalin.
 toast-plain-copied = Teks biasa disalin ke papan keratan.
 toast-plain-failed = Tidak dapat menyalin teks ke papan keratan.
 toast-lang-preflight-failed = Pek bahasa yang dipilih tidak dapat disahkan. Bahasa semasa dikekalkan.
-toast-lang-restart-failed = Tidak dapat memulakan semula Context Actions secara automatik. Bahasa terdahulu dipulihkan.
+toast-lang-restart-failed = Tidak dapat memulakan semula Vellium Text Actions secara automatik. Bahasa terdahulu dipulihkan.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Potong
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } aks · { $lines } brs
 
 # Settings Window
-settings-window-title = Context Actions · Tetapan
+settings-window-title = Vellium Text Actions · Tetapan
 settings-section-toolbar = Bar alat
 settings-section-appearance = Penampilan
 settings-section-behavior = Kelakuan
@@ -143,7 +143,7 @@ transform-base64-encode = Pengekodan Base64
 transform-base64-decode = Penyahkodan Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Perihal & Undang-undang
+about-window-title = Vellium Text Actions · Perihal & Undang-undang
 about-heading = Perihal & Maklumat Undang-undang
 about-subtitle = Identiti korporat rasmi, pautan undang-undang dan komitmen keselamatan data Vellium Teknoloji Anonim Şirketi
 about-entity = Entiti Undang-undang
@@ -193,10 +193,10 @@ about-licenses-title = Lesen Sumber Terbuka Pihak Ketiga
 about-licenses-subtitle = Kebergantungan Rust sebenar dan notis lesen yang digunakan dalam aplikasi ini
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Persediaan Context Actions
-installer-uninstall-title = Nyahpasang Context Actions
-installer-welcome-install = Persediaan akan memasang Context Actions { $ver } pada komputer ini.
-installer-welcome-upgrade = Persediaan akan mengemas kini Context Actions daripada versi { $old } kepada { $ver }.
+installer-setup-title = Persediaan Vellium Text Actions
+installer-uninstall-title = Nyahpasang Vellium Text Actions
+installer-welcome-install = Persediaan akan memasang Vellium Text Actions { $ver } pada komputer ini.
+installer-welcome-upgrade = Persediaan akan mengemas kini Vellium Text Actions daripada versi { $old } kepada { $ver }.
 installer-cta-install = Pasang
 installer-cta-update = Kemas kini
 installer-options-btn = Pilihan
@@ -207,12 +207,12 @@ installer-dir-label = Folder pemasangan
 installer-browse-btn = Tukar...
 installer-opt-desktop = Cipta pintasan desktop
 installer-opt-start-menu = Cipta pintasan menu Mula
-installer-opt-autostart = Mula Context Actions apabila saya log masuk
+installer-opt-autostart = Mula Vellium Text Actions apabila saya log masuk
 installer-options-hint = Anda boleh menukar keutamaan ini kemudian dalam Tetapan aplikasi.
-installer-disk-space = Context Actions memerlukan kira-kira { $mb } MB ruang cakera.
-installer-installing-title = Memasang Context Actions...
-installer-updating-title = Mengemas kini Context Actions...
-installer-uninstalling-title = Membuang Context Actions...
+installer-disk-space = Vellium Text Actions memerlukan kira-kira { $mb } MB ruang cakera.
+installer-installing-title = Memasang Vellium Text Actions...
+installer-updating-title = Mengemas kini Vellium Text Actions...
+installer-uninstalling-title = Membuang Vellium Text Actions...
 installer-stage-validate = Mengesahkan folder destinasi...
 installer-stage-stop = Menutup aplikasi yang sedang berjalan...
 installer-stage-copy = Menyalin fail aplikasi...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Mencipta pintasan dan pendaftaran Windows...
 installer-stage-finalize = Memuktamadkan pemasangan...
 installer-stage-remove-shortcuts = Membuang pintasan dan pendaftaran Windows...
 installer-stage-remove-files = Membersihkan fail aplikasi...
-installer-done-title = Context Actions sedia
+installer-done-title = Vellium Text Actions sedia
 installer-done-desc = Pemasangan selesai. Pilih mana-mana teks untuk menggunakan bar alat terapung dengan segera.
 installer-close-btn = Tutup
-installer-launch-btn = Lancar Context Actions
-installer-uninstall-heading = Nyahpasang Context Actions
-installer-uninstall-desc = Ini akan membuang Context Actions { $ver } serta pintasan desktop dan menu Mula.
+installer-launch-btn = Lancar Vellium Text Actions
+installer-uninstall-heading = Nyahpasang Vellium Text Actions
+installer-uninstall-desc = Ini akan membuang Vellium Text Actions { $ver } serta pintasan desktop dan menu Mula.
 installer-uninstall-data-label = Padam juga keutamaan dan tetapan aplikasi saya yang disimpan
-installer-uninstall-data-hint = Disimpan di HKCU\Software\Vellium\Context Actions Native. Kekalkan jika mahu pasang semula.
+installer-uninstall-data-hint = Disimpan di HKCU\Software\Vellium\Vellium Text Actions. Kekalkan jika mahu pasang semula.
 installer-cancel-btn = Batal
 installer-uninstall-btn = Nyahpasang
-installer-uninstalled-title = Context Actions telah dibuang
+installer-uninstalled-title = Vellium Text Actions telah dibuang
 installer-uninstalled-kept-desc = Aplikasi telah dibuang. Keutamaan anda dikekalkan untuk pemasangan semula kelak.
 installer-uninstalled-deleted-desc = Aplikasi dan semua keutamaan setempat anda telah dibuang daripada komputer ini.
 installer-failed-install-title = Pemasangan tidak selesai
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Nyahpasang tidak selesai
 installer-copy-details-btn = Salin butiran
 installer-copied-btn = Disalin
 installer-err-dir-access = Tidak dapat mencipta atau menulis ke folder destinasi. Pilih folder lain dan cuba lagi.
-installer-err-copy-files = Tidak dapat menyalin fail aplikasi. Tutup Context Actions jika berjalan dan cuba lagi.
+installer-err-copy-files = Tidak dapat menyalin fail aplikasi. Tutup Vellium Text Actions jika berjalan dan cuba lagi.
 installer-err-shortcuts = Tidak dapat mengemas kini pintasan atau pendaftaran Windows. Perubahan dibatalkan.
 installer-err-remove-files = Tidak dapat membuang fail aplikasi. Fail mungkin sedang digunakan atau akses ditolak.
 installer-err-generic-install = Pemasangan tidak dapat diselesaikan kerana ralat sistem.

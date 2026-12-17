@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Context Actions",
+    "name": "Vellium Text Actions",
     "publisherUpper": "VELLIUM",
     "showSlidePublisherMark": false,
     "logoPath": "../../assets/app-icon.svg"
@@ -77,17 +77,17 @@
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/07-about-legal-store.png",
-      "kicker": "BUILT FOR PRIVACY",
-      "headline": "100% local processing with zero telemetry.",
-      "subtitle": "No background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields."
+      "image": "../../dist/store-raw/07-language-picker-73.png",
+      "kicker": "73 GLOBAL LANGUAGES",
+      "headline": "Localized worldwide with zero bloat.",
+      "subtitle": "Switch across 73 languages with continent filters and full RTL support while loading strictly your active language into memory."
     },
     {
       "layout": "framed-window",
       "image": "../../dist/store-raw/09-horizontal-acrylic-bar.png",
-      "kicker": "CLEAN FLOATING BAR",
-      "headline": "Instant startup and featherweight memory footprint.",
-      "subtitle": "Built natively for Windows 11 with smooth glass effects, High Contrast support, and full English and Turkish interfaces."
+      "kicker": "BUILT FOR PRIVACY",
+      "headline": "100% local processing with zero telemetry.",
+      "subtitle": "No background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields."
     }
   ]
 }

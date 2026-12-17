@@ -216,7 +216,7 @@ pub(super) fn show_tray_toast(hwnd: HWND, body: &str, warning: bool) {
     for (target, unit) in data
         .szInfoTitle
         .iter_mut()
-        .zip("Context Actions".encode_utf16())
+        .zip("Vellium Text Actions".encode_utf16())
     {
         *target = unit;
     }
@@ -516,7 +516,7 @@ fn build_tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
         ..Default::default()
     };
     let tip = if is_enabled() {
-        "Context Actions".to_owned()
+        "Vellium Text Actions".to_owned()
     } else {
         i18n::t("tray-paused-tip")
     };
@@ -1107,9 +1107,9 @@ fn validate_transform_order(raw: &[u8]) -> Option<[u8; TRANSFORM_COUNT]> {
     Some(order)
 }
 
-const SETTINGS_KEY: PCWSTR = w!(r"Software\Vellium\Context Actions Native");
+const SETTINGS_KEY: PCWSTR = w!(r"Software\Vellium\Vellium Text Actions");
 const STARTUP_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
-const STARTUP_NAME: PCWSTR = w!("Context Actions Native");
+const STARTUP_NAME: PCWSTR = w!("Vellium Text Actions");
 const STARTUP_DEFAULT_APPLIED: PCWSTR = w!("StartupDefaultApplied");
 
 fn should_apply_default_startup(applied_flag: Option<u32>, has_entry: bool) -> bool {
@@ -1440,7 +1440,7 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
                     notify_hwnd,
                     notify_msg,
                 } => {
-                    let state = StartupTask::GetAsync(h!("ContextActionsStartup"))
+                    let state = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
                         .ok()
                         .and_then(|op| op.join().ok())
                         .and_then(|task| task.State().ok());
@@ -1457,7 +1457,7 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
                     enable,
                 } => {
                     let result = (|| -> Option<StartupTaskState> {
-                        let task = StartupTask::GetAsync(h!("ContextActionsStartup"))
+                        let task = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
                             .ok()?
                             .join()
                             .ok()?;

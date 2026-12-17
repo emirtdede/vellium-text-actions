@@ -1,7 +1,7 @@
-# Context Actions - Oʻzbekcha (uz)
+# Vellium Text Actions - Oʻzbekcha (uz)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Toʻxtatilgan)
+tray-paused-tip = Vellium Text Actions (Toʻxtatilgan)
 tray-settings = Sozlamalar
 tray-enabled = Yoqilgan
 tray-about = Ilova haqida
@@ -14,7 +14,7 @@ toast-replace-failed = Matnni almashtirib yoki nusxalab boʻlmadi.
 toast-plain-copied = Oddiy matn buferga nusxalandi.
 toast-plain-failed = Matnni buferga nusxalab boʻlmadi.
 toast-lang-preflight-failed = Tanlangan til paketini tekshirib boʻlmadi. Joriy til saqlanadi.
-toast-lang-restart-failed = Context Actions avtomatik qayta ishga tushmadi. Oldingi til tiklandi.
+toast-lang-restart-failed = Vellium Text Actions avtomatik qayta ishga tushmadi. Oldingi til tiklandi.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Kesish
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } blg · { $lines } qtr
 
 # Settings Window
-settings-window-title = Context Actions · Sozlamalar
+settings-window-title = Vellium Text Actions · Sozlamalar
 settings-section-toolbar = Asboblar paneli
 settings-section-appearance = Koʻrinish
 settings-section-behavior = Xulq-atvor
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 kodlash
 transform-base64-decode = Base64 dekodlash
 
 # About & Legal Dialog
-about-window-title = Context Actions · Haqida va huquqiy
+about-window-title = Vellium Text Actions · Haqida va huquqiy
 about-heading = Haqida va huquqiy maʼlumotlar
 about-subtitle = Vellium Teknoloji Anonim Şirketi rasmiy korporativ maʼlumotlari, huquqiy havolalari va maʼlumotlar xavfsizligi majburiyati
 about-entity = Yuridik shaxs
@@ -193,10 +193,10 @@ about-licenses-title = Uchinchi tomon ochiq kodli litsenziyalari
 about-licenses-subtitle = Ushbu ilovada ishlatilgan haqiqiy Rust bogʻliqliklari va litsenziya bildirishnomalari
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions oʻrnatish
-installer-uninstall-title = Context Actions oʻchirish
-installer-welcome-install = Oʻrnatuvchi ushbu kompyuterga Context Actions { $ver } versiyasini oʻrnatadi.
-installer-welcome-upgrade = Oʻrnatuvchi Context Actions ilovasini { $old } versiyasidan { $ver } versiyasiga yangilaydi.
+installer-setup-title = Vellium Text Actions oʻrnatish
+installer-uninstall-title = Vellium Text Actions oʻchirish
+installer-welcome-install = Oʻrnatuvchi ushbu kompyuterga Vellium Text Actions { $ver } versiyasini oʻrnatadi.
+installer-welcome-upgrade = Oʻrnatuvchi Vellium Text Actions ilovasini { $old } versiyasidan { $ver } versiyasiga yangilaydi.
 installer-cta-install = Oʻrnatish
 installer-cta-update = Yangilash
 installer-options-btn = Parametrlar
@@ -207,12 +207,12 @@ installer-dir-label = Oʻrnatish jildi
 installer-browse-btn = Oʻzgartirish...
 installer-opt-desktop = Ish stolida yorliq yaratish
 installer-opt-start-menu = Boshlash menyusida yorliq yaratish
-installer-opt-autostart = Tizimga kirganda Context Actions ishga tushirish
+installer-opt-autostart = Tizimga kirganda Vellium Text Actions ishga tushirish
 installer-options-hint = Ushbu sozlamalarni keyinroq ilova Sozlamalarida oʻzgartirishingiz mumkin.
-installer-disk-space = Context Actions taxminan { $mb } MB disk joyini talab qiladi.
-installer-installing-title = Context Actions oʻrnatilmoqda...
-installer-updating-title = Context Actions yangilanmoqda...
-installer-uninstalling-title = Context Actions oʻchirilmoqda...
+installer-disk-space = Vellium Text Actions taxminan { $mb } MB disk joyini talab qiladi.
+installer-installing-title = Vellium Text Actions oʻrnatilmoqda...
+installer-updating-title = Vellium Text Actions yangilanmoqda...
+installer-uninstalling-title = Vellium Text Actions oʻchirilmoqda...
 installer-stage-validate = Manzil jildi tekshirilmoqda...
 installer-stage-stop = Ishlayotgan ilova yopilmoqda...
 installer-stage-copy = Ilova fayllari nusxalanmoqda...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Yorliqlar va Windows roʻyxatga olish yaratilmoqda..
 installer-stage-finalize = Oʻrnatish yakunlanmoqda...
 installer-stage-remove-shortcuts = Yorliqlar va Windows roʻyxatga olish oʻchirilmoqda...
 installer-stage-remove-files = Ilova fayllari tozalanmoqda...
-installer-done-title = Context Actions tayyor
+installer-done-title = Vellium Text Actions tayyor
 installer-done-desc = Oʻrnatish yakunlandi. Suzuvchi paneldan darhol foydalanish uchun istalgan matnni belgilang.
 installer-close-btn = Yopish
-installer-launch-btn = Context Actions ochish
-installer-uninstall-heading = Context Actions oʻchirish
-installer-uninstall-desc = Bu Context Actions { $ver } ilovasini hamda ish stoli va Boshlash menyusi yorliqlarini oʻchiradi.
+installer-launch-btn = Vellium Text Actions ochish
+installer-uninstall-heading = Vellium Text Actions oʻchirish
+installer-uninstall-desc = Bu Vellium Text Actions { $ver } ilovasini hamda ish stoli va Boshlash menyusi yorliqlarini oʻchiradi.
 installer-uninstall-data-label = Saqlangan sozlamalar va parametrlarimni ham oʻchirish
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native joyida saqlanadi. Qayta oʻrnatsangiz qoldiring.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions joyida saqlanadi. Qayta oʻrnatsangiz qoldiring.
 installer-cancel-btn = Bekor qilish
 installer-uninstall-btn = Oʻchirish
-installer-uninstalled-title = Context Actions oʻchirildi
+installer-uninstalled-title = Vellium Text Actions oʻchirildi
 installer-uninstalled-kept-desc = Ilova oʻchirildi. Sozlamalaringiz keyingi oʻrnatish uchun saqlab qolindi.
 installer-uninstalled-deleted-desc = Ilova va barcha mahalliy sozlamalar ushbu kompyuterdan oʻchirildi.
 installer-failed-install-title = Oʻrnatish yakunlanmadi
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Oʻchirish yakunlanmadi
 installer-copy-details-btn = Tafsilotlarni nusxalash
 installer-copied-btn = Nusxalandi
 installer-err-dir-access = Manzil jildini yaratib yoki unga yozib boʻlmadi. Boshqa jild tanlab qayta urinib koʻring.
-installer-err-copy-files = Ilova fayllarini nusxalab boʻlmadi. Context Actions ishlayotgan boʻlsa yopib qayta urining.
+installer-err-copy-files = Ilova fayllarini nusxalab boʻlmadi. Vellium Text Actions ishlayotgan boʻlsa yopib qayta urining.
 installer-err-shortcuts = Yorliqlar yoki Windows roʻyxatini yangilab boʻlmadi. Oʻzgarishlar bekor qilindi.
 installer-err-remove-files = Ilova fayllarini oʻchirib boʻlmadi. Fayl band boʻlishi yoki ruxsat rad etilgan boʻlishi mumkin.
 installer-err-generic-install = Tizim xatosi sababli oʻrnatish yakunlanmadi.

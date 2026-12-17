@@ -1,7 +1,7 @@
-# Context Actions - Yorùbá (yo)
+# Vellium Text Actions - Yorùbá (yo)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Dádúró)
+tray-paused-tip = Vellium Text Actions (Dádúró)
 tray-settings = Àwọn ètò
 tray-enabled = Ti ṣiṣẹ́
 tray-about = Nípa
@@ -14,7 +14,7 @@ toast-replace-failed = Kò ṣeé ṣe láti rọ́pò tàbí da ọ̀rọ̀ ná
 toast-plain-copied = A ti da ọ̀rọ̀ lasan sí àkọsílẹ̀.
 toast-plain-failed = Kò ṣeé ṣe láti da ọ̀rọ̀ sí àkọsílẹ̀.
 toast-lang-preflight-failed = Kò ṣeé ṣe láti fìdí èdè tí a yàn múlẹ̀. Èdè lọ́wọ́lọ́wọ́ ṣì wà.
-toast-lang-restart-failed = Kò ṣeé ṣe láti tún Context Actions bẹ̀rẹ̀ láìfọwọ́ṣe. A dá èdè tẹ́lẹ̀ padà.
+toast-lang-restart-failed = Kò ṣeé ṣe láti tún Vellium Text Actions bẹ̀rẹ̀ láìfọwọ́ṣe. A dá èdè tẹ́lẹ̀ padà.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Gé
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } lt · { $lines } ìl
 
 # Settings Window
-settings-window-title = Context Actions · Àwọn ètò
+settings-window-title = Vellium Text Actions · Àwọn ètò
 settings-section-toolbar = Pẹpẹ irinṣẹ́
 settings-section-appearance = Ìrísí
 settings-section-behavior = Ìṣe
@@ -143,7 +143,7 @@ transform-base64-encode = Kóòdù Base64
 transform-base64-decode = Ṣàlàyé Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Nípa àti Òfin
+about-window-title = Vellium Text Actions · Nípa àti Òfin
 about-heading = Nípa àti Ìsọfúnni Òfin
 about-subtitle = Ìdánimọ̀ ilé-iṣẹ́, àwọn ìjápọ̀ òfin àti ìlérí ààbò dátà ti Vellium Teknoloji Anonim Şirketi
 about-entity = Ilé-iṣẹ́ Lábẹ́ Òfin
@@ -193,10 +193,10 @@ about-licenses-title = Àwọn Ìwé-àṣẹ Orísun Ṣíṣí Kẹta
 about-licenses-subtitle = Àwọn ìgbẹ́kẹ̀lé Rust gidi àti àwọn ìwé-àṣẹ tí a lò nínú ìṣàfilọ́lẹ̀ yìí
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Ìfisórí Context Actions
-installer-uninstall-title = Yọ Context Actions Kúrò
-installer-welcome-install = Ìfisórí yóò fi Context Actions { $ver } sí orí kọ̀ǹpútà yìí.
-installer-welcome-upgrade = Ìfisórí yóò ṣe àtúnṣe Context Actions láti ẹ̀dà { $old } sí { $ver }.
+installer-setup-title = Ìfisórí Vellium Text Actions
+installer-uninstall-title = Yọ Vellium Text Actions Kúrò
+installer-welcome-install = Ìfisórí yóò fi Vellium Text Actions { $ver } sí orí kọ̀ǹpútà yìí.
+installer-welcome-upgrade = Ìfisórí yóò ṣe àtúnṣe Vellium Text Actions láti ẹ̀dà { $old } sí { $ver }.
 installer-cta-install = Fi sori ẹ̀rọ
 installer-cta-update = Ṣe àtúnṣe
 installer-options-btn = Àwọn àṣàyàn
@@ -207,12 +207,12 @@ installer-dir-label = Fóldà ìfisórí
 installer-browse-btn = Yípadà...
 installer-opt-desktop = Ṣẹ̀dá ọ̀nà àbújá lórí tábìlì
 installer-opt-start-menu = Ṣẹ̀dá ọ̀nà àbújá nínú àkójọ Start
-installer-opt-autostart = Bẹ̀rẹ̀ Context Actions nígbà tí mo bá wọlé
+installer-opt-autostart = Bẹ̀rẹ̀ Vellium Text Actions nígbà tí mo bá wọlé
 installer-options-hint = O lè yí àwọn ètò yìí padà nígbà mìíràn nínú Àwọn ètò ìṣàfilọ́lẹ̀.
-installer-disk-space = Context Actions nílò nǹkan bí { $mb } MB ààyè dísíkì.
-installer-installing-title = Ń fi Context Actions sí orí ẹ̀rọ...
-installer-updating-title = Ń ṣe àtúnṣe Context Actions...
-installer-uninstalling-title = Ń yọ Context Actions kúrò...
+installer-disk-space = Vellium Text Actions nílò nǹkan bí { $mb } MB ààyè dísíkì.
+installer-installing-title = Ń fi Vellium Text Actions sí orí ẹ̀rọ...
+installer-updating-title = Ń ṣe àtúnṣe Vellium Text Actions...
+installer-uninstalling-title = Ń yọ Vellium Text Actions kúrò...
 installer-stage-validate = Ń ṣàyẹ̀wò fóldà ìfọkànsí...
 installer-stage-stop = Ń ti ìṣàfilọ́lẹ̀ tó ń ṣiṣẹ́...
 installer-stage-copy = Ń da àwọn fáìlì ìṣàfilọ́lẹ̀...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Ń ṣẹ̀dá àwọn ọ̀nà àbújá àti ìfor�
 installer-stage-finalize = Ń parí ìfisórí...
 installer-stage-remove-shortcuts = Ń yọ àwọn ọ̀nà àbújá àti ìforúkọsílẹ̀ Windows kúrò...
 installer-stage-remove-files = Ń nu àwọn fáìlì ìṣàfilọ́lẹ̀...
-installer-done-title = Context Actions ti ṣetán
+installer-done-title = Vellium Text Actions ti ṣetán
 installer-done-desc = Ìfisórí ti parí. Yan ọ̀rọ̀ èyíkéyìí láti lo pẹpẹ irinṣẹ́ lẹ́sẹ̀kẹsẹ̀.
 installer-close-btn = Tì
-installer-launch-btn = Ṣí Context Actions
-installer-uninstall-heading = Yọ Context Actions Kúrò
-installer-uninstall-desc = Èyí yóò yọ Context Actions { $ver } àti àwọn ọ̀nà àbújá tábìlì àti Start kúrò.
+installer-launch-btn = Ṣí Vellium Text Actions
+installer-uninstall-heading = Yọ Vellium Text Actions Kúrò
+installer-uninstall-desc = Èyí yóò yọ Vellium Text Actions { $ver } àti àwọn ọ̀nà àbújá tábìlì àti Start kúrò.
 installer-uninstall-data-label = Pa àwọn ètò àti ìfẹ́ tí mo fi pamọ́ rẹ́ pẹ̀lú
-installer-uninstall-data-hint = A fi pamọ́ sí HKCU\Software\Vellium\Context Actions Native. Fi sílẹ̀ tí o bá fẹ́ tún fi sori ẹ̀rọ.
+installer-uninstall-data-hint = A fi pamọ́ sí HKCU\Software\Vellium\Vellium Text Actions. Fi sílẹ̀ tí o bá fẹ́ tún fi sori ẹ̀rọ.
 installer-cancel-btn = Fagi lé
 installer-uninstall-btn = Yọ kúrò
-installer-uninstalled-title = A ti yọ Context Actions kúrò
+installer-uninstalled-title = A ti yọ Vellium Text Actions kúrò
 installer-uninstalled-kept-desc = A ti yọ ìṣàfilọ́lẹ̀ náà kúrò. A fi àwọn ètò rẹ pamọ́ fún ìfisórí ọjọ́ iwájú.
 installer-uninstalled-deleted-desc = A ti yọ ìṣàfilọ́lẹ̀ àti gbogbo àwọn ètò abẹ́lé kúrò lórí kọ̀ǹpútà yìí.
 installer-failed-install-title = Ìfisórí kò parí
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Yíyọ kúrò kò parí
 installer-copy-details-btn = Dàkọ àlàyé
 installer-copied-btn = Ti dàkọ
 installer-err-dir-access = Kò ṣeé ṣe láti ṣẹ̀dá tàbí kọ sí fóldà ìfọkànsí. Yan fóldà mìíràn kí o gbìyànjú lẹ́ẹ̀kan síi.
-installer-err-copy-files = Kò ṣeé ṣe láti da àwọn fáìlì. Ti Context Actions tí ó bá ń ṣiṣẹ́ kí o gbìyànjú lẹ́ẹ̀kan síi.
+installer-err-copy-files = Kò ṣeé ṣe láti da àwọn fáìlì. Ti Vellium Text Actions tí ó bá ń ṣiṣẹ́ kí o gbìyànjú lẹ́ẹ̀kan síi.
 installer-err-shortcuts = Kò ṣeé ṣe láti ṣàtúnṣe àwọn ọ̀nà àbújá tàbí ìforúkọsílẹ̀ Windows. A dá àwọn àyípadà padà.
 installer-err-remove-files = Kò ṣeé ṣe láti yọ àwọn fáìlì kúrò. Fáìlì lè wà ní lílò tàbí àṣẹ kò sí.
 installer-err-generic-install = Kò ṣeé ṣe láti parí ìfisórí nítorí àṣìṣe ètò.

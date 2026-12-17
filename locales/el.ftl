@@ -1,7 +1,7 @@
-# Context Actions - Ελληνικά (el)
+# Vellium Text Actions - Ελληνικά (el)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Σε παύση)
+tray-paused-tip = Vellium Text Actions (Σε παύση)
 tray-settings = Ρυθμίσεις
 tray-enabled = Ενεργό
 tray-about = Σχετικά
@@ -14,7 +14,7 @@ toast-replace-failed = Δεν ήταν δυνατή η αντικατάστασ�
 toast-plain-copied = Το απλό κείμενο αντιγράφηκε στο πρόχειρο.
 toast-plain-failed = Δεν ήταν δυνατή η αντιγραφή κειμένου στο πρόχειρο.
 toast-lang-preflight-failed = Δεν ήταν δυνατή η επαλήθευση του επιλεγμένου πακέτου γλώσσας. Διατηρείται η τρέχουσα γλώσσα.
-toast-lang-restart-failed = Δεν ήταν δυνατή η αυτόματη επανεκκίνηση του Context Actions. Επαναφέρθηκε η προηγούμενη γλώσσα.
+toast-lang-restart-failed = Δεν ήταν δυνατή η αυτόματη επανεκκίνηση του Vellium Text Actions. Επαναφέρθηκε η προηγούμενη γλώσσα.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Αποκοπή
@@ -57,7 +57,7 @@ panel-stats-radial =
     { $chars } χαρ. · { $lines } γρ.
 
 # Settings Window
-settings-window-title = Context Actions · Ρυθμίσεις
+settings-window-title = Vellium Text Actions · Ρυθμίσεις
 settings-section-toolbar = Γραμμή εργαλείων
 settings-section-appearance = Εμφάνιση
 settings-section-behavior = Συμπεριφορά
@@ -152,7 +152,7 @@ transform-base64-encode = Κωδικοποίηση Base64
 transform-base64-decode = Αποκωδικοποίηση Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Σχετικά και νομικές πληροφορίες
+about-window-title = Vellium Text Actions · Σχετικά και νομικές πληροφορίες
 about-heading = Σχετικά και νομικές πληροφορίες
 about-subtitle = Επίσημη εταιρική ταυτότητα, νομικοί σύνδεσμοι και δέσμευση ασφάλειας δεδομένων της Vellium Teknoloji Anonim Şirketi
 about-entity = Νομική οντότητα
@@ -202,10 +202,10 @@ about-licenses-title = Άδειες ανοιχτού κώδικα τρίτων
 about-licenses-subtitle = Πραγματικές εξαρτήσεις Rust και ειδοποιήσεις αδειών αυτής της εφαρμογής
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Εγκατάσταση Context Actions
-installer-uninstall-title = Απεγκατάσταση Context Actions
-installer-welcome-install = Το πρόγραμμα θα εγκαταστήσει το Context Actions { $ver } σε αυτόν τον υπολογιστή.
-installer-welcome-upgrade = Το πρόγραμμα θα ενημερώσει το Context Actions από την έκδοση { $old } στην { $ver }.
+installer-setup-title = Εγκατάσταση Vellium Text Actions
+installer-uninstall-title = Απεγκατάσταση Vellium Text Actions
+installer-welcome-install = Το πρόγραμμα θα εγκαταστήσει το Vellium Text Actions { $ver } σε αυτόν τον υπολογιστή.
+installer-welcome-upgrade = Το πρόγραμμα θα ενημερώσει το Vellium Text Actions από την έκδοση { $old } στην { $ver }.
 installer-cta-install = Εγκατάσταση
 installer-cta-update = Ενημέρωση
 installer-options-btn = Επιλογές
@@ -216,12 +216,12 @@ installer-dir-label = Φάκελος εγκατάστασης
 installer-browse-btn = Αλλαγή...
 installer-opt-desktop = Δημιουργία συντόμευσης στην επιφάνεια εργασίας
 installer-opt-start-menu = Δημιουργία συντόμευσης στο μενού Έναρξη
-installer-opt-autostart = Εκκίνηση του Context Actions κατά τη σύνδεση
+installer-opt-autostart = Εκκίνηση του Vellium Text Actions κατά τη σύνδεση
 installer-options-hint = Μπορείτε να αλλάξετε αυτές τις επιλογές αργότερα στις Ρυθμίσεις της εφαρμογής.
-installer-disk-space = Το Context Actions χρειάζεται περίπου { $mb } MB χώρου στον δίσκο.
-installer-installing-title = Εγκατάσταση του Context Actions...
-installer-updating-title = Ενημέρωση του Context Actions...
-installer-uninstalling-title = Κατάργηση του Context Actions...
+installer-disk-space = Το Vellium Text Actions χρειάζεται περίπου { $mb } MB χώρου στον δίσκο.
+installer-installing-title = Εγκατάσταση του Vellium Text Actions...
+installer-updating-title = Ενημέρωση του Vellium Text Actions...
+installer-uninstalling-title = Κατάργηση του Vellium Text Actions...
 installer-stage-validate = Επικύρωση φακέλου προορισμού...
 installer-stage-stop = Τερματισμός ενεργής διεργασίας...
 installer-stage-copy = Αντιγραφή αρχείων εφαρμογής...
@@ -229,17 +229,17 @@ installer-stage-shortcuts = Δημιουργία συντομεύσεων και
 installer-stage-finalize = Ολοκλήρωση εγκατάστασης...
 installer-stage-remove-shortcuts = Κατάργηση συντομεύσεων και εγγραφών μητρώου...
 installer-stage-remove-files = Καθαρισμός αρχείων εφαρμογής...
-installer-done-title = Το Context Actions είναι έτοιμο
+installer-done-title = Το Vellium Text Actions είναι έτοιμο
 installer-done-desc = Η εγκατάσταση ολοκληρώθηκε. Επιλέξτε οποιοδήποτε κείμενο για άμεση χρήση της γραμμής.
 installer-close-btn = Κλείσιμο
-installer-launch-btn = Εκκίνηση Context Actions
-installer-uninstall-heading = Απεγκατάσταση Context Actions
-installer-uninstall-desc = Θα καταργηθούν το Context Actions { $ver } και οι συντομεύσεις επιφάνειας εργασίας και Έναρξης.
+installer-launch-btn = Εκκίνηση Vellium Text Actions
+installer-uninstall-heading = Απεγκατάσταση Vellium Text Actions
+installer-uninstall-desc = Θα καταργηθούν το Vellium Text Actions { $ver } και οι συντομεύσεις επιφάνειας εργασίας και Έναρξης.
 installer-uninstall-data-label = Διαγραφή και των αποθηκευμένων προτιμήσεων και ρυθμίσεών μου
-installer-uninstall-data-hint = Βρίσκονται στο HKCU\Software\Vellium\Context Actions Native. Κρατήστε τες για μελλοντική επανεγκατάσταση.
+installer-uninstall-data-hint = Βρίσκονται στο HKCU\Software\Vellium\Vellium Text Actions. Κρατήστε τες για μελλοντική επανεγκατάσταση.
 installer-cancel-btn = Άκυρο
 installer-uninstall-btn = Απεγκατάσταση
-installer-uninstalled-title = Το Context Actions καταργήθηκε
+installer-uninstalled-title = Το Vellium Text Actions καταργήθηκε
 installer-uninstalled-kept-desc = Η εφαρμογή καταργήθηκε. Οι προτιμήσεις σας διατηρήθηκαν.
 installer-uninstalled-deleted-desc = Η εφαρμογή και όλες οι τοπικές προτιμήσεις διαγράφηκαν.
 installer-failed-install-title = Η εγκατάσταση δεν ολοκληρώθηκε
@@ -247,7 +247,7 @@ installer-failed-uninstall-title = Η απεγκατάσταση δεν ολοκ
 installer-copy-details-btn = Αντιγραφή λεπτομερειών
 installer-copied-btn = Αντιγράφηκε
 installer-err-dir-access = Δεν ήταν δυνατή η δημιουργία ή εγγραφή στον φάκελο προορισμού. Επιλέξτε άλλον φάκελο.
-installer-err-copy-files = Δεν ήταν δυνατή η αντιγραφή των αρχείων. Κλείστε το Context Actions και δοκιμάστε ξανά.
+installer-err-copy-files = Δεν ήταν δυνατή η αντιγραφή των αρχείων. Κλείστε το Vellium Text Actions και δοκιμάστε ξανά.
 installer-err-shortcuts = Δεν ήταν δυνατή η ενημέρωση συντομεύσεων ή μητρώου Windows. Οι αλλαγές αναιρέθηκαν.
 installer-err-remove-files = Δεν ήταν δυνατή η κατάργηση αρχείων. Ένα αρχείο ενδέχεται να χρησιμοποιείται.
 installer-err-generic-install = Η εγκατάσταση δεν ολοκληρώθηκε λόγω σφάλματος συστήματος.

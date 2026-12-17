@@ -1,7 +1,7 @@
-# Context Actions - हिन्दी (hi)
+# Vellium Text Actions - हिन्दी (hi)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (रोका गया)
+tray-paused-tip = Vellium Text Actions (रोका गया)
 tray-settings = सेटिंग्स
 tray-enabled = सक्षम
 tray-about = परिचय
@@ -14,7 +14,7 @@ toast-replace-failed = पाठ बदला या कॉपी नहीं �
 toast-plain-copied = सादा पाठ क्लिपबोर्ड पर कॉपी हो गया।
 toast-plain-failed = पाठ क्लिपबोर्ड पर कॉपी नहीं हो सका।
 toast-lang-preflight-failed = चयनित भाषा पैक सत्यापित नहीं हो सका। वर्तमान भाषा बनी रहेगी।
-toast-lang-restart-failed = Context Actions स्वचालित रूप से पुनरारंभ नहीं हो सका। पिछली भाषा बहाल की गई।
+toast-lang-restart-failed = Vellium Text Actions स्वचालित रूप से पुनरारंभ नहीं हो सका। पिछली भाषा बहाल की गई।
 
 # Toolbar & Radial Wheel Actions
 action-cut = काटें
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } अ. · { $lines } पं.
 
 # Settings Window
-settings-window-title = Context Actions · सेटिंग्स
+settings-window-title = Vellium Text Actions · सेटिंग्स
 settings-section-toolbar = टूलबार
 settings-section-appearance = रूप-रंग
 settings-section-behavior = व्यवहार
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 एन्कोड
 transform-base64-decode = Base64 डीकोड
 
 # About & Legal Dialog
-about-window-title = Context Actions · परिचय और कानूनी जानकारी
+about-window-title = Vellium Text Actions · परिचय और कानूनी जानकारी
 about-heading = परिचय और कानूनी जानकारी
 about-subtitle = Vellium Teknoloji Anonim Şirketi की आधिकारिक कॉर्पोरेट पहचान, कानूनी लिंक और डेटा सुरक्षा प्रतिबद्धता
 about-entity = कानूनी संस्था
@@ -193,10 +193,10 @@ about-licenses-title = तृतीय-पक्ष ओपन सोर्स �
 about-licenses-subtitle = इस ऐप में उपयोग की गई वास्तविक Rust निर्भरताएँ और लाइसेंस सूचनाएँ
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions सेटअप
-installer-uninstall-title = Context Actions अनइंस्टॉल करें
-installer-welcome-install = सेटअप इस कंप्यूटर पर Context Actions { $ver } इंस्टॉल करेगा।
-installer-welcome-upgrade = सेटअप Context Actions को संस्करण { $old } से { $ver } पर अपडेट करेगा।
+installer-setup-title = Vellium Text Actions सेटअप
+installer-uninstall-title = Vellium Text Actions अनइंस्टॉल करें
+installer-welcome-install = सेटअप इस कंप्यूटर पर Vellium Text Actions { $ver } इंस्टॉल करेगा।
+installer-welcome-upgrade = सेटअप Vellium Text Actions को संस्करण { $old } से { $ver } पर अपडेट करेगा।
 installer-cta-install = इंस्टॉल करें
 installer-cta-update = अपडेट करें
 installer-options-btn = विकल्प
@@ -207,12 +207,12 @@ installer-dir-label = इंस्टॉल फ़ोल्डर
 installer-browse-btn = बदलें...
 installer-opt-desktop = डेस्कटॉप शॉर्टकट बनाएँ
 installer-opt-start-menu = स्टार्ट मेनू शॉर्टकट बनाएँ
-installer-opt-autostart = साइन इन करने पर Context Actions शुरू करें
+installer-opt-autostart = साइन इन करने पर Vellium Text Actions शुरू करें
 installer-options-hint = आप इन प्राथमिकताओं को बाद में ऐप की सेटिंग्स में बदल सकते हैं।
-installer-disk-space = Context Actions को लगभग { $mb } MB डिस्क स्थान की आवश्यकता है।
-installer-installing-title = Context Actions इंस्टॉल हो रहा है...
-installer-updating-title = Context Actions अपडेट हो रहा है...
-installer-uninstalling-title = Context Actions हटाया जा रहा है...
+installer-disk-space = Vellium Text Actions को लगभग { $mb } MB डिस्क स्थान की आवश्यकता है।
+installer-installing-title = Vellium Text Actions इंस्टॉल हो रहा है...
+installer-updating-title = Vellium Text Actions अपडेट हो रहा है...
+installer-uninstalling-title = Vellium Text Actions हटाया जा रहा है...
 installer-stage-validate = गंतव्य फ़ोल्डर की पुष्टि हो रही है...
 installer-stage-stop = चल रहा ऐप बंद किया जा रहा है...
 installer-stage-copy = ऐप फ़ाइलें कॉपी हो रही हैं...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = शॉर्टकट और Windows पंजीक
 installer-stage-finalize = इंस्टॉलेशन पूरा हो रहा है...
 installer-stage-remove-shortcuts = शॉर्टकट और Windows पंजीकरण हटाया जा रहा है...
 installer-stage-remove-files = ऐप फ़ाइलें साफ़ की जा रही हैं...
-installer-done-title = Context Actions तैयार है
+installer-done-title = Vellium Text Actions तैयार है
 installer-done-desc = इंस्टॉलेशन पूरा हुआ। फ्लोटिंग टूलबार का तुरंत उपयोग करने के लिए कोई भी पाठ चुनें।
 installer-close-btn = बंद करें
-installer-launch-btn = Context Actions शुरू करें
-installer-uninstall-heading = Context Actions अनइंस्टॉल करें
-installer-uninstall-desc = यह इस कंप्यूटर से Context Actions { $ver }, डेस्कटॉप और स्टार्ट मेनू शॉर्टकट हटा देगा।
+installer-launch-btn = Vellium Text Actions शुरू करें
+installer-uninstall-heading = Vellium Text Actions अनइंस्टॉल करें
+installer-uninstall-desc = यह इस कंप्यूटर से Vellium Text Actions { $ver }, डेस्कटॉप और स्टार्ट मेनू शॉर्टकट हटा देगा।
 installer-uninstall-data-label = मेरी सहेजी गई प्राथमिकताएँ और ऐप सेटिंग्स भी हटाएँ
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native में संग्रहीत। पुनः इंस्टॉल करने के लिए इन्हें रखें।
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions में संग्रहीत। पुनः इंस्टॉल करने के लिए इन्हें रखें।
 installer-cancel-btn = रद्द करें
 installer-uninstall-btn = अनइंस्टॉल करें
-installer-uninstalled-title = Context Actions हटा दिया गया
+installer-uninstalled-title = Vellium Text Actions हटा दिया गया
 installer-uninstalled-kept-desc = ऐप हटा दिया गया है। भविष्य के पुनः इंस्टॉल के लिए आपकी सेटिंग्स सुरक्षित रखी गईं।
 installer-uninstalled-deleted-desc = ऐप और सभी स्थानीय प्राथमिकताएँ इस कंप्यूटर से हटा दी गई हैं।
 installer-failed-install-title = इंस्टॉलेशन पूरा नहीं हुआ
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = अनइंस्टॉलेशन पू�
 installer-copy-details-btn = विवरण कॉपी करें
 installer-copied-btn = कॉपी हुआ
 installer-err-dir-access = गंतव्य फ़ोल्डर बनाया या लिखा नहीं जा सका। कोई अन्य फ़ोल्डर चुनें।
-installer-err-copy-files = ऐप फ़ाइलें कॉपी नहीं हो सकीं। यदि Context Actions खुला है तो उसे बंद करके पुनः प्रयास करें।
+installer-err-copy-files = ऐप फ़ाइलें कॉपी नहीं हो सकीं। यदि Vellium Text Actions खुला है तो उसे बंद करके पुनः प्रयास करें।
 installer-err-shortcuts = शॉर्टकट या Windows पंजीकरण अपडेट नहीं हो सका। परिवर्तन वापस ले लिए गए।
 installer-err-remove-files = ऐप फ़ाइलें हटाई नहीं जा सकीं। कोई फ़ाइल उपयोग में हो सकती है या अनुमति अस्वीकृत है।
 installer-err-generic-install = सिस्टम त्रुटि के कारण इंस्टॉलेशन पूरा नहीं हो सका।

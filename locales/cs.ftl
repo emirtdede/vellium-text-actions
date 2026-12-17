@@ -1,7 +1,7 @@
-# Context Actions - Čeština (cs)
+# Vellium Text Actions - Čeština (cs)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Pozastaveno)
+tray-paused-tip = Vellium Text Actions (Pozastaveno)
 tray-settings = Nastavení
 tray-enabled = Povoleno
 tray-about = O aplikaci
@@ -14,7 +14,7 @@ toast-replace-failed = Text se nepodařilo nahradit ani zkopírovat.
 toast-plain-copied = Prostý text byl zkopírován do schránky.
 toast-plain-failed = Text se nepodařilo zkopírovat do schránky.
 toast-lang-preflight-failed = Vybraný jazykový balíček nelze ověřit. Zůstává aktuální jazyk.
-toast-lang-restart-failed = Context Actions se nepodařilo automaticky restartovat. Byl obnoven předchozí jazyk.
+toast-lang-restart-failed = Vellium Text Actions se nepodařilo automaticky restartovat. Byl obnoven předchozí jazyk.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Vyjmout
@@ -64,7 +64,7 @@ panel-stats-radial =
     { $chars } zn · { $lines } ř
 
 # Settings Window
-settings-window-title = Context Actions · Nastavení
+settings-window-title = Vellium Text Actions · Nastavení
 settings-section-toolbar = Panel nástrojů
 settings-section-appearance = Vzhled
 settings-section-behavior = Chování
@@ -159,7 +159,7 @@ transform-base64-encode = Kódovat Base64
 transform-base64-decode = Dekódovat Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · O aplikaci a právní informace
+about-window-title = Vellium Text Actions · O aplikaci a právní informace
 about-heading = O aplikaci a právní informace
 about-subtitle = Oficiální firemní identita, právní odkazy a závazek zabezpečení dat společnosti Vellium Teknoloji Anonim Şirketi
 about-entity = Právnická osoba
@@ -209,10 +209,10 @@ about-licenses-title = Licence open source třetích stran
 about-licenses-subtitle = Skutečné Rust závislosti a licenční oznámení použité v této aplikaci
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Instalace Context Actions
-installer-uninstall-title = Odinstalovat Context Actions
-installer-welcome-install = Průvodce nainstaluje Context Actions { $ver } na tento počítač.
-installer-welcome-upgrade = Průvodce aktualizuje Context Actions z verze { $old } na { $ver }.
+installer-setup-title = Instalace Vellium Text Actions
+installer-uninstall-title = Odinstalovat Vellium Text Actions
+installer-welcome-install = Průvodce nainstaluje Vellium Text Actions { $ver } na tento počítač.
+installer-welcome-upgrade = Průvodce aktualizuje Vellium Text Actions z verze { $old } na { $ver }.
 installer-cta-install = Nainstalovat
 installer-cta-update = Aktualizovat
 installer-options-btn = Možnosti
@@ -223,12 +223,12 @@ installer-dir-label = Instalační složka
 installer-browse-btn = Změnit...
 installer-opt-desktop = Vytvořit zástupce na ploše
 installer-opt-start-menu = Vytvořit zástupce v nabídce Start
-installer-opt-autostart = Spustit Context Actions po přihlášení
+installer-opt-autostart = Spustit Vellium Text Actions po přihlášení
 installer-options-hint = Tato nastavení můžete kdykoli změnit v Nastavení aplikace.
-installer-disk-space = Context Actions vyžaduje přibližně { $mb } MB místa na disku.
-installer-installing-title = Instalace Context Actions...
-installer-updating-title = Aktualizace Context Actions...
-installer-uninstalling-title = Odstraňování Context Actions...
+installer-disk-space = Vellium Text Actions vyžaduje přibližně { $mb } MB místa na disku.
+installer-installing-title = Instalace Vellium Text Actions...
+installer-updating-title = Aktualizace Vellium Text Actions...
+installer-uninstalling-title = Odstraňování Vellium Text Actions...
 installer-stage-validate = Ověřování cílové složky...
 installer-stage-stop = Zavírání běžící instance aplikace...
 installer-stage-copy = Kopírování souborů aplikace...
@@ -236,17 +236,17 @@ installer-stage-shortcuts = Vytváření zástupců a registrace ve Windows...
 installer-stage-finalize = Dokončování instalace...
 installer-stage-remove-shortcuts = Odstraňování zástupců a registrace ve Windows...
 installer-stage-remove-files = Čištění souborů aplikace...
-installer-done-title = Context Actions je připraven
+installer-done-title = Vellium Text Actions je připraven
 installer-done-desc = Instalace je dokončena. Označte libovolný text a ihned použijte plovoucí panel.
 installer-close-btn = Zavřít
-installer-launch-btn = Spustit Context Actions
-installer-uninstall-heading = Odinstalovat Context Actions
-installer-uninstall-desc = Tímto odstraníte Context Actions { $ver } a zástupce z plochy a nabídky Start.
+installer-launch-btn = Spustit Vellium Text Actions
+installer-uninstall-heading = Odinstalovat Vellium Text Actions
+installer-uninstall-desc = Tímto odstraníte Vellium Text Actions { $ver } a zástupce z plochy a nabídky Start.
 installer-uninstall-data-label = Smazat také uložené předvolby a nastavení aplikace
-installer-uninstall-data-hint = Uloženo v HKCU\Software\Vellium\Context Actions Native. Ponechte je, pokud plánujete opětovnou instalaci.
+installer-uninstall-data-hint = Uloženo v HKCU\Software\Vellium\Vellium Text Actions. Ponechte je, pokud plánujete opětovnou instalaci.
 installer-cancel-btn = Zrušit
 installer-uninstall-btn = Odinstalovat
-installer-uninstalled-title = Context Actions byl odstraněn
+installer-uninstalled-title = Vellium Text Actions byl odstraněn
 installer-uninstalled-kept-desc = Aplikace byla odstraněna. Vaše nastavení bylo zachováno pro budoucí instalaci.
 installer-uninstalled-deleted-desc = Aplikace a všechna vaše lokální nastavení byla z tohoto počítače odstraněna.
 installer-failed-install-title = Instalace nebyla dokončena
@@ -254,7 +254,7 @@ installer-failed-uninstall-title = Odinstalace nebyla dokončena
 installer-copy-details-btn = Kopírovat podrobnosti
 installer-copied-btn = Zkopírováno
 installer-err-dir-access = Cílovou složku nelze vytvořit nebo do ní zapisovat. Vyberte jinou složku a zkuste to znovu.
-installer-err-copy-files = Soubory aplikace nelze zkopírovat. Zavřete běžící Context Actions a zkuste to znovu.
+installer-err-copy-files = Soubory aplikace nelze zkopírovat. Zavřete běžící Vellium Text Actions a zkuste to znovu.
 installer-err-shortcuts = Nelze aktualizovat zástupce nebo registraci Windows. Změny byly vráceny zpět.
 installer-err-remove-files = Soubory aplikace nelze odstranit. Soubor může být používán nebo byl přístup odepřen.
 installer-err-generic-install = Instalaci nelze dokončit kvůli systémové chybě.

@@ -1,7 +1,7 @@
-# Context Actions - Te Reo Māori (mi)
+# Vellium Text Actions - Te Reo Māori (mi)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Kua tū)
+tray-paused-tip = Vellium Text Actions (Kua tū)
 tray-settings = Ngā Tautuhinga
 tray-enabled = Kua whakahohea
 tray-about = Mō te Taupānga
@@ -14,7 +14,7 @@ toast-replace-failed = Kāore i taea te whakakapi, te tārua rānei i te kupu.
 toast-plain-copied = Kua tāruatia te kuputuhi māori ki te papatopenga.
 toast-plain-failed = Kāore i taea te tārua i te kuputuhi ki te papatopenga.
 toast-lang-preflight-failed = Kāore i taea te manatoko i te pōkai reo i tīpakohia. Ka mau tonu te reo o nāianei.
-toast-lang-restart-failed = Kāore i taea te tīmata anō aunoa i a Context Actions. Kua whakahokia te reo o mua.
+toast-lang-restart-failed = Kāore i taea te tīmata anō aunoa i a Vellium Text Actions. Kua whakahokia te reo o mua.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Tapahi
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } pū. · { $lines } rār.
 
 # Settings Window
-settings-window-title = Context Actions · Ngā Tautuhinga
+settings-window-title = Vellium Text Actions · Ngā Tautuhinga
 settings-section-toolbar = Pae utauta
 settings-section-appearance = Āhua
 settings-section-behavior = Whanonga
@@ -143,7 +143,7 @@ transform-base64-encode = Whakawaehere Base64
 transform-base64-decode = Wetewaehere Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Mō te Taupānga me te Ture
+about-window-title = Vellium Text Actions · Mō te Taupānga me te Ture
 about-heading = Mō te Taupānga me te Ture
 about-subtitle = Tuakiri umanga mana, hononga ture me te oati haumarutanga raraunga a Vellium Teknoloji Anonim Şirketi
 about-entity = Hinonga Ture
@@ -193,10 +193,10 @@ about-licenses-title = Ngā Raihana Pūtake Tuwhera Tuatoru
 about-licenses-subtitle = Ngā pūmanawa Rust tūturu me ngā pānui raihana i roto i tēnei taupānga
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Tāuta Context Actions
-installer-uninstall-title = Tango Context Actions
-installer-welcome-install = Ka tāutahia e te kaiwhakarite a Context Actions { $ver } ki tēnei rorohiko.
-installer-welcome-upgrade = Ka whakahōutia e te kaiwhakarite a Context Actions mai i te putanga { $old } ki te { $ver }.
+installer-setup-title = Tāuta Vellium Text Actions
+installer-uninstall-title = Tango Vellium Text Actions
+installer-welcome-install = Ka tāutahia e te kaiwhakarite a Vellium Text Actions { $ver } ki tēnei rorohiko.
+installer-welcome-upgrade = Ka whakahōutia e te kaiwhakarite a Vellium Text Actions mai i te putanga { $old } ki te { $ver }.
 installer-cta-install = Tāuta
 installer-cta-update = Whakahōu
 installer-options-btn = Kōwhiringa
@@ -207,12 +207,12 @@ installer-dir-label = Kōpaki tāuta
 installer-browse-btn = Huri...
 installer-opt-desktop = Hanga pokatata papamahi
 installer-opt-start-menu = Hanga pokatata tahua Tīmata
-installer-opt-autostart = Tīmata i a Context Actions ina takiuru ana
+installer-opt-autostart = Tīmata i a Vellium Text Actions ina takiuru ana
 installer-options-hint = Ka taea e koe te huri i ēnei manakohanga ā muri ake i ngā Tautuhinga o te taupānga.
-installer-disk-space = E hiahia ana a Context Actions ki te { $mb } MB o te wāhi kōpae.
-installer-installing-title = Kei te tāuta i a Context Actions...
-installer-updating-title = Kei te whakahōu i a Context Actions...
-installer-uninstalling-title = Kei te tango i a Context Actions...
+installer-disk-space = E hiahia ana a Vellium Text Actions ki te { $mb } MB o te wāhi kōpae.
+installer-installing-title = Kei te tāuta i a Vellium Text Actions...
+installer-updating-title = Kei te whakahōu i a Vellium Text Actions...
+installer-uninstalling-title = Kei te tango i a Vellium Text Actions...
 installer-stage-validate = Kei te manatoko i te kōpaki ūnga...
 installer-stage-stop = Kei te kati i te taupānga e rere ana...
 installer-stage-copy = Kei te tārua i ngā kōnae taupānga...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Kei te hanga pokatata me te rēhita Windows...
 installer-stage-finalize = Kei te whakaoti i te tāutanga...
 installer-stage-remove-shortcuts = Kei te tango i ngā pokatata me te rēhita Windows...
 installer-stage-remove-files = Kei te whakapai i ngā kōnae taupānga...
-installer-done-title = Kua reri a Context Actions
+installer-done-title = Kua reri a Vellium Text Actions
 installer-done-desc = Kua oti te tāutanga. Tīpakohia tētahi kuputuhi hei whakamahi tonu i te pae utauta.
 installer-close-btn = Kati
-installer-launch-btn = Whakarewa Context Actions
-installer-uninstall-heading = Tango Context Actions
-installer-uninstall-desc = Ka tangohia e tēnei a Context Actions { $ver } me ngā pokatata papamahi me te tahua Tīmata.
+installer-launch-btn = Whakarewa Vellium Text Actions
+installer-uninstall-heading = Tango Vellium Text Actions
+installer-uninstall-desc = Ka tangohia e tēnei a Vellium Text Actions { $ver } me ngā pokatata papamahi me te tahua Tīmata.
 installer-uninstall-data-label = Mukua hoki aku manakohanga me ngā tautuhinga kua tiakina
-installer-uninstall-data-hint = Kei HKCU\Software\Vellium\Context Actions Native. Puritia mēnā ka tāuta anō koe.
+installer-uninstall-data-hint = Kei HKCU\Software\Vellium\Vellium Text Actions. Puritia mēnā ka tāuta anō koe.
 installer-cancel-btn = Whakakore
 installer-uninstall-btn = Tango
-installer-uninstalled-title = Kua tangohia a Context Actions
+installer-uninstalled-title = Kua tangohia a Vellium Text Actions
 installer-uninstalled-kept-desc = Kua tangohia te taupānga. I puritia ō manakohanga mō te tāuta anō.
 installer-uninstalled-deleted-desc = Kua tangohia te taupānga me ō manakohanga paetata katoa i tēnei rorohiko.
 installer-failed-install-title = Kāore i oti te tāutanga
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Kāore i oti te tangohanga
 installer-copy-details-btn = Tārua taipitopito
 installer-copied-btn = Kua tāruatia
 installer-err-dir-access = Kāore i taea te hanga, te tuhi rānei ki te kōpaki ūnga. Kōwhiria he kōpaki kē.
-installer-err-copy-files = Kāore i taea te tārua i ngā kōnae. Katia a Context Actions mēnā e rere ana, ka ngana anō.
+installer-err-copy-files = Kāore i taea te tārua i ngā kōnae. Katia a Vellium Text Actions mēnā e rere ana, ka ngana anō.
 installer-err-shortcuts = Kāore i taea te whakahōu i ngā pokatata, te rēhita Windows rānei. Kua whakahokia ngā huringa.
 installer-err-remove-files = Kāore i taea te tango i ngā kōnae. Kei te whakamahia pea tētahi kōnae, kāore rānei he whakaaetanga.
 installer-err-generic-install = Kāore i taea te whakaoti i te tāutanga nā te hapa pūnaha.

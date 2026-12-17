@@ -1,7 +1,7 @@
-# Context Actions - Српски (sr)
+# Vellium Text Actions - Српски (sr)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Паузирано)
+tray-paused-tip = Vellium Text Actions (Паузирано)
 tray-settings = Подешавања
 tray-enabled = Омогућено
 tray-about = О апликацији
@@ -14,7 +14,7 @@ toast-replace-failed = Текст није могао да се замени н�
 toast-plain-copied = Обични текст је копиран у привремену меморију.
 toast-plain-failed = Текст није могао да се копира у привремену меморију.
 toast-lang-preflight-failed = Изабрани језички пакет није могао да се провери. Задржава се тренутни језик.
-toast-lang-restart-failed = Context Actions није могао аутоматски да се поново покрене. Враћен је претходни језик.
+toast-lang-restart-failed = Vellium Text Actions није могао аутоматски да се поново покрене. Враћен је претходни језик.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Исеци
@@ -63,7 +63,7 @@ panel-stats-radial =
     { $chars } зн · { $lines } р
 
 # Settings Window
-settings-window-title = Context Actions · Подешавања
+settings-window-title = Vellium Text Actions · Подешавања
 settings-section-toolbar = Трака са алаткама
 settings-section-appearance = Изглед
 settings-section-behavior = Понашање
@@ -158,7 +158,7 @@ transform-base64-encode = Кодирај Base64
 transform-base64-decode = Декодирај Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · О апликацији и правно
+about-window-title = Vellium Text Actions · О апликацији и правно
 about-heading = О апликацији и правне информације
 about-subtitle = Званични корпоративни идентитет, правне везе и посвећеност безбедности података компаније Vellium Teknoloji Anonim Şirketi
 about-entity = Правно лице
@@ -208,10 +208,10 @@ about-licenses-title = Лиценце отвореног кода трећих �
 about-licenses-subtitle = Стварне Rust зависности и обавештења о лиценцама коришћена у овој апликацији
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Инсталација Context Actions
-installer-uninstall-title = Деинсталација Context Actions
-installer-welcome-install = Инсталатер ће инсталирати Context Actions { $ver } на овај рачунар.
-installer-welcome-upgrade = Инсталатер ће ажурирати Context Actions са верзије { $old } на { $ver }.
+installer-setup-title = Инсталација Vellium Text Actions
+installer-uninstall-title = Деинсталација Vellium Text Actions
+installer-welcome-install = Инсталатер ће инсталирати Vellium Text Actions { $ver } на овај рачунар.
+installer-welcome-upgrade = Инсталатер ће ажурирати Vellium Text Actions са верзије { $old } на { $ver }.
 installer-cta-install = Инсталирај
 installer-cta-update = Ажурирај
 installer-options-btn = Опције
@@ -222,12 +222,12 @@ installer-dir-label = Фасцикла инсталације
 installer-browse-btn = Промени...
 installer-opt-desktop = Направи пречицу на радној површини
 installer-opt-start-menu = Направи пречицу у менију Старт
-installer-opt-autostart = Покрени Context Actions при пријављивању
+installer-opt-autostart = Покрени Vellium Text Actions при пријављивању
 installer-options-hint = Ове поставке можете касније променити у Подешавањима апликације.
-installer-disk-space = Context Actions захтева око { $mb } MB простора на диску.
-installer-installing-title = Инсталирање Context Actions...
-installer-updating-title = Ажурирање Context Actions...
-installer-uninstalling-title = Уклањање Context Actions...
+installer-disk-space = Vellium Text Actions захтева око { $mb } MB простора на диску.
+installer-installing-title = Инсталирање Vellium Text Actions...
+installer-updating-title = Ажурирање Vellium Text Actions...
+installer-uninstalling-title = Уклањање Vellium Text Actions...
 installer-stage-validate = Провера одредишне фасцикле...
 installer-stage-stop = Затварање покренуте инстанце апликације...
 installer-stage-copy = Копирање датотека апликације...
@@ -235,17 +235,17 @@ installer-stage-shortcuts = Креирање пречица и Windows реги�
 installer-stage-finalize = Завршавање инсталације...
 installer-stage-remove-shortcuts = Уклањање пречица и Windows регистрације...
 installer-stage-remove-files = Чишћење датотека апликације...
-installer-done-title = Context Actions је спреман
+installer-done-title = Vellium Text Actions је спреман
 installer-done-desc = Инсталација је завршена. Означите било који текст да одмах користите плутајућу траку.
 installer-close-btn = Затвори
-installer-launch-btn = Покрени Context Actions
-installer-uninstall-heading = Деинсталација Context Actions
-installer-uninstall-desc = Ово ће уклонити Context Actions { $ver } и пречице са радне површине и менија Старт.
+installer-launch-btn = Покрени Vellium Text Actions
+installer-uninstall-heading = Деинсталација Vellium Text Actions
+installer-uninstall-desc = Ово ће уклонити Vellium Text Actions { $ver } и пречице са радне површине и менија Старт.
 installer-uninstall-data-label = Обриши и сачуване поставке и подешавања апликације
-installer-uninstall-data-hint = Сачувано у HKCU\Software\Vellium\Context Actions Native. Задржите их за каснију инсталацију.
+installer-uninstall-data-hint = Сачувано у HKCU\Software\Vellium\Vellium Text Actions. Задржите их за каснију инсталацију.
 installer-cancel-btn = Откажи
 installer-uninstall-btn = Деинсталирај
-installer-uninstalled-title = Context Actions је уклоњен
+installer-uninstalled-title = Vellium Text Actions је уклоњен
 installer-uninstalled-kept-desc = Апликација је уклоњена. Ваша подешавања су сачувана за будућу инсталацију.
 installer-uninstalled-deleted-desc = Апликација и сва локална подешавања уклоњени су са овог рачунара.
 installer-failed-install-title = Инсталација није довршена
@@ -253,7 +253,7 @@ installer-failed-uninstall-title = Деинсталација није довр�
 installer-copy-details-btn = Копирај детаље
 installer-copied-btn = Копирано
 installer-err-dir-access = Одредишна фасцикла не може да се креира или запише. Изаберите другу фасциклу и покушајте поново.
-installer-err-copy-files = Датотеке апликације не могу да се копирају. Затворите Context Actions ако ради и покушајте поново.
+installer-err-copy-files = Датотеке апликације не могу да се копирају. Затворите Vellium Text Actions ако ради и покушајте поново.
 installer-err-shortcuts = Пречице или Windows регистрација не могу да се ажурирају. Измене су поништене.
 installer-err-remove-files = Датотеке апликације не могу да се уклоне. Датотека је можда у употреби или је приступ одбијен.
 installer-err-generic-install = Инсталација није могла да се доврши због системске грешке.

@@ -69,7 +69,7 @@ const REFRESH: u32 = WM_APP + 1;
 const ACTIVATE_EXISTING: u32 = WM_APP + 2;
 pub(crate) const REQUEST_RESTART: u32 = WM_APP + 15;
 const MAX_AGE: Duration = Duration::from_millis(650);
-const INSTANCE_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.ContextActions.SingleInstance");
+const INSTANCE_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.TextActions.SingleInstance");
 const RESTORED_SEQ_VALID: u64 = 1 << 32;
 static LAST_RESTORED_CLIPBOARD_SEQ: AtomicU64 = AtomicU64::new(0);
 static CLIPBOARD_WRITE_GEN: AtomicU64 = AtomicU64::new(0);
@@ -324,7 +324,7 @@ fn signal_existing_instance(background: bool) {
     }
     // SAFETY: Finds only our own existing toolbar window and asks it to foreground Settings.
     unsafe {
-        if let Ok(existing) = FindWindowW(w!("ContextActionsNativeToolbar"), None)
+        if let Ok(existing) = FindWindowW(w!("VelliumTextActionsToolbar"), None)
             && !existing.is_invalid()
         {
             let mut pid = 0_u32;
@@ -599,7 +599,7 @@ fn main() -> windows::core::Result<()> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let instance = HINSTANCE(GetModuleHandleW(None)?.0);
-        let class = w!("ContextActionsNativeToolbar");
+        let class = w!("VelliumTextActionsToolbar");
         let definition = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(window_proc),
@@ -616,7 +616,7 @@ fn main() -> windows::core::Result<()> {
         let popup = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP,
             class,
-            w!("Context Actions"),
+            w!("Vellium Text Actions"),
             WS_POPUP,
             0,
             0,
@@ -724,7 +724,7 @@ fn main() -> windows::core::Result<()> {
         });
         if !relaunched {
             let _ = menu::save_language_preference(&plan.prev_pref);
-            let title = menu::wide("Context Actions");
+            let title = menu::wide("Vellium Text Actions");
             let body = menu::wide(&i18n::t("toast-lang-restart-failed"));
             // SAFETY: Displays a standard Win32 notice only if controlled relaunch fails.
             unsafe {
@@ -2148,7 +2148,7 @@ mod click_tests {
 
     #[test]
     fn single_instance_mutex_blocks_duplicate_acquisition_until_dropped() {
-        let name = w!("Local\\Vellium.ContextActions.UnitTest.SingleInstance");
+        let name = w!("Local\\Vellium.TextActions.UnitTest.SingleInstance");
         let first = acquire_single_instance(name);
         assert!(first.is_some());
         assert!(acquire_single_instance(name).is_none());

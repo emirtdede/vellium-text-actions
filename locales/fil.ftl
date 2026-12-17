@@ -1,7 +1,7 @@
-# Context Actions - Filipino (fil)
+# Vellium Text Actions - Filipino (fil)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Naka-pause)
+tray-paused-tip = Vellium Text Actions (Naka-pause)
 tray-settings = Mga Setting
 tray-enabled = Naka-enable
 tray-about = Tungkol
@@ -14,7 +14,7 @@ toast-replace-failed = Hindi mapalitan o makopya ang teksto.
 toast-plain-copied = Nakopya ang simpleng teksto sa clipboard.
 toast-plain-failed = Hindi makopya ang teksto sa clipboard.
 toast-lang-preflight-failed = Hindi ma-verify ang napiling language pack. Pananatilihin ang kasalukuyang wika.
-toast-lang-restart-failed = Hindi awtomatikong mai-restart ang Context Actions. Ibinalik ang dating wika.
+toast-lang-restart-failed = Hindi awtomatikong mai-restart ang Vellium Text Actions. Ibinalik ang dating wika.
 
 # Toolbar & Radial Wheel Actions
 action-cut = I-cut
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } tk · { $lines } ln
 
 # Settings Window
-settings-window-title = Context Actions · Mga Setting
+settings-window-title = Vellium Text Actions · Mga Setting
 settings-section-toolbar = Bar ng mga tool
 settings-section-appearance = Hitsura
 settings-section-behavior = Gawi
@@ -143,7 +143,7 @@ transform-base64-encode = I-encode sa Base64
 transform-base64-decode = I-decode mula sa Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Tungkol at Legal
+about-window-title = Vellium Text Actions · Tungkol at Legal
 about-heading = Tungkol at Legal
 about-subtitle = Opisyal na pagkakakilanlan ng kumpanya, mga legal na link, at pangako sa seguridad ng datos ng Vellium Teknoloji Anonim Şirketi
 about-entity = Legal na Entidad
@@ -193,10 +193,10 @@ about-licenses-title = Mga Open Source License ng Third-Party
 about-licenses-subtitle = Mga aktwal na dependency sa Rust at paunawa sa lisensya ng app na ito
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Pag-install ng Context Actions
-installer-uninstall-title = I-uninstall ang Context Actions
-installer-welcome-install = I-install ng Setup ang Context Actions { $ver } sa computer na ito.
-installer-welcome-upgrade = Ia-update ng Setup ang Context Actions mula bersyon { $old } patungong { $ver }.
+installer-setup-title = Pag-install ng Vellium Text Actions
+installer-uninstall-title = I-uninstall ang Vellium Text Actions
+installer-welcome-install = I-install ng Setup ang Vellium Text Actions { $ver } sa computer na ito.
+installer-welcome-upgrade = Ia-update ng Setup ang Vellium Text Actions mula bersyon { $old } patungong { $ver }.
 installer-cta-install = I-install
 installer-cta-update = I-update
 installer-options-btn = Mga Opsyon
@@ -207,12 +207,12 @@ installer-dir-label = Folder ng pag-install
 installer-browse-btn = Palitan...
 installer-opt-desktop = Gumawa ng shortcut sa desktop
 installer-opt-start-menu = Gumawa ng shortcut sa Start menu
-installer-opt-autostart = Simulan ang Context Actions kapag nag-sign in
+installer-opt-autostart = Simulan ang Vellium Text Actions kapag nag-sign in
 installer-options-hint = Maaari mong baguhin ang mga ito sa Mga Setting sa loob ng app.
-installer-disk-space = Nangangailangan ang Context Actions ng halos { $mb } MB na espasyo.
-installer-installing-title = Ini-install ang Context Actions...
-installer-updating-title = Ina-update ang Context Actions...
-installer-uninstalling-title = Tinatanggal ang Context Actions...
+installer-disk-space = Nangangailangan ang Vellium Text Actions ng halos { $mb } MB na espasyo.
+installer-installing-title = Ini-install ang Vellium Text Actions...
+installer-updating-title = Ina-update ang Vellium Text Actions...
+installer-uninstalling-title = Tinatanggal ang Vellium Text Actions...
 installer-stage-validate = Sinusuri ang patutunguhang folder...
 installer-stage-stop = Isinasara ang tumatakbong app...
 installer-stage-copy = Kinokopya ang mga file ng app...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Gumagawa ng mga shortcut at Windows registration...
 installer-stage-finalize = Tinatapos ang pag-install...
 installer-stage-remove-shortcuts = Tinatanggal ang mga shortcut at Windows registration...
 installer-stage-remove-files = Nililinis ang mga file ng app...
-installer-done-title = Handa na ang Context Actions
+installer-done-title = Handa na ang Vellium Text Actions
 installer-done-desc = Tapos na ang pag-install. Pumili ng anumang teksto para magamit agad ang floating toolbar.
 installer-close-btn = Isara
-installer-launch-btn = Buksan ang Context Actions
-installer-uninstall-heading = I-uninstall ang Context Actions
-installer-uninstall-desc = Tatanggalin nito ang Context Actions { $ver } at mga shortcut sa desktop at Start menu.
+installer-launch-btn = Buksan ang Vellium Text Actions
+installer-uninstall-heading = I-uninstall ang Vellium Text Actions
+installer-uninstall-desc = Tatanggalin nito ang Vellium Text Actions { $ver } at mga shortcut sa desktop at Start menu.
 installer-uninstall-data-label = Burahin din ang aking mga naka-save na kagustuhan at setting
-installer-uninstall-data-hint = Nakaimbak sa HKCU\Software\Vellium\Context Actions Native. Panatilihin kung muling mag-i-install.
+installer-uninstall-data-hint = Nakaimbak sa HKCU\Software\Vellium\Vellium Text Actions. Panatilihin kung muling mag-i-install.
 installer-cancel-btn = Kanselahin
 installer-uninstall-btn = I-uninstall
-installer-uninstalled-title = Natanggal na ang Context Actions
+installer-uninstalled-title = Natanggal na ang Vellium Text Actions
 installer-uninstalled-kept-desc = Natanggal na ang app. Napanatili ang iyong mga kagustuhan para sa muling pag-install.
 installer-uninstalled-deleted-desc = Natanggal na ang app at lahat ng lokal mong kagustuhan sa computer na ito.
 installer-failed-install-title = Hindi nakumpleto ang pag-install
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Hindi nakumpleto ang pag-uninstall
 installer-copy-details-btn = Kopyahin ang detalye
 installer-copied-btn = Nakopya
 installer-err-dir-access = Hindi makagawa o makasulat sa napiling folder. Pumili ng ibang folder at subukan muli.
-installer-err-copy-files = Hindi makopya ang mga file ng app. Isara ang Context Actions kung bukas at subukan muli.
+installer-err-copy-files = Hindi makopya ang mga file ng app. Isara ang Vellium Text Actions kung bukas at subukan muli.
 installer-err-shortcuts = Hindi ma-update ang mga shortcut o Windows registration. Ibinalik ang mga pagbabago.
 installer-err-remove-files = Hindi matanggal ang mga file. Maaaring ginagamit ang file o walang pahintulot.
 installer-err-generic-install = Hindi nakumpleto ang pag-install dahil sa error ng system.

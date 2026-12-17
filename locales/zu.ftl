@@ -1,7 +1,7 @@
-# Context Actions - isiZulu (zu)
+# Vellium Text Actions - isiZulu (zu)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (Kumisiwe)
+tray-paused-tip = Vellium Text Actions (Kumisiwe)
 tray-settings = Izilungiselelo
 tray-enabled = Kunikiwe amandla
 tray-about = Mayelana
@@ -14,7 +14,7 @@ toast-replace-failed = Umbhalo awukwazanga ukushintshwa noma ukukopishwa.
 toast-plain-copied = Umbhalo ongahlotshisiwe ukopishelwe ebhodini lokunameka.
 toast-plain-failed = Akukwazanga ukukopisha umbhalo ebhodini lokunameka.
 toast-lang-preflight-failed = Iphakheji yolimi olukhethiwe ayikwazanga ukuqinisekiswa. Kugcinwa ulimi lwamanje.
-toast-lang-restart-failed = I-Context Actions ayikwazanga ukuqala kabusha ngokuzenzakalelayo. Ulimi lwangaphambili lubuyisiwe.
+toast-lang-restart-failed = I-Vellium Text Actions ayikwazanga ukuqala kabusha ngokuzenzakalelayo. Ulimi lwangaphambili lubuyisiwe.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Sika
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } iznh · { $lines } img
 
 # Settings Window
-settings-window-title = Context Actions · Izilungiselelo
+settings-window-title = Vellium Text Actions · Izilungiselelo
 settings-section-toolbar = Ibha yamathuluzi
 settings-section-appearance = Ukubukeka
 settings-section-behavior = Ukuziphatha
@@ -143,7 +143,7 @@ transform-base64-encode = Faka ikhodi ye-Base64
 transform-base64-decode = Khipha ikhodi ye-Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Mayelana Nezomthetho
+about-window-title = Vellium Text Actions · Mayelana Nezomthetho
 about-heading = Mayelana Nolwazi Lwezomthetho
 about-subtitle = Ubunikazi benkampani obusemthethweni, izixhumanisi zomthetho nesibopho sokuphepha kwedatha sakwa-Vellium Teknoloji Anonim Şirketi
 about-entity = Inhlangano Esemthethweni
@@ -193,10 +193,10 @@ about-licenses-title = Amalayisense Omthombo Ovulekile Wabangaphandle
 about-licenses-subtitle = Okuncike kwangempela kwe-Rust nezaziso zamalayisense ezisetshenziswe kulolu hlelo
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Ukufakwa kwe-Context Actions
-installer-uninstall-title = Khipha i-Context Actions
-installer-welcome-install = Uhlelo lokufaka luzofaka i-Context Actions { $ver } kule khompyutha.
-installer-welcome-upgrade = Uhlelo lokufaka luzobuyekeza i-Context Actions ukusuka ku-{ $old } kuya ku-{ $ver }.
+installer-setup-title = Ukufakwa kwe-Vellium Text Actions
+installer-uninstall-title = Khipha i-Vellium Text Actions
+installer-welcome-install = Uhlelo lokufaka luzofaka i-Vellium Text Actions { $ver } kule khompyutha.
+installer-welcome-upgrade = Uhlelo lokufaka luzobuyekeza i-Vellium Text Actions ukusuka ku-{ $old } kuya ku-{ $ver }.
 installer-cta-install = Faka
 installer-cta-update = Buyekeza
 installer-options-btn = Izinketho
@@ -207,12 +207,12 @@ installer-dir-label = Ifolda yokufaka
 installer-browse-btn = Shintsha...
 installer-opt-desktop = Dala isinqamuleli sedeskithophu
 installer-opt-start-menu = Dala isinqamuleli semenyu ye-Start
-installer-opt-autostart = Qala i-Context Actions uma ngingena
+installer-opt-autostart = Qala i-Vellium Text Actions uma ngingena
 installer-options-hint = Ungashintsha lezi zinketho kamuva kuzilungiselelo zohlelo.
-installer-disk-space = I-Context Actions idinga cishe u-{ $mb } MB wesikhala sediski.
-installer-installing-title = Ifaka i-Context Actions...
-installer-updating-title = Ibuyekeza i-Context Actions...
-installer-uninstalling-title = Ikhipha i-Context Actions...
+installer-disk-space = I-Vellium Text Actions idinga cishe u-{ $mb } MB wesikhala sediski.
+installer-installing-title = Ifaka i-Vellium Text Actions...
+installer-updating-title = Ibuyekeza i-Vellium Text Actions...
+installer-uninstalling-title = Ikhipha i-Vellium Text Actions...
 installer-stage-validate = Iqinisekisa ifolda okuyiwa kuyo...
 installer-stage-stop = Ivala uhlelo olusebenzayo...
 installer-stage-copy = Ikopisha amafayela ohlelo...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Idala izinqamuleli nokubhaliswa kwe-Windows...
 installer-stage-finalize = Iqedela ukufakwa...
 installer-stage-remove-shortcuts = Isusa izinqamuleli nokubhaliswa kwe-Windows...
 installer-stage-remove-files = Ihlanza amafayela ohlelo...
-installer-done-title = I-Context Actions isilungele
+installer-done-title = I-Vellium Text Actions isilungele
 installer-done-desc = Ukufakwa kuqediwe. Khetha noma yimuphi umbhalo ukuze usebenzise ibha yamathuluzi ngokushesha.
 installer-close-btn = Vala
-installer-launch-btn = Vula i-Context Actions
-installer-uninstall-heading = Khipha i-Context Actions
-installer-uninstall-desc = Lokhu kuzosusa i-Context Actions { $ver } nezinqamuleli zedeskithophu nemenyu ye-Start.
+installer-launch-btn = Vula i-Vellium Text Actions
+installer-uninstall-heading = Khipha i-Vellium Text Actions
+installer-uninstall-desc = Lokhu kuzosusa i-Vellium Text Actions { $ver } nezinqamuleli zedeskithophu nemenyu ye-Start.
 installer-uninstall-data-label = Susa nezinketho zami nezilungiselelo zohlelo ezigciniwe
-installer-uninstall-data-hint = Kugcinwe ku-HKCU\Software\Vellium\Context Actions Native. Kugcine uma uzofaka kabusha.
+installer-uninstall-data-hint = Kugcinwe ku-HKCU\Software\Vellium\Vellium Text Actions. Kugcine uma uzofaka kabusha.
 installer-cancel-btn = Khansela
 installer-uninstall-btn = Khipha
-installer-uninstalled-title = I-Context Actions ikhishiwe
+installer-uninstalled-title = I-Vellium Text Actions ikhishiwe
 installer-uninstalled-kept-desc = Uhlelo lukhishiwe. Izinketho zakho zigciniwe ukufakwa kwesikhathi esizayo.
 installer-uninstalled-deleted-desc = Uhlelo nazo zonke izinketho zakho zendawo zisusiwe kule khompyutha.
 installer-failed-install-title = Ukufakwa akuqedwanga
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Ukukhipha akuqedwanga
 installer-copy-details-btn = Kopisha imininingwane
 installer-copied-btn = Kukopishiwe
 installer-err-dir-access = Akukwazanga ukudala noma ukubhala kufolda okuyiwa kuyo. Khetha enye ifolda bese uzama futhi.
-installer-err-copy-files = Akukwazanga ukukopisha amafayela ohlelo. Vala i-Context Actions uma isebenza bese uzama futhi.
+installer-err-copy-files = Akukwazanga ukukopisha amafayela ohlelo. Vala i-Vellium Text Actions uma isebenza bese uzama futhi.
 installer-err-shortcuts = Akukwazanga ukubuyekeza izinqamuleli noma ukubhaliswa kwe-Windows. Izinguquko zibuyisiwe.
 installer-err-remove-files = Akukwazanga ukususa amafayela ohlelo. Ifayela lingase lisetshenziswe noma imvume inqatshiwe.
 installer-err-generic-install = Ukufakwa akukwazanga ukuqedwa ngenxa yephutha lesistimu.

@@ -1,7 +1,7 @@
-# Context Actions - Kreyòl ayisyen (ht)
+# Vellium Text Actions - Kreyòl ayisyen (ht)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (An poz)
+tray-paused-tip = Vellium Text Actions (An poz)
 tray-settings = Paramèt
 tray-enabled = Aktive
 tray-about = Konsènan
@@ -14,7 +14,7 @@ toast-replace-failed = Pa t kapab ranplase ni kopye tèks la.
 toast-plain-copied = Tèks senp kopye nan prèspapye a.
 toast-plain-failed = Pa t kapab kopye tèks la nan prèspapye a.
 toast-lang-preflight-failed = Pa t kapab verifye pake lang chwazi a. Lang aktyèl la rete.
-toast-lang-restart-failed = Pa t kapab redemare Context Actions otomatikman. Lang anvan an retabli.
+toast-lang-restart-failed = Pa t kapab redemare Vellium Text Actions otomatikman. Lang anvan an retabli.
 
 # Toolbar & Radial Wheel Actions
 action-cut = Koupe
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } kar · { $lines } liy
 
 # Settings Window
-settings-window-title = Context Actions · Paramèt
+settings-window-title = Vellium Text Actions · Paramèt
 settings-section-toolbar = Ba zouti
 settings-section-appearance = Aparans
 settings-section-behavior = Konpòtman
@@ -143,7 +143,7 @@ transform-base64-encode = Kode Base64
 transform-base64-decode = Dekode Base64
 
 # About & Legal Dialog
-about-window-title = Context Actions · Konsènan ak Legal
+about-window-title = Vellium Text Actions · Konsènan ak Legal
 about-heading = Konsènan ak Enfòmasyon Legal
 about-subtitle = Idantite ofisyèl antrepriz la, lyen legal yo ak angajman sekirite done Vellium Teknoloji Anonim Şirketi
 about-entity = Antite Legal
@@ -193,10 +193,10 @@ about-licenses-title = Lisans Kòd Ouvè Twazyèm Pati
 about-licenses-subtitle = Depandans reyèl Rust ak avi lisans yo itilize nan aplikasyon sa a
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Enstalasyon Context Actions
-installer-uninstall-title = Dezenstale Context Actions
-installer-welcome-install = Enstalatè a pral enstale Context Actions { $ver } sou òdinatè sa a.
-installer-welcome-upgrade = Enstalatè a pral mete ajou Context Actions soti nan vèsyon { $old } pou { $ver }.
+installer-setup-title = Enstalasyon Vellium Text Actions
+installer-uninstall-title = Dezenstale Vellium Text Actions
+installer-welcome-install = Enstalatè a pral enstale Vellium Text Actions { $ver } sou òdinatè sa a.
+installer-welcome-upgrade = Enstalatè a pral mete ajou Vellium Text Actions soti nan vèsyon { $old } pou { $ver }.
 installer-cta-install = Enstale
 installer-cta-update = Mete ajou
 installer-options-btn = Opsyon
@@ -207,12 +207,12 @@ installer-dir-label = Dosye enstalasyon
 installer-browse-btn = Chanje...
 installer-opt-desktop = Kreye rakousi sou biwo a
 installer-opt-start-menu = Kreye rakousi nan meni Demare
-installer-opt-autostart = Demare Context Actions lè m konekte
+installer-opt-autostart = Demare Vellium Text Actions lè m konekte
 installer-options-hint = Ou ka chanje preferans sa yo pita nan Paramèt aplikasyon an.
-installer-disk-space = Context Actions bezwen anviwon { $mb } MB espas sou disk.
-installer-installing-title = Ap enstale Context Actions...
-installer-updating-title = Ap mete ajou Context Actions...
-installer-uninstalling-title = Ap retire Context Actions...
+installer-disk-space = Vellium Text Actions bezwen anviwon { $mb } MB espas sou disk.
+installer-installing-title = Ap enstale Vellium Text Actions...
+installer-updating-title = Ap mete ajou Vellium Text Actions...
+installer-uninstalling-title = Ap retire Vellium Text Actions...
 installer-stage-validate = Ap verifye dosye destinasyon an...
 installer-stage-stop = Ap fèmen aplikasyon k ap kouri a...
 installer-stage-copy = Ap kopye fichye aplikasyon an...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = Ap kreye rakousi ak anrejistreman Windows...
 installer-stage-finalize = Ap fini enstalasyon an...
 installer-stage-remove-shortcuts = Ap retire rakousi ak anrejistreman Windows...
 installer-stage-remove-files = Ap netwaye fichye aplikasyon an...
-installer-done-title = Context Actions pare
+installer-done-title = Vellium Text Actions pare
 installer-done-desc = Enstalasyon an fini. Chwazi nenpòt tèks pou itilize ba zouti flotan an touswit.
 installer-close-btn = Fèmen
-installer-launch-btn = Ouvri Context Actions
-installer-uninstall-heading = Dezenstale Context Actions
-installer-uninstall-desc = Sa pral retire Context Actions { $ver } ak rakousi sou biwo a ak meni Demare.
+installer-launch-btn = Ouvri Vellium Text Actions
+installer-uninstall-heading = Dezenstale Vellium Text Actions
+installer-uninstall-desc = Sa pral retire Vellium Text Actions { $ver } ak rakousi sou biwo a ak meni Demare.
 installer-uninstall-data-label = Efase tou preferans ak paramèt mwen anrejistre yo
-installer-uninstall-data-hint = Anrejistre nan HKCU\Software\Vellium\Context Actions Native. Kenbe yo si w ap reenstale.
+installer-uninstall-data-hint = Anrejistre nan HKCU\Software\Vellium\Vellium Text Actions. Kenbe yo si w ap reenstale.
 installer-cancel-btn = Anile
 installer-uninstall-btn = Dezenstale
-installer-uninstalled-title = Context Actions te retire
+installer-uninstalled-title = Vellium Text Actions te retire
 installer-uninstalled-kept-desc = Aplikasyon an te retire. Preferans ou yo konsève pou yon reenstalasyon pita.
 installer-uninstalled-deleted-desc = Aplikasyon an ak tout preferans lokal ou yo te retire sou òdinatè sa a.
 installer-failed-install-title = Enstalasyon an pa fini
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = Dezenstalasyon an pa fini
 installer-copy-details-btn = Kopye detay yo
 installer-copied-btn = Kopye
 installer-err-dir-access = Pa t kapab kreye ni ekri nan dosye destinasyon an. Chwazi yon lòt dosye epi eseye ankò.
-installer-err-copy-files = Pa t kapab kopye fichye aplikasyon yo. Fèmen Context Actions si l ap kouri epi eseye ankò.
+installer-err-copy-files = Pa t kapab kopye fichye aplikasyon yo. Fèmen Vellium Text Actions si l ap kouri epi eseye ankò.
 installer-err-shortcuts = Pa t kapab mete ajou rakousi oswa anrejistreman Windows. Chanjman yo anile.
 installer-err-remove-files = Pa t kapab retire fichye yo. Yon fichye ka an itilizasyon oswa aksè refize.
 installer-err-generic-install = Enstalasyon an pa t kapab fini akoz yon erè sistèm.

@@ -1,7 +1,7 @@
-# Context Actions - मराठी (mr)
+# Vellium Text Actions - मराठी (mr)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (थांबवलेले)
+tray-paused-tip = Vellium Text Actions (थांबवलेले)
 tray-settings = सेटिंग्ज
 tray-enabled = सक्षम
 tray-about = माहिती
@@ -14,7 +14,7 @@ toast-replace-failed = मजकूर बदलता किंवा कॉप
 toast-plain-copied = साधा मजकूर क्लिपबोर्डवर कॉपी झाला.
 toast-plain-failed = मजकूर क्लिपबोर्डवर कॉपी करता आला नाही.
 toast-lang-preflight-failed = निवडलेले भाषा पॅक पडताळता आले नाही. सध्याची भाषा कायम राहील.
-toast-lang-restart-failed = Context Actions आपोआप रीस्टार्ट होऊ शकले नाही. मागील भाषा पुनर्संचयित केली.
+toast-lang-restart-failed = Vellium Text Actions आपोआप रीस्टार्ट होऊ शकले नाही. मागील भाषा पुनर्संचयित केली.
 
 # Toolbar & Radial Wheel Actions
 action-cut = कट
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } अ · { $lines } ओ
 
 # Settings Window
-settings-window-title = Context Actions · सेटिंग्ज
+settings-window-title = Vellium Text Actions · सेटिंग्ज
 settings-section-toolbar = टूलबार
 settings-section-appearance = स्वरूप
 settings-section-behavior = वर्तन
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 एन्कोड
 transform-base64-decode = Base64 डीकोड
 
 # About & Legal Dialog
-about-window-title = Context Actions · माहिती आणि कायदेशीर
+about-window-title = Vellium Text Actions · माहिती आणि कायदेशीर
 about-heading = माहिती आणि कायदेशीर तपशील
 about-subtitle = Vellium Teknoloji Anonim Şirketi ची अधिकृत कंपनी ओळख, कायदेशीर दुवे आणि डेटा सुरक्षा वचनबद्धता
 about-entity = कायदेशीर संस्था
@@ -193,10 +193,10 @@ about-licenses-title = तृतीय-पक्ष मुक्त स्रो
 about-licenses-subtitle = या अ‍ॅपमध्ये वापरलेल्या वास्तविक Rust अवलंबित्वे आणि परवाना सूचना
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions सेटअप
-installer-uninstall-title = Context Actions अनइंस्टॉल
-installer-welcome-install = सेटअप या संगणकावर Context Actions { $ver } इंस्टॉल करेल.
-installer-welcome-upgrade = सेटअप Context Actions आवृत्ती { $old } वरून { $ver } वर अपडेट करेल.
+installer-setup-title = Vellium Text Actions सेटअप
+installer-uninstall-title = Vellium Text Actions अनइंस्टॉल
+installer-welcome-install = सेटअप या संगणकावर Vellium Text Actions { $ver } इंस्टॉल करेल.
+installer-welcome-upgrade = सेटअप Vellium Text Actions आवृत्ती { $old } वरून { $ver } वर अपडेट करेल.
 installer-cta-install = इंस्टॉल करा
 installer-cta-update = अपडेट करा
 installer-options-btn = पर्याय
@@ -207,12 +207,12 @@ installer-dir-label = इंस्टॉल फोल्डर
 installer-browse-btn = बदला...
 installer-opt-desktop = डेस्कटॉप शॉर्टकट तयार करा
 installer-opt-start-menu = Start मेनू शॉर्टकट तयार करा
-installer-opt-autostart = साइन इन करताना Context Actions सुरू करा
+installer-opt-autostart = साइन इन करताना Vellium Text Actions सुरू करा
 installer-options-hint = तुम्ही हे प्राधान्य नंतर अ‍ॅपच्या सेटिंग्जमध्ये बदलू शकता.
-installer-disk-space = Context Actions साठी सुमारे { $mb } MB डिस्क जागा आवश्यक आहे.
-installer-installing-title = Context Actions इंस्टॉल होत आहे...
-installer-updating-title = Context Actions अपडेट होत आहे...
-installer-uninstalling-title = Context Actions काढले जात आहे...
+installer-disk-space = Vellium Text Actions साठी सुमारे { $mb } MB डिस्क जागा आवश्यक आहे.
+installer-installing-title = Vellium Text Actions इंस्टॉल होत आहे...
+installer-updating-title = Vellium Text Actions अपडेट होत आहे...
+installer-uninstalling-title = Vellium Text Actions काढले जात आहे...
 installer-stage-validate = लक्ष्य फोल्डर तपासत आहे...
 installer-stage-stop = चालू असलेले अ‍ॅप बंद करत आहे...
 installer-stage-copy = अ‍ॅप फायली कॉपी करत आहे...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = शॉर्टकट आणि Windows नोंद
 installer-stage-finalize = इंस्टॉलेशन पूर्ण करत आहे...
 installer-stage-remove-shortcuts = शॉर्टकट आणि Windows नोंदणी काढत आहे...
 installer-stage-remove-files = अ‍ॅप फायली स्वच्छ करत आहे...
-installer-done-title = Context Actions तयार आहे
+installer-done-title = Vellium Text Actions तयार आहे
 installer-done-desc = इंस्टॉलेशन पूर्ण झाले. फ्लोटिंग टूलबार त्वरित वापरण्यासाठी कोणताही मजकूर निवडा.
 installer-close-btn = बंद करा
-installer-launch-btn = Context Actions उघडा
-installer-uninstall-heading = Context Actions अनइंस्टॉल
-installer-uninstall-desc = हे Context Actions { $ver } तसेच डेस्कटॉप आणि Start मेनू शॉर्टकट काढून टाकेल.
+installer-launch-btn = Vellium Text Actions उघडा
+installer-uninstall-heading = Vellium Text Actions अनइंस्टॉल
+installer-uninstall-desc = हे Vellium Text Actions { $ver } तसेच डेस्कटॉप आणि Start मेनू शॉर्टकट काढून टाकेल.
 installer-uninstall-data-label = जतन केलेले प्राधान्य आणि अ‍ॅप सेटिंग्ज देखील हटवा
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native मध्ये जतन केलेले. पुन्हा इंस्टॉल करायचे असल्यास ठेवा.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions मध्ये जतन केलेले. पुन्हा इंस्टॉल करायचे असल्यास ठेवा.
 installer-cancel-btn = रद्द करा
 installer-uninstall-btn = अनइंस्टॉल
-installer-uninstalled-title = Context Actions काढले गेले
+installer-uninstalled-title = Vellium Text Actions काढले गेले
 installer-uninstalled-kept-desc = अ‍ॅप काढले गेले. भविष्यातील इंस्टॉलेशनसाठी तुमचे प्राधान्य जतन ठेवले आहेत.
 installer-uninstalled-deleted-desc = अ‍ॅप आणि सर्व स्थानिक प्राधान्य या संगणकावरून काढून टाकले गेले.
 installer-failed-install-title = इंस्टॉलेशन पूर्ण झाले नाही
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = अनइंस्टॉल पूर्ण �
 installer-copy-details-btn = तपशील कॉपी करा
 installer-copied-btn = कॉपी केले
 installer-err-dir-access = लक्ष्य फोल्डर तयार करता किंवा लिहिता आले नाही. दुसरा फोल्डर निवडा आणि पुन्हा प्रयत्न करा.
-installer-err-copy-files = अ‍ॅप फायली कॉपी करता आल्या नाहीत. Context Actions चालू असल्यास बंद करून पुन्हा प्रयत्न करा.
+installer-err-copy-files = अ‍ॅप फायली कॉपी करता आल्या नाहीत. Vellium Text Actions चालू असल्यास बंद करून पुन्हा प्रयत्न करा.
 installer-err-shortcuts = शॉर्टकट किंवा Windows नोंदणी अपडेट करता आली नाही. बदल मागे घेतले गेले.
 installer-err-remove-files = अ‍ॅप फायली काढता आल्या नाहीत. एखादी फाइल वापरात असू शकते किंवा परवानगी नाकारली आहे.
 installer-err-generic-install = सिस्टम त्रुटीमुळे इंस्टॉलेशन पूर्ण करता आले नाही.

@@ -33,18 +33,18 @@ jobs:
       - run: rustup run stable cargo build --locked --release --target ${{ matrix.target }}
       - name: Package unsigned portable build
         shell: pwsh
-        run: ./scripts/package-portable.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/context-actions.exe" -Destination dist
+        run: ./scripts/package-portable.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/vellium-text-actions.exe" -Destination dist
       - name: Package unsigned Microsoft Store MSIX
         shell: pwsh
-        run: ./scripts/package-msix.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/context-actions.exe" -Version 1.0.0.0 -Destination dist
+        run: ./scripts/package-msix.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/vellium-text-actions.exe" -Version 1.0.0.0 -Destination dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: Context-Actions-${{ matrix.architecture }}-unsigned
+          name: Vellium-Text-Actions-${{ matrix.architecture }}-unsigned
           path: |
-            dist/Context Actions ${{ matrix.architecture }}.zip
-            dist/Context Actions ${{ matrix.architecture }}.zip.sha256
-            dist/ContextActions_1.0.0.0_${{ matrix.architecture }}.msix
-            dist/ContextActions_1.0.0.0_${{ matrix.architecture }}.msix.sha256
+            dist/Vellium Text Actions ${{ matrix.architecture }}.zip
+            dist/Vellium Text Actions ${{ matrix.architecture }}.zip.sha256
+            dist/VelliumTextActions_1.0.0.0_${{ matrix.architecture }}.msix
+            dist/VelliumTextActions_1.0.0.0_${{ matrix.architecture }}.msix.sha256
 
   dependencies:
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
-# Context Actions - తెలుగు (te)
+# Vellium Text Actions - తెలుగు (te)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (నిలిపివేయబడింది)
+tray-paused-tip = Vellium Text Actions (నిలిపివేయబడింది)
 tray-settings = సెట్టింగ్‌లు
 tray-enabled = ప్రారంభించబడింది
 tray-about = గురించి
@@ -14,7 +14,7 @@ toast-replace-failed = టెక్స్ట్‌ను భర్తీ చే�
 toast-plain-copied = సాదా టెక్స్ట్ క్లిప్‌బోర్డ్‌కు కాపీ అయింది.
 toast-plain-failed = టెక్స్ట్‌ను క్లిప్‌బోర్డ్‌కు కాపీ చేయలేకపోయాము.
 toast-lang-preflight-failed = ఎంచుకున్న భాష ప్యాక్‌ను ధృవీకరించలేకపోయాము. ప్రస్తుత భాష కొనసాగుతుంది.
-toast-lang-restart-failed = Context Actions స్వయంచాలకంగా పునఃప్రారంభం కాలేదు. మునుపటి భాష పునరుద్ధరించబడింది.
+toast-lang-restart-failed = Vellium Text Actions స్వయంచాలకంగా పునఃప్రారంభం కాలేదు. మునుపటి భాష పునరుద్ధరించబడింది.
 
 # Toolbar & Radial Wheel Actions
 action-cut = కట్
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars } అ · { $lines } పం
 
 # Settings Window
-settings-window-title = Context Actions · సెట్టింగ్‌లు
+settings-window-title = Vellium Text Actions · సెట్టింగ్‌లు
 settings-section-toolbar = టూల్‌బార్
 settings-section-appearance = రూపం
 settings-section-behavior = ప్రవర్తన
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 ఎన్‌కోడ్
 transform-base64-decode = Base64 డీకోడ్
 
 # About & Legal Dialog
-about-window-title = Context Actions · గురించి & చట్టపరమైన
+about-window-title = Vellium Text Actions · గురించి & చట్టపరమైన
 about-heading = గురించి & చట్టపరమైన సమాచారం
 about-subtitle = Vellium Teknoloji Anonim Şirketi అధికారిక సంస్థ గుర్తింపు, చట్టపరమైన లింకులు మరియు డేటా భద్రత నిబద్ధత
 about-entity = చట్టపరమైన సంస్థ
@@ -193,10 +193,10 @@ about-licenses-title = మూడవ పక్ష ఓపెన్ సోర్స
 about-licenses-subtitle = ఈ యాప్‌లో ఉపయోగించిన వాస్తవ Rust డిపెండెన్సీలు మరియు లైసెన్స్ నోటీసులు
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions సెటప్
-installer-uninstall-title = Context Actions అన్‌ఇన్‌స్టాల్
-installer-welcome-install = సెటప్ ఈ కంప్యూటర్‌లో Context Actions { $ver } ఇన్‌స్టాల్ చేస్తుంది.
-installer-welcome-upgrade = సెటప్ Context Actions ను వెర్షన్ { $old } నుండి { $ver } కు నవీకరిస్తుంది.
+installer-setup-title = Vellium Text Actions సెటప్
+installer-uninstall-title = Vellium Text Actions అన్‌ఇన్‌స్టాల్
+installer-welcome-install = సెటప్ ఈ కంప్యూటర్‌లో Vellium Text Actions { $ver } ఇన్‌స్టాల్ చేస్తుంది.
+installer-welcome-upgrade = సెటప్ Vellium Text Actions ను వెర్షన్ { $old } నుండి { $ver } కు నవీకరిస్తుంది.
 installer-cta-install = ఇన్‌స్టాల్ చేయి
 installer-cta-update = నవీకరించు
 installer-options-btn = ఎంపికలు
@@ -207,12 +207,12 @@ installer-dir-label = ఇన్‌స్టాల్ ఫోల్డర్
 installer-browse-btn = మార్చు...
 installer-opt-desktop = డెస్క్‌టాప్ షార్ట్‌కట్ సృష్టించు
 installer-opt-start-menu = Start మెను షార్ట్‌కట్ సృష్టించు
-installer-opt-autostart = సైన్ ఇన్ చేసినప్పుడు Context Actions ప్రారంభించు
+installer-opt-autostart = సైన్ ఇన్ చేసినప్పుడు Vellium Text Actions ప్రారంభించు
 installer-options-hint = ఈ ప్రాధాన్యతలను తర్వాత యాప్ సెట్టింగ్‌లలో మార్చవచ్చు.
-installer-disk-space = Context Actions కు సుమారు { $mb } MB డిస్క్ స్థలం అవసరం.
-installer-installing-title = Context Actions ఇన్‌స్టాల్ అవుతోంది...
-installer-updating-title = Context Actions నవీకరించబడుతోంది...
-installer-uninstalling-title = Context Actions తీసివేయబడుతోంది...
+installer-disk-space = Vellium Text Actions కు సుమారు { $mb } MB డిస్క్ స్థలం అవసరం.
+installer-installing-title = Vellium Text Actions ఇన్‌స్టాల్ అవుతోంది...
+installer-updating-title = Vellium Text Actions నవీకరించబడుతోంది...
+installer-uninstalling-title = Vellium Text Actions తీసివేయబడుతోంది...
 installer-stage-validate = గమ్యస్థాన ఫోల్డర్ ధృవీకరించబడుతోంది...
 installer-stage-stop = నడుస్తున్న యాప్ మూసివేయబడుతోంది...
 installer-stage-copy = యాప్ ఫైల్‌లు కాపీ అవుతున్నాయి...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = షార్ట్‌కట్‌లు & Windows �
 installer-stage-finalize = ఇన్‌స్టాలేషన్ పూర్తవుతోంది...
 installer-stage-remove-shortcuts = షార్ట్‌కట్‌లు & Windows రిజిస్ట్రేషన్ తొలగించబడుతున్నాయి...
 installer-stage-remove-files = యాప్ ఫైల్‌లు శుభ్రం చేయబడుతున్నాయి...
-installer-done-title = Context Actions సిద్ధంగా ఉంది
+installer-done-title = Vellium Text Actions సిద్ధంగా ఉంది
 installer-done-desc = ఇన్‌స్టాలేషన్ పూర్తయింది. ఫ్లోటింగ్ టూల్‌బార్ ఉపయోగించడానికి ఏదైనా టెక్స్ట్ ఎంచుకోండి.
 installer-close-btn = మూసివేయి
-installer-launch-btn = Context Actions ప్రారంభించు
-installer-uninstall-heading = Context Actions అన్‌ఇన్‌స్టాల్
-installer-uninstall-desc = ఇది Context Actions { $ver } మరియు డెస్క్‌టాప్, Start మెను షార్ట్‌కట్‌లను తొలగిస్తుంది.
+installer-launch-btn = Vellium Text Actions ప్రారంభించు
+installer-uninstall-heading = Vellium Text Actions అన్‌ఇన్‌స్టాల్
+installer-uninstall-desc = ఇది Vellium Text Actions { $ver } మరియు డెస్క్‌టాప్, Start మెను షార్ట్‌కట్‌లను తొలగిస్తుంది.
 installer-uninstall-data-label = నా సేవ్ చేసిన ప్రాధాన్యతలు మరియు యాప్ సెట్టింగ్‌లను కూడా తొలగించు
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native లో నిల్వ చేయబడింది. మళ్లీ ఇన్‌స్టాల్ చేయాలంటే ఉంచండి.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions లో నిల్వ చేయబడింది. మళ్లీ ఇన్‌స్టాల్ చేయాలంటే ఉంచండి.
 installer-cancel-btn = రద్దు చేయి
 installer-uninstall-btn = అన్‌ఇన్‌స్టాల్
-installer-uninstalled-title = Context Actions తొలగించబడింది
+installer-uninstalled-title = Vellium Text Actions తొలగించబడింది
 installer-uninstalled-kept-desc = యాప్ తొలగించబడింది. భవిష్యత్తు ఇన్‌స్టాలేషన్ కోసం మీ ప్రాధాన్యతలు ఉంచబడ్డాయి.
 installer-uninstalled-deleted-desc = యాప్ మరియు అన్ని స్థానిక ప్రాధాన్యతలు ఈ కంప్యూటర్ నుండి తొలగించబడ్డాయి.
 installer-failed-install-title = ఇన్‌స్టాలేషన్ పూర్తి కాలేదు
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = అన్‌ఇన్‌స్టాలేష
 installer-copy-details-btn = వివరాలు కాపీ చేయి
 installer-copied-btn = కాపీ అయింది
 installer-err-dir-access = గమ్యస్థాన ఫోల్డర్‌ను సృష్టించలేకపోయాము లేదా వ్రాయలేకపోయాము. మరొక ఫోల్డర్ ఎంచుకోండి.
-installer-err-copy-files = యాప్ ఫైల్‌లను కాపీ చేయలేకపోయాము. Context Actions నడుస్తుంటే మూసివేసి మళ్లీ ప్రయత్నించండి.
+installer-err-copy-files = యాప్ ఫైల్‌లను కాపీ చేయలేకపోయాము. Vellium Text Actions నడుస్తుంటే మూసివేసి మళ్లీ ప్రయత్నించండి.
 installer-err-shortcuts = షార్ట్‌కట్‌లు లేదా Windows రిజిస్ట్రేషన్ నవీకరించలేకపోయాము. మార్పులు వెనక్కి తీసుకోబడ్డాయి.
 installer-err-remove-files = యాప్ ఫైల్‌లను తొలగించలేకపోయాము. ఫైల్ వాడుకలో ఉండవచ్చు లేదా అనుమతి నిరాకరించబడింది.
 installer-err-generic-install = సిస్టమ్ లోపం కారణంగా ఇన్‌స్టాలేషన్ పూర్తి కాలేదు.

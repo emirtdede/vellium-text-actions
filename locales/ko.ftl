@@ -1,7 +1,7 @@
-# Context Actions - 한국어 (ko)
+# Vellium Text Actions - 한국어 (ko)
 
 # Tray & Notifications
-tray-paused-tip = Context Actions (일시 중지됨)
+tray-paused-tip = Vellium Text Actions (일시 중지됨)
 tray-settings = 설정
 tray-enabled = 활성화됨
 tray-about = 정보
@@ -14,7 +14,7 @@ toast-replace-failed = 텍스트를 바꾸거나 복사할 수 없습니다.
 toast-plain-copied = 일반 텍스트를 클립보드에 복사했습니다.
 toast-plain-failed = 텍스트를 클립보드에 복사할 수 없습니다.
 toast-lang-preflight-failed = 선택한 언어 팩을 확인할 수 없습니다. 현재 언어를 유지합니다.
-toast-lang-restart-failed = Context Actions를 자동으로 다시 시작하지 못했습니다. 이전 언어로 복원되었습니다.
+toast-lang-restart-failed = Vellium Text Actions를 자동으로 다시 시작하지 못했습니다. 이전 언어로 복원되었습니다.
 
 # Toolbar & Radial Wheel Actions
 action-cut = 잘라내기
@@ -48,7 +48,7 @@ panel-stats-radial =
     { $chars }자 · { $lines }줄
 
 # Settings Window
-settings-window-title = Context Actions · 설정
+settings-window-title = Vellium Text Actions · 설정
 settings-section-toolbar = 도구 모음
 settings-section-appearance = 모양
 settings-section-behavior = 동작
@@ -143,7 +143,7 @@ transform-base64-encode = Base64 인코딩
 transform-base64-decode = Base64 디코딩
 
 # About & Legal Dialog
-about-window-title = Context Actions · 정보 및 법적 고지
+about-window-title = Vellium Text Actions · 정보 및 법적 고지
 about-heading = 정보 및 법적 고지
 about-subtitle = Vellium Teknoloji Anonim Şirketi의 공식 기업 정보, 법적 링크 및 데이터 보안 약속
 about-entity = 법인명
@@ -193,10 +193,10 @@ about-licenses-title = 타사 오픈소스 라이선스
 about-licenses-subtitle = 이 앱에 사용된 실제 Rust 종속성 및 라이선스 고지
 
 # Setup & Uninstall (640x420)
-installer-setup-title = Context Actions 설치
-installer-uninstall-title = Context Actions 제거
-installer-welcome-install = 설치 프로그램이 이 컴퓨터에 Context Actions { $ver } 버전을 설치합니다.
-installer-welcome-upgrade = 설치 프로그램이 Context Actions를 버전 { $old }에서 { $ver }(으)로 업데이트합니다.
+installer-setup-title = Vellium Text Actions 설치
+installer-uninstall-title = Vellium Text Actions 제거
+installer-welcome-install = 설치 프로그램이 이 컴퓨터에 Vellium Text Actions { $ver } 버전을 설치합니다.
+installer-welcome-upgrade = 설치 프로그램이 Vellium Text Actions를 버전 { $old }에서 { $ver }(으)로 업데이트합니다.
 installer-cta-install = 설치
 installer-cta-update = 업데이트
 installer-options-btn = 옵션
@@ -207,12 +207,12 @@ installer-dir-label = 설치 폴더
 installer-browse-btn = 변경...
 installer-opt-desktop = 바탕 화면 바로 가기 만들기
 installer-opt-start-menu = 시작 메뉴 바로 가기 만들기
-installer-opt-autostart = 로그인할 때 Context Actions 시작
+installer-opt-autostart = 로그인할 때 Vellium Text Actions 시작
 installer-options-hint = 이 설정은 나중에 앱 내 설정에서 변경할 수 있습니다.
-installer-disk-space = Context Actions에는 약 { $mb } MB의 디스크 공간이 필요합니다.
-installer-installing-title = Context Actions 설치 중...
-installer-updating-title = Context Actions 업데이트 중...
-installer-uninstalling-title = Context Actions 제거 중...
+installer-disk-space = Vellium Text Actions에는 약 { $mb } MB의 디스크 공간이 필요합니다.
+installer-installing-title = Vellium Text Actions 설치 중...
+installer-updating-title = Vellium Text Actions 업데이트 중...
+installer-uninstalling-title = Vellium Text Actions 제거 중...
 installer-stage-validate = 대상 폴더 확인 중...
 installer-stage-stop = 실행 중인 앱 닫는 중...
 installer-stage-copy = 앱 파일 복사 중...
@@ -220,17 +220,17 @@ installer-stage-shortcuts = 바로 가기 및 Windows 등록 생성 중...
 installer-stage-finalize = 설치 마무리 중...
 installer-stage-remove-shortcuts = 바로 가기 및 등록 정보 제거 중...
 installer-stage-remove-files = 앱 파일 정리 중...
-installer-done-title = Context Actions 준비 완료
+installer-done-title = Vellium Text Actions 준비 완료
 installer-done-desc = 설치가 완료되었습니다. 텍스트를 선택하면 플로팅 도구 모음을 바로 사용할 수 있습니다.
 installer-close-btn = 닫기
-installer-launch-btn = Context Actions 실행
-installer-uninstall-heading = Context Actions 제거
-installer-uninstall-desc = 이 컴퓨터에서 Context Actions { $ver } 및 바탕 화면, 시작 메뉴 바로 가기를 제거합니다.
+installer-launch-btn = Vellium Text Actions 실행
+installer-uninstall-heading = Vellium Text Actions 제거
+installer-uninstall-desc = 이 컴퓨터에서 Vellium Text Actions { $ver } 및 바탕 화면, 시작 메뉴 바로 가기를 제거합니다.
 installer-uninstall-data-label = 저장된 환경설정 및 앱 설정도 함께 삭제
-installer-uninstall-data-hint = HKCU\Software\Vellium\Context Actions Native에 저장됩니다. 다시 설치할 예정이라면 유지하세요.
+installer-uninstall-data-hint = HKCU\Software\Vellium\Vellium Text Actions에 저장됩니다. 다시 설치할 예정이라면 유지하세요.
 installer-cancel-btn = 취소
 installer-uninstall-btn = 제거
-installer-uninstalled-title = Context Actions가 제거되었습니다
+installer-uninstalled-title = Vellium Text Actions가 제거되었습니다
 installer-uninstalled-kept-desc = 앱이 제거되었습니다. 재설치를 위해 설정은 유지되었습니다.
 installer-uninstalled-deleted-desc = 앱과 모든 로컬 설정이 이 컴퓨터에서 삭제되었습니다.
 installer-failed-install-title = 설치를 완료하지 못했습니다
@@ -238,7 +238,7 @@ installer-failed-uninstall-title = 제거를 완료하지 못했습니다
 installer-copy-details-btn = 세부 정보 복사
 installer-copied-btn = 복사됨
 installer-err-dir-access = 대상 폴더를 만들거나 쓸 수 없습니다. 다른 폴더를 선택해 다시 시도하세요.
-installer-err-copy-files = 앱 파일을 복사할 수 없습니다. Context Actions가 실행 중이면 닫고 다시 시도하세요.
+installer-err-copy-files = 앱 파일을 복사할 수 없습니다. Vellium Text Actions가 실행 중이면 닫고 다시 시도하세요.
 installer-err-shortcuts = 바로 가기 또는 Windows 등록을 업데이트할 수 없습니다. 변경 사항을 되돌렸습니다.
 installer-err-remove-files = 앱 파일을 제거할 수 없습니다. 파일이 사용 중이거나 권한이 없습니다.
 installer-err-generic-install = 시스템 오류로 인해 설치를 완료하지 못했습니다.
