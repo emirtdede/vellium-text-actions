@@ -352,6 +352,7 @@ clipboard-memory-label = Buiséad cuimhne
 clipboard-memory-off = Múchta · 0 B
 clipboard-memory-budget = { $pct }% · teorainn { $max }
 clipboard-memory-live = Beo: { $used } · { $count } / { $limit } mír
+clipboard-memory-system = RAM aipe: { $app } · RAM córais: { $avail } / { $total } saor
 clipboard-ttl-label = Fad coinneála
 clipboard-ttl-session = Seisiún
 clipboard-limit-label = Uasmhéid míreanna

@@ -343,6 +343,7 @@ clipboard-memory-label = Yuyay tupuy
 clipboard-memory-off = Wañusqa · 0 B
 clipboard-memory-budget = { $pct }% · aswan { $max }
 clipboard-memory-live = Kunan: { $used } · { $count } / { $limit } kaq
+clipboard-memory-system = Llamk'ana RAM: { $app } · Sistema RAM: { $avail } / { $total } ch'usaq
 clipboard-ttl-label = Waqaychay pacha
 clipboard-ttl-session = Tiyay
 clipboard-limit-label = Aswan achka kaqkuna

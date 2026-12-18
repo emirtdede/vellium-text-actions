@@ -346,6 +346,7 @@ clipboard-memory-label = Buxheti i memories
 clipboard-memory-off = Joaktive · 0 B
 clipboard-memory-budget = { $pct }% · kufiri { $max }
 clipboard-memory-live = Aktiv: { $used } · { $count } / { $limit } artikuj
+clipboard-memory-system = RAM i aplikacionit: { $app } · RAM i sistemit: { $avail } / { $total } i lirë
 clipboard-ttl-label = Kohëzgjatja e ruajtjes
 clipboard-ttl-session = Seanca
 clipboard-limit-label = Numri maksimal i artikujve

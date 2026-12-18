@@ -343,6 +343,7 @@ clipboard-memory-label = 内存上限
 clipboard-memory-off = 关闭 · 0 B
 clipboard-memory-budget = { $pct }% · 上限 { $max }
 clipboard-memory-live = 当前: { $used } · { $count } / { $limit } 项
+clipboard-memory-system = 应用内存：{ $app } · 系统内存：可用 { $avail } / { $total }
 clipboard-ttl-label = 保留时长
 clipboard-ttl-session = 本次会话
 clipboard-limit-label = 最大条目数

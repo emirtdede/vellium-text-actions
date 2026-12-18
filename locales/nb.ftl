@@ -346,6 +346,7 @@ clipboard-memory-label = Minnebudsjett
 clipboard-memory-off = Av · 0 B
 clipboard-memory-budget = { $pct } % · grense { $max }
 clipboard-memory-live = Aktivt: { $used } · { $count } / { $limit } elementer
+clipboard-memory-system = App-RAM: { $app } · System-RAM: { $avail } / { $total } ledig
 clipboard-ttl-label = Lagringstid
 clipboard-ttl-session = Økt
 clipboard-limit-label = Maks antall elementer

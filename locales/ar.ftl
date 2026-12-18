@@ -343,6 +343,7 @@ clipboard-memory-label = ميزانية الذاكرة
 clipboard-memory-off = متوقف · 0 بايت
 clipboard-memory-budget = { $pct }% · الحد { $max }
 clipboard-memory-live = الحالي: { $used } · { $count } / { $limit } عناصر
+clipboard-memory-system = ذاكرة التطبيق: { $app } · ذاكرة النظام: { $avail } / { $total } متاح
 clipboard-ttl-label = مدة الاحتفاظ
 clipboard-ttl-session = الجلسة
 clipboard-limit-label = الحد الأقصى للعناصر

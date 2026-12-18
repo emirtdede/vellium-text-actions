@@ -343,6 +343,7 @@ clipboard-memory-label = Umkhawulo wememori
 clipboard-memory-off = Valiwe · 0 B
 clipboard-memory-budget = { $pct }% · umkhawulo { $max }
 clipboard-memory-live = Manje: { $used } · { $count } / { $limit } izinto
+clipboard-memory-system = I-RAM yohlelo: { $app } · I-RAM yesistimu: { $avail } / { $total } khululekile
 clipboard-ttl-label = Isikhathi sokugcina
 clipboard-ttl-session = Iseshini
 clipboard-limit-label = Inani eliphakeme lezinto

@@ -343,6 +343,7 @@ clipboard-memory-label = Bellek bütçesi
 clipboard-memory-off = Kapalı · 0 B
 clipboard-memory-budget = %{ $pct } · tavan { $max }
 clipboard-memory-live = Anlık: { $used } · { $count } / { $limit } öğe
+clipboard-memory-system = Uygulama RAM: { $app } · Sistem RAM: { $avail } / { $total } boş
 clipboard-ttl-label = Saklanma süresi
 clipboard-ttl-session = Oturum
 clipboard-limit-label = En fazla öğe sayısı

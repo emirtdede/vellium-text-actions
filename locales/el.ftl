@@ -352,6 +352,7 @@ clipboard-memory-label = Όριο μνήμης
 clipboard-memory-off = Ανενεργό · 0 B
 clipboard-memory-budget = { $pct }% · όριο { $max }
 clipboard-memory-live = Τρέχον: { $used } · { $count } / { $limit } στοιχεία
+clipboard-memory-system = RAM εφαρμογής: { $app } · RAM συστήματος: { $avail } / { $total } ελεύθερη
 clipboard-ttl-label = Διάρκεια διατήρησης
 clipboard-ttl-session = Συνεδρία
 clipboard-limit-label = Μέγιστα στοιχεία

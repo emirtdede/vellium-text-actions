@@ -343,6 +343,7 @@ clipboard-memory-label = งบประมาณหน่วยความจ�
 clipboard-memory-off = ปิด · 0 B
 clipboard-memory-budget = { $pct }% · สูงสุด { $max }
 clipboard-memory-live = ใช้งานอยู่: { $used } · { $count } / { $limit } รายการ
+clipboard-memory-system = RAM แอป: { $app } · RAM ระบบ: { $avail } / { $total } ว่าง
 clipboard-ttl-label = ระยะเวลาจัดเก็บ
 clipboard-ttl-session = เซสชัน
 clipboard-limit-label = จำนวนรายการสูงสุด

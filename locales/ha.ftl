@@ -343,6 +343,7 @@ clipboard-memory-label = Kasafin ƙwaƙwalwa
 clipboard-memory-off = A kashe · 0 B
 clipboard-memory-budget = { $pct }% · iyaka { $max }
 clipboard-memory-live = Yanzu: { $used } · { $count } / { $limit } abubuwa
+clipboard-memory-system = RAM na manhaja: { $app } · RAM na tsari: { $avail } / { $total } kyauta
 clipboard-ttl-label = Tsawon lokacin ajiya
 clipboard-ttl-session = Zama
 clipboard-limit-label = Mafi yawan abubuwa

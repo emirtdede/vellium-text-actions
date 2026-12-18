@@ -352,6 +352,7 @@ clipboard-memory-label = Atmiņas budžets
 clipboard-memory-off = Izsl. · 0 B
 clipboard-memory-budget = { $pct }% · griesti { $max }
 clipboard-memory-live = Pašlaik: { $used } · { $count } / { $limit } vien.
+clipboard-memory-system = Lietotnes RAM: { $app } · Sistēmas RAM: { $avail } / { $total } brīva
 clipboard-ttl-label = Glabāšanas ilgums
 clipboard-ttl-session = Sesija
 clipboard-limit-label = Maksimālais skaits

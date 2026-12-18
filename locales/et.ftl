@@ -352,6 +352,7 @@ clipboard-memory-label = Mälueelarve
 clipboard-memory-off = Väljas · 0 B
 clipboard-memory-budget = { $pct }% · piir { $max }
 clipboard-memory-live = Hetkel: { $used } · { $count } / { $limit } kirjet
+clipboard-memory-system = Rakenduse RAM: { $app } · Süsteemi RAM: { $avail } / { $total } vaba
 clipboard-ttl-label = Säilitusaeg
 clipboard-ttl-session = Seanss
 clipboard-limit-label = Maksimaalne kirjete arv

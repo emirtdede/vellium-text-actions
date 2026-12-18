@@ -343,6 +343,7 @@ clipboard-memory-label = Memóriakeret
 clipboard-memory-off = Kikapcsolva · 0 B
 clipboard-memory-budget = { $pct }% · keret { $max }
 clipboard-memory-live = Jelenlegi: { $used } · { $count } / { $limit } elem
+clipboard-memory-system = Alkalmazás RAM: { $app } · Rendszer RAM: { $avail } / { $total } szabad
 clipboard-ttl-label = Megőrzési idő
 clipboard-ttl-session = Munkamenet
 clipboard-limit-label = Maximum elemek száma

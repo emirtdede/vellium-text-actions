@@ -352,6 +352,7 @@ clipboard-memory-label = Geheuebegroting
 clipboard-memory-off = Af · 0 B
 clipboard-memory-budget = { $pct }% · perk { $max }
 clipboard-memory-live = Tans: { $used } · { $count } / { $limit } items
+clipboard-memory-system = Toep-RAM: { $app } · Stelsel-RAM: { $avail } / { $total } vry
 clipboard-ttl-label = Bewaartydperk
 clipboard-ttl-session = Sessie
 clipboard-limit-label = Maksimum items

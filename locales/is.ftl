@@ -349,6 +349,7 @@ clipboard-memory-label = Minnisrammi
 clipboard-memory-off = Slökkt · 0 B
 clipboard-memory-budget = { $pct }% · hámark { $max }
 clipboard-memory-live = Núna: { $used } · { $count } / { $limit } atriði
+clipboard-memory-system = Forrits-RAM: { $app } · Kerfis-RAM: { $avail } / { $total } laust
 clipboard-ttl-label = Geymslutími
 clipboard-ttl-session = Lota
 clipboard-limit-label = Hámarksfjöldi atriða

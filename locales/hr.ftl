@@ -358,6 +358,7 @@ clipboard-memory-label = Proračun memorije
 clipboard-memory-off = Isklj. · 0 B
 clipboard-memory-budget = { $pct }% · granica { $max }
 clipboard-memory-live = Trenutno: { $used } · { $count } / { $limit } stavki
+clipboard-memory-system = RAM aplikacije: { $app } · RAM sustava: { $avail } / { $total } slobodno
 clipboard-ttl-label = Trajanje zadržavanja
 clipboard-ttl-session = Sesija
 clipboard-limit-label = Maksimalno stavki

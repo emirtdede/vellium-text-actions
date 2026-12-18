@@ -343,6 +343,7 @@ clipboard-memory-label = Yaddaş büdcəsi
 clipboard-memory-off = Bağlı · 0 B
 clipboard-memory-budget = { $pct }% · hədd { $max }
 clipboard-memory-live = Cari: { $used } · { $count } / { $limit } element
+clipboard-memory-system = Tətbiq RAM: { $app } · Sistem RAM: { $avail } / { $total } boş
 clipboard-ttl-label = Saxlanma müddəti
 clipboard-ttl-session = Sessiya
 clipboard-limit-label = Maksimum element sayı

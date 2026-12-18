@@ -343,6 +343,7 @@ clipboard-memory-label = Rōrahi pūmahara
 clipboard-memory-off = Weto · 0 B
 clipboard-memory-budget = { $pct }% · tepe { $max }
 clipboard-memory-live = Ināianei: { $used } · { $count } / { $limit } tūemi
+clipboard-memory-system = RAM taupānga: { $app } · RAM pūnaha: { $avail } / { $total } wātea
 clipboard-ttl-label = Roanga pupuri
 clipboard-ttl-session = Wātū
 clipboard-limit-label = Tūemi mōrahi

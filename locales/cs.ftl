@@ -359,6 +359,7 @@ clipboard-memory-label = Rozpočet paměti
 clipboard-memory-off = Vypnuto · 0 B
 clipboard-memory-budget = { $pct } % · strop { $max }
 clipboard-memory-live = Aktuálně: { $used } · { $count } / { $limit } položek
+clipboard-memory-system = RAM aplikace: { $app } · Systémová RAM: { $avail } / { $total } volná
 clipboard-ttl-label = Doba uchování
 clipboard-ttl-session = Relace
 clipboard-limit-label = Maximum položek

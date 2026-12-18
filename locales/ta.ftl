@@ -343,6 +343,7 @@ clipboard-memory-label = நினைவக வரம்பு
 clipboard-memory-off = முடக்கம் · 0 B
 clipboard-memory-budget = { $pct }% · உச்சம் { $max }
 clipboard-memory-live = தற்போது: { $used } · { $count } / { $limit } உருப்படிகள்
+clipboard-memory-system = பயன்பாட்டு RAM: { $app } · கணினி RAM: { $avail } / { $total } காலி
 clipboard-ttl-label = தக்கவைப்பு காலம்
 clipboard-ttl-session = அமர்வு
 clipboard-limit-label = அதிகபட்ச உருப்படிகள்

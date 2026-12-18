@@ -343,6 +343,7 @@ clipboard-memory-label = Xotira byudjeti
 clipboard-memory-off = O'chiq · 0 B
 clipboard-memory-budget = { $pct }% · chegara { $max }
 clipboard-memory-live = Hozir: { $used } · { $count } / { $limit } ta
+clipboard-memory-system = Ilova RAM: { $app } · Tizim RAM: { $avail } / { $total } boʻsh
 clipboard-ttl-label = Saqlash muddati
 clipboard-ttl-session = Seans
 clipboard-limit-label = Maksimal elementlar soni

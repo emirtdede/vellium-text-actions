@@ -343,6 +343,7 @@ clipboard-memory-label = Հիշողության սահմանաչափ
 clipboard-memory-off = Անջատված · 0 Բ
 clipboard-memory-budget = { $pct }% · շեմ { $max }
 clipboard-memory-live = Այժմ՝ { $used } · { $count } / { $limit } տարր
+clipboard-memory-system = Հավելվածի RAM: { $app } · Համակարգի RAM: { $avail } / { $total } ազատ
 clipboard-ttl-label = Պահպանման ժամկետ
 clipboard-ttl-session = Սեսիա
 clipboard-limit-label = Առավելագույն տարրեր

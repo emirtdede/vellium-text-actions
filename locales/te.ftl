@@ -343,6 +343,7 @@ clipboard-memory-label = మెమరీ పరిమితి
 clipboard-memory-off = ఆఫ్ · 0 B
 clipboard-memory-budget = { $pct }% · గరిష్టం { $max }
 clipboard-memory-live = ప్రస్తుతం: { $used } · { $count } / { $limit } అంశాలు
+clipboard-memory-system = యాప్ RAM: { $app } · సిస్టమ్ RAM: { $avail } / { $total } ఖాళీ
 clipboard-ttl-label = నిల్వ వ్యవధి
 clipboard-ttl-session = సెషన్
 clipboard-limit-label = గరిష్ట అంశాలు

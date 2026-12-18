@@ -343,6 +343,7 @@ clipboard-memory-label = תקציב זיכרון
 clipboard-memory-off = כבוי · 0 B
 clipboard-memory-budget = { $pct }% · תקרה { $max }
 clipboard-memory-live = בשימוש: { $used } · { $count } / { $limit } פריטים
+clipboard-memory-system = זיכרון יישום: { $app } · זיכרון מערכת: { $avail } / { $total } פנוי
 clipboard-ttl-label = משך שמירה
 clipboard-ttl-session = הפעלה
 clipboard-limit-label = מספר פריטים מרבי

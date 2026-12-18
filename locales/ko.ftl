@@ -343,6 +343,7 @@ clipboard-memory-label = 메모리 한도
 clipboard-memory-off = 꺼짐 · 0 B
 clipboard-memory-budget = { $pct }% · 최대 { $max }
 clipboard-memory-live = 사용 중: { $used } · { $count } / { $limit }개
+clipboard-memory-system = 앱 RAM: { $app } · 시스템 RAM: { $avail } / { $total } 여유
 clipboard-ttl-label = 보관 기간
 clipboard-ttl-session = 세션 동안
 clipboard-limit-label = 최대 항목 수

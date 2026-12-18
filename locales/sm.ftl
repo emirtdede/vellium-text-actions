@@ -343,6 +343,7 @@ clipboard-memory-label = Tapula'a o le manatua
 clipboard-memory-off = Tapē · 0 B
 clipboard-memory-budget = { $pct }% · tapula'a { $max }
 clipboard-memory-live = Nei: { $used } · { $count } / { $limit } mea
+clipboard-memory-system = RAM o le polokalama: { $app } · RAM o le faiga: { $avail } / { $total } avanoa
 clipboard-ttl-label = Taimi e teu ai
 clipboard-ttl-session = Sauniga
 clipboard-limit-label = Aofa'i maualuga o mea

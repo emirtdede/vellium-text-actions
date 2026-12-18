@@ -343,6 +343,7 @@ clipboard-memory-label = iYalayala ni vakanananu
 clipboard-memory-off = Boko · 0 B
 clipboard-memory-budget = { $pct }% · iyalayala { $max }
 clipboard-memory-live = Oqo: { $used } · { $count } / { $limit } ka
+clipboard-memory-system = RAM ni app: { $app } · RAM ni sisitemu: { $avail } / { $total } galala
 clipboard-ttl-label = Balavu ni maroroi
 clipboard-ttl-session = Gauna ni cakacaka
 clipboard-limit-label = Levu duadua ni ka

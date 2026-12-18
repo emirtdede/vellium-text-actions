@@ -355,6 +355,7 @@ clipboard-memory-label = Бюджет пам'яті
 clipboard-memory-off = Вимк. · 0 Б
 clipboard-memory-budget = { $pct }% · межа { $max }
 clipboard-memory-live = Зараз: { $used } · { $count } / { $limit } зап.
+clipboard-memory-system = RAM програми: { $app } · RAM системи: { $avail } / { $total } вільно
 clipboard-ttl-label = Термін зберігання
 clipboard-ttl-session = Сеанс
 clipboard-limit-label = Максимум записів

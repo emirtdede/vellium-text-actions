@@ -352,6 +352,7 @@ clipboard-memory-label = Kiwango cha kumbukumbu
 clipboard-memory-off = Imezimwa · 0 B
 clipboard-memory-budget = { $pct }% · ukomo { $max }
 clipboard-memory-live = Sasa: { $used } · { $count } / { $limit } vipengee
+clipboard-memory-system = RAM ya programu: { $app } · RAM ya mfumo: { $avail } / { $total } wazi
 clipboard-ttl-label = Muda wa kuhifadhi
 clipboard-ttl-session = Kikao
 clipboard-limit-label = Idadi ya juu ya vipengee

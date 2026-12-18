@@ -355,6 +355,7 @@ clipboard-memory-label = Buget de memorie
 clipboard-memory-off = Oprit · 0 B
 clipboard-memory-budget = { $pct }% · limită { $max }
 clipboard-memory-live = Activ: { $used } · { $count } / { $limit } elemente
+clipboard-memory-system = RAM aplicație: { $app } · RAM sistem: { $avail } / { $total } liber
 clipboard-ttl-label = Durată de păstrare
 clipboard-ttl-session = Sesiune
 clipboard-limit-label = Număr maxim de elemente

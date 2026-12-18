@@ -355,6 +355,7 @@ clipboard-memory-label = Memory budget
 clipboard-memory-off = Off · 0 B
 clipboard-memory-budget = { $pct }% · cap { $max }
 clipboard-memory-live = Live: { $used } · { $count } / { $limit } items
+clipboard-memory-system = App RAM: { $app } · System RAM: { $avail } / { $total } free
 clipboard-ttl-label = Retention duration
 clipboard-ttl-session = Session
 clipboard-limit-label = Maximum items

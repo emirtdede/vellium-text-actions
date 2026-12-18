@@ -343,6 +343,7 @@ clipboard-memory-label = მეხსიერების ლიმიტი
 clipboard-memory-off = გამორთულია · 0 ბ
 clipboard-memory-budget = { $pct }% · ზღვარი { $max }
 clipboard-memory-live = მიმდინარე: { $used } · { $count } / { $limit } ჩანაწერი
+clipboard-memory-system = აპის RAM: { $app } · სისტემის RAM: { $avail } / { $total } თავისუფალი
 clipboard-ttl-label = შენახვის ვადა
 clipboard-ttl-session = სესია
 clipboard-limit-label = მაქსიმალური ჩანაწერები

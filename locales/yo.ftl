@@ -343,6 +343,7 @@ clipboard-memory-label = Ìwọ̀n ìrántí
 clipboard-memory-off = Pípa · 0 B
 clipboard-memory-budget = { $pct }% · òpin { $max }
 clipboard-memory-live = Lọ́wọ́lọ́wọ́: { $used } · { $count } / { $limit } ohun
+clipboard-memory-system = RAM ohun-èlò: { $app } · RAM ètò: { $avail } / { $total } ṣófo
 clipboard-ttl-label = Àkókò ìtọ́jú
 clipboard-ttl-session = Àkókò ìṣiṣẹ́
 clipboard-limit-label = Àwọn ohun tó pọ̀ jù

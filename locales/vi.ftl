@@ -343,6 +343,7 @@ clipboard-memory-label = Mức bộ nhớ
 clipboard-memory-off = Tắt · 0 B
 clipboard-memory-budget = { $pct }% · trần { $max }
 clipboard-memory-live = Hiện tại: { $used } · { $count } / { $limit } mục
+clipboard-memory-system = RAM ứng dụng: { $app } · RAM hệ thống: { $avail } / { $total } trống
 clipboard-ttl-label = Thời gian lưu giữ
 clipboard-ttl-session = Phiên
 clipboard-limit-label = Số mục tối đa

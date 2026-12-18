@@ -343,6 +343,7 @@ clipboard-memory-label = Xadka xusuusta
 clipboard-memory-off = Dansan · 0 B
 clipboard-memory-budget = { $pct }% · xad { $max }
 clipboard-memory-live = Hadda: { $used } · { $count } / { $limit } shay
+clipboard-memory-system = RAM-ka abka: { $app } · RAM-ka nidaamka: { $avail } / { $total } banaan
 clipboard-ttl-label = Muddada haynta
 clipboard-ttl-session = Kulan
 clipboard-limit-label = Tirada ugu badan

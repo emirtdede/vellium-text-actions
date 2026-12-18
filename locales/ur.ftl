@@ -343,6 +343,7 @@ clipboard-memory-label = میموری بجٹ
 clipboard-memory-off = بند · 0 B
 clipboard-memory-budget = { $pct }% · حد { $max }
 clipboard-memory-live = حالیہ: { $used } · { $count } / { $limit } آئٹمز
+clipboard-memory-system = ایپ RAM: { $app } · سسٹم RAM: { $avail } / { $total } خالی
 clipboard-ttl-label = محفوظ رکھنے کی مدت
 clipboard-ttl-session = سیشن
 clipboard-limit-label = زیادہ سے زیادہ آئٹمز

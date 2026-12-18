@@ -355,6 +355,7 @@ clipboard-memory-label = Muistibudjetti
 clipboard-memory-off = Pois · 0 t
 clipboard-memory-budget = { $pct } % · raja { $max }
 clipboard-memory-live = Käytössä: { $used } · { $count } / { $limit } kohdetta
+clipboard-memory-system = Sovelluksen RAM: { $app } · Järjestelmän RAM: { $avail } / { $total } vapaana
 clipboard-ttl-label = Säilytysaika
 clipboard-ttl-session = Istunto
 clipboard-limit-label = Kohteiden enimmäismäärä

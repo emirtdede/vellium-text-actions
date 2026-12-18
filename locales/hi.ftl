@@ -343,6 +343,7 @@ clipboard-memory-label = मेमोरी सीमा
 clipboard-memory-off = बंद · 0 B
 clipboard-memory-budget = { $pct }% · सीमा { $max }
 clipboard-memory-live = सक्रिय: { $used } · { $count } / { $limit } आइटम
+clipboard-memory-system = ऐप RAM: { $app } · सिस्टम RAM: { $avail } / { $total } खाली
 clipboard-ttl-label = धारण अवधि
 clipboard-ttl-session = सत्र
 clipboard-limit-label = अधिकतम आइटम

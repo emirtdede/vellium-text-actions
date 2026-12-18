@@ -352,6 +352,7 @@ clipboard-memory-label = Speicherbudget
 clipboard-memory-off = Aus · 0 B
 clipboard-memory-budget = { $pct } % · Grenze { $max }
 clipboard-memory-live = Aktiv: { $used } · { $count } / { $limit } Einträge
+clipboard-memory-system = App-RAM: { $app } · System-RAM: { $avail } / { $total } frei
 clipboard-ttl-label = Aufbewahrungsdauer
 clipboard-ttl-session = Sitzung
 clipboard-limit-label = Maximale Einträge

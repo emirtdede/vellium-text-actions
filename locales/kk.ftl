@@ -343,6 +343,7 @@ clipboard-memory-label = Жад шегі
 clipboard-memory-off = Өшірулі · 0 Б
 clipboard-memory-budget = { $pct }% · шек { $max }
 clipboard-memory-live = Қазір: { $used } · { $count } / { $limit } жазба
+clipboard-memory-system = Қолданба RAM: { $app } · Жүйе RAM: { $avail } / { $total } бос
 clipboard-ttl-label = Сақтау мерзімі
 clipboard-ttl-session = Сеанс
 clipboard-limit-label = Ең көп жазба саны

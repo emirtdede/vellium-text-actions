@@ -355,6 +355,7 @@ clipboard-memory-label = Atminties biudžetas
 clipboard-memory-off = Išjungta · 0 B
 clipboard-memory-budget = { $pct } % · riba { $max }
 clipboard-memory-live = Dabar: { $used } · { $count } / { $limit } įrašų
+clipboard-memory-system = Programos RAM: { $app } · Sistemos RAM: { $avail } / { $total } laisva
 clipboard-ttl-label = Saugojimo trukmė
 clipboard-ttl-session = Seansas
 clipboard-limit-label = Daugiausia įrašų

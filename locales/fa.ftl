@@ -343,6 +343,7 @@ clipboard-memory-label = سهمیه حافظه
 clipboard-memory-off = خاموش · 0 بایت
 clipboard-memory-budget = { $pct }% · سقف { $max }
 clipboard-memory-live = فعلی: { $used } · { $count } / { $limit } مورد
+clipboard-memory-system = حافظه برنامه: { $app } · حافظه سیستم: { $avail } / { $total } آزاد
 clipboard-ttl-label = مدت نگهداری
 clipboard-ttl-session = جلسه
 clipboard-limit-label = حداکثر تعداد موارد

@@ -46,12 +46,14 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 524;
-const LOGICAL_H: i32 = 572;
+const LOGICAL_H: i32 = 590;
 const PAD: f32 = 16.0;
 const INNER_W: f32 = LOGICAL_W as f32 - PAD * 2.0;
 const BAR_ANIM_TIMER: usize = 1;
 const BAR_ANIM_TICK_MS: u32 = 16;
 const BAR_ANIM_MS: f32 = 185.0;
+const MEM_REFRESH_TIMER: usize = 2;
+const MEM_REFRESH_MS: u32 = 1500;
 
 const TYPE_FLAGS: [(u8, &str); 5] = [
     (TYPE_PLAIN_TEXT, "clipboard-type-text"),
@@ -231,6 +233,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
         );
         apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|slot| slot.set(hwnd));
+        let _ = SetTimer(Some(hwnd), MEM_REFRESH_TIMER, MEM_REFRESH_MS, None);
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
     }
@@ -283,7 +286,7 @@ fn enable_card_rect() -> D2D_RECT_F {
 }
 
 fn memory_card_rect() -> D2D_RECT_F {
-    rect(PAD, 78.0, PAD + INNER_W, 152.0)
+    rect(PAD, 78.0, PAD + INNER_W, 170.0)
 }
 
 fn ttl_pill_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
@@ -291,7 +294,7 @@ fn ttl_pill_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
     let gap = 6.0;
     let w = (INNER_W - gap * (count as f32 - 1.0)) / count as f32;
     let left = PAD + idx as f32 * (w + gap);
-    mirror_rect(rect(left, 184.0, left + w, 214.0), rtl)
+    mirror_rect(rect(left, 202.0, left + w, 232.0), rtl)
 }
 
 fn limit_pill_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
@@ -299,11 +302,11 @@ fn limit_pill_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
     let gap = 8.0;
     let w = (INNER_W - gap * (count as f32 - 1.0)) / count as f32;
     let left = PAD + idx as f32 * (w + gap);
-    mirror_rect(rect(left, 246.0, left + w, 276.0), rtl)
+    mirror_rect(rect(left, 264.0, left + w, 294.0), rtl)
 }
 
 fn types_card_rect() -> D2D_RECT_F {
-    rect(PAD, 288.0, PAD + INNER_W, 398.0)
+    rect(PAD, 306.0, PAD + INNER_W, 416.0)
 }
 
 fn type_row_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
@@ -313,22 +316,22 @@ fn type_row_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
     let col_gap = 12.0;
     let col_w = (INNER_W - 20.0 - col_gap) * 0.5;
     let left = inner_left + col as f32 * (col_w + col_gap);
-    let top = 315.0 + row as f32 * 26.0;
+    let top = 333.0 + row as f32 * 26.0;
     mirror_rect(rect(left, top, left + col_w, top + 24.0), rtl)
 }
 
 fn security_card_rect() -> D2D_RECT_F {
-    rect(PAD, 408.0, PAD + INNER_W, 514.0)
+    rect(PAD, 426.0, PAD + INNER_W, 532.0)
 }
 
 fn security_row_rect(row: usize) -> D2D_RECT_F {
-    let top = 434.0 + row as f32 * 27.0;
+    let top = 452.0 + row as f32 * 27.0;
     rect(PAD + 10.0, top, PAD + INNER_W - 10.0, top + 24.0)
 }
 
 fn clear_btn_rect(rtl: bool) -> D2D_RECT_F {
     mirror_rect(
-        rect(PAD, 526.0, PAD + 144.0, 526.0 + DIALOG_PRIMARY_BTN_H),
+        rect(PAD, 544.0, PAD + 144.0, 544.0 + DIALOG_PRIMARY_BTN_H),
         rtl,
     )
 }
@@ -337,9 +340,9 @@ fn reset_btn_rect(rtl: bool) -> D2D_RECT_F {
     mirror_rect(
         rect(
             PAD + 152.0,
-            526.0,
+            544.0,
             PAD + 268.0,
-            526.0 + DIALOG_PRIMARY_BTN_H,
+            544.0 + DIALOG_PRIMARY_BTN_H,
         ),
         rtl,
     )
@@ -349,15 +352,50 @@ fn done_btn_rect(rtl: bool) -> D2D_RECT_F {
     mirror_rect(
         rect(
             PAD + INNER_W - DIALOG_PRIMARY_BTN_W,
-            526.0,
+            544.0,
             PAD + INNER_W,
-            526.0 + DIALOG_PRIMARY_BTN_H,
+            544.0 + DIALOG_PRIMARY_BTN_H,
         ),
         rtl,
     )
 }
 
-fn hit_test(lx: f32, ly: f32, rtl: bool) -> Option<Hit> {
+fn footer_button_states() -> (bool, bool) {
+    let cfg = clipboard_history::config();
+    let (live_count, _) = clipboard_history::live_stats();
+    (live_count > 0, !cfg.is_default_settings())
+}
+
+fn hit_is_enabled(hit: Hit, can_clear: bool, can_reset: bool) -> bool {
+    match hit {
+        Hit::ClearNow => can_clear,
+        Hit::Reset => can_reset,
+        _ => true,
+    }
+}
+
+fn sanitize_interactive_state(st: &mut State, can_clear: bool, can_reset: bool) {
+    if st
+        .hover
+        .is_some_and(|h| !hit_is_enabled(h, can_clear, can_reset))
+    {
+        st.hover = None;
+    }
+    if st
+        .pressed
+        .is_some_and(|h| !hit_is_enabled(h, can_clear, can_reset))
+    {
+        st.pressed = None;
+    }
+    if st
+        .focus
+        .is_some_and(|h| !hit_is_enabled(h, can_clear, can_reset))
+    {
+        st.focus = Some(Hit::Done);
+    }
+}
+
+fn hit_test(lx: f32, ly: f32, rtl: bool, can_clear: bool, can_reset: bool) -> Option<Hit> {
     if contains(enable_card_rect(), lx, ly) {
         return Some(Hit::ToggleEnabled);
     }
@@ -382,10 +420,10 @@ fn hit_test(lx: f32, ly: f32, rtl: bool) -> Option<Hit> {
     if contains(security_row_rect(1), lx, ly) {
         return Some(Hit::ClearOnLock);
     }
-    if contains(clear_btn_rect(rtl), lx, ly) {
+    if can_clear && contains(clear_btn_rect(rtl), lx, ly) {
         return Some(Hit::ClearNow);
     }
-    if contains(reset_btn_rect(rtl), lx, ly) {
+    if can_reset && contains(reset_btn_rect(rtl), lx, ly) {
         return Some(Hit::Reset);
     }
     if contains(done_btn_rect(rtl), lx, ly) {
@@ -394,7 +432,7 @@ fn hit_test(lx: f32, ly: f32, rtl: bool) -> Option<Hit> {
     None
 }
 
-fn focus_order() -> Vec<Hit> {
+fn focus_order(can_clear: bool, can_reset: bool) -> Vec<Hit> {
     let mut order = Vec::with_capacity(22);
     order.push(Hit::ToggleEnabled);
     for idx in 0..TTL_OPTIONS_SECS.len() {
@@ -408,10 +446,35 @@ fn focus_order() -> Vec<Hit> {
     }
     order.push(Hit::SkipSensitive);
     order.push(Hit::ClearOnLock);
-    order.push(Hit::ClearNow);
-    order.push(Hit::Reset);
+    if can_clear {
+        order.push(Hit::ClearNow);
+    }
+    if can_reset {
+        order.push(Hit::Reset);
+    }
     order.push(Hit::Done);
     order
+}
+
+fn live_inner_bar_rect(
+    track_r: D2D_RECT_F,
+    fill_r: D2D_RECT_F,
+    live_w: f32,
+    rtl: bool,
+) -> D2D_RECT_F {
+    if rtl {
+        let right = (track_r.right - 2.0).max(fill_r.left + 2.0);
+        let left = (track_r.right - live_w)
+            .max(fill_r.left + 2.0)
+            .min((right - 2.0).max(fill_r.left + 2.0));
+        rect(left, track_r.top + 2.0, right, track_r.bottom - 2.0)
+    } else {
+        let left = (track_r.left + 2.0).min(fill_r.right - 2.0);
+        let right = (track_r.left + live_w)
+            .min(fill_r.right - 2.0)
+            .max((left + 2.0).min(fill_r.right - 2.0));
+        rect(left, track_r.top + 2.0, right, track_r.bottom - 2.0)
+    }
 }
 
 fn ease_out_cubic(t: f32) -> f32 {
@@ -504,6 +567,8 @@ fn notify_owner() {
 fn apply_config_update(hwnd: HWND, next: ClipboardHistoryConfig) {
     if clipboard_history::save_config(next) {
         start_bar_animation(hwnd, next.memory_budget().percent as f32);
+        let (can_clear, can_reset) = footer_button_states();
+        STATE.with(|s| sanitize_interactive_state(&mut s.borrow_mut(), can_clear, can_reset));
         notify_owner();
     } else {
         menu::notify_save_failed(hwnd);
@@ -554,6 +619,10 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
             let (live_count, _) = clipboard_history::live_stats();
             if live_count > 0 {
                 clipboard_history::clear_all();
+                let (can_clear, can_reset) = footer_button_states();
+                STATE.with(|s| {
+                    sanitize_interactive_state(&mut s.borrow_mut(), can_clear, can_reset);
+                });
                 notify_owner();
                 // SAFETY: Repaints live usage line immediately after clearing RAM history.
                 unsafe {
@@ -566,6 +635,10 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
                 if clipboard_history::reset_to_defaults(cfg.enabled) {
                     let after = clipboard_history::config();
                     start_bar_animation(hwnd, after.memory_budget().percent as f32);
+                    let (can_clear, can_reset) = footer_button_states();
+                    STATE.with(|s| {
+                        sanitize_interactive_state(&mut s.borrow_mut(), can_clear, can_reset);
+                    });
                     notify_owner();
                 } else {
                     menu::notify_save_failed(hwnd);
@@ -998,7 +1071,7 @@ impl DialogPainter {
                 );
 
                 // Animated Green -> Amber -> Red memory budget progress bar
-                let track_r = rect(PAD + 14.0, 112.0, PAD + INNER_W - 14.0, 122.0);
+                let track_r = rect(PAD + 14.0, 111.0, PAD + INNER_W - 14.0, 121.0);
                 let track_w = track_r.right - track_r.left;
                 self.brush.SetColor(&if pal.hc {
                     pal.bg
@@ -1045,23 +1118,7 @@ impl DialogPainter {
                             / clipboard_history::MAX_CEILING_BYTES as f32)
                             .clamp(0.0, bar_pct / 100.0);
                         let live_w = (track_w * used_frac).max(6.0).min(fill_w);
-                        let live_r = if rtl {
-                            rect(
-                                track_r.right - live_w,
-                                track_r.top + 2.0,
-                                track_r.right - 2.0,
-                                track_r.bottom - 2.0,
-                            )
-                        } else {
-                            rect(
-                                track_r.left + 2.0,
-                                track_r.top + 2.0,
-                                (track_r.left + live_w)
-                                    .min(fill_r.right - 2.0)
-                                    .max(track_r.left + 4.0),
-                                track_r.bottom - 2.0,
-                            )
-                        };
+                        let live_r = live_inner_bar_rect(track_r, fill_r, live_w, rtl);
                         self.brush.SetColor(&rgba(255, 255, 255, 0.38));
                         self.target.FillRoundedRectangle(
                             &D2D1_ROUNDED_RECT {
@@ -1101,16 +1158,48 @@ impl DialogPainter {
                 self.draw_text(
                     &live_str,
                     &self.muted_fmt,
-                    rect(PAD + 14.0, 128.0, PAD + INNER_W - 14.0, 146.0),
+                    rect(PAD + 14.0, 127.0, PAD + INNER_W - 14.0, 145.0),
                     pal.muted,
                     false,
                 );
+                if let Some(sys_mem) = clipboard_history::query_system_memory() {
+                    let sys_str = i18n::t_args(
+                        "clipboard-memory-system",
+                        &[
+                            (
+                                "app",
+                                FluentValue::from(clipboard_history::format_bytes_u64(
+                                    sys_mem.process_working_set_bytes,
+                                )),
+                            ),
+                            (
+                                "avail",
+                                FluentValue::from(clipboard_history::format_bytes_u64(
+                                    sys_mem.phys_avail_bytes,
+                                )),
+                            ),
+                            (
+                                "total",
+                                FluentValue::from(clipboard_history::format_bytes_u64(
+                                    sys_mem.phys_total_bytes,
+                                )),
+                            ),
+                        ],
+                    );
+                    self.draw_text(
+                        &sys_str,
+                        &self.muted_fmt,
+                        rect(PAD + 14.0, 146.0, PAD + INNER_W - 14.0, 164.0),
+                        pal.muted,
+                        false,
+                    );
+                }
 
                 // 3. Retention Duration Pills
                 self.draw_text(
                     &i18n::t("clipboard-ttl-label"),
                     &self.section_fmt,
-                    rect(PAD + 2.0, 162.0, PAD + INNER_W - 2.0, 180.0),
+                    rect(PAD + 2.0, 180.0, PAD + INNER_W - 2.0, 198.0),
                     if cfg.enabled { pal.text } else { pal.muted },
                     false,
                 );
@@ -1136,7 +1225,7 @@ impl DialogPainter {
                 self.draw_text(
                     &i18n::t("clipboard-limit-label"),
                     &self.section_fmt,
-                    rect(PAD + 2.0, 224.0, PAD + INNER_W - 2.0, 242.0),
+                    rect(PAD + 2.0, 242.0, PAD + INNER_W - 2.0, 260.0),
                     if cfg.enabled { pal.text } else { pal.muted },
                     false,
                 );
@@ -1188,7 +1277,7 @@ impl DialogPainter {
                 self.draw_text(
                     &i18n::t("clipboard-types-label"),
                     &self.section_fmt,
-                    rect(PAD + 14.0, 294.0, PAD + INNER_W - 14.0, 312.0),
+                    rect(PAD + 14.0, 312.0, PAD + INNER_W - 14.0, 330.0),
                     if cfg.enabled { pal.text } else { pal.muted },
                     false,
                 );
@@ -1239,7 +1328,7 @@ impl DialogPainter {
                 self.draw_text(
                     &i18n::t("clipboard-security-label"),
                     &self.section_fmt,
-                    rect(PAD + 14.0, 414.0, PAD + INNER_W - 14.0, 432.0),
+                    rect(PAD + 14.0, 432.0, PAD + INNER_W - 14.0, 450.0),
                     pal.text,
                     false,
                 );
@@ -1266,7 +1355,7 @@ impl DialogPainter {
                 self.draw_text(
                     &i18n::t("clipboard-pm-note"),
                     &self.muted_fmt,
-                    rect(PAD + 14.0, 490.0, PAD + INNER_W - 14.0, 508.0),
+                    rect(PAD + 14.0, 508.0, PAD + INNER_W - 14.0, 526.0),
                     pal.muted,
                     false,
                 );
@@ -1505,7 +1594,7 @@ impl DialogPainter {
             );
         }
         self.draw_centered_text(label, &self.btn_fmt, r, ink);
-        if focused {
+        if enabled && focused {
             self.draw_focus_outline(r, DIALOG_PRIMARY_BTN_RADIUS, primary || hot, pal);
         }
     }
@@ -1560,9 +1649,18 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
+            WM_TIMER if wp.0 == MEM_REFRESH_TIMER => {
+                let (can_clear, can_reset) = footer_button_states();
+                STATE.with(|s| {
+                    sanitize_interactive_state(&mut s.borrow_mut(), can_clear, can_reset);
+                });
+                let _ = InvalidateRect(Some(hwnd), None, false);
+                LRESULT(0)
+            }
             WM_MOUSEMOVE => {
                 let (px, py) = client_mouse_xy(hwnd, lp);
                 let rtl = i18n::is_rtl();
+                let (can_clear, can_reset) = footer_button_states();
                 let mut need_track = false;
                 let mut dirty = false;
                 STATE.with(|s| {
@@ -1571,7 +1669,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                         st.tracking_mouse = true;
                         need_track = true;
                     }
-                    let next = hit_test(px / st.scale, py / st.scale, rtl);
+                    let next = hit_test(px / st.scale, py / st.scale, rtl, can_clear, can_reset);
                     if st.hover != next {
                         st.hover = next;
                         dirty = true;
@@ -1605,12 +1703,15 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             WM_LBUTTONDOWN => {
                 let (px, py) = client_mouse_xy(hwnd, lp);
                 let rtl = i18n::is_rtl();
+                let (can_clear, can_reset) = footer_button_states();
                 let hit = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let h = hit_test(px / st.scale, py / st.scale, rtl);
+                    let h = hit_test(px / st.scale, py / st.scale, rtl, can_clear, can_reset);
                     st.pressed = h;
                     st.hover = h;
-                    st.focus = h;
+                    if h.is_some() {
+                        st.focus = h;
+                    }
                     h
                 });
                 if hit.is_some() {
@@ -1623,9 +1724,10 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 release_capture_if_owned(hwnd);
                 let (px, py) = client_mouse_xy(hwnd, lp);
                 let rtl = i18n::is_rtl();
+                let (can_clear, can_reset) = footer_button_states();
                 let invoked = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let h = hit_test(px / st.scale, py / st.scale, rtl);
+                    let h = hit_test(px / st.scale, py / st.scale, rtl, can_clear, can_reset);
                     let prev = st.pressed.take();
                     st.hover = h;
                     if prev.is_some() && prev == h { h } else { None }
@@ -1661,7 +1763,8 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                             VK_RIGHT => rtl,
                             _ => shift,
                         };
-                        let order = focus_order();
+                        let (can_clear, can_reset) = footer_button_states();
+                        let order = focus_order(can_clear, can_reset);
                         STATE.with(|s| {
                             let mut st = s.borrow_mut();
                             let next = match st
@@ -1681,7 +1784,12 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                         return LRESULT(0);
                     }
                     VK_RETURN | VK_SPACE => {
-                        let target = STATE.with(|s| s.borrow().focus);
+                        let (can_clear, can_reset) = footer_button_states();
+                        let target = STATE.with(|s| {
+                            let mut st = s.borrow_mut();
+                            sanitize_interactive_state(&mut st, can_clear, can_reset);
+                            st.focus
+                        });
                         if let Some(hit) = target {
                             activate_hit(hwnd, hit);
                         } else if vk == VK_RETURN {
@@ -1721,6 +1829,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             }
             WM_DESTROY => {
                 let _ = KillTimer(Some(hwnd), BAR_ANIM_TIMER);
+                let _ = KillTimer(Some(hwnd), MEM_REFRESH_TIMER);
                 release_capture_if_owned(hwnd);
                 if DIALOG.with(Cell::get) == hwnd {
                     DIALOG.with(|slot| slot.set(HWND(std::ptr::null_mut())));
@@ -1779,5 +1888,66 @@ mod tests {
         assert!(low.g > low.r);
         assert!(mid.r > 0.9 && mid.g > 0.5);
         assert!(high.r > 0.9 && high.g < 0.35);
+    }
+
+    #[test]
+    fn disabled_footer_buttons_are_excluded_from_hit_test_and_focus_order() {
+        for rtl in [false, true] {
+            let clear_r = clear_btn_rect(rtl);
+            let reset_r = reset_btn_rect(rtl);
+            let done_r = done_btn_rect(rtl);
+            let cx = (clear_r.left + clear_r.right) * 0.5;
+            let cy = (clear_r.top + clear_r.bottom) * 0.5;
+            let rx = (reset_r.left + reset_r.right) * 0.5;
+            let ry = (reset_r.top + reset_r.bottom) * 0.5;
+            let dx = (done_r.left + done_r.right) * 0.5;
+            let dy = (done_r.top + done_r.bottom) * 0.5;
+
+            assert_eq!(hit_test(cx, cy, rtl, false, false), None);
+            assert_eq!(hit_test(rx, ry, rtl, false, false), None);
+            assert_eq!(hit_test(dx, dy, rtl, false, false), Some(Hit::Done));
+
+            assert_eq!(hit_test(cx, cy, rtl, true, false), Some(Hit::ClearNow));
+            assert_eq!(hit_test(rx, ry, rtl, false, true), Some(Hit::Reset));
+        }
+
+        let disabled_order = focus_order(false, false);
+        assert!(!disabled_order.contains(&Hit::ClearNow));
+        assert!(!disabled_order.contains(&Hit::Reset));
+        assert!(disabled_order.contains(&Hit::Done));
+
+        let enabled_order = focus_order(true, true);
+        assert!(enabled_order.contains(&Hit::ClearNow));
+        assert!(enabled_order.contains(&Hit::Reset));
+    }
+
+    #[test]
+    fn live_inner_bar_rect_stays_inset_symmetrically_in_ltr_and_rtl() {
+        let track_r = rect(30.0, 111.0, 494.0, 121.0);
+        for fill_w in [10.0_f32, 100.0, 464.0] {
+            let fill_ltr = rect(
+                track_r.left,
+                track_r.top,
+                track_r.left + fill_w,
+                track_r.bottom,
+            );
+            let fill_rtl = rect(
+                track_r.right - fill_w,
+                track_r.top,
+                track_r.right,
+                track_r.bottom,
+            );
+            for live_w in [6.0_f32, fill_w * 0.5, fill_w] {
+                let inner_ltr = live_inner_bar_rect(track_r, fill_ltr, live_w, false);
+                let inner_rtl = live_inner_bar_rect(track_r, fill_rtl, live_w, true);
+                assert!(inner_ltr.left >= fill_ltr.left + 2.0 - 0.01);
+                assert!(inner_ltr.right <= fill_ltr.right - 2.0 + 0.01);
+                assert!(inner_ltr.right > inner_ltr.left);
+
+                assert!(inner_rtl.left >= fill_rtl.left + 2.0 - 0.01);
+                assert!(inner_rtl.right <= fill_rtl.right - 2.0 + 0.01);
+                assert!(inner_rtl.right > inner_rtl.left);
+            }
+        }
     }
 }

@@ -121,6 +121,11 @@ static RESTART_PLAN: Mutex<Option<RestartPlan>> = Mutex::new(None);
 static CLIP_FMT_HIST: OnceLock<u32> = OnceLock::new();
 static CLIP_FMT_CLOUD: OnceLock<u32> = OnceLock::new();
 static CLIP_FMT_EXCLUDE: OnceLock<u32> = OnceLock::new();
+static CLIP_FMT_VIEWER_IGNORE: OnceLock<u32> = OnceLock::new();
+static CLIP_FMT_CF_VIEWER_IGNORE: OnceLock<u32> = OnceLock::new();
+static CLIP_FMT_MONITOR_IGNORE: OnceLock<u32> = OnceLock::new();
+static CLIP_FMT_HTML: OnceLock<u32> = OnceLock::new();
+static CLIP_FMT_RTF: OnceLock<u32> = OnceLock::new();
 
 fn cached_clipboard_format(slot: &OnceLock<u32>, name: PCWSTR) -> u32 {
     if let Some(&id) = slot.get() {
@@ -158,6 +163,24 @@ unsafe fn alloc_wide_hglobal(text: &[u16]) -> Option<HGLOBAL> {
             return None;
         }
         std::ptr::copy_nonoverlapping(text.as_ptr(), output, text.len());
+        let _ = GlobalUnlock(block);
+        Some(block)
+    }
+}
+
+unsafe fn alloc_bytes_hglobal(bytes: &[u8]) -> Option<HGLOBAL> {
+    if bytes.is_empty() {
+        return None;
+    }
+    // SAFETY: Allocates one GMEM_MOVEABLE block matching the exact raw clipboard format byte length.
+    unsafe {
+        let block = GlobalAlloc(GMEM_MOVEABLE, bytes.len()).ok()?;
+        let output = GlobalLock(block).cast::<u8>();
+        if output.is_null() {
+            let _ = GlobalFree(Some(block));
+            return None;
+        }
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), output, bytes.len());
         let _ = GlobalUnlock(block);
         Some(block)
     }
@@ -1141,6 +1164,46 @@ fn should_fallback_copy_after_failed_replace(
     }
 }
 
+struct PreservedClipboardBlob {
+    format: u32,
+    bytes: Vec<u8>,
+}
+
+impl Drop for PreservedClipboardBlob {
+    fn drop(&mut self) {
+        for slot in &mut self.bytes {
+            // SAFETY: Volatile zeroing scrubs preserved rich clipboard bytes before deallocation.
+            unsafe {
+                std::ptr::write_volatile(slot, 0);
+            }
+        }
+        std::sync::atomic::compiler_fence(Ordering::SeqCst);
+    }
+}
+
+struct RestorableClipboard {
+    text: Vec<u16>,
+    rich: Vec<PreservedClipboardBlob>,
+}
+
+impl Drop for RestorableClipboard {
+    fn drop(&mut self) {
+        for slot in &mut self.text {
+            // SAFETY: Volatile zeroing scrubs preserved UTF-16 clipboard text before deallocation.
+            unsafe {
+                std::ptr::write_volatile(slot, 0);
+            }
+        }
+        std::sync::atomic::compiler_fence(Ordering::SeqCst);
+    }
+}
+
+enum HistoryClipboardSnapshot {
+    Empty,
+    Restorable(RestorableClipboard),
+    ProtectedOrBinary,
+}
+
 fn paste_history_text(
     automation: &IUIAutomation,
     previous: &Selection,
@@ -1151,10 +1214,12 @@ fn paste_history_text(
     if text.is_empty() || !edit_is_current(automation, previous, clicked) {
         return;
     }
-    // SAFETY: Inspects existing clipboard atomically so rich/protected entries are never overwritten.
-    let snapshot = unsafe { snapshot_clipboard(hwnd) };
+    // SAFETY: Inspects existing clipboard atomically. Preserves password-manager entries,
+    // images, files, and Office OLE objects untouched while allowing browser/IDE rich-text
+    // clipboards (CF_UNICODETEXT + HTML/RTF) to be snapshotted and restored around Ctrl+V.
+    let snapshot = unsafe { snapshot_clipboard_for_history_paste(hwnd) };
     match &snapshot {
-        ClipboardSnapshot::ProtectedOrComplex => {
+        HistoryClipboardSnapshot::ProtectedOrBinary => {
             let single_line = !text.iter().any(|&u| u == 10 || u == 13 || u == 9);
             if single_line && text.len() <= 256 && toolbar::send_replacement(text, previous.source)
             {
@@ -1165,9 +1230,9 @@ fn paste_history_text(
                 let _ = PostMessageW(Some(hwnd), menu::REPLACE_FEEDBACK, WPARAM(0), LPARAM(0));
             }
         }
-        ClipboardSnapshot::Empty | ClipboardSnapshot::Text(_) => {
+        HistoryClipboardSnapshot::Empty | HistoryClipboardSnapshot::Restorable(_) => {
             let prior = match &snapshot {
-                ClipboardSnapshot::Text(prev_text) => Some(prev_text.as_slice()),
+                HistoryClipboardSnapshot::Restorable(saved) => Some(saved),
                 _ => None,
             };
             // SAFETY: Stages privacy-tagged delayed paste, triggers Ctrl+V, and restores prior clipboard.
@@ -1187,14 +1252,14 @@ fn paste_history_text(
                     clear_delayed_paste();
                     if outcome != PasteWaitOutcome::OwnershipLost {
                         unsafe {
-                            restore_clipboard_for_generation(hwnd, paste_gen, prior);
+                            restore_rich_clipboard_for_generation(hwnd, paste_gen, prior);
                         }
                     }
                     return;
                 } else if let Some(seq_after) = write.restore_seq {
                     std::thread::sleep(Duration::from_millis(160));
                     unsafe {
-                        restore_clipboard_if_unchanged(hwnd, seq_after, prior);
+                        restore_rich_clipboard_if_unchanged(hwnd, seq_after, prior);
                     }
                     return;
                 }
@@ -1202,11 +1267,11 @@ fn paste_history_text(
             clear_delayed_paste();
             if let Some(paste_gen) = write.delayed_gen {
                 unsafe {
-                    restore_clipboard_for_generation(hwnd, paste_gen, prior);
+                    restore_rich_clipboard_for_generation(hwnd, paste_gen, prior);
                 }
             } else if let Some(seq_after) = write.restore_seq {
                 unsafe {
-                    restore_clipboard_if_unchanged(hwnd, seq_after, prior);
+                    restore_rich_clipboard_if_unchanged(hwnd, seq_after, prior);
                 }
             }
         }
@@ -2262,6 +2327,413 @@ unsafe fn snapshot_clipboard(hwnd: HWND) -> ClipboardSnapshot {
     }
 }
 
+fn is_protected_standard_clipboard_format(fmt: u32) -> bool {
+    matches!(
+        fmt,
+        2 | 3 | 4 | 5 | 6 | 8 | 9 | 10 | 11 | 12 | 14 | 15 | 17 | 0x80..=0x8E | 0x0200..=0x03FF
+    )
+}
+
+fn is_protected_registered_format_name(lower_name: &str) -> bool {
+    matches!(
+        lower_name,
+        "excludeclipboardcontentfrommonitorprocessing"
+            | "clipboard viewer ignore"
+            | "cf_clipboard_viewer_ignore"
+            | "clipboardmonitorignore"
+            | "png"
+            | "jfif"
+            | "jpeg"
+            | "gif"
+            | "dib"
+            | "image/png"
+            | "image/jpeg"
+            | "image/webp"
+            | "image/bmp"
+            | "image/gif"
+            | "image/svg+xml"
+            | "filedrop"
+            | "filename"
+            | "filenamew"
+            | "filegroupdescriptor"
+            | "filegroupdescriptorw"
+            | "filecontents"
+            | "shell idlist array"
+            | "preferred dropeffect"
+            | "performed dropeffect"
+            | "embed source"
+            | "embedded object"
+            | "object descriptor"
+            | "link source"
+            | "link source descriptor"
+            | "biff12"
+            | "biff8"
+            | "biff5"
+            | "xml spreadsheet"
+            | "art::gvml clipboard format"
+    )
+}
+
+#[derive(Clone, Copy, Default)]
+struct ClipboardPrivacyFlags {
+    is_own_restored: bool,
+    has_exclude_fmt: bool,
+    has_hist_flag: bool,
+    hist_dword: Option<u32>,
+    has_cloud_flag: bool,
+    cloud_dword: Option<u32>,
+}
+
+fn history_paste_formats_allow_stage(
+    formats: &[u32],
+    registered_names_lower: &[&str],
+    privacy: ClipboardPrivacyFlags,
+) -> bool {
+    if privacy.has_exclude_fmt {
+        return false;
+    }
+    if !privacy.is_own_restored
+        && !clipboard_history::privacy_flags_allow_capture(
+            false,
+            privacy.has_hist_flag,
+            privacy.hist_dword,
+            privacy.has_cloud_flag,
+            privacy.cloud_dword,
+        )
+    {
+        return false;
+    }
+    let mut has_unicode = false;
+    for &fmt in formats {
+        if fmt == 13 {
+            has_unicode = true;
+        } else if is_protected_standard_clipboard_format(fmt) {
+            return false;
+        }
+    }
+    if !has_unicode {
+        return false;
+    }
+    !registered_names_lower
+        .iter()
+        .any(|&name| is_protected_registered_format_name(name))
+}
+
+unsafe fn read_clipboard_dword_flag_open(fmt: u32) -> Option<u32> {
+    // SAFETY: Caller holds OpenClipboard; reads only 4-byte DWORD privacy flags.
+    unsafe {
+        let handle = GetClipboardData(fmt).ok()?;
+        let mem = HGLOBAL(handle.0);
+        if GlobalSize(mem) < size_of::<u32>() {
+            return None;
+        }
+        let ptr = GlobalLock(mem).cast::<u32>();
+        if ptr.is_null() {
+            return None;
+        }
+        let value = *ptr;
+        let _ = GlobalUnlock(mem);
+        Some(value)
+    }
+}
+
+unsafe fn read_clipboard_blob_open(fmt: u32, max_bytes: usize) -> Option<Vec<u8>> {
+    // SAFETY: Caller holds OpenClipboard; copies bounded raw format bytes for safe restore.
+    unsafe {
+        let handle = GetClipboardData(fmt).ok()?;
+        let mem = HGLOBAL(handle.0);
+        let size = GlobalSize(mem);
+        if size == 0 || size > max_bytes {
+            return None;
+        }
+        let ptr = GlobalLock(mem).cast::<u8>();
+        if ptr.is_null() {
+            return None;
+        }
+        let owned = std::slice::from_raw_parts(ptr, size).to_vec();
+        let _ = GlobalUnlock(mem);
+        Some(owned)
+    }
+}
+
+unsafe fn snapshot_clipboard_for_history_paste(hwnd: HWND) -> HistoryClipboardSnapshot {
+    const MAX_PRESERVED_RICH_BYTES: usize = 1_048_576;
+    // Never touch a password manager's clipboard before even opening it.
+    if clipboard_history::clipboard_owner_is_blocked() {
+        return HistoryClipboardSnapshot::ProtectedOrBinary;
+    }
+    // SAFETY: Single atomic OpenClipboard lock. Evaluates all privacy and binary/OLE exclusions
+    // BEFORE reading any CF_UNICODETEXT or HTML/RTF payload.
+    unsafe {
+        let owner = IsWindow(Some(hwnd)).as_bool().then_some(hwnd);
+        if OpenClipboard(owner).is_err() {
+            return HistoryClipboardSnapshot::ProtectedOrBinary;
+        }
+        let result = (|| -> HistoryClipboardSnapshot {
+            if CountClipboardFormats() == 0 {
+                return HistoryClipboardSnapshot::Empty;
+            }
+            let cur_seq = GetClipboardSequenceNumber();
+            let is_own_restored = LAST_RESTORED_CLIPBOARD_SEQ.load(Ordering::Relaxed)
+                == (u64::from(cur_seq) | RESTORED_SEQ_VALID);
+            let excl_fmt = cached_clipboard_format(
+                &CLIP_FMT_EXCLUDE,
+                w!("ExcludeClipboardContentFromMonitorProcessing"),
+            );
+            let hist_fmt =
+                cached_clipboard_format(&CLIP_FMT_HIST, w!("CanIncludeInClipboardHistory"));
+            let cloud_fmt =
+                cached_clipboard_format(&CLIP_FMT_CLOUD, w!("CanUploadToCloudClipboard"));
+            let viewer_ign =
+                cached_clipboard_format(&CLIP_FMT_VIEWER_IGNORE, w!("Clipboard Viewer Ignore"));
+            let cf_viewer_ign = cached_clipboard_format(
+                &CLIP_FMT_CF_VIEWER_IGNORE,
+                w!("CF_CLIPBOARD_VIEWER_IGNORE"),
+            );
+            let mon_ign =
+                cached_clipboard_format(&CLIP_FMT_MONITOR_IGNORE, w!("ClipboardMonitorIgnore"));
+            let html_fmt = cached_clipboard_format(&CLIP_FMT_HTML, w!("HTML Format"));
+            let rtf_fmt = cached_clipboard_format(&CLIP_FMT_RTF, w!("Rich Text Format"));
+
+            let mut formats = Vec::with_capacity(12);
+            let mut reg_names: Vec<String> = Vec::new();
+            let mut has_exclude = false;
+            let mut has_hist_flag = false;
+            let mut has_cloud_flag = false;
+            let mut has_html = false;
+            let mut has_rtf = false;
+            let mut fmt = 0_u32;
+            loop {
+                SetLastError(ERROR_SUCCESS);
+                fmt = EnumClipboardFormats(fmt);
+                if fmt == 0 {
+                    if GetLastError() != ERROR_SUCCESS {
+                        return HistoryClipboardSnapshot::ProtectedOrBinary;
+                    }
+                    break;
+                }
+                if formats.len() >= 128 {
+                    return HistoryClipboardSnapshot::ProtectedOrBinary;
+                }
+                formats.push(fmt);
+                if (excl_fmt != 0 && fmt == excl_fmt)
+                    || (viewer_ign != 0 && fmt == viewer_ign)
+                    || (cf_viewer_ign != 0 && fmt == cf_viewer_ign)
+                    || (mon_ign != 0 && fmt == mon_ign)
+                {
+                    has_exclude = true;
+                } else if hist_fmt != 0 && fmt == hist_fmt {
+                    has_hist_flag = true;
+                } else if cloud_fmt != 0 && fmt == cloud_fmt {
+                    has_cloud_flag = true;
+                } else if html_fmt != 0 && fmt == html_fmt {
+                    has_html = true;
+                } else if rtf_fmt != 0 && fmt == rtf_fmt {
+                    has_rtf = true;
+                }
+                if fmt >= 0xC000 {
+                    let mut name_buf = [0_u16; 128];
+                    let len = GetClipboardFormatNameW(fmt, &mut name_buf);
+                    if len > 0 {
+                        let lower = String::from_utf16_lossy(&name_buf[..len as usize])
+                            .to_ascii_lowercase();
+                        reg_names.push(lower);
+                    }
+                }
+            }
+            let hist_dword = if has_hist_flag && !is_own_restored && !has_exclude {
+                read_clipboard_dword_flag_open(hist_fmt)
+            } else {
+                None
+            };
+            let cloud_dword = if has_cloud_flag && !is_own_restored && !has_exclude {
+                read_clipboard_dword_flag_open(cloud_fmt)
+            } else {
+                None
+            };
+            let name_refs: Vec<&str> = reg_names.iter().map(String::as_str).collect();
+            if !history_paste_formats_allow_stage(
+                &formats,
+                &name_refs,
+                ClipboardPrivacyFlags {
+                    is_own_restored,
+                    has_exclude_fmt: has_exclude,
+                    has_hist_flag,
+                    hist_dword,
+                    has_cloud_flag,
+                    cloud_dword,
+                },
+            ) {
+                return HistoryClipboardSnapshot::ProtectedOrBinary;
+            }
+            let Ok(handle) = GetClipboardData(13) else {
+                return HistoryClipboardSnapshot::ProtectedOrBinary;
+            };
+            let mem = HGLOBAL(handle.0);
+            let total_units = GlobalSize(mem) / size_of::<u16>();
+            if total_units == 0 || total_units > 2_097_152 {
+                return HistoryClipboardSnapshot::ProtectedOrBinary;
+            }
+            let Some(text) = read_locked_unicode_text(mem, total_units) else {
+                return HistoryClipboardSnapshot::ProtectedOrBinary;
+            };
+            let mut rich = Vec::new();
+            if has_html && html_fmt != 0 {
+                let Some(bytes) = read_clipboard_blob_open(html_fmt, MAX_PRESERVED_RICH_BYTES)
+                else {
+                    return HistoryClipboardSnapshot::ProtectedOrBinary;
+                };
+                rich.push(PreservedClipboardBlob {
+                    format: html_fmt,
+                    bytes,
+                });
+            }
+            if has_rtf && rtf_fmt != 0 {
+                let Some(bytes) = read_clipboard_blob_open(rtf_fmt, MAX_PRESERVED_RICH_BYTES)
+                else {
+                    return HistoryClipboardSnapshot::ProtectedOrBinary;
+                };
+                rich.push(PreservedClipboardBlob {
+                    format: rtf_fmt,
+                    bytes,
+                });
+            }
+            HistoryClipboardSnapshot::Restorable(RestorableClipboard { text, rich })
+        })();
+        let _ = CloseClipboard();
+        result
+    }
+}
+
+unsafe fn restore_rich_clipboard_for_generation(
+    hwnd: HWND,
+    generation: u64,
+    prior: Option<&RestorableClipboard>,
+) {
+    // SAFETY: Allocates all HGLOBAL blocks up front, restores inside one OpenClipboard lock
+    // guarded by CLIPBOARD_WRITE_GEN + GetClipboardOwner() == hwnd, and frees any untransferred block.
+    unsafe {
+        if !IsWindow(Some(hwnd)).as_bool() {
+            return;
+        }
+        let mut blocks: Vec<(u32, HGLOBAL, bool)> = Vec::new();
+        if let Some(saved) = prior {
+            let Some(text_mem) = alloc_wide_hglobal(&saved.text) else {
+                return;
+            };
+            blocks.push((13, text_mem, false));
+            for blob in &saved.rich {
+                if let Some(blob_mem) = alloc_bytes_hglobal(&blob.bytes) {
+                    blocks.push((blob.format, blob_mem, false));
+                }
+            }
+        }
+        let mut any_moved = false;
+        let mut emptied_only = false;
+        if open_clipboard_with_retry(hwnd) {
+            let still_ours = CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) == generation
+                && GetClipboardOwner().is_ok_and(|cur| cur == hwnd);
+            if still_ours && EmptyClipboard().is_ok() {
+                if blocks.is_empty() {
+                    emptied_only = true;
+                } else {
+                    for (fmt, mem, transferred) in &mut blocks {
+                        if SetClipboardData(*fmt, Some(HANDLE(mem.0))).is_ok() {
+                            *transferred = true;
+                            any_moved = true;
+                        }
+                    }
+                    if any_moved {
+                        set_clipboard_privacy_flags(false);
+                    }
+                }
+            }
+            let _ = CloseClipboard();
+        }
+        if any_moved {
+            let seq_now = GetClipboardSequenceNumber();
+            clipboard_history::mark_internal_sequence(seq_now);
+            if GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
+                LAST_RESTORED_CLIPBOARD_SEQ
+                    .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
+            } else {
+                LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
+            }
+        } else if emptied_only {
+            clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
+        }
+        for (_, mem, transferred) in blocks {
+            if !transferred {
+                let _ = GlobalFree(Some(mem));
+            }
+        }
+    }
+}
+
+unsafe fn restore_rich_clipboard_if_unchanged(
+    hwnd: HWND,
+    expected_seq: u32,
+    prior: Option<&RestorableClipboard>,
+) {
+    // SAFETY: Verifies GetClipboardSequenceNumber() under OpenClipboard before restoring prior
+    // text + optional HTML/RTF formats, and frees any untransferred HGLOBAL block.
+    unsafe {
+        let mut blocks: Vec<(u32, HGLOBAL, bool)> = Vec::new();
+        if let Some(saved) = prior {
+            let Some(text_mem) = alloc_wide_hglobal(&saved.text) else {
+                return;
+            };
+            blocks.push((13, text_mem, false));
+            for blob in &saved.rich {
+                if let Some(blob_mem) = alloc_bytes_hglobal(&blob.bytes) {
+                    blocks.push((blob.format, blob_mem, false));
+                }
+            }
+        }
+        let _ = with_clipboard_owner(hwnd, |owner| {
+            let mut any_moved = false;
+            let mut emptied_only = false;
+            if open_clipboard_with_retry(owner) {
+                if GetClipboardSequenceNumber() == expected_seq && EmptyClipboard().is_ok() {
+                    if blocks.is_empty() {
+                        emptied_only = true;
+                    } else {
+                        for (fmt, mem, transferred) in &mut blocks {
+                            if SetClipboardData(*fmt, Some(HANDLE(mem.0))).is_ok() {
+                                *transferred = true;
+                                any_moved = true;
+                            }
+                        }
+                        if any_moved {
+                            set_clipboard_privacy_flags(false);
+                        }
+                    }
+                }
+                let _ = CloseClipboard();
+            }
+            if any_moved {
+                let seq_now = GetClipboardSequenceNumber();
+                clipboard_history::mark_internal_sequence(seq_now);
+                if GetClipboardOwner().is_ok_and(|cur| cur == owner) {
+                    LAST_RESTORED_CLIPBOARD_SEQ
+                        .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
+                } else {
+                    LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
+                }
+            } else if emptied_only {
+                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+                LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
+            }
+        });
+        for (_, mem, transferred) in blocks {
+            if !transferred {
+                let _ = GlobalFree(Some(mem));
+            }
+        }
+    }
+}
+
 pub(crate) enum ClipboardReadResult {
     Empty,
     Text(Vec<u16>),
@@ -2876,6 +3348,84 @@ mod click_tests {
         // Missing CF_UNICODETEXT
         assert!(!clipboard_formats_are_plain_text(&[], false, HIST, CLOUD));
         assert!(!clipboard_formats_are_plain_text(&[2], false, HIST, CLOUD)); // CF_BITMAP
+    }
+
+    #[test]
+    fn history_paste_classifier_allows_browser_rich_text_but_blocks_secrets_images_files_and_ole() {
+        const HTML_FMT: u32 = 0xC105;
+        const CHROME_URL: u32 = 0xC106;
+        const VSCODE_META: u32 = 0xC107;
+        const PNG_FMT: u32 = 0xC108;
+        const EXCEL_BIFF: u32 = 0xC109;
+
+        // Browser / IDE copies (CF_UNICODETEXT + HTML Format + companion metadata) are allowed
+        assert!(history_paste_formats_allow_stage(
+            &[13, 1, 16, HTML_FMT, CHROME_URL],
+            &["html format", "chromium internal source url"],
+            ClipboardPrivacyFlags::default(),
+        ));
+        assert!(history_paste_formats_allow_stage(
+            &[13, HTML_FMT, VSCODE_META],
+            &["html format", "vscode-editor-data"],
+            ClipboardPrivacyFlags::default(),
+        ));
+        // Own restored rich-text clipboard with privacy tags stays re-usable on repeat pastes
+        assert!(history_paste_formats_allow_stage(
+            &[13, HTML_FMT],
+            &["html format"],
+            ClipboardPrivacyFlags {
+                is_own_restored: true,
+                has_hist_flag: true,
+                hist_dword: Some(0),
+                has_cloud_flag: true,
+                cloud_dword: Some(0),
+                ..ClipboardPrivacyFlags::default()
+            },
+        ));
+        // External password managers (exclude flag or CanIncludeInClipboardHistory == 0) are blocked
+        assert!(!history_paste_formats_allow_stage(
+            &[13],
+            &[],
+            ClipboardPrivacyFlags {
+                has_exclude_fmt: true,
+                ..ClipboardPrivacyFlags::default()
+            },
+        ));
+        assert!(!history_paste_formats_allow_stage(
+            &[13],
+            &[],
+            ClipboardPrivacyFlags {
+                has_hist_flag: true,
+                hist_dword: Some(0),
+                ..ClipboardPrivacyFlags::default()
+            },
+        ));
+        assert!(!history_paste_formats_allow_stage(
+            &[13, 0xC110],
+            &["clipboard viewer ignore"],
+            ClipboardPrivacyFlags::default(),
+        ));
+        // Images, Explorer file drops, and Office binary/OLE objects stay strictly protected
+        assert!(!history_paste_formats_allow_stage(
+            &[13, 8], // CF_DIB
+            &[],
+            ClipboardPrivacyFlags::default(),
+        ));
+        assert!(!history_paste_formats_allow_stage(
+            &[13, 15], // CF_HDROP
+            &[],
+            ClipboardPrivacyFlags::default(),
+        ));
+        assert!(!history_paste_formats_allow_stage(
+            &[13, PNG_FMT],
+            &["png"],
+            ClipboardPrivacyFlags::default(),
+        ));
+        assert!(!history_paste_formats_allow_stage(
+            &[13, EXCEL_BIFF],
+            &["biff12"],
+            ClipboardPrivacyFlags::default(),
+        ));
     }
 
     #[test]

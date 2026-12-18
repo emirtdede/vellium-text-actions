@@ -31,10 +31,12 @@ use windows::{
         System::{
             DataExchange::*,
             Memory::{GlobalLock, GlobalSize, GlobalUnlock},
+            ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
             Registry::*,
+            SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
             Threading::{
-                OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-                QueryFullProcessImageNameW,
+                GetCurrentProcess, OpenProcess, PROCESS_NAME_WIN32,
+                PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
             },
         },
         UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindow},
@@ -259,10 +261,20 @@ impl Drop for ZeroizingUtf16 {
 
 struct HistoryEntry {
     id: u32,
+    kind: ContentKind,
     text: ZeroizingUtf16,
     preview_single: String,
     preview_radial: String,
     copied_at: Instant,
+}
+
+impl HistoryEntry {
+    fn ram_bytes(&self) -> usize {
+        size_of::<Self>()
+            + self.text.byte_len()
+            + self.preview_single.len()
+            + self.preview_radial.len()
+    }
 }
 
 impl Drop for HistoryEntry {
@@ -323,6 +335,10 @@ impl Store {
         }
     }
 
+    fn enforce_type_mask(&mut self, config: ClipboardHistoryConfig) {
+        self.entries.retain(|entry| config.allows_kind(entry.kind));
+    }
+
     fn clear(&mut self) {
         self.entries.clear();
         self.last_captured_seq = None;
@@ -338,8 +354,8 @@ impl Store {
         let Ok(utf8) = String::from_utf16(&utf16) else {
             return false;
         };
-        let accepted = should_store_text(&utf8, config);
-        let (preview_single, preview_radial) = if accepted {
+        let accepted_kind = classify_accepted_kind(&utf8, config);
+        let (preview_single, preview_radial) = if accepted_kind.is_some() {
             (build_preview(&utf8, 34), build_radial_preview(&utf8))
         } else {
             (String::new(), String::new())
@@ -355,9 +371,9 @@ impl Store {
         compiler_fence(Ordering::SeqCst);
         drop(utf8);
 
-        if !accepted {
+        let Some(kind) = accepted_kind else {
             return false;
-        }
+        };
         self.sweep_expired(config.ttl_duration(), now);
         // Deduplicate: move identical entry to the top with a fresh timestamp.
         if let Some(pos) = self
@@ -367,6 +383,7 @@ impl Store {
         {
             if let Some(mut existing) = self.entries.remove(pos) {
                 existing.copied_at = now;
+                existing.kind = kind;
                 self.entries.push_front(existing);
             }
             self.enforce_limit(config.max_items());
@@ -375,6 +392,7 @@ impl Store {
         let id = self.alloc_id();
         self.entries.push_front(HistoryEntry {
             id,
+            kind,
             text: ZeroizingUtf16::new(utf16),
             preview_single,
             preview_radial,
@@ -467,6 +485,7 @@ pub(super) fn save_config(next: ClipboardHistoryConfig) -> bool {
             store.clear();
         } else {
             store.sweep_expired(next.ttl_duration(), Instant::now());
+            store.enforce_type_mask(next);
             store.enforce_limit(next.max_items());
         }
     }
@@ -531,8 +550,51 @@ pub(super) fn live_stats() -> (usize, usize) {
     }
     store.sweep_expired(cfg.ttl_duration(), Instant::now());
     let count = store.entries.len();
-    let bytes: usize = store.entries.iter().map(|e| e.text.byte_len()).sum();
+    let bytes: usize = store.entries.iter().map(HistoryEntry::ram_bytes).sum();
     (count, bytes)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct SystemMemoryTelemetry {
+    pub(super) process_working_set_bytes: u64,
+    pub(super) phys_avail_bytes: u64,
+    pub(super) phys_total_bytes: u64,
+}
+
+/// Queries live Windows hardware physical RAM (`GlobalMemoryStatusEx`) and this process's
+/// actual Working Set footprint (`K32GetProcessMemoryInfo`). Returns `None` if the OS call fails
+/// instead of fabricating synthetic values.
+pub(super) fn query_system_memory() -> Option<SystemMemoryTelemetry> {
+    // SAFETY: Standard read-only Win32 memory telemetry queries for the current process and host.
+    unsafe {
+        let mut status = MEMORYSTATUSEX {
+            dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+            ..Default::default()
+        };
+        if GlobalMemoryStatusEx(&mut status).is_err() || status.ullTotalPhys == 0 {
+            return None;
+        }
+        let mut pmc = PROCESS_MEMORY_COUNTERS {
+            cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+            ..Default::default()
+        };
+        let proc_bytes = if K32GetProcessMemoryInfo(
+            GetCurrentProcess(),
+            &mut pmc,
+            size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+        )
+        .as_bool()
+        {
+            pmc.WorkingSetSize as u64
+        } else {
+            0
+        };
+        Some(SystemMemoryTelemetry {
+            process_working_set_bytes: proc_bytes,
+            phys_avail_bytes: status.ullAvailPhys.min(status.ullTotalPhys),
+            phys_total_bytes: status.ullTotalPhys,
+        })
+    }
 }
 
 pub(super) fn available_for_toolbar(has_clipboard_text: bool) -> bool {
@@ -620,7 +682,7 @@ fn is_blocked_exe_name(path_str: &str) -> bool {
         .any(|&blocked| blocked == lower)
 }
 
-fn clipboard_owner_is_blocked() -> bool {
+pub(super) fn clipboard_owner_is_blocked() -> bool {
     // SAFETY: Read-only Win32 owner window + limited-info process image name query.
     unsafe {
         let Ok(owner_hwnd) = GetClipboardOwner() else {
@@ -846,16 +908,16 @@ pub(super) fn privacy_flags_allow_capture(
     true
 }
 
-pub(super) fn should_store_text(text_str: &str, config: ClipboardHistoryConfig) -> bool {
+fn classify_accepted_kind(text_str: &str, config: ClipboardHistoryConfig) -> Option<ContentKind> {
     let trimmed = text_str.trim();
     if trimmed.is_empty() {
-        return false;
+        return None;
     }
     if config.skip_sensitive && looks_like_sensitive_secret(trimmed) {
-        return false;
+        return None;
     }
     let kind = classify_content_kind(trimmed);
-    config.allows_kind(kind)
+    config.allows_kind(kind).then_some(kind)
 }
 
 pub(super) fn classify_content_kind(trimmed: &str) -> ContentKind {
@@ -1019,25 +1081,27 @@ fn shannon_entropy_bits(s: &str) -> f64 {
     if total == 0 {
         return 0.0;
     }
-    let mut counts = [0_u32; 128];
-    let mut non_ascii = 0_u32;
+    let mut ascii_counts = [0_u32; 128];
+    let mut unicode_counts: Vec<(char, u32)> = Vec::new();
     for ch in s.chars() {
         if (ch as u32) < 128 {
-            counts[ch as usize] += 1;
+            ascii_counts[ch as usize] += 1;
+        } else if let Some((_, count)) = unicode_counts.iter_mut().find(|(c, _)| *c == ch) {
+            *count += 1;
         } else {
-            non_ascii += 1;
+            unicode_counts.push((ch, 1));
         }
     }
     let len_f = total as f64;
     let mut entropy = 0.0_f64;
-    for &c in &counts {
+    for &c in &ascii_counts {
         if c > 0 {
             let p = f64::from(c) / len_f;
             entropy -= p * p.log2();
         }
     }
-    if non_ascii > 0 {
-        let p = f64::from(non_ascii) / len_f;
+    for &(_, c) in &unicode_counts {
+        let p = f64::from(c) / len_f;
         entropy -= p * p.log2();
     }
     entropy
@@ -1156,8 +1220,8 @@ pub(super) fn looks_like_sensitive_secret(trimmed: &str) -> bool {
         }
         let char_len = trimmed.chars().count();
         if (8..=128).contains(&char_len) {
-            let has_lower = trimmed.chars().any(|c| c.is_ascii_lowercase());
-            let has_upper = trimmed.chars().any(|c| c.is_ascii_uppercase());
+            let has_lower = trimmed.chars().any(char::is_lowercase);
+            let has_upper = trimmed.chars().any(char::is_uppercase);
             let has_digit = trimmed.chars().any(|c| c.is_ascii_digit());
             let has_symbol = trimmed
                 .chars()
@@ -1222,17 +1286,26 @@ fn build_radial_preview(raw: &str) -> String {
 }
 
 pub(super) fn format_bytes(bytes: usize) -> String {
-    if bytes < 1024 {
+    format_bytes_u64(bytes as u64)
+}
+
+pub(super) fn format_bytes_u64(bytes: u64) -> String {
+    const KB: u64 = 1024;
+    const MB: u64 = 1024 * 1024;
+    const GB: u64 = 1024 * 1024 * 1024;
+    if bytes < KB {
         format!("{bytes} B")
-    } else if bytes < 1024 * 1024 {
-        let kb = bytes as f64 / 1024.0;
+    } else if bytes < MB {
+        let kb = bytes as f64 / KB as f64;
         if kb >= 10.0 || (kb - kb.round()).abs() < 0.05 {
             format!("{:.0} KB", kb.round())
         } else {
             format!("{kb:.1} KB")
         }
+    } else if bytes < GB {
+        format!("{:.1} MB", bytes as f64 / MB as f64)
     } else {
-        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+        format!("{:.1} GB", bytes as f64 / GB as f64)
     }
 }
 
@@ -1488,5 +1561,52 @@ mod tests {
         let preview = build_preview("hello \u{202E}dlrow\u{202C}\nnext line", 40);
         assert!(!preview.contains('\u{202E}'));
         assert_eq!(preview, "hello dlrow next line");
+    }
+
+    #[test]
+    fn unicode_entropy_distinguishes_non_ascii_characters_and_catches_unicode_passwords() {
+        let distinct = shannon_entropy_bits("ğüşıöçĞÜŞİÖÇ");
+        let repeated = shannon_entropy_bits("ğğğğğğğğğğğğ");
+        assert!(distinct > 3.5, "expected ~3.58 bits, got {distinct}");
+        assert_eq!(repeated, 0.0);
+        assert!(looks_like_sensitive_secret("Şifre!9ğÜ2xK"));
+    }
+
+    #[test]
+    fn enforce_type_mask_immediately_purges_unchecked_kinds_and_accounts_full_ram_bytes() {
+        let mut store = Store::new();
+        let mut cfg = ClipboardHistoryConfig {
+            enabled: true,
+            ttl_index: 6,   // session
+            limit_index: 2, // 10 items
+            type_mask: ALL_CONTENT_TYPES,
+            skip_sensitive: true,
+            clear_on_lock: true,
+        };
+        let t0 = Instant::now();
+        let u = |s: &str| -> Vec<u16> { s.encode_utf16().collect() };
+        assert!(store.push_text(u("https://vellium.dev"), cfg, t0));
+        assert!(store.push_text(u("Merhaba dünya"), cfg, t0));
+        assert!(store.push_text(u("support@vellium.dev"), cfg, t0));
+        assert_eq!(store.entries.len(), 3);
+        // Full RAM accounting includes struct + UTF-16 payload + previews
+        for entry in &store.entries {
+            assert!(entry.ram_bytes() > entry.text.byte_len());
+        }
+
+        // Unchecking URL & Email must purge those entries immediately without waiting for TTL
+        cfg.type_mask = TYPE_PLAIN_TEXT | TYPE_PATH | TYPE_CODE_SLUG;
+        store.enforce_type_mask(cfg);
+        assert_eq!(store.entries.len(), 1);
+        assert_eq!(store.entries[0].kind, ContentKind::PlainText);
+    }
+
+    #[test]
+    fn system_memory_telemetry_reads_real_windows_hardware_and_process_ram() {
+        let mem = query_system_memory().expect("Windows GlobalMemoryStatusEx must succeed");
+        assert!(mem.phys_total_bytes >= 256 * 1024 * 1024);
+        assert!(mem.phys_avail_bytes <= mem.phys_total_bytes);
+        assert!(mem.process_working_set_bytes > 0);
+        assert!(format_bytes_u64(16 * 1024 * 1024 * 1024).ends_with(" GB"));
     }
 }

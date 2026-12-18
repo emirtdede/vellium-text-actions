@@ -343,6 +343,7 @@ clipboard-memory-label = Bidjè memwa
 clipboard-memory-off = Fèmen · 0 B
 clipboard-memory-budget = { $pct }% · limit { $max }
 clipboard-memory-live = Kounye a: { $used } · { $count } / { $limit } eleman
+clipboard-memory-system = RAM aplikasyon: { $app } · RAM sistèm: { $avail } / { $total } lib
 clipboard-ttl-label = Dire konsèvasyon
 clipboard-ttl-session = Sesyon
 clipboard-limit-label = Maksimòm eleman

@@ -343,6 +343,7 @@ clipboard-memory-label = Had memori
 clipboard-memory-off = Mati · 0 B
 clipboard-memory-budget = { $pct }% · had { $max }
 clipboard-memory-live = Semasa: { $used } · { $count } / { $limit } item
+clipboard-memory-system = RAM apl: { $app } · RAM sistem: { $avail } / { $total } kosong
 clipboard-ttl-label = Tempoh simpanan
 clipboard-ttl-session = Sesi
 clipboard-limit-label = Bilangan item maksimum

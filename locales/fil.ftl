@@ -343,6 +343,7 @@ clipboard-memory-label = Badyet ng memorya
 clipboard-memory-off = Naka-off · 0 B
 clipboard-memory-budget = { $pct }% · hangganan { $max }
 clipboard-memory-live = Aktibo: { $used } · { $count } / { $limit } item
+clipboard-memory-system = RAM ng app: { $app } · RAM ng system: { $avail } / { $total } bakante
 clipboard-ttl-label = Tagal ng pagpapanatili
 clipboard-ttl-session = Sesyon
 clipboard-limit-label = Pinakamaraming item

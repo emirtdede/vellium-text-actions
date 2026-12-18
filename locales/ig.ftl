@@ -343,6 +343,7 @@ clipboard-memory-label = Oke ebe nchekwa
 clipboard-memory-off = Gbanyụrụ · 0 B
 clipboard-memory-budget = { $pct }% · oke { $max }
 clipboard-memory-live = Ugbu a: { $used } · { $count } / { $limit } ihe
+clipboard-memory-system = RAM ngwa: { $app } · RAM sistemụ: { $avail } / { $total } efu
 clipboard-ttl-label = Oge nchekwa
 clipboard-ttl-session = Oge ọrụ
 clipboard-limit-label = Ọnụọgụgụ ihe kachasị
