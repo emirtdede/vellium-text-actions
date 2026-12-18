@@ -1823,6 +1823,15 @@ mod tests {
                             | "fj",
                         "clipboard-age-min" | "clipboard-unit-min",
                     )
+                    | ("de" | "fr" | "fr-CA" | "da" | "nb", "settings-theme-rose")
+                    | (
+                        "fr" | "fr-CA" | "nl" | "ro" | "da" | "af",
+                        "settings-theme-violet"
+                    )
+                    | ("fr" | "fr-CA", "settings-theme-mono")
+                    | ("pl" | "ro" | "da" | "hr" | "sl", "settings-theme-ocean")
+                    | ("nb", "settings-theme-glass")
+                    | ("ro" | "ht", "theme-picker-solid-tag")
             )
         };
 

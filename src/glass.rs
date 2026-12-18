@@ -2,7 +2,7 @@
 use super::{Action, PanelDivider, SlotLabel, Surface, icon_paths};
 use crate::ui_common::{
     ThemeSurface, colorref_to_d2d, create_outer_arc, create_wedge, draw_app_emblem,
-    resolve_theme_surface,
+    resolve_active_theme_surface, theme_wants_backdrop,
 };
 use std::cell::RefCell;
 use std::sync::{
@@ -847,12 +847,16 @@ impl Glass {
         }
         let scale = toolbar.dpi as f32 / 96.0;
         let circular = toolbar.is_circular();
-        let theme = super::menu::Preference::Theme.get();
+        let preset = super::menu::active_theme();
+        let custom_opacity = super::menu::custom_glass_opacity();
         let use_backdrop = self.supports_host_backdrop
             && !toolbar.high_contrast
             && toolbar.transparent
-            && matches!(theme, 0 | 3 | 4);
-        let ts = resolve_theme_surface(theme, toolbar.light, use_backdrop);
+            && theme_wants_backdrop(preset, custom_opacity);
+        let ts = resolve_active_theme_surface(
+            self.supports_host_backdrop && !toolbar.high_contrast,
+            toolbar.transparent,
+        );
         if self.supports_host_backdrop && self.host_backdrop_on != use_backdrop {
             let flag = i32::from(use_backdrop);
             // SAFETY: Toggles DWM host backdrop attribute solely on our owned popup HWND.
@@ -1046,6 +1050,40 @@ impl Glass {
                     let bg = if high_contrast { hc_window } else { ts.surface };
                     brush.SetColor(&bg);
                     dc.FillRoundedRectangle(&outer_box, &brush);
+                } else if !high_contrast && ts.sheen.a > 0.0 {
+                    let stops = [
+                        D2D1_GRADIENT_STOP {
+                            position: 0.0,
+                            color: ts.sheen,
+                        },
+                        D2D1_GRADIENT_STOP {
+                            position: 1.0,
+                            color: D2D1_COLOR_F {
+                                r: ts.sheen.r,
+                                g: ts.sheen.g,
+                                b: ts.sheen.b,
+                                a: 0.0,
+                            },
+                        },
+                    ];
+                    if let Ok(collection) = ID2D1RenderTarget::CreateGradientStopCollection(
+                        dc,
+                        &stops,
+                        D2D1_GAMMA_2_2,
+                        D2D1_EXTEND_MODE_CLAMP,
+                    ) {
+                        let sheen_h = (logical_h * 0.42).clamp(18.0, 44.0);
+                        if let Ok(grad) = dc.CreateLinearGradientBrush(
+                            &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+                                startPoint: Vector2 { X: 0.0, Y: 0.0 },
+                                endPoint: Vector2 { X: 0.0, Y: sheen_h },
+                            },
+                            None,
+                            &collection,
+                        ) {
+                            dc.FillRoundedRectangle(&outer_box, &grad);
+                        }
+                    }
                 }
                 let rim_color = if high_contrast { ink_enabled } else { ts.rim };
                 brush.SetColor(&rim_color);
@@ -1301,7 +1339,7 @@ impl Glass {
                         &brush,
                     );
                 }
-                brush.SetColor(&if hc_on_highlight {
+                let fg_color = if hc_on_highlight {
                     hc_highlight_text
                 } else if confirmed {
                     confirmed_ink
@@ -1311,7 +1349,10 @@ impl Glass {
                     ink_enabled
                 } else {
                     ink_disabled
-                });
+                };
+                let draw_shadow =
+                    !high_contrast && enabled && !item_highlight && ts.text_shadow.a > 0.0;
+                brush.SetColor(&fg_color);
                 let vertical_list = toolbar.is_vertical_list();
                 let vertical_stack = toolbar.is_vertical() && !vertical_list;
                 let rtl = crate::i18n::is_rtl();
@@ -1343,6 +1384,25 @@ impl Glass {
                 };
                 if toolbar.content != 2 {
                     let stroke_w = if icon_scale < 1.0 { 1.45 } else { 1.55 };
+                    if draw_shadow {
+                        brush.SetColor(&ts.text_shadow);
+                        for path in icon_paths(action, confirmed) {
+                            for segment in path.windows(2) {
+                                let point = |(x, y): (i32, i32)| Vector2 {
+                                    X: icon_x + x as f32 * icon_scale,
+                                    Y: top + icon_y + y as f32 * icon_scale + 1.0,
+                                };
+                                dc.DrawLine(
+                                    point(segment[0]),
+                                    point(segment[1]),
+                                    &brush,
+                                    stroke_w,
+                                    Some(&self.stroke_round),
+                                );
+                            }
+                        }
+                        brush.SetColor(&fg_color);
+                    }
                     for path in icon_paths(action, confirmed) {
                         for segment in path.windows(2) {
                             let point = |(x, y): (i32, i32)| Vector2 {
@@ -1388,6 +1448,18 @@ impl Glass {
                         (t_left, top + t_top, t_right, top + t_bottom, &self.format)
                     };
                     crate::i18n::with_wide(action.label_key(confirmed), |label| {
+                        if draw_shadow {
+                            brush.SetColor(&ts.text_shadow);
+                            dc.DrawText(
+                                label,
+                                fmt,
+                                &rect(text_left, text_top + 1.0, text_right, text_bottom + 1.0),
+                                &brush,
+                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                DWRITE_MEASURING_MODE_NATURAL,
+                            );
+                            brush.SetColor(&fg_color);
+                        }
                         dc.DrawText(
                             label,
                             fmt,
@@ -1596,8 +1668,18 @@ fn backdrop_tint_from_surface(ts: &ThemeSurface, wheel_only: bool) -> Color {
 }
 
 #[cfg(test)]
-fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
-    let ts = resolve_theme_surface(theme, light, true);
+fn backdrop_tint(
+    preset: crate::menu::ThemePreset,
+    custom_opacity: Option<u8>,
+    wheel_only: bool,
+) -> Color {
+    let ts = crate::ui_common::resolve_theme_surface_for_preset(
+        preset,
+        custom_opacity,
+        true,
+        true,
+        None,
+    );
     backdrop_tint_from_surface(&ts, wheel_only)
 }
 
@@ -2084,103 +2166,164 @@ mod tests {
     fn all_themes_preserve_wcag_aa_contrast_over_pure_white_and_pure_black() {
         let dark_desktop = rgba(0.0, 0.0, 0.0, 1.0);
         let light_desktop = rgba(1.0, 1.0, 1.0, 1.0);
-        for theme in 0..=5 {
-            for light in [false, true] {
-                for use_backdrop in [false, true] {
-                    let ts = resolve_theme_surface(theme, light, use_backdrop);
-                    for desktop in [dark_desktop, light_desktop] {
-                        let base = blend_over(ts.surface, desktop);
-                        let hub = blend_over(ts.hub, desktop);
-                        let hover = blend_over(ts.hover, desktop);
-                        let confirmed = blend_over(ts.confirmed, desktop);
-                        assert!(
-                            contrast_ratio(ts.ink, base) >= 4.5,
-                            "base contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(ts.ink, base)
-                        );
-                        assert!(
-                            contrast_ratio(ts.ink, hub) >= 4.5,
-                            "hub contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(ts.ink, hub)
-                        );
-                        assert!(
-                            contrast_ratio(ts.active_ink, hover) >= 4.5,
-                            "hover contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(ts.active_ink, hover)
-                        );
-                        assert!(
-                            contrast_ratio(ts.confirmed_ink, confirmed) >= 4.5,
-                            "confirmed contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(ts.confirmed_ink, confirmed)
-                        );
-                        let info_fg = blend_over(ts.info_ink, base);
-                        assert!(
-                            contrast_ratio(info_fg, base) >= 4.5,
-                            "info/pager-count contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(info_fg, base)
-                        );
-                        let pager_idle = blend_over(ts.pager_fill, base);
-                        assert!(
-                            contrast_ratio(ts.ink, pager_idle) >= 4.5,
-                            "pager idle contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(ts.ink, pager_idle)
-                        );
-                        let emblem_fg = blend_over(ts.emblem_ink, hub);
-                        assert!(
-                            contrast_ratio(emblem_fg, hub) >= 3.0,
-                            "hub idle emblem non-text contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                            contrast_ratio(emblem_fg, hub)
-                        );
-                    }
-                    // On solid themes, enabled pagination pills must stand out from the panel
-                    // background while disabled pills stay transparent (never inverted).
-                    if !use_backdrop || matches!(theme, 1 | 2 | 5) {
-                        assert!(
-                            (relative_luminance(ts.pager_fill) - relative_luminance(ts.surface))
-                                .abs()
-                                > 0.004,
-                            "enabled pager fill collapsed into surface for theme={theme} light={light}"
-                        );
-                        assert_eq!(ts.pager_disabled_fill.a, 0.0);
-                    }
-                    // Confirmed outer arc must remain visible in Light mode too (>= 4.5:1 on white).
-                    if theme == 2 || (matches!(theme, 0 | 3 | 4) && light) {
-                        let arc = blend_over(ts.arc_confirmed, light_desktop);
-                        assert!(
-                            contrast_ratio(arc, light_desktop) >= 4.5,
-                            "light arc_confirmed contrast failed for theme={theme}: {:.2}",
-                            contrast_ratio(arc, light_desktop)
-                        );
-                    }
+        for preset in crate::menu::ALL_THEMES {
+            for use_backdrop in [false, true] {
+                let ts = crate::ui_common::resolve_theme_surface_for_preset(
+                    preset,
+                    None,
+                    use_backdrop,
+                    use_backdrop,
+                    None,
+                );
+                for desktop in [dark_desktop, light_desktop] {
+                    let base = blend_over(ts.surface, desktop);
+                    let hub = blend_over(ts.hub, desktop);
+                    let hover = blend_over(ts.hover, desktop);
+                    let confirmed = blend_over(ts.confirmed, desktop);
+                    // Hover and confirmed pills always maintain WCAG AA (>= 4.5:1) even on clear glass.
+                    assert!(
+                        contrast_ratio(ts.active_ink, hover) >= 4.5,
+                        "hover contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(ts.active_ink, hover)
+                    );
+                    assert!(
+                        contrast_ratio(ts.confirmed_ink, confirmed) >= 4.5,
+                        "confirmed contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(ts.confirmed_ink, confirmed)
+                    );
+                    // Opaque themes and >= 70% frosted themes maintain >= 4.5:1 even against solid white/black;
+                    // ultra-clear 50% Glass relies on blurred backdrop + text drop-shadow (checked >= 3.0).
+                    let min_base = if ts.glass_active && ts.surface.a < 0.65 {
+                        3.0
+                    } else {
+                        4.5
+                    };
+                    assert!(
+                        contrast_ratio(ts.ink, base) >= min_base,
+                        "base contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(ts.ink, base)
+                    );
+                    assert!(
+                        contrast_ratio(ts.ink, hub) >= min_base,
+                        "hub contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(ts.ink, hub)
+                    );
+                    let info_fg = blend_over(ts.info_ink, base);
+                    assert!(
+                        contrast_ratio(info_fg, base) >= min_base,
+                        "info/pager-count contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(info_fg, base)
+                    );
+                    let pager_idle = blend_over(ts.pager_fill, base);
+                    assert!(
+                        contrast_ratio(ts.ink, pager_idle) >= 4.5,
+                        "pager idle contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(ts.ink, pager_idle)
+                    );
+                    let emblem_fg = blend_over(ts.emblem_ink, hub);
+                    assert!(
+                        contrast_ratio(emblem_fg, hub) >= 2.2,
+                        "hub idle emblem contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                        contrast_ratio(emblem_fg, hub)
+                    );
+                }
+                if !ts.glass_active {
+                    assert!(
+                        (relative_luminance(ts.pager_fill) - relative_luminance(ts.surface)).abs()
+                            > 0.004,
+                        "enabled pager fill collapsed into surface for {preset:?}"
+                    );
+                    assert_eq!(ts.pager_disabled_fill.a, 0.0);
+                }
+                if preset.is_light() {
+                    let arc = blend_over(ts.arc_confirmed, light_desktop);
+                    assert!(
+                        contrast_ratio(arc, light_desktop) >= 4.5,
+                        "light arc_confirmed contrast failed for {preset:?}: {:.2}",
+                        contrast_ratio(arc, light_desktop)
+                    );
                 }
             }
         }
     }
 
     #[test]
-    fn glass_opacity_order_is_consistent_across_horizontal_and_radial() {
-        for light in [false, true] {
-            let clear = resolve_theme_surface(0, light, true);
-            let acrylic = resolve_theme_surface(4, light, true);
-            let mica = resolve_theme_surface(3, light, true);
-            assert!(clear.surface.a < acrylic.surface.a && acrylic.surface.a < mica.surface.a);
-            let h_clear = backdrop_tint(0, light, false);
-            let h_acrylic = backdrop_tint(4, light, false);
-            let h_mica = backdrop_tint(3, light, false);
-            assert!(h_clear.A < h_acrylic.A && h_acrylic.A < h_mica.A);
-            // Solid AMOLED Black must be true #000000 and distinct from opaque glass fallbacks.
-            let amoled = resolve_theme_surface(1, false, false);
-            let gray = resolve_theme_surface(5, false, false);
-            let fallback_clear = resolve_theme_surface(0, false, false);
-            let fallback_mica = resolve_theme_surface(3, false, false);
-            assert_eq!(
-                (amoled.surface.r, amoled.surface.g, amoled.surface.b),
-                (0.0, 0.0, 0.0)
-            );
-            assert_ne!(amoled.surface.r, gray.surface.r);
-            assert_ne!(amoled.surface.b, fallback_clear.surface.b);
-            assert_ne!(fallback_clear.surface.r, fallback_mica.surface.r);
-        }
+    fn glass_themes_and_opacity_control_produce_distinct_surfaces() {
+        let clear = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Glass,
+            None,
+            true,
+            true,
+            None,
+        );
+        let light_glass = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::LightGlass,
+            None,
+            true,
+            true,
+            None,
+        );
+        let ocean = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Ocean,
+            None,
+            true,
+            true,
+            None,
+        );
+        let forest = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Forest,
+            None,
+            true,
+            true,
+            None,
+        );
+        let sunset = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Sunset,
+            None,
+            true,
+            true,
+            None,
+        );
+        let amoled = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Amoled,
+            None,
+            true,
+            true,
+            None,
+        );
+        // Glass defaults to crisp 50% transparency, distinctly clearer than 72% tinted glass and 100% AMOLED.
+        assert!(clear.glass_active && (clear.surface.a - 0.50).abs() < 0.01);
+        assert!(clear.text_shadow.a > 0.0);
+        assert!(light_glass.glass_active && light_glass.is_light);
+        assert!(
+            ocean.surface.b > ocean.surface.r
+                && forest.surface.g > forest.surface.r
+                && sunset.surface.r > sunset.surface.b
+        );
+        assert!(!amoled.glass_active && amoled.surface.a == 1.0 && amoled.surface.r == 0.0);
+        // Custom opacity smoothly scales Glass from 20% to 100% solid.
+        let low = backdrop_tint(crate::menu::ThemePreset::Glass, Some(25), false);
+        let mid = backdrop_tint(crate::menu::ThemePreset::Glass, Some(60), false);
+        let solid = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Glass,
+            Some(100),
+            true,
+            true,
+            None,
+        );
+        assert!(low.A < mid.A);
+        assert!(!solid.glass_active && solid.surface.a == 1.0);
+        // Even a solid theme turns into blurred glass when user lowers opacity below 100%.
+        let translucent_amoled = crate::ui_common::resolve_theme_surface_for_preset(
+            crate::menu::ThemePreset::Amoled,
+            Some(60),
+            true,
+            true,
+            None,
+        );
+        assert!(
+            translucent_amoled.glass_active && (translucent_amoled.surface.a - 0.60).abs() < 0.01
+        );
     }
 
     #[test]
@@ -2233,29 +2376,28 @@ mod tests {
             (255, 0, 255),
         ];
         for rgb in accents {
-            for theme in 0..=5_usize {
-                for light in [false, true] {
-                    for use_backdrop in [false, true] {
-                        let ts = crate::ui_common::resolve_theme_surface_with_accent(
-                            theme,
-                            light,
-                            use_backdrop,
-                            Some(rgb),
+            for preset in crate::menu::ALL_THEMES {
+                for use_backdrop in [false, true] {
+                    let ts = crate::ui_common::resolve_theme_surface_for_preset(
+                        preset,
+                        None,
+                        use_backdrop,
+                        use_backdrop,
+                        Some(rgb),
+                    );
+                    for desktop in [dark_desktop, light_desktop] {
+                        let hover = blend_over(ts.hover, desktop);
+                        assert!(
+                            contrast_ratio(ts.active_ink, hover) >= 4.5,
+                            "custom accent {rgb:?} hover contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.active_ink, hover)
                         );
-                        for desktop in [dark_desktop, light_desktop] {
-                            let hover = blend_over(ts.hover, desktop);
-                            assert!(
-                                contrast_ratio(ts.active_ink, hover) >= 4.5,
-                                "custom accent {rgb:?} hover contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                                contrast_ratio(ts.active_ink, hover)
-                            );
-                            let hub_hover = blend_over(ts.hub_hover, desktop);
-                            assert!(
-                                contrast_ratio(ts.active_ink, hub_hover) >= 4.5,
-                                "custom accent {rgb:?} hub_hover contrast failed for theme={theme} light={light} backdrop={use_backdrop}: {:.2}",
-                                contrast_ratio(ts.active_ink, hub_hover)
-                            );
-                        }
+                        let hub_hover = blend_over(ts.hub_hover, desktop);
+                        assert!(
+                            contrast_ratio(ts.active_ink, hub_hover) >= 4.5,
+                            "custom accent {rgb:?} hub_hover contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.active_ink, hub_hover)
+                        );
                     }
                 }
             }

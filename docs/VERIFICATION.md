@@ -4,8 +4,10 @@
 
 The pure-Rust Windows 11 application includes Windows Composition glass, four
 native layouts (Horizontal, Vertical list, Vertical stacked, and Radial wheel
-with pure circular second-layer sub-wheels), six floating themes (Windows Glass,
-Mica, Acrylic, AMOLED Black, Pure White, Dark Gray), custom accent color picking,
+with pure circular second-layer sub-wheels), twelve floating themes (9 glass
+themes: Wallpaper dynamic hue, Glass, Light Glass, Monochrome, Ocean, Forest,
+Sunset, Rose, Violet; plus 3 solid themes: AMOLED Black, Pure White, Dark Gray)
+with an interactive 20%-100% opacity slider and visual theme swatch picker, custom accent color picking,
 a reduced-motion-aware opening, closing, and panel reveal/collapse animation,
 context-based clipboard actions, optional RAM-only clipboard history (off by
 default, with preset/custom TTL and item limit controls, real-time occupancy
@@ -29,8 +31,8 @@ arm64, `cargo audit`, `cargo deny check`, and unsigned artifact uploads).
 
 - Code signing, Windows App Certification Kit (WACK) verification on an
   elevated machine, and clean-install qualification.
-- Optional future customization enhancements (opacity slider, animation
-  override, toolbar action reordering, editable shortcuts, per-app exclusions).
+- Optional future customization enhancements (animation override, toolbar action
+  reordering, editable shortcuts, per-app exclusions).
 - Full UI Automation provider exposure for custom toolbar buttons and speech
   announcements.
 - Hover compositor animation and 10,000-cycle / 24-hour endurance stress runs.

@@ -3,8 +3,10 @@ param(
     [string] $Wallpaper = "win11-dark-obsidian.png",
     [ValidateSet("Horizontal", "Radial", "VerticalList", "VerticalStack")]
     [string] $Layout = "VerticalList",
-    [ValidateSet("Glass", "Amoled", "White", "Mica", "Acrylic", "Gray")]
+    [ValidateSet("Wallpaper", "Glass", "LightGlass", "Mono", "Ocean", "Forest", "Sunset", "Rose", "Violet", "Amoled", "White", "Gray")]
     [string] $Theme = "Glass",
+    [ValidateRange(0, 100)]
+    [int] $Opacity = 0,
     [ValidateSet("Light", "Dark", "Auto")]
     [string] $NotepadMode = "Auto",
     [switch] $OpenMore,
@@ -367,27 +369,34 @@ function Get-LayoutId([string]$name) {
     }
 }
 
-function Get-ThemeId([string]$name) {
+function Get-ThemeRegId([string]$name) {
     switch ($name) {
-        "Glass"   { return [uint32]0 }
-        "Amoled"  { return [uint32]1 }
-        "White"   { return [uint32]2 }
-        "Mica"    { return [uint32]3 }
-        "Acrylic" { return [uint32]4 }
-        "Gray"    { return [uint32]5 }
-        default   { throw "Unknown theme: $name" }
+        "Wallpaper"  { return "wallpaper" }
+        "Glass"      { return "glass" }
+        "LightGlass" { return "light-glass" }
+        "Mono"       { return "mono" }
+        "Ocean"      { return "ocean" }
+        "Forest"     { return "forest" }
+        "Sunset"     { return "sunset" }
+        "Rose"       { return "rose" }
+        "Violet"     { return "violet" }
+        "Amoled"     { return "amoled" }
+        "White"      { return "white" }
+        "Gray"       { return "gray" }
+        default      { throw "Unknown theme: $name" }
     }
 }
 
-function Set-StagePrefs([uint32]$layoutId, [uint32]$themeId, [string]$lang = "tr") {
+function Set-StagePrefs([uint32]$layoutId, [string]$themeRegId, [int]$opacityPct = 0, [string]$lang = "tr") {
     # Curated 6 default actions (Cut, Copy, Paste, Search, Translate, More)
     [uint32]$bits = 0xB7
     $bits = $bits -bor (($layoutId -band 1) -shl 12)
     $bits = $bits -bor ((($layoutId -shr 1) -band 1) -shl 31)
-    $bits = $bits -bor (($themeId -band 7) -shl 26)
     $signed = [BitConverter]::ToInt32([BitConverter]::GetBytes($bits), 0)
     if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
     Set-ItemProperty -Path $regPath -Name "Preferences" -Value $signed -Type DWord
+    Set-ItemProperty -Path $regPath -Name "ThemeId" -Value $themeRegId -Type String
+    Set-ItemProperty -Path $regPath -Name "GlassOpacity" -Value $opacityPct -Type DWord
     Set-ItemProperty -Path $regPath -Name "Language" -Value $lang -Type String
     Set-ItemProperty -Path $regPath -Name "PreviewBackdrop" -Value 0 -Type DWord
 }
@@ -396,6 +405,7 @@ function Invoke-StageCapture(
     [string]$wpName,
     [string]$layoutName,
     [string]$themeName,
+    [int]$opacityPct,
     [string]$modeName,
     [bool]$openMorePanel,
     [string]$outFile
@@ -407,10 +417,10 @@ function Invoke-StageCapture(
         default { -not ($wpPath -match "light") }
     }
     $layoutId = Get-LayoutId $layoutName
-    $themeId = Get-ThemeId $themeName
+    $themeRegId = Get-ThemeRegId $themeName
 
     Stop-App
-    Set-StagePrefs $layoutId $themeId "tr"
+    Set-StagePrefs $layoutId $themeRegId $opacityPct "tr"
 
     $proc = Start-Process -FilePath $exePath -ArgumentList "--background" -WorkingDirectory (Split-Path $exePath) -PassThru
     $rtb = $null
@@ -506,7 +516,7 @@ function Invoke-StageCapture(
     }
 }
 
-$backupNames = @("Preferences", "Language", "AccentColor", "TransformMask", "TransformOrder", "MoreMask", "MoreOrder", "PreviewBackdrop", "Theme")
+$backupNames = @("Preferences", "Language", "AccentColor", "TransformMask", "TransformOrder", "MoreMask", "MoreOrder", "PreviewBackdrop", "Theme", "ThemeId", "GlassOpacity")
 $backup = @{}
 if (Test-Path $regPath) {
     $props = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
@@ -519,16 +529,16 @@ try {
     if ($Suite) {
         $dir = if ($SuiteOutputDir) { $SuiteOutputDir } else { Join-Path $repoRoot "dist\visual-proof" }
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
-        Invoke-StageCapture "win11-dark-obsidian.png"  "VerticalList"  "Glass"   "Dark"  $true  (Join-Path $dir "stage_01_dark_obsidian_vlist_sidepanel.png")
-        Invoke-StageCapture "win11-dark-blue.png"      "VerticalStack" "Acrylic" "Dark"  $true  (Join-Path $dir "stage_02_dark_blue_vstack_sidepanel.png")
-        Invoke-StageCapture "win11-dark-gold.jpg"      "Radial"        "Glass"   "Dark"  $false (Join-Path $dir "stage_03_dark_gold_radial.png")
-        Invoke-StageCapture "win11-light-blue.jpg"     "Horizontal"    "White"   "Light" $false (Join-Path $dir "stage_04_light_blue_horizontal.png")
-        Invoke-StageCapture "win11-light-rose.png"     "VerticalList"  "White"   "Light" $true  (Join-Path $dir "stage_05_light_rose_vlist_sidepanel.png")
-        Invoke-StageCapture "win11-dark-prism.jpg"     "Horizontal"    "Glass"   "Dark"  $false (Join-Path $dir "stage_06_dark_prism_horizontal.png")
+        Invoke-StageCapture "win11-dark-obsidian.png"  "VerticalList"  "Glass"      0  "Dark"  $true  (Join-Path $dir "stage_01_dark_obsidian_vlist_sidepanel.png")
+        Invoke-StageCapture "win11-dark-blue.png"      "VerticalStack" "Ocean"      0  "Dark"  $true  (Join-Path $dir "stage_02_dark_blue_vstack_sidepanel.png")
+        Invoke-StageCapture "win11-dark-gold.jpg"      "Radial"        "Glass"      0  "Dark"  $false (Join-Path $dir "stage_03_dark_gold_radial.png")
+        Invoke-StageCapture "win11-light-blue.jpg"     "Horizontal"    "LightGlass" 0  "Light" $false (Join-Path $dir "stage_04_light_blue_horizontal.png")
+        Invoke-StageCapture "win11-light-rose.png"     "VerticalList"  "White"      0  "Light" $true  (Join-Path $dir "stage_05_light_rose_vlist_sidepanel.png")
+        Invoke-StageCapture "win11-dark-prism.jpg"     "Horizontal"    "Violet"     0  "Dark"  $false (Join-Path $dir "stage_06_dark_prism_horizontal.png")
         Write-Output "VISUAL_STAGE_SUITE_OK"
     } else {
         $out = if ($OutputPath) { $OutputPath } else { Join-Path $repoRoot "dist\visual-proof\stage_capture.png" }
-        Invoke-StageCapture $Wallpaper $Layout $Theme $NotepadMode $OpenMore.IsPresent $out
+        Invoke-StageCapture $Wallpaper $Layout $Theme $Opacity $NotepadMode $OpenMore.IsPresent $out
     }
 } finally {
     Stop-App

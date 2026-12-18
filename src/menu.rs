@@ -446,6 +446,247 @@ const ACCENT_SYSTEM: u32 = 0;
 const ACCENT_CUSTOM_FLAG: u32 = 0x0100_0000;
 static ACCENT_COLOR: AtomicU32 = AtomicU32::new(ACCENT_SYSTEM);
 
+pub(crate) const OPACITY_MIN: u8 = 20;
+pub(crate) const OPACITY_MAX: u8 = 100;
+pub(crate) const OPACITY_STEP: u8 = 5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub(crate) enum ThemePreset {
+    Wallpaper = 0,
+    Glass = 1,
+    LightGlass = 2,
+    Mono = 3,
+    Ocean = 4,
+    Forest = 5,
+    Sunset = 6,
+    Rose = 7,
+    Violet = 8,
+    Amoled = 9,
+    White = 10,
+    Gray = 11,
+}
+
+pub(crate) const ALL_THEMES: [ThemePreset; 12] = [
+    ThemePreset::Wallpaper,
+    ThemePreset::Glass,
+    ThemePreset::LightGlass,
+    ThemePreset::Mono,
+    ThemePreset::Ocean,
+    ThemePreset::Forest,
+    ThemePreset::Sunset,
+    ThemePreset::Rose,
+    ThemePreset::Violet,
+    ThemePreset::Amoled,
+    ThemePreset::White,
+    ThemePreset::Gray,
+];
+
+impl ThemePreset {
+    pub(crate) const fn id(self) -> &'static str {
+        match self {
+            Self::Wallpaper => "wallpaper",
+            Self::Glass => "glass",
+            Self::LightGlass => "light-glass",
+            Self::Mono => "mono",
+            Self::Ocean => "ocean",
+            Self::Forest => "forest",
+            Self::Sunset => "sunset",
+            Self::Rose => "rose",
+            Self::Violet => "violet",
+            Self::Amoled => "amoled",
+            Self::White => "white",
+            Self::Gray => "gray",
+        }
+    }
+
+    pub(crate) fn from_id(raw: &str) -> Option<Self> {
+        let clean = raw.trim();
+        ALL_THEMES
+            .into_iter()
+            .find(|t| t.id().eq_ignore_ascii_case(clean))
+    }
+
+    pub(crate) const fn from_index(index: usize) -> Self {
+        match index {
+            0 => Self::Wallpaper,
+            1 => Self::Glass,
+            2 => Self::LightGlass,
+            3 => Self::Mono,
+            4 => Self::Ocean,
+            5 => Self::Forest,
+            6 => Self::Sunset,
+            7 => Self::Rose,
+            8 => Self::Violet,
+            9 => Self::Amoled,
+            10 => Self::White,
+            11 => Self::Gray,
+            _ => Self::Glass,
+        }
+    }
+
+    pub(crate) const fn from_legacy_pref(legacy: usize) -> Self {
+        match legacy {
+            1 => Self::Amoled,
+            2 => Self::White,
+            3 => Self::Mono,
+            5 => Self::Gray,
+            _ => Self::Glass,
+        }
+    }
+
+    pub(crate) const fn to_legacy_pref(self) -> usize {
+        match self {
+            Self::Amoled => 1,
+            Self::White => 2,
+            Self::Mono => 3,
+            Self::Gray => 5,
+            _ => 0,
+        }
+    }
+
+    pub(crate) const fn label_key(self) -> &'static str {
+        match self {
+            Self::Wallpaper => "settings-theme-wallpaper",
+            Self::Glass => "settings-theme-glass",
+            Self::LightGlass => "settings-theme-light-glass",
+            Self::Mono => "settings-theme-mono",
+            Self::Ocean => "settings-theme-ocean",
+            Self::Forest => "settings-theme-forest",
+            Self::Sunset => "settings-theme-sunset",
+            Self::Rose => "settings-theme-rose",
+            Self::Violet => "settings-theme-violet",
+            Self::Amoled => "settings-theme-amoled",
+            Self::White => "settings-theme-white",
+            Self::Gray => "settings-theme-gray",
+        }
+    }
+
+    pub(crate) const fn default_opacity_pct(self) -> u8 {
+        match self {
+            Self::Glass => 50,
+            Self::LightGlass => 70,
+            Self::Wallpaper
+            | Self::Mono
+            | Self::Ocean
+            | Self::Forest
+            | Self::Sunset
+            | Self::Rose
+            | Self::Violet => 72,
+            Self::Amoled | Self::White | Self::Gray => 100,
+        }
+    }
+
+    pub(crate) const fn is_light(self) -> bool {
+        matches!(self, Self::LightGlass | Self::White)
+    }
+
+    pub(crate) fn base_tint_rgb(self) -> (u8, u8, u8) {
+        match self {
+            Self::Wallpaper => super::wallpaper::current_palette().tint_rgb,
+            Self::Glass | Self::Mono => (0x1C, 0x1C, 0x1E),
+            Self::LightGlass => (0xF2, 0xF2, 0xF7),
+            Self::Ocean => (0x0B, 0x25, 0x3B),
+            Self::Forest => (0x0F, 0x29, 0x1C),
+            Self::Sunset => (0x35, 0x18, 0x14),
+            Self::Rose => (0x34, 0x13, 0x28),
+            Self::Violet => (0x22, 0x18, 0x3A),
+            Self::Amoled => (0x00, 0x00, 0x00),
+            Self::White => (0xFF, 0xFF, 0xFF),
+            Self::Gray => (0x2B, 0x2B, 0x2E),
+        }
+    }
+
+    pub(crate) fn signature_accent_rgb(self) -> Option<(u8, u8, u8)> {
+        match self {
+            Self::Wallpaper => Some(super::wallpaper::current_palette().accent_rgb),
+            Self::Mono => Some((0xE5, 0xE5, 0xEA)),
+            Self::Ocean => Some((0x66, 0xCC, 0xFF)),
+            Self::Forest => Some((0x83, 0xE3, 0xA2)),
+            Self::Sunset => Some((0xFF, 0xA5, 0x6E)),
+            Self::Rose => Some((0xFF, 0x98, 0xC8)),
+            Self::Violet => Some((0xBE, 0xA6, 0xFF)),
+            Self::Glass | Self::LightGlass | Self::Amoled | Self::White | Self::Gray => None,
+        }
+    }
+
+    pub(crate) fn swatch_accent_rgb(self) -> (u8, u8, u8) {
+        self.signature_accent_rgb().unwrap_or_else(|| {
+            if self.is_light() {
+                effective_accent_fill_rgb()
+            } else {
+                effective_amoled_accent_rgb()
+            }
+        })
+    }
+}
+
+static ACTIVE_THEME: AtomicU32 = AtomicU32::new(ThemePreset::Glass as u32);
+// 0 = use theme's own default opacity; 20..=100 = user-chosen explicit opacity percentage.
+static GLASS_OPACITY: AtomicU32 = AtomicU32::new(0);
+
+pub(crate) fn active_theme() -> ThemePreset {
+    ThemePreset::from_index(ACTIVE_THEME.load(Relaxed) as usize)
+}
+
+pub(crate) fn custom_glass_opacity() -> Option<u8> {
+    let raw = GLASS_OPACITY.load(Relaxed);
+    ((OPACITY_MIN as u32)..=(OPACITY_MAX as u32))
+        .contains(&raw)
+        .then_some(raw as u8)
+}
+
+pub(crate) fn effective_opacity_pct(preset: ThemePreset, custom_opacity: Option<u8>) -> u8 {
+    custom_opacity
+        .map(|v| v.clamp(OPACITY_MIN, OPACITY_MAX))
+        .unwrap_or(preset.default_opacity_pct())
+}
+
+pub(crate) fn sanitize_opacity_opt(opacity: Option<u8>) -> Option<u8> {
+    opacity.map(|v| v.clamp(OPACITY_MIN, OPACITY_MAX))
+}
+
+pub(crate) fn preview_theme_and_opacity(preset: ThemePreset, custom_opacity: Option<u8>) {
+    ACTIVE_THEME.store(preset as u32, Relaxed);
+    GLASS_OPACITY.store(
+        sanitize_opacity_opt(custom_opacity).map_or(0, u32::from),
+        Relaxed,
+    );
+}
+
+pub(crate) fn save_theme_and_opacity(preset: ThemePreset, custom_opacity: Option<u8>) -> bool {
+    save_theme_and_opacity_inner(preset, custom_opacity, true)
+}
+
+fn save_theme_and_opacity_inner(
+    preset: ThemePreset,
+    custom_opacity: Option<u8>,
+    sync_legacy_pref: bool,
+) -> bool {
+    let clean_opacity = sanitize_opacity_opt(custom_opacity).map_or(0_u32, u32::from);
+    let ok_id = write_reg_sz(SETTINGS_KEY, w!("ThemeId"), preset.id());
+    // SAFETY: Writes strictly one DWORD under this application's HKCU settings key.
+    let ok_opacity = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            w!("GlassOpacity"),
+            REG_DWORD.0,
+            Some((&clean_opacity as *const u32).cast()),
+            size_of::<u32>() as u32,
+        ) == ERROR_SUCCESS
+    };
+    if !(ok_id && ok_opacity) {
+        return false;
+    }
+    ACTIVE_THEME.store(preset as u32, Relaxed);
+    GLASS_OPACITY.store(clean_opacity, Relaxed);
+    if sync_legacy_pref {
+        let _ = Preference::Theme.set(preset.to_legacy_pref());
+    }
+    true
+}
+
 const fn default_transform_order() -> [u8; TRANSFORM_COUNT] {
     default_order::<TRANSFORM_COUNT>()
 }
@@ -770,16 +1011,7 @@ pub(super) fn refresh_system_theme_cache() {
 }
 
 pub(super) fn light_surface() -> bool {
-    match Preference::Theme.get() {
-        1 | 5 => false,
-        2 => true,
-        _ => {
-            if !THEME_CACHE_LOADED.load(Relaxed) {
-                refresh_system_theme_cache();
-            }
-            APPS_LIGHT_THEME.load(Relaxed)
-        }
-    }
+    active_theme().is_light()
 }
 
 pub(super) fn language_preference() -> String {
@@ -1268,6 +1500,7 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     ok &= set_translate_source(TRANSLATE_AUTO_TAG);
     ok &= save_translate_targets(default_translate_targets());
     ok &= set_custom_accent_rgb(None);
+    ok &= save_theme_and_opacity_inner(ThemePreset::Glass, None, false);
     ok &= set_preview_backdrop(0);
     ok &= super::clipboard_history::reset_to_defaults(false);
     if !hwnd.is_invalid() {
@@ -2109,6 +2342,14 @@ pub(super) fn load_settings() {
     if let Some(backdrop) = read_dword(SETTINGS_KEY, w!("PreviewBackdrop")) {
         PREVIEW_BACKDROP.store(backdrop.min((PREVIEW_BACKDROP_COUNT - 1) as u32), Relaxed);
     }
+    let loaded_theme = read_reg_sz(SETTINGS_KEY, w!("ThemeId"))
+        .and_then(|raw| ThemePreset::from_id(&raw))
+        .unwrap_or_else(|| ThemePreset::from_legacy_pref(Preference::Theme.get()));
+    ACTIVE_THEME.store(loaded_theme as u32, Relaxed);
+    let loaded_opacity = read_dword(SETTINGS_KEY, w!("GlassOpacity"))
+        .filter(|v| ((OPACITY_MIN as u32)..=(OPACITY_MAX as u32)).contains(v))
+        .unwrap_or(0);
+    GLASS_OPACITY.store(loaded_opacity, Relaxed);
     let stored_accent = read_dword(SETTINGS_KEY, w!("AccentColor"))
         .and_then(decode_accent)
         .map(Some)

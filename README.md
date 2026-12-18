@@ -79,8 +79,8 @@ The application is strictly local-first and offline by default. It contains no e
 - **Caret hotkey & empty-field support:** Double-click an empty editable field or press `Ctrl+Alt+Shift+Space` to summon actions at the current caret; press `Ctrl+Alt+Shift+Q` to quit immediately.
 - **Inline feedback:** Clicking Copy displays a brief `Copied` confirmation state directly on the active toolbar before returning to ready state.
 
-### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Six Surface Materials, Custom Accent Color, Five Sizes & Live Preview
-- **Six floating themes & custom accent color:** Choose **Windows Glass**, **Soft Glass (Mica)**, **Frosted Glass (Acrylic)**, **AMOLED Black**, **Pure White**, or **Dark Gray**, paired with Windows accent auto-detection or any custom hex accent color.
+### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Twelve Surface Themes, Live Opacity Control, Custom Accent & Live Preview
+- **Twelve floating themes & adjustable opacity (`20%`-`100%`):** Choose from 9 translucent glass themes (**Wallpaper** dynamic desktop hue, **Glass**, **Light Glass**, **Monochrome**, **Ocean**, **Forest**, **Sunset**, **Rose**, **Violet**) plus 3 crisp solid themes (**AMOLED Black**, **Pure White**, **Dark Gray**), fine-tune glass opacity in `5%` steps, and pair with Windows accent auto-detection or any custom hex accent color.
 - **Five size presets & three content modes:** Scale from **Extra small** to **Extra large**, with **Icon and label**, **Icons only**, or **Labels only**.
 - **AMOLED Settings with live preview:** Preview your exact visible actions, layout, accent color, and material live across five selectable sample backdrops, with every change saved automatically.
 - **73 global languages & accessibility:** Lazily loads strictly the active language from `locales.pak` across 73 global locales (including Arabic, Hebrew, Persian, and Urdu RTL layouts), following Windows system language or manual choice with controlled restart, plus full Windows High Contrast fidelity.
@@ -175,11 +175,13 @@ vellium-text-actions/
 │   ├── search_picker.rs            # AMOLED Search engine manager (11 built-in + 5 custom HTTPS)
 │   ├── settings.rs                 # AMOLED Settings dialog and 5-backdrop live preview
 │   ├── text.rs                     # 27 local Unicode transforms, quick calc, search/translate URLs
+│   ├── theme_picker.rs             # AMOLED 12-theme visual swatch & opacity (20%-100%) picker dialog
 │   ├── toolbar.rs                  # Horizontal, Vertical list/stacked, and Radial wheel surfaces
 │   ├── transform_picker.rs         # AMOLED Transform multi-select and ordering dialog
 │   ├── translate_picker.rs         # AMOLED Translate provider (4 built-in + 5 custom HTTPS) & 73-language picker
 │   ├── tray_menu.rs                # Borderless Windows 11 Fluent dark tray context menu
 │   ├── ui_common.rs                # Shared Direct2D/DWM chrome, theme surfaces, and DPI helpers
+│   ├── wallpaper.rs                # Local WIC desktop wallpaper dominant-hue sampler for Wallpaper theme
 │   └── installer/
 │       ├── i18n.rs                 # 73-locale Setup/Uninstall adapter including RTL support
 │       ├── mod.rs                  # 640x420 frameless monochrome Setup/Uninstall UI
@@ -336,8 +338,8 @@ Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü 
 - **İmleç kısayolu ve boş alan desteği:** Boş düzenlenebilir bir alana çift tıklayın veya `Ctrl+Alt+Shift+Space` ile aktif imleçte menüyü çağırın; `Ctrl+Alt+Shift+Q` ile uygulamadan temiz şekilde çıkın.
 - **Anlık geri bildirim:** Kopyala tıklandığında menü kapanmadan kısa süreli `Kopyalandı` onayı görünür.
 
-### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Altı Yüzey Teması, Özel Vurgu Rengi, Beş Boyut ve Canlı Önizleme
-- **Altı yüzen tema ve özel vurgu rengi:** **Windows Cam**, **Mat Cam (Mika)**, **Buzlu Cam (Akrilik)**, **AMOLED Siyah**, **Saf Beyaz** ve **Koyu Gri** temalarını Windows vurgu rengi veya kendi özel hex renginizle eşleştirin.
+### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> On İki Yüzey Teması, Canlı Opaklık Kontrolü, Özel Vurgu Rengi ve Önizleme
+- **On iki yüzen tema ve ayarlanabilir opaklık (`%20`-`%100`):** 9 şeffaf cam teması (**Duvar kağıdı** dinamik masaüstü tonu, **Cam**, **Açık cam**, **Monokrom**, **Okyanus**, **Orman**, **Gün batımı**, **Gül**, **Menekşe**) ile 3 katı tema (**AMOLED Siyah**, **Saf Beyaz**, **Koyu Gri**) arasından seçim yapın; `%5` adımlarla opaklığı ayarlayın ve Windows vurgu rengi veya kendi özel hex renginizle eşleştirin.
 - **Beş boyut ve üç görünüm kipi:** **Çok küçük** ile **Çok büyük** arasında beş boyut; **İkon ve yazı**, **Yalnızca ikon** veya **Yalnızca yazı** seçenekleri.
 - **Canlı önizlemeli AMOLED Ayarlar:** Görünür işlemleri, düzeni, vurgu rengini ve cam yüzeyleri beş farklı örnek arka plan üzerinde canlı önizleyin; tüm tercihler otomatik kaydedilir.
 - **73 küresel dil ve erişilebilirlik:** Windows arayüz dilini izleyen veya kontrollü yeniden başlatma ile yalnızca seçili dili `locales.pak` içinden belleğe yükleyen 73 küresel dil (Arapça, İbranice, Farsça ve Urduca RTL dahil) ve Windows Yüksek Karşıtlık uyumu.

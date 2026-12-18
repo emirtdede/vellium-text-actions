@@ -35,10 +35,12 @@ pub(crate) const fn rgba_u8(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
 }
 
 /// Canonical color and translucency tokens shared by the live toolbar, radial wheel,
-/// sub-wheel, and Settings preview so every surface stays visually identical and WCAG AA safe.
+/// sub-wheel, and Settings preview so every surface stays visually identical and readable.
 #[derive(Clone, Copy)]
 pub(crate) struct ThemeSurface {
     pub surface: D2D1_COLOR_F,
+    pub sheen: D2D1_COLOR_F,
+    pub text_shadow: D2D1_COLOR_F,
     pub hover: D2D1_COLOR_F,
     pub confirmed: D2D1_COLOR_F,
     pub empty_wedge: D2D1_COLOR_F,
@@ -60,15 +62,32 @@ pub(crate) struct ThemeSurface {
     pub pager_border: D2D1_COLOR_F,
     pub pager_disabled_fill: D2D1_COLOR_F,
     pub pager_disabled_border: D2D1_COLOR_F,
+    #[cfg(test)]
+    pub is_light: bool,
+    #[cfg(test)]
+    pub glass_active: bool,
 }
 
-pub(crate) const LIGHT_INK: D2D1_COLOR_F = rgba_u8(16, 20, 28, 1.0);
+pub(crate) const LIGHT_INK: D2D1_COLOR_F = rgba_u8(28, 28, 30, 1.0);
 pub(crate) const LIGHT_CONFIRMED_INK: D2D1_COLOR_F = rgba_u8(6, 96, 48, 1.0);
 pub(crate) const DARK_INK: D2D1_COLOR_F = rgba_u8(255, 255, 255, 1.0);
 pub(crate) const DARK_CONFIRMED_INK: D2D1_COLOR_F = rgba_u8(158, 255, 199, 1.0);
 
-pub(crate) fn resolve_theme_surface(theme: usize, light: bool, use_backdrop: bool) -> ThemeSurface {
-    resolve_theme_surface_with_accent(theme, light, use_backdrop, menu::custom_accent_rgb())
+pub(crate) fn theme_wants_backdrop(preset: menu::ThemePreset, custom_opacity: Option<u8>) -> bool {
+    menu::effective_opacity_pct(preset, custom_opacity) < menu::OPACITY_MAX
+}
+
+pub(crate) fn resolve_active_theme_surface(
+    backdrop_available: bool,
+    transparency_enabled: bool,
+) -> ThemeSurface {
+    resolve_theme_surface_for_preset(
+        menu::active_theme(),
+        menu::custom_glass_opacity(),
+        backdrop_available,
+        transparency_enabled,
+        menu::custom_accent_rgb(),
+    )
 }
 
 fn srgb_f_to_linear(c: f32) -> f32 {
@@ -191,124 +210,106 @@ fn derive_light_accent_hover(rgb: (u8, u8, u8), alpha: f32) -> D2D1_COLOR_F {
     rgba_u8(236, 240, 246, alpha)
 }
 
-pub(crate) fn resolve_theme_surface_with_accent(
-    theme: usize,
-    light: bool,
-    use_backdrop: bool,
+pub(crate) fn resolve_theme_surface_for_preset(
+    preset: menu::ThemePreset,
+    custom_opacity: Option<u8>,
+    backdrop_available: bool,
+    transparency_enabled: bool,
     custom_accent: Option<(u8, u8, u8)>,
 ) -> ThemeSurface {
-    let is_glass = matches!(theme, 0 | 3 | 4);
-    let glass_active = use_backdrop && is_glass;
-    let light_mode = match theme {
-        1 | 5 => false,
-        2 => true,
-        _ => light,
-    };
+    let eff_pct = menu::effective_opacity_pct(preset, custom_opacity);
+    let wants_glass = eff_pct < menu::OPACITY_MAX;
+    let glass_active = wants_glass && backdrop_available && transparency_enabled;
+    let light_mode = preset.is_light();
+    let (br, bg, bb) = preset.base_tint_rgb();
+    let effective_accent = custom_accent.or_else(|| preset.signature_accent_rgb());
 
-    let (surface, hub, empty_wedge, rim) = if glass_active {
-        // Consistent translucency order across both Horizontal and Radial surfaces:
-        // Windows Cam (clearest) < Acrylic (frosted satin) < Mica (silky matte).
-        // Every alpha is calibrated to meet WCAG AA (>= 4.5:1) even over pure #FFFFFF or #000000.
-        match (theme, light_mode) {
-            (0, false) => (
-                rgba_u8(16, 22, 34, 0.62),
-                rgba_u8(14, 20, 32, 0.68),
-                rgba_u8(16, 22, 34, 0.38),
-                rgba_u8(255, 255, 255, 0.30),
-            ),
-            (4, false) => (
-                rgba_u8(24, 30, 42, 0.72),
-                rgba_u8(20, 26, 38, 0.78),
-                rgba_u8(24, 30, 42, 0.44),
-                rgba_u8(255, 255, 255, 0.36),
-            ),
-            (_, false) => (
-                rgba_u8(28, 32, 40, 0.82),
-                rgba_u8(24, 28, 36, 0.86),
-                rgba_u8(28, 32, 40, 0.54),
-                rgba_u8(255, 255, 255, 0.22),
-            ),
-            (0, true) => (
-                rgba_u8(246, 249, 255, 0.62),
-                rgba_u8(248, 250, 255, 0.68),
-                rgba_u8(246, 249, 255, 0.40),
-                rgba_u8(15, 23, 42, 0.22),
-            ),
-            (4, true) => (
-                rgba_u8(244, 247, 252, 0.72),
-                rgba_u8(246, 248, 253, 0.78),
-                rgba_u8(244, 247, 252, 0.48),
-                rgba_u8(15, 23, 42, 0.24),
-            ),
-            (_, true) => (
-                rgba_u8(242, 244, 248, 0.84),
-                rgba_u8(244, 246, 250, 0.88),
-                rgba_u8(242, 244, 248, 0.58),
-                rgba_u8(15, 23, 42, 0.18),
-            ),
-        }
+    let (surface, hub, empty_wedge, rim, sheen, text_shadow) = if glass_active {
+        let alpha = (f32::from(eff_pct) / 100.0).clamp(0.20, 0.98);
+        let hub_alpha = (alpha + 0.06).min(0.96);
+        let empty_alpha = (alpha * 0.62).max(0.16);
+        let rim = if light_mode {
+            rgba_u8(15, 23, 42, 0.20)
+        } else {
+            rgba_u8(255, 255, 255, 0.24)
+        };
+        let sheen = if light_mode {
+            rgba_u8(255, 255, 255, 0.34)
+        } else {
+            rgba_u8(255, 255, 255, 0.09)
+        };
+        let text_shadow = if alpha < 0.62 {
+            if light_mode {
+                rgba_u8(255, 255, 255, 0.52)
+            } else {
+                rgba_u8(0, 0, 0, 0.46)
+            }
+        } else {
+            rgba_u8(0, 0, 0, 0.0)
+        };
+        (
+            rgba_u8(br, bg, bb, alpha),
+            rgba_u8(br, bg, bb, hub_alpha),
+            rgba_u8(br, bg, bb, empty_alpha),
+            rim,
+            sheen,
+            text_shadow,
+        )
     } else {
-        // Distinct opaque surfaces for solid themes AND Windows 10 / Transparency-Off fallbacks
-        // so glass presets never silently collapse into identical black/white duplicates.
-        match (theme, light_mode) {
-            (1, _) => (
-                rgba_u8(0, 0, 0, 1.0),
-                rgba_u8(8, 8, 11, 1.0),
-                rgba_u8(6, 6, 8, 0.84),
-                rgba_u8(64, 64, 74, 1.0),
-            ),
-            (5, _) => (
-                rgba_u8(38, 38, 42, 1.0),
-                rgba_u8(30, 30, 34, 1.0),
-                rgba_u8(28, 28, 32, 0.84),
-                rgba_u8(86, 86, 94, 1.0),
-            ),
-            (2, _) => (
-                rgba_u8(255, 255, 255, 1.0),
-                rgba_u8(245, 247, 250, 1.0),
-                rgba_u8(242, 244, 248, 0.86),
-                rgba_u8(196, 204, 216, 1.0),
-            ),
-            (0, false) => (
-                rgba_u8(18, 22, 30, 1.0),
-                rgba_u8(14, 18, 26, 1.0),
-                rgba_u8(12, 16, 22, 0.84),
-                rgba_u8(66, 74, 90, 1.0),
-            ),
-            (4, false) => (
-                rgba_u8(24, 29, 39, 1.0),
-                rgba_u8(20, 25, 34, 1.0),
-                rgba_u8(18, 22, 30, 0.84),
-                rgba_u8(74, 82, 98, 1.0),
-            ),
-            (_, false) => (
-                rgba_u8(32, 35, 42, 1.0),
-                rgba_u8(26, 29, 36, 1.0),
-                rgba_u8(24, 27, 33, 0.84),
-                rgba_u8(78, 82, 92, 1.0),
-            ),
-            (0, true) => (
-                rgba_u8(242, 247, 255, 1.0),
-                rgba_u8(236, 242, 252, 1.0),
-                rgba_u8(232, 238, 248, 0.86),
-                rgba_u8(184, 196, 214, 1.0),
-            ),
-            (4, true) => (
-                rgba_u8(237, 242, 249, 1.0),
-                rgba_u8(232, 237, 245, 1.0),
-                rgba_u8(228, 234, 242, 0.86),
-                rgba_u8(180, 190, 206, 1.0),
-            ),
-            (_, true) => (
-                rgba_u8(233, 236, 242, 1.0),
-                rgba_u8(228, 231, 238, 1.0),
-                rgba_u8(224, 228, 235, 0.86),
-                rgba_u8(178, 184, 196, 1.0),
-            ),
-        }
+        // Solid surface OR Windows 10 / Transparency-Off fallback preserving each preset's unique tint.
+        let hub_rgb = if light_mode {
+            (
+                br.saturating_sub(8),
+                bg.saturating_sub(7),
+                bb.saturating_sub(5),
+            )
+        } else if preset == menu::ThemePreset::Amoled {
+            (8, 8, 11)
+        } else {
+            (
+                br.saturating_sub(5),
+                bg.saturating_sub(5),
+                bb.saturating_sub(5),
+            )
+        };
+        let empty_rgb = if light_mode {
+            (
+                br.saturating_sub(12),
+                bg.saturating_sub(10),
+                bb.saturating_sub(7),
+            )
+        } else if preset == menu::ThemePreset::Amoled {
+            (6, 6, 8)
+        } else {
+            (
+                br.saturating_sub(7),
+                bg.saturating_sub(7),
+                bb.saturating_sub(7),
+            )
+        };
+        let rim = if light_mode {
+            rgba_u8(186, 196, 210, 1.0)
+        } else if preset == menu::ThemePreset::Amoled {
+            rgba_u8(64, 64, 74, 1.0)
+        } else {
+            rgba_u8(
+                br.saturating_add(48),
+                bg.saturating_add(48),
+                bb.saturating_add(52),
+                1.0,
+            )
+        };
+        (
+            rgba_u8(br, bg, bb, 1.0),
+            rgba_u8(hub_rgb.0, hub_rgb.1, hub_rgb.2, 1.0),
+            rgba_u8(empty_rgb.0, empty_rgb.1, empty_rgb.2, 0.86),
+            rim,
+            rgba_u8(0, 0, 0, 0.0),
+            rgba_u8(0, 0, 0, 0.0),
+        )
     };
 
-    let (hover, confirmed, hub_hover, rim_hover) = if let Some(accent_rgb) = custom_accent {
+    let (hover, confirmed, hub_hover, rim_hover) = if let Some(accent_rgb) = effective_accent {
         if glass_active {
             if light_mode {
                 let arc = derive_light_accent_arc(accent_rgb);
@@ -319,18 +320,14 @@ pub(crate) fn resolve_theme_surface_with_accent(
                     rgba_u8(arc.0, arc.1, arc.2, 0.62),
                 )
             } else {
-                let hover_alpha: f32 = match theme {
-                    0 => 0.84,
-                    4 => 0.86,
-                    _ => 0.89,
-                };
-                let hub_alpha = (hover_alpha + 0.04).min(0.92);
+                let hover_alpha = ((f32::from(eff_pct) / 100.0) + 0.24).clamp(0.76, 0.90);
+                let hub_alpha = (hover_alpha + 0.04).min(0.94);
                 let bright = menu::amoled_readable_accent_rgb(accent_rgb);
                 (
                     derive_dark_accent_hover(accent_rgb, hover_alpha, false),
-                    rgba_u8(12, 92, 56, hub_alpha),
+                    rgba_u8(10, 74, 46, 0.88),
                     derive_dark_accent_hover(accent_rgb, hub_alpha, false),
-                    rgba_u8(bright.0, bright.1, bright.2, 0.74),
+                    rgba_u8(bright.0, bright.1, bright.2, 0.78),
                 )
             }
         } else if light_mode {
@@ -342,17 +339,17 @@ pub(crate) fn resolve_theme_surface_with_accent(
                 rgba_u8(arc.0, arc.1, arc.2, 0.60),
             )
         } else {
-            let fill = derive_dark_accent_hover(accent_rgb, 1.0, theme == 5);
+            let fill = derive_dark_accent_hover(accent_rgb, 1.0, preset == menu::ThemePreset::Gray);
             let bright = menu::amoled_readable_accent_rgb(accent_rgb);
             (
                 fill,
-                if theme == 5 {
+                if preset == menu::ThemePreset::Gray {
                     rgba_u8(26, 78, 56, 1.0)
                 } else {
                     rgba_u8(16, 68, 46, 1.0)
                 },
                 fill,
-                rgba_u8(bright.0, bright.1, bright.2, 0.76),
+                rgba_u8(bright.0, bright.1, bright.2, 0.78),
             )
         }
     } else if glass_active {
@@ -364,16 +361,13 @@ pub(crate) fn resolve_theme_surface_with_accent(
                 rgba_u8(0, 103, 192, 0.58),
             )
         } else {
-            let hover_alpha = match theme {
-                0 => 0.82,
-                4 => 0.85,
-                _ => 0.88,
-            };
+            let hover_alpha = ((f32::from(eff_pct) / 100.0) + 0.24).clamp(0.76, 0.90);
+            let hub_alpha = (hover_alpha + 0.04).min(0.94);
             (
                 rgba_u8(16, 78, 148, hover_alpha),
-                rgba_u8(12, 92, 56, (hover_alpha + 0.04).min(0.92)),
-                rgba_u8(16, 78, 148, (hover_alpha + 0.04).min(0.92)),
-                rgba_u8(130, 214, 255, 0.70),
+                rgba_u8(10, 74, 46, 0.88),
+                rgba_u8(16, 78, 148, hub_alpha),
+                rgba_u8(130, 214, 255, 0.72),
             )
         }
     } else if light_mode {
@@ -383,7 +377,7 @@ pub(crate) fn resolve_theme_surface_with_accent(
             rgba_u8(224, 239, 255, 1.0),
             rgba_u8(0, 103, 192, 0.56),
         )
-    } else if theme == 5 {
+    } else if preset == menu::ThemePreset::Gray {
         (
             rgba_u8(44, 72, 108, 1.0),
             rgba_u8(26, 78, 56, 1.0),
@@ -399,7 +393,7 @@ pub(crate) fn resolve_theme_surface_with_accent(
         )
     };
 
-    let (arc_hover, arc_confirmed, hub_rim_hover) = if let Some(accent_rgb) = custom_accent {
+    let (arc_hover, arc_confirmed, hub_rim_hover) = if let Some(accent_rgb) = effective_accent {
         if light_mode {
             let arc = derive_light_accent_arc(accent_rgb);
             (
@@ -435,10 +429,10 @@ pub(crate) fn resolve_theme_surface_with_accent(
             rgba_u8(12, 16, 24, 1.0),
             rgba_u8(20, 26, 36, 0.44),
             LIGHT_CONFIRMED_INK,
-            if glass_active && theme == 0 {
+            if glass_active && eff_pct < 70 {
                 rgba_u8(26, 34, 48, 1.0)
             } else if glass_active {
-                rgba_u8(54, 64, 80, 1.0)
+                rgba_u8(36, 44, 58, 1.0)
             } else {
                 rgba_u8(82, 92, 108, 1.0)
             },
@@ -448,32 +442,30 @@ pub(crate) fn resolve_theme_surface_with_accent(
         (
             DARK_INK,
             rgba_u8(255, 255, 255, 1.0),
-            rgba_u8(250, 252, 255, 0.46),
+            rgba_u8(250, 252, 255, 0.48),
             DARK_CONFIRMED_INK,
-            if glass_active && theme == 0 {
-                rgba_u8(240, 244, 252, 1.0)
-            } else if glass_active && theme == 4 {
-                rgba_u8(220, 226, 238, 1.0)
+            if glass_active && eff_pct <= 60 {
+                rgba_u8(242, 246, 255, 1.0)
             } else if glass_active {
-                rgba_u8(204, 212, 226, 1.0)
+                rgba_u8(224, 230, 242, 1.0)
             } else {
-                rgba_u8(168, 176, 192, 1.0)
+                rgba_u8(176, 184, 198, 1.0)
             },
-            rgba_u8(255, 255, 255, 0.76),
+            rgba_u8(255, 255, 255, 0.78),
         )
     };
 
     let (pager_fill, pager_border, pager_disabled_fill, pager_disabled_border) = if glass_active {
         if light_mode {
             (
-                rgba_u8(255, 255, 255, 0.38),
+                rgba_u8(255, 255, 255, 0.42),
                 rgba_u8(15, 23, 42, 0.24),
                 rgba_u8(0, 0, 0, 0.0),
                 rgba_u8(15, 23, 42, 0.09),
             )
         } else {
             (
-                rgba_u8(10, 16, 28, 0.34),
+                rgba_u8(10, 16, 28, 0.36),
                 rgba_u8(255, 255, 255, 0.28),
                 rgba_u8(0, 0, 0, 0.0),
                 rgba_u8(255, 255, 255, 0.10),
@@ -486,14 +478,7 @@ pub(crate) fn resolve_theme_surface_with_accent(
             rgba_u8(0, 0, 0, 0.0),
             rgba_u8(216, 222, 232, 1.0),
         )
-    } else if theme == 5 {
-        (
-            rgba_u8(54, 56, 64, 1.0),
-            rgba_u8(100, 102, 114, 1.0),
-            rgba_u8(0, 0, 0, 0.0),
-            rgba_u8(62, 64, 72, 1.0),
-        )
-    } else if theme == 1 {
+    } else if preset == menu::ThemePreset::Amoled {
         (
             rgba_u8(24, 26, 34, 1.0),
             rgba_u8(74, 76, 90, 1.0),
@@ -501,17 +486,33 @@ pub(crate) fn resolve_theme_surface_with_accent(
             rgba_u8(38, 40, 48, 1.0),
         )
     } else {
-        // Opaque dark glass fallbacks (Windows 10 / Transparency-Off).
         (
-            rgba_u8(42, 48, 60, 1.0),
-            rgba_u8(88, 96, 114, 1.0),
+            rgba_u8(
+                br.saturating_add(16),
+                bg.saturating_add(18),
+                bb.saturating_add(22),
+                1.0,
+            ),
+            rgba_u8(
+                br.saturating_add(58),
+                bg.saturating_add(60),
+                bb.saturating_add(66),
+                1.0,
+            ),
             rgba_u8(0, 0, 0, 0.0),
-            rgba_u8(54, 60, 72, 1.0),
+            rgba_u8(
+                br.saturating_add(26),
+                bg.saturating_add(28),
+                bb.saturating_add(34),
+                1.0,
+            ),
         )
     };
 
     ThemeSurface {
         surface,
+        sheen,
+        text_shadow,
         hover,
         confirmed,
         empty_wedge,
@@ -533,6 +534,10 @@ pub(crate) fn resolve_theme_surface_with_accent(
         pager_border,
         pager_disabled_fill,
         pager_disabled_border,
+        #[cfg(test)]
+        is_light: light_mode,
+        #[cfg(test)]
+        glass_active,
     }
 }
 

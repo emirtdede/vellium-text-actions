@@ -1347,7 +1347,9 @@ impl Surface {
                     }
                 }
             }
-            crate::ui_common::clear_system_backdrop(hwnd);
+            if self.glass.is_none() {
+                crate::ui_common::clear_system_backdrop(hwnd);
+            }
             if update_frame {
                 let mut rect = RECT::default();
                 if GetClientRect(hwnd, &mut rect).is_ok() {

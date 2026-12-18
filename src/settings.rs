@@ -1,15 +1,15 @@
 //! The notification-area icon opens one native settings window.
 use super::{
     accent_picker, clipboard_history, clipboard_picker, i18n, language_picker,
-    menu::{self, Preference, ToolbarLayout},
-    more_picker, search_picker, text,
+    menu::{self, Preference, ThemePreset, ToolbarLayout},
+    more_picker, search_picker, text, theme_picker,
     toolbar::{ACTIONS, Action, glass, icon_paths},
     transform_picker, translate_picker,
     ui_common::{
         DibBuffer, animations_enabled, apply_amoled_chrome, clear_system_backdrop,
         colorref_to_d2d as from_colorref, compute_clamped_dialog_scale, create_bgra_dc_target,
         create_outer_arc, create_round_stroke_style, create_wedge, draw_app_emblem,
-        release_capture_if_owned, resolve_theme_surface, rgba_u8 as rgba,
+        release_capture_if_owned, resolve_theme_surface_for_preset, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -61,13 +61,14 @@ const ACCENT_CHANGED: u32 = WM_APP + 18;
 const MORE_CHANGED: u32 = WM_APP + 19;
 const SEARCH_CHANGED: u32 = WM_APP + 20;
 const TRANSLATE_CHANGED: u32 = WM_APP + 21;
+const THEME_CHANGED: u32 = WM_APP + 22;
 
 const fn is_combo_id(id: usize) -> bool {
-    matches!(id, 100 | 102..=104)
+    matches!(id, 102..=104)
 }
 
 const fn is_picker_id(id: usize) -> bool {
-    matches!(id, 101 | 105..=109 | ID_CLIPBOARD)
+    matches!(id, 100..=101 | 105..=109 | ID_CLIPBOARD)
 }
 const ID_ACCENT: usize = 108;
 const ID_MORE: usize = 109;
@@ -417,6 +418,18 @@ fn translate_summary() -> String {
     }
 }
 
+fn theme_summary() -> String {
+    let preset = menu::active_theme();
+    let custom_opacity = menu::custom_glass_opacity();
+    let eff = menu::effective_opacity_pct(preset, custom_opacity);
+    let name = i18n::t(preset.label_key());
+    if eff < menu::OPACITY_MAX || custom_opacity.is_some() {
+        format!("{name} · {eff}%")
+    } else {
+        name
+    }
+}
+
 fn accent_summary() -> String {
     format_accent_summary(menu::custom_accent_rgb())
 }
@@ -477,18 +490,7 @@ fn size_pref_to_combo(pref_value: usize) -> usize {
 }
 
 const FIELDS: &[(Preference, &str, &[&str])] = &[
-    (
-        Preference::Theme,
-        "settings-field-theme",
-        &[
-            "settings-theme-glass",
-            "settings-theme-amoled",
-            "settings-theme-white",
-            "settings-theme-mica",
-            "settings-theme-acrylic",
-            "settings-theme-gray",
-        ],
-    ),
+    (Preference::Theme, "settings-field-theme", &[]),
     (Preference::Language, "settings-field-language", &[]),
     (
         Preference::Layout,
@@ -770,6 +772,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             control(w!("STATIC"), &i18n::t(key), id, WINDOW_STYLE(0), bounds)?;
         }
         let mut combo_height_px: Option<i32> = None;
+        let mut picker_slots: Vec<(HWND, i32, i32)> = Vec::new();
         for (index, &(pref, label_key, choices)) in FIELDS.iter().enumerate() {
             let (column, row) = [
                 (0, 0),
@@ -793,6 +796,7 @@ fn populate(hwnd: HWND) -> Result<()> {
             let ctrl_id = 100 + index;
             if is_picker_id(ctrl_id) {
                 let summary = match ctrl_id {
+                    100 => theme_summary(),
                     101 => language_summary(),
                     105 => search_summary(),
                     106 => translate_summary(),
@@ -805,18 +809,7 @@ fn populate(hwnd: HWND) -> Result<()> {
                     WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
                     (x, y + 19, 286, 26),
                 )?;
-                if let Some(target_h) = combo_height_px {
-                    let picker_x = if rtl { WIDTH - x - 286 } else { x };
-                    let _ = SetWindowPos(
-                        picker,
-                        None,
-                        px(picker_x),
-                        px(y + 19),
-                        px(286),
-                        target_h,
-                        SWP_NOZORDER | SWP_NOACTIVATE,
-                    );
-                }
+                picker_slots.push((picker, x, y + 19));
                 register_tooltip_tool(hwnd, picker, &summary);
                 continue;
             }
@@ -864,6 +857,20 @@ fn populate(hwnd: HWND) -> Result<()> {
             }
             .min(choices.len().saturating_sub(1));
             SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected_index)), None);
+        }
+        if let Some(target_h) = combo_height_px {
+            for (picker, x, top_y) in picker_slots {
+                let picker_x = if rtl { WIDTH - x - 286 } else { x };
+                let _ = SetWindowPos(
+                    picker,
+                    None,
+                    px(picker_x),
+                    px(top_y),
+                    px(286),
+                    target_h,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
         }
         // Row 5 of Appearance (Accent color) and Behavior (More button).
         for (column, label_id, label_key, ctrl_id, summary) in [
@@ -1172,6 +1179,7 @@ fn notify_toolbar_theme() {
 }
 
 fn rebuild(hwnd: HWND) {
+    theme_picker::close();
     language_picker::close();
     search_picker::close();
     translate_picker::close();
@@ -1232,6 +1240,23 @@ pub(super) fn sync_enabled() {
                 set_check(check, menu::is_enabled());
                 let _ = InvalidateRect(Some(check), None, false);
             }
+        }
+    }
+}
+
+pub(super) fn refresh_wallpaper_visuals() {
+    let hwnd = WINDOW.with(Cell::get);
+    if !hwnd.is_invalid() {
+        // SAFETY: Refreshes our owned Theme picker button and Preview canvas on wallpaper change.
+        unsafe {
+            if let Ok(picker) = GetDlgItem(Some(hwnd), 100) {
+                let summary_text = theme_summary();
+                let summary = menu::wide(&summary_text);
+                let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                update_tooltip_text(hwnd, picker, &summary_text);
+                let _ = InvalidateRect(Some(picker), None, false);
+            }
+            invalidate_preview(hwnd);
         }
     }
 }
@@ -1398,8 +1423,8 @@ fn amoled_palette() -> Palette {
 }
 
 fn preview_palette(
-    theme: usize,
-    light: bool,
+    preset: ThemePreset,
+    custom_opacity: Option<u8>,
     transparent: bool,
     colors: Palette,
     backdrop_index: usize,
@@ -1423,8 +1448,14 @@ fn preview_palette(
     }
     let stage = preview_backdrop(backdrop_index);
     // Drive the preview directly from the exact same surface resolver as the live toolbar
-    // (never override `light` based on the stage swatch) so Preview == Live in every mode.
-    let ts = resolve_theme_surface(theme, light, transparent);
+    // so Preview == Live in every theme and opacity setting.
+    let ts = resolve_theme_surface_for_preset(
+        preset,
+        custom_opacity,
+        transparent,
+        transparent,
+        menu::custom_accent_rgb(),
+    );
     PreviewPalette {
         stage_top_left: stage.top_left,
         stage_outline: stage.outline,
@@ -1464,7 +1495,7 @@ fn apply_theme(hwnd: HWND) {
             amoled_palette()
         };
         PALETTE.with(|palette| palette.set(Some(colors)));
-        for id in [100, 102, 103, 104] {
+        for id in [102, 103, 104] {
             if let Ok(combo) = GetDlgItem(Some(hwnd), id) {
                 style_combobox_dropdown(combo, high_contrast);
             }
@@ -2357,8 +2388,8 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
     let colors = palette();
     let backdrop_idx = PREVIEW_BG.with(Cell::get);
     let preview_colors = preview_palette(
-        Preference::Theme.get(),
-        menu::light_surface(),
+        menu::active_theme(),
+        menu::custom_glass_opacity(),
         !colors.high_contrast && glass::transparency_enabled() && glass::host_backdrop_supported(),
         colors,
         backdrop_idx,
@@ -3547,7 +3578,9 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     };
                     renderer.draw_text(&label, &renderer.formats.body, text_bounds, text_color);
                 } else if is_picker {
-                    let is_accent_picker = GetDlgCtrlID(hwnd) == ID_ACCENT as i32;
+                    let ctrl_id = GetDlgCtrlID(hwnd);
+                    let is_accent_picker = ctrl_id == ID_ACCENT as i32;
+                    let is_theme_picker = ctrl_id == 100;
                     let cx = if rtl {
                         11.5 * scale
                     } else {
@@ -3576,30 +3609,36 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         pen_w,
                     );
                     let mut text_lead = 10.0 * scale;
-                    if is_accent_picker {
+                    if is_accent_picker || is_theme_picker {
                         let dot_r = 6.0 * scale;
                         let dot_cx = if rtl {
                             width - 10.0 * scale - dot_r
                         } else {
                             10.0 * scale + dot_r
                         };
-                        let sw_rgb = menu::effective_accent_rgb();
-                        let sw_fill = if colors.high_contrast {
-                            colors.accent
+                        let (sw_fill, sw_rim) = if colors.high_contrast {
+                            (colors.accent, text_color)
+                        } else if is_accent_picker {
+                            let sw_rgb = menu::effective_accent_rgb();
+                            (
+                                rgba(sw_rgb.0, sw_rgb.1, sw_rgb.2, 1.0),
+                                rgba(255, 255, 255, 0.30),
+                            )
                         } else {
-                            rgba(sw_rgb.0, sw_rgb.1, sw_rgb.2, 1.0)
-                        };
-                        let sw_rim = if colors.high_contrast {
-                            text_color
-                        } else {
-                            rgba(255, 255, 255, 0.30)
+                            let preset = menu::active_theme();
+                            let sw_rgb = preset.base_tint_rgb();
+                            let rim_rgb = preset.swatch_accent_rgb();
+                            (
+                                rgba(sw_rgb.0, sw_rgb.1, sw_rgb.2, 1.0),
+                                rgba(rim_rgb.0, rim_rgb.1, rim_rgb.2, 0.85),
+                            )
                         };
                         renderer.fill_circle(
                             Vector2 { X: dot_cx, Y: cy },
                             dot_r,
                             sw_fill,
                             sw_rim,
-                            (1.0 * scale).max(1.0),
+                            (1.25 * scale).max(1.0),
                         );
                         text_lead = 28.0 * scale;
                     }
@@ -3931,6 +3970,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let prev_pref = menu::language_preference();
                             let needs_restart =
                                 menu::restore_defaults(owner_hwnd, hwnd, STARTUP_SYNC);
+                            theme_picker::close();
                             clipboard_picker::close();
                             PREVIEW_BG.with(|slot| slot.set(menu::preview_backdrop()));
                             super::about::invalidate();
@@ -3969,6 +4009,9 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         ID_CLIPBOARD => {
                             clipboard_picker::open(hwnd, CLIPBOARD_CHANGED);
+                        }
+                        100 => {
+                            let _ = theme_picker::open(hwnd, THEME_CHANGED);
                         }
                         101 => {
                             language_picker::open(hwnd, LANGUAGE_SELECTED);
@@ -4085,6 +4128,19 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 invalidate_preview(hwnd);
                 LRESULT(0)
             }
+            THEME_CHANGED => {
+                if let Ok(picker) = GetDlgItem(Some(hwnd), 100) {
+                    let summary_text = theme_summary();
+                    let summary = menu::wide(&summary_text);
+                    let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
+                    let _ = InvalidateRect(Some(picker), None, false);
+                }
+                invalidate_preview(hwnd);
+                theme_picker::invalidate();
+                notify_toolbar_theme();
+                LRESULT(0)
+            }
             ACCENT_CHANGED => {
                 if let Ok(picker) = GetDlgItem(Some(hwnd), ID_ACCENT as i32) {
                     let summary_text = accent_summary();
@@ -4095,6 +4151,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 apply_theme(hwnd);
                 invalidate_preview(hwnd);
                 super::about::invalidate();
+                theme_picker::invalidate();
                 language_picker::invalidate();
                 search_picker::invalidate();
                 translate_picker::invalidate();
@@ -4438,6 +4495,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_DESTROY => {
                 let _ = KillTimer(Some(hwnd), FADE_TIMER);
                 FADE.with(|f| f.set(None));
+                theme_picker::close();
                 language_picker::close();
                 search_picker::close();
                 translate_picker::close();
@@ -4629,23 +4687,22 @@ mod tests {
         assert_eq!(popup.background.b, 0.0);
         assert_eq!(popup.background.a, 1.0);
 
-        let glass_preview = preview_palette(0, false, true, popup, 0);
-        let acrylic_preview = preview_palette(4, false, true, popup, 1);
-        let mica_preview = preview_palette(3, false, true, popup, 2);
-        let glass_dark_on_bright = preview_palette(0, false, true, popup, 3);
-        let glass_light_mode = preview_palette(0, true, true, popup, 3);
-        let white_preview = preview_palette(2, true, false, popup, 4);
-        let black_preview = preview_palette(1, false, false, popup, 0);
-        let win10_glass = preview_palette(0, false, false, popup, 0);
-        assert!(glass_preview.wedge.a >= 0.55 && glass_preview.wedge.a < 0.65);
-        assert!(acrylic_preview.wedge.a > glass_preview.wedge.a);
-        assert!(mica_preview.wedge.a > acrylic_preview.wedge.a && mica_preview.wedge.a < 0.90);
-        // Dark-mode preview stays faithful to the live toolbar even over the bright stage swatch.
-        assert!(glass_dark_on_bright.ink.r > 0.9);
-        assert!(glass_light_mode.ink.r < 0.2);
+        let glass_preview = preview_palette(ThemePreset::Glass, None, true, popup, 0);
+        let ocean_preview = preview_palette(ThemePreset::Ocean, None, true, popup, 1);
+        let light_glass_preview = preview_palette(ThemePreset::LightGlass, None, true, popup, 3);
+        let custom_clear = preview_palette(ThemePreset::Glass, Some(30), true, popup, 0);
+        let white_preview = preview_palette(ThemePreset::White, None, false, popup, 4);
+        let black_preview = preview_palette(ThemePreset::Amoled, None, false, popup, 0);
+        let win10_glass = preview_palette(ThemePreset::Glass, None, false, popup, 0);
+        assert!((glass_preview.wedge.a - 0.50).abs() < 0.01);
+        assert!(ocean_preview.wedge.a > glass_preview.wedge.a);
+        assert!(custom_clear.wedge.a < glass_preview.wedge.a);
+        assert!(ocean_preview.wedge.b > ocean_preview.wedge.r);
+        assert!(glass_preview.ink.r > 0.9);
+        assert!(light_glass_preview.ink.r < 0.2);
         assert_ne!(
             glass_preview.stage_top_left.r,
-            acrylic_preview.stage_top_left.r
+            ocean_preview.stage_top_left.r
         );
         assert_eq!(white_preview.wedge.r, 1.0);
         assert_eq!(black_preview.wedge.r, 0.0);

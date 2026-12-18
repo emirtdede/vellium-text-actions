@@ -91,11 +91,13 @@ mod more_picker;
 mod search_picker;
 mod settings;
 mod text;
+mod theme_picker;
 mod toolbar;
 mod transform_picker;
 mod translate_picker;
 mod tray_menu;
 mod ui_common;
+mod wallpaper;
 
 use toolbar::{Action, Surface};
 
@@ -105,6 +107,7 @@ const REFRESH: u32 = WM_APP + 1;
 const ACTIVATE_EXISTING: u32 = WM_APP + 2;
 pub(crate) const REQUEST_RESTART: u32 = WM_APP + 15;
 pub(crate) const CLIPBOARD_CONFIG_SYNC: u32 = WM_APP + 23;
+const WALLPAPER_UPDATED: u32 = WM_APP + 24;
 const CLIPBOARD_CAPTURE_TIMER: usize = 9001;
 const CLIPBOARD_EXPIRE_TIMER: usize = 9002;
 const CLIPBOARD_CAPTURE_DEBOUNCE_MS: u32 = 45;
@@ -147,6 +150,7 @@ fn close_all_dialogs() {
     translate_picker::close();
     transform_picker::close();
     accent_picker::close();
+    theme_picker::close();
     more_picker::close();
     about::close();
     settings::close();
@@ -840,6 +844,7 @@ fn main() -> windows::core::Result<()> {
             WTS_NOTIF_ACTIVE.with(|c| c.set(true));
         }
         sync_clipboard_listener(popup);
+        wallpaper::refresh_async(popup, WALLPAPER_UPDATED, 0);
         menu::notify_icon(popup, true);
         if !show_hotkey_ok && !background {
             menu::hotkey_conflict_notice(popup);
@@ -1867,6 +1872,25 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 reschedule_clipboard_expiry(hwnd);
                 LRESULT(0)
             }
+            WALLPAPER_UPDATED => {
+                if menu::active_theme() == menu::ThemePreset::Wallpaper {
+                    let ran = ACTIVE.with(|active| {
+                        if let Ok(mut toolbar) = active.try_borrow_mut() {
+                            toolbar.update_theme(hwnd);
+                            true
+                        } else {
+                            defer_flag(DEFER_THEME);
+                            false
+                        }
+                    });
+                    if ran {
+                        drain_deferred(hwnd);
+                    }
+                }
+                settings::refresh_wallpaper_visuals();
+                theme_picker::invalidate();
+                LRESULT(0)
+            }
             REQUEST_RESTART => {
                 close_all_dialogs();
                 let _ = DestroyWindow(hwnd);
@@ -2191,6 +2215,9 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 ui_common::refresh_high_contrast_cache();
                 menu::refresh_system_theme_cache();
                 toolbar::glass::refresh_transparency_cache();
+                if message == WM_SETTINGCHANGE && wp.0 == SPI_SETDESKWALLPAPER.0 as usize {
+                    wallpaper::refresh_async(hwnd, WALLPAPER_UPDATED, 1200);
+                }
                 let ran = ACTIVE.with(|active| {
                     if let Ok(mut toolbar) = active.try_borrow_mut() {
                         toolbar.update_theme(hwnd);
