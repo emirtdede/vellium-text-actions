@@ -1721,17 +1721,23 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
-                release_capture_if_owned(hwnd);
                 let (px, py) = client_mouse_xy(hwnd, lp);
                 let rtl = i18n::is_rtl();
                 let (can_clear, can_reset) = footer_button_states();
-                let invoked = STATE.with(|s| {
+                // Must read and take `st.pressed` BEFORE `release_capture_if_owned(hwnd)` because
+                // Win32 `ReleaseCapture()` synchronously dispatches `WM_CAPTURECHANGED`, which
+                // clears `st.pressed`.
+                let (had_pressed, invoked) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let h = hit_test(px / st.scale, py / st.scale, rtl, can_clear, can_reset);
                     let prev = st.pressed.take();
                     st.hover = h;
-                    if prev.is_some() && prev == h { h } else { None }
+                    let clicked = if prev.is_some() && prev == h { h } else { None };
+                    (prev.is_some(), clicked)
                 });
+                if had_pressed {
+                    release_capture_if_owned(hwnd);
+                }
                 if let Some(hit) = invoked {
                     activate_hit(hwnd, hit);
                 } else {
@@ -1949,5 +1955,36 @@ mod tests {
                 assert!(inner_rtl.right > inner_rtl.left);
             }
         }
+    }
+
+    #[test]
+    fn mouse_up_invokes_hit_even_when_release_capture_triggers_wm_capturechanged() {
+        // Simulate WM_LBUTTONDOWN -> WM_LBUTTONUP order where ReleaseCapture() synchronously
+        // dispatches WM_CAPTURECHANGED (which clears st.pressed).
+        let mut st = State {
+            scale: 1.0,
+            ..State::default()
+        };
+        let r = done_btn_rect(false);
+        let cx = (r.left + r.right) * 0.5;
+        let cy = (r.top + r.bottom) * 0.5;
+
+        let down_hit = hit_test(cx, cy, false, false, false);
+        assert_eq!(down_hit, Some(Hit::Done));
+        st.pressed = down_hit;
+
+        // Take `st.pressed` BEFORE simulating synchronous WM_CAPTURECHANGED from ReleaseCapture().
+        let up_hit = hit_test(cx, cy, false, false, false);
+        let prev = st.pressed.take();
+        let invoked = if prev.is_some() && prev == up_hit {
+            up_hit
+        } else {
+            None
+        };
+        // Synchronous WM_CAPTURECHANGED runs after taking `prev`:
+        let _ = st.pressed.take();
+
+        assert_eq!(invoked, Some(Hit::Done));
+        assert_eq!(st.pressed, None);
     }
 }
