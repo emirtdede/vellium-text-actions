@@ -2376,8 +2376,8 @@ mod tests {
             true,
             None,
         );
-        // Glass defaults to crystal-clear 20% transparency, distinctly clearer than 72% tinted glass and 100% AMOLED.
-        assert!(clear.glass_active && (clear.surface.a - 0.20).abs() < 0.01);
+        // Glass defaults to balanced 40% neutral smoke glass, distinctly clearer than 72% tinted glass and 100% AMOLED.
+        assert!(clear.glass_active && (clear.surface.a - 0.40).abs() < 0.01);
         assert!(clear.text_shadow.a >= 0.55);
         assert!(light_glass.glass_active && light_glass.is_light);
         assert!(

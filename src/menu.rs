@@ -564,7 +564,7 @@ impl ThemePreset {
 
     pub(crate) const fn default_opacity_pct(self) -> u8 {
         match self {
-            Self::Glass => 20,
+            Self::Glass => 40,
             Self::LightGlass => 70,
             Self::Wallpaper
             | Self::Mono
@@ -584,7 +584,8 @@ impl ThemePreset {
     pub(crate) fn base_tint_rgb(self) -> (u8, u8, u8) {
         match self {
             Self::Wallpaper => super::wallpaper::current_palette().tint_rgb,
-            Self::Glass | Self::Mono => (0x1C, 0x1C, 0x1E),
+            Self::Glass => (0x12, 0x13, 0x16),
+            Self::Mono => (0x1C, 0x1C, 0x1E),
             Self::LightGlass => (0xF2, 0xF2, 0xF7),
             Self::Ocean => (0x0B, 0x25, 0x3B),
             Self::Forest => (0x0F, 0x29, 0x1C),
