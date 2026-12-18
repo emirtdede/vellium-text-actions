@@ -291,6 +291,9 @@ accent-picker-status-system = N lo awọ eto Windows
 more-picker-title = Awọn aṣayan Siwaju
 more-picker-heading = Siwaju ({ $count }/{ $total })
 more-picker-smart-badge = Ọlọgbọn
+more-picker-smart-tip-calc = Máa ń hàn nìkan nígbà tí o bá yan ìṣirò (àpẹẹrẹ 125 * 4).
+more-picker-smart-tip-link = Máa ń hàn nìkan nígbà tí o bá yan ọ̀nà àsopọ̀ http:// tàbí https://.
+more-picker-smart-tip-email = Máa ń hàn nìkan nígbà tí o bá yan àdírẹ́sì ímeèlì tó tọ́.
 more-picker-hint-empty = Yan o kere ju aṣayan 1 lati fi akojọ aṣayan han
 more-picker-hint-default = Awọn ohun ọlọgbọn n han lori ọrọ to baamu nikan · Alt+↑↓ to
 more-item-quick-calc = Iṣiro kiakia (= abajade)

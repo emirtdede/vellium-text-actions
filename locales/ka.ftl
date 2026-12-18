@@ -291,6 +291,9 @@ accent-picker-status-system = გამოიყენება Windows სი�
 more-picker-title = მეტის პარამეტრები
 more-picker-heading = მეტი ({ $count }/{ $total })
 more-picker-smart-badge = ჭკვიანი
+more-picker-smart-tip-calc = ჩნდება მხოლოდ მათემატიკური გამოსახულების არჩევისას (მაგ. 125 * 4).
+more-picker-smart-tip-link = ჩნდება მხოლოდ http:// ან https:// ბმულის არჩევისას.
+more-picker-smart-tip-email = ჩნდება მხოლოდ სწორი ელფოსტის მისამართის არჩევისას.
 more-picker-hint-empty = მენიუს საჩვენებლად აირჩიეთ მინიმუმ 1 ვარიანტი
 more-picker-hint-default = ჭკვიანი ელემენტები მხოლოდ შესაბამის ტექსტზე ჩანს · Alt+↑↓ რიგი
 more-item-quick-calc = სწრაფი გამოთვლა (= შედეგი)

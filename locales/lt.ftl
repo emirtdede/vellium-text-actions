@@ -303,6 +303,9 @@ accent-picker-status-system = Naudojama Windows sistemos spalva
 more-picker-title = Daugiau parinktys
 more-picker-heading = Daugiau ({ $count }/{ $total })
 more-picker-smart-badge = Išmanus
+more-picker-smart-tip-calc = Rodoma tik pasirinkus matematinę išraišką (pvz., 125 * 4).
+more-picker-smart-tip-link = Rodoma tik pasirinkus http:// arba https:// nuorodą.
+more-picker-smart-tip-email = Rodoma tik pasirinkus galiojantį el. pašto adresą.
 more-picker-hint-empty = Pasirinkite bent 1 parinktį, kad būtų rodomas meniu
 more-picker-hint-default = Išmanieji elementai rodomi tik atitinkančiam tekstui · Alt+↑↓ tvarka
 more-item-quick-calc = Greitas skaičiavimas (= rezultatas)

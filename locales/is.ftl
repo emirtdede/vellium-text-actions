@@ -297,6 +297,9 @@ accent-picker-status-system = Notar kerfislit Windows
 more-picker-title = Valkostir fyrir Meira
 more-picker-heading = Meira ({ $count }/{ $total })
 more-picker-smart-badge = Snjallt
+more-picker-smart-tip-calc = Birtist aðeins þegar stærðfræðistæða er valin (t.d. 125 * 4).
+more-picker-smart-tip-link = Birtist aðeins þegar http:// eða https:// tengill er valinn.
+more-picker-smart-tip-email = Birtist aðeins þegar gilt netfang er valið.
 more-picker-hint-empty = Veldu að minnsta kosti 1 kost til að sýna valmyndina
 more-picker-hint-default = Snjallatriði birtast aðeins við samsvarandi texta · Alt+↑↓ röð
 more-item-quick-calc = Flýtiútreikningur (= niðurstaða)

@@ -291,6 +291,9 @@ accent-picker-status-system = משתמש בצבע המערכת של Windows
 more-picker-title = אפשרויות עוד
 more-picker-heading = עוד ({ $count }/{ $total })
 more-picker-smart-badge = חכם
+more-picker-smart-tip-calc = מוצג רק כאשר נבחר ביטוי מתמטי (למשל 125 * 4).
+more-picker-smart-tip-link = מוצג רק כאשר נבחר קישור http:// או https://.
+more-picker-smart-tip-email = מוצג רק כאשר נבחרת כתובת דוא"ל תקינה.
 more-picker-hint-empty = בחר לפחות אפשרות אחת כדי להציג את התפריט
 more-picker-hint-default = פריטים חכמים מופיעים רק בטקסט מתאים · Alt+↑↓ לסידור
 more-item-quick-calc = חישוב מהיר (= תוצאה)

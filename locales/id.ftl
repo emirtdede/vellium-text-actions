@@ -291,6 +291,9 @@ accent-picker-status-system = Menggunakan warna sistem Windows
 more-picker-title = Opsi Lainnya
 more-picker-heading = Lainnya ({ $count }/{ $total })
 more-picker-smart-badge = Pintar
+more-picker-smart-tip-calc = Hanya muncul saat ekspresi matematika dipilih (mis. 125 * 4).
+more-picker-smart-tip-link = Hanya muncul saat tautan http:// atau https:// dipilih.
+more-picker-smart-tip-email = Hanya muncul saat alamat email valid dipilih.
 more-picker-hint-empty = Pilih minimal 1 opsi untuk menampilkan menu
 more-picker-hint-default = Item pintar hanya muncul pada teks yang cocok · Alt+↑↓ urutkan
 more-item-quick-calc = Hitung cepat (= hasil)

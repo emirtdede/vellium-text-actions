@@ -303,6 +303,9 @@ accent-picker-status-system = Używany jest kolor systemowy Windows
 more-picker-title = Opcje Więcej
 more-picker-heading = Więcej ({ $count }/{ $total })
 more-picker-smart-badge = Kontekst
+more-picker-smart-tip-calc = Wyświetlane tylko po zaznaczeniu wyrażenia matematycznego (np. 125 * 4).
+more-picker-smart-tip-link = Wyświetlane tylko po zaznaczeniu linku http:// lub https://.
+more-picker-smart-tip-email = Wyświetlane tylko po zaznaczeniu prawidłowego adresu e-mail.
 more-picker-hint-empty = Zaznacz co najmniej 1 opcję, aby wyświetlić menu
 more-picker-hint-default = Elementy kontekstowe pojawiają się tylko dla pasującego tekstu · Alt+↑↓ kolejność
 more-item-quick-calc = Szybkie obliczenie (= wynik)

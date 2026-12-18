@@ -291,6 +291,9 @@ accent-picker-status-system = Windows tizim rangi ishlatilmoqda
 more-picker-title = Yana parametrlari
 more-picker-heading = Yana ({ $count }/{ $total })
 more-picker-smart-badge = Aqlli
+more-picker-smart-tip-calc = Faqat matematik ifoda tanlanganda ko‘rinadi (mas. 125 * 4).
+more-picker-smart-tip-link = Faqat http:// yoki https:// havola tanlanganda ko‘rinadi.
+more-picker-smart-tip-email = Faqat to‘g‘ri elektron pochta manzili tanlanganda ko‘rinadi.
 more-picker-hint-empty = Menyuni ko'rsatish uchun kamida 1 band tanlang
 more-picker-hint-default = Aqlli bandlar faqat mos matnda ko'rinadi · Alt+↑↓ tartib
 more-item-quick-calc = Tezkor hisoblash (= natija)

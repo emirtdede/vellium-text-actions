@@ -291,6 +291,9 @@ accent-picker-status-system = Waxaa la adeegsanayaa midabka nidaamka Windows
 more-picker-title = Ikhtiyaarrada Dheeraad
 more-picker-heading = Dheeraad ({ $count }/{ $total })
 more-picker-smart-badge = Caqli leh
+more-picker-smart-tip-calc = Wuxuu soo muuqdaa kaliya marka la doorto xisaab (tusaale 125 * 4).
+more-picker-smart-tip-link = Wuxuu soo muuqdaa kaliya marka la doorto xiriiriye http:// ama https://.
+more-picker-smart-tip-email = Wuxuu soo muuqdaa kaliya marka la doorto ciwaan iimayl sax ah.
 more-picker-hint-empty = Dooro ugu yaraan 1 ikhtiyaar si liisku u muuqdo
 more-picker-hint-default = Walxaha caqliga leh waxay muuqdaan marka qoraalku iswaafaqo · Alt+↑↓ habee
 more-item-quick-calc = Xisaabin degdeg ah (= natiijo)

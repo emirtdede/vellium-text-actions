@@ -291,6 +291,9 @@ accent-picker-status-system = استفاده از رنگ سیستم Windows
 more-picker-title = گزینه‌های بیشتر
 more-picker-heading = بیشتر ({ $count }/{ $total })
 more-picker-smart-badge = هوشمند
+more-picker-smart-tip-calc = فقط هنگام انتخاب یک عبارت ریاضی نمایش داده می‌شود (مثلاً 125 * 4).
+more-picker-smart-tip-link = فقط هنگام انتخاب یک پیوند http:// یا https:// نمایش داده می‌شود.
+more-picker-smart-tip-email = فقط هنگام انتخاب یک نشانی ایمیل معتبر نمایش داده می‌شود.
 more-picker-hint-empty = برای نمایش منو حداقل ۱ گزینه را انتخاب کنید
 more-picker-hint-default = موارد هوشمند فقط در متن مرتبط نمایش داده می‌شوند · Alt+↑↓ ترتیب
 more-item-quick-calc = محاسبه سریع (= نتیجه)

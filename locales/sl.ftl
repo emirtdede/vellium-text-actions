@@ -309,6 +309,9 @@ accent-picker-status-system = Uporablja se sistemska barva Windows
 more-picker-title = Možnosti gumba Več
 more-picker-heading = Več ({ $count }/{ $total })
 more-picker-smart-badge = Pametno
+more-picker-smart-tip-calc = Prikaže se le, ko je izbran matematični izraz (npr. 125 * 4).
+more-picker-smart-tip-link = Prikaže se le, ko je izbrana povezava http:// ali https://.
+more-picker-smart-tip-email = Prikaže se le, ko je izbran veljaven e-poštni naslov.
 more-picker-hint-empty = Izberite vsaj 1 možnost za prikaz menija
 more-picker-hint-default = Pametni elementi se prikažejo samo pri ustreznem besedilu · Alt+↑↓ red
 more-item-quick-calc = Hiter izračun (= rezultat)

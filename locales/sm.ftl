@@ -291,6 +291,9 @@ accent-picker-status-system = Fa'aaoga le lanu masani o Windows
 more-picker-title = Filifiliga o Isi mea
 more-picker-heading = Isi mea ({ $count }/{ $total })
 more-picker-smart-badge = Atamai
+more-picker-smart-tip-calc = E fa'aali na'o pe a filifilia se numera fa'atatau (fa'ata'ita'iga 125 * 4).
+more-picker-smart-tip-link = E fa'aali na'o pe a filifilia se so'oga http:// po'o le https://.
+more-picker-smart-tip-email = E fa'aali na'o pe a filifilia se tuatusi imeli sa'o.
 more-picker-hint-empty = Filifili ia le itiiti ifo ma le 1 e fa'aali ai le lisi
 more-picker-hint-default = O mea atamai e na'o tusitusiga fetaui e aliali mai · Alt+↑↓ fa'asologa
 more-item-quick-calc = Fuafuaga vave (= i'uga)

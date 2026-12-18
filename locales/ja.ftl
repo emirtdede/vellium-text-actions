@@ -291,6 +291,9 @@ accent-picker-status-system = Windows のシステムカラーを使用中
 more-picker-title = その他のオプション
 more-picker-heading = その他 ({ $count }/{ $total })
 more-picker-smart-badge = 自動判定
+more-picker-smart-tip-calc = 数式が選択されたときのみ表示されます (例: 125 * 4)。
+more-picker-smart-tip-link = http:// または https:// のリンクが選択されたときのみ表示されます。
+more-picker-smart-tip-email = 有効なメールアドレスが選択されたときのみ表示されます。
 more-picker-hint-empty = メニューを表示するには1つ以上選択してください
 more-picker-hint-default = 自動判定項目は一致するテキスト時のみ表示 · Alt+↑↓ 並替
 more-item-quick-calc = クイック計算 (= 結果)

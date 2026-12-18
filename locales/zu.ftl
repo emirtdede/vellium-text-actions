@@ -291,6 +291,9 @@ accent-picker-status-system = Isebenzisa umbala wesistimu ye-Windows
 more-picker-title = Izinketho zokuthi Okuningi
 more-picker-heading = Okuningi ({ $count }/{ $total })
 more-picker-smart-badge = Okuhlakaniphile
+more-picker-smart-tip-calc = Iboniswa kuphela uma kukhethwe izibalo (isib. 125 * 4).
+more-picker-smart-tip-link = Iboniswa kuphela uma kukhethwe isixhumanisi se-http:// noma https://.
+more-picker-smart-tip-email = Iboniswa kuphela uma kukhethwe ikheli le-imeyili elivumelekile.
 more-picker-hint-empty = Khetha okungenani inketho engu-1 ukuze ubonise imenyu
 more-picker-hint-default = Izinto ezihlakaniphile zivela kumbhalo ofanayo kuphela · Alt+↑↓ hlela
 more-item-quick-calc = Ukubala okusheshayo (= umphumela)

@@ -300,6 +300,9 @@ accent-picker-status-system = Kasutatakse Windowsi süsteemivärvi
 more-picker-title = Valikud nupule Rohkem
 more-picker-heading = Rohkem ({ $count }/{ $total })
 more-picker-smart-badge = Nutikas
+more-picker-smart-tip-calc = Kuvatakse ainult matemaatilise avaldise valimisel (nt 125 * 4).
+more-picker-smart-tip-link = Kuvatakse ainult http:// või https:// lingi valimisel.
+more-picker-smart-tip-email = Kuvatakse ainult kehtiva e-posti aadressi valimisel.
 more-picker-hint-empty = Menüü kuvamiseks vali vähemalt 1 suvand
 more-picker-hint-default = Nutikad üksused ilmuvad ainult sobival tekstil · Alt+↑↓ järjekord
 more-item-quick-calc = Kiirarvutus (= tulemus)

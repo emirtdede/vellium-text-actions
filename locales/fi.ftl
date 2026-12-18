@@ -303,6 +303,9 @@ accent-picker-status-system = Käytetään Windowsin järjestelmäväriä
 more-picker-title = Lisää-valikon asetukset
 more-picker-heading = Lisää ({ $count }/{ $total })
 more-picker-smart-badge = Älykäs
+more-picker-smart-tip-calc = Näkyy vain, kun matemaattinen lauseke on valittu (esim. 125 * 4).
+more-picker-smart-tip-link = Näkyy vain, kun http://- tai https://-linkki on valittu.
+more-picker-smart-tip-email = Näkyy vain, kun kelvollinen sähköpostiosoite on valittu.
 more-picker-hint-empty = Valitse vähintään 1 vaihtoehto valikon näyttämiseksi
 more-picker-hint-default = Älykkäät kohteet näkyvät vain osuvassa tekstissä · Alt+↑↓ järjestä
 more-item-quick-calc = Pikalasku (= tulos)

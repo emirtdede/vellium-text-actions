@@ -291,6 +291,9 @@ accent-picker-status-system = Windows கணினி நிறம் பயன�
 more-picker-title = மேலும் விருப்பங்கள்
 more-picker-heading = மேலும் ({ $count }/{ $total })
 more-picker-smart-badge = நுண்ணறிவு
+more-picker-smart-tip-calc = கணிதக் கோவை தேர்ந்தெடுக்கப்படும்போது மட்டுமே காட்டப்படும் (எ.கா. 125 * 4).
+more-picker-smart-tip-link = http:// அல்லது https:// இணைப்பு தேர்ந்தெடுக்கப்படும்போது மட்டுமே காட்டப்படும்.
+more-picker-smart-tip-email = சரியான மின்னஞ்சல் முகவரி தேர்ந்தெடுக்கப்படும்போது மட்டுமே காட்டப்படும்.
 more-picker-hint-empty = பட்டியைக் காட்ட குறைந்தது 1 விருப்பத்தைத் தேர்வு செய்க
 more-picker-hint-default = நுண்ணறிவு உருப்படிகள் பொருந்தும் உரையில் மட்டுமே தோன்றும் · Alt+↑↓ வரிசை
 more-item-quick-calc = விரைவுக் கணக்கீடு (= விடை)

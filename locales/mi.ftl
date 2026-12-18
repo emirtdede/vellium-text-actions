@@ -291,6 +291,9 @@ accent-picker-status-system = E whakamahi ana i te tae pūnaha Windows
 more-picker-title = Ngā kōwhiringa Ētahi atu
 more-picker-heading = Ētahi atu ({ $count }/{ $total })
 more-picker-smart-badge = Atamai
+more-picker-smart-tip-calc = Ka puta noa ina kōwhiria he kīanga pāngarau (hei tauira 125 * 4).
+more-picker-smart-tip-link = Ka puta noa ina kōwhiria he hononga http://, https:// rānei.
+more-picker-smart-tip-email = Ka puta noa ina kōwhiria he wāhitau īmēra tika.
 more-picker-hint-empty = Tīpakohia kia 1 neke atu hei whakaatu i te tahua
 more-picker-hint-default = Ka puta ngā tūemi atamai i te kuputuhi hāngai anake · Alt+↑↓ raupapa
 more-item-quick-calc = Tātaitanga tere (= hua)

@@ -303,6 +303,9 @@ accent-picker-status-system = Използва се системният цвя�
 more-picker-title = Опции за Още
 more-picker-heading = Още ({ $count }/{ $total })
 more-picker-smart-badge = Умно
+more-picker-smart-tip-calc = Показва се само при избран математически израз (напр. 125 * 4).
+more-picker-smart-tip-link = Показва се само при избрана връзка http:// или https://.
+more-picker-smart-tip-email = Показва се само при избран валиден имейл адрес.
 more-picker-hint-empty = Изберете поне 1 опция за показване на менюто
 more-picker-hint-default = Умните елементи се появяват при съвпадащ текст · Alt+↑↓ ред
 more-item-quick-calc = Бързо изчисление (= резултат)

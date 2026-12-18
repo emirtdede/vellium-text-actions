@@ -291,6 +291,9 @@ accent-picker-status-system = Ap itilize koulè sistèm Windows la
 more-picker-title = Opsyon Plis yo
 more-picker-heading = Plis ({ $count }/{ $total })
 more-picker-smart-badge = Entèlijan
+more-picker-smart-tip-calc = Parèt sèlman lè yo chwazi yon ekspresyon matematik (egz. 125 * 4).
+more-picker-smart-tip-link = Parèt sèlman lè yo chwazi yon lyen http:// oswa https://.
+more-picker-smart-tip-email = Parèt sèlman lè yo chwazi yon adrès imel ki valab.
 more-picker-hint-empty = Chwazi omwen 1 opsyon pou montre meni an
 more-picker-hint-default = Eleman entèlijan parèt sèlman sou tèks ki koresponn · Alt+↑↓ lòd
 more-item-quick-calc = Kalkil rapid (= rezilta)

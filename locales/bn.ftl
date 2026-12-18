@@ -291,6 +291,9 @@ accent-picker-status-system = Windows সিস্টেম রঙ ব্যব�
 more-picker-title = আরও বিকল্প
 more-picker-heading = আরও ({ $count }/{ $total })
 more-picker-smart-badge = স্মার্ট
+more-picker-smart-tip-calc = কেবল গাণিতিক রাশি নির্বাচন করলে দেখায় (যেমন 125 * 4)।
+more-picker-smart-tip-link = কেবল http:// বা https:// লিংক নির্বাচন করলে দেখায়।
+more-picker-smart-tip-email = কেবল বৈধ ইমেইল ঠিকানা নির্বাচন করলে দেখায়।
 more-picker-hint-empty = মেনু দেখাতে অন্তত ১টি বিকল্প নির্বাচন করুন
 more-picker-hint-default = স্মার্ট আইটেম শুধু মিল থাকা লেখায় দেখায় · Alt+↑↓ ক্রম
 more-item-quick-calc = দ্রুত হিসাব (= ফলাফল)

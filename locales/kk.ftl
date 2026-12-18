@@ -291,6 +291,9 @@ accent-picker-status-system = Windows жүйелік түсі қолданылу
 more-picker-title = Тағы опциялары
 more-picker-heading = Тағы ({ $count }/{ $total })
 more-picker-smart-badge = Ақылды
+more-picker-smart-tip-calc = Тек математикалық өрнек таңдалғанда көрінеді (мыс. 125 * 4).
+more-picker-smart-tip-link = Тек http:// немесе https:// сілтемесі таңдалғанда көрінеді.
+more-picker-smart-tip-email = Тек жарамды электрондық пошта мекенжайы таңдалғанда көрінеді.
 more-picker-hint-empty = Мәзірді көрсету үшін кемінде 1 опцияны таңдаңыз
 more-picker-hint-default = Ақылды элементтер тек сәйкес мәтінде көрінеді · Alt+↑↓ реттеу
 more-item-quick-calc = Жылдам есептеу (= нәтиже)

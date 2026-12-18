@@ -291,6 +291,9 @@ accent-picker-status-system = กำลังใช้สีระบบขอ�
 more-picker-title = ตัวเลือกเพิ่มเติม
 more-picker-heading = เพิ่มเติม ({ $count }/{ $total })
 more-picker-smart-badge = อัจฉริยะ
+more-picker-smart-tip-calc = แสดงเฉพาะเมื่อเลือกนิพจน์ทางคณิตศาสตร์ (เช่น 125 * 4)
+more-picker-smart-tip-link = แสดงเฉพาะเมื่อเลือกลิงก์ http:// หรือ https://
+more-picker-smart-tip-email = แสดงเฉพาะเมื่อเลือกที่อยู่อีเมลที่ถูกต้อง
 more-picker-hint-empty = เลือกอย่างน้อย 1 รายการเพื่อแสดงเมนู
 more-picker-hint-default = รายการอัจฉริยะจะแสดงเฉพาะข้อความที่ตรงกัน · Alt+↑↓ จัดลำดับ
 more-item-quick-calc = คำนวณด่วน (= ผลลัพธ์)

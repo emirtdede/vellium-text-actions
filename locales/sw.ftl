@@ -300,6 +300,9 @@ accent-picker-status-system = Inatumia rangi ya mfumo wa Windows
 more-picker-title = Chaguo za Zaidi
 more-picker-heading = Zaidi ({ $count }/{ $total })
 more-picker-smart-badge = Mahiri
+more-picker-smart-tip-calc = Huonekana tu unapochagua mlinganyo wa hesabu (k.m. 125 * 4).
+more-picker-smart-tip-link = Huonekana tu unapochagua kiungo cha http:// au https://.
+more-picker-smart-tip-email = Huonekana tu unapochagua barua pepe sahihi.
 more-picker-hint-empty = Chagua angalau chaguo 1 ili kuonyesha menyu
 more-picker-hint-default = Vipengee mahiri huonekana tu kwa maandishi yanayolingana · Alt+↑↓ panga
 more-item-quick-calc = Hesabu ya haraka (= tokeo)

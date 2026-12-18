@@ -307,6 +307,9 @@ accent-picker-status-system = Používá se systémová barva Windows
 more-picker-title = Možnosti tlačítka Další
 more-picker-heading = Další ({ $count }/{ $total })
 more-picker-smart-badge = Chytré
+more-picker-smart-tip-calc = Zobrazí se jen při výběru matematického výrazu (např. 125 * 4).
+more-picker-smart-tip-link = Zobrazí se jen při výběru odkazu http:// nebo https://.
+more-picker-smart-tip-email = Zobrazí se jen při výběru platné e-mailové adresy.
 more-picker-hint-empty = Vyberte alespoň 1 možnost pro zobrazení nabídky
 more-picker-hint-default = Chytré položky se zobrazí jen u shodného textu · Alt+↑↓ pořadí
 more-item-quick-calc = Rychlý výpočet (= výsledek)

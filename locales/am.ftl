@@ -291,6 +291,9 @@ accent-picker-status-system = የWindows ስርዓት ቀለም በጥቅም ላ
 more-picker-title = ተጨማሪ አማራጮች
 more-picker-heading = ተጨማሪ ({ $count }/{ $total })
 more-picker-smart-badge = ብልህ
+more-picker-smart-tip-calc = የሂሳብ አገላለጽ ሲመረጥ ብቻ ይታያል (ለምሳሌ 125 * 4)።
+more-picker-smart-tip-link = http:// ወይም https:// አገናኝ ሲመረጥ ብቻ ይታያል።
+more-picker-smart-tip-email = ትክክለኛ የኢሜይል አድራሻ ሲመረጥ ብቻ ይታያል።
 more-picker-hint-empty = ምናሌውን ለማሳየት ቢያንስ 1 አማራጭ ይምረጡ
 more-picker-hint-default = ብልህ ንጥሎች ተዛማጅ ጽሑፍ ላይ ብቻ ይታያሉ · Alt+↑↓ አስተካክል
 more-item-quick-calc = ፈጣን ስሌት (= ውጤት)

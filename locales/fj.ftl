@@ -291,6 +291,9 @@ accent-picker-status-system = Vakayagataka tiko na roka ni Windows
 more-picker-title = Digidigi ni Kuria
 more-picker-heading = Kuria ({ $count }/{ $total })
 more-picker-smart-badge = Vuku
+more-picker-smart-tip-calc = E laurai ga ni digitaki e dua na fika (ivakaraitaki 125 * 4).
+more-picker-smart-tip-link = E laurai ga ni digitaki e dua na isema http:// se https://.
+more-picker-smart-tip-email = E laurai ga ni digitaki e dua na itikotiko ni imeli dina.
 more-picker-hint-empty = Digitaka e 1 se sivia me rairai na meniu
 more-picker-hint-default = Na ka vuku e rairai ga ena vosa veidonui · Alt+↑↓ tuvanaka
 more-item-quick-calc = Wiliwili totolo (= macala)

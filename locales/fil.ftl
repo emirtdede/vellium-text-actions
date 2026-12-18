@@ -291,6 +291,9 @@ accent-picker-status-system = Gumagamit ng kulay ng sistemang Windows
 more-picker-title = Mga opsyon sa Higit pa
 more-picker-heading = Higit pa ({ $count }/{ $total })
 more-picker-smart-badge = Matalino
+more-picker-smart-tip-calc = Lumilitaw lamang kapag pumili ng math expression (hal. 125 * 4).
+more-picker-smart-tip-link = Lumilitaw lamang kapag pumili ng link na http:// o https://.
+more-picker-smart-tip-email = Lumilitaw lamang kapag pumili ng wastong email address.
 more-picker-hint-empty = Pumili ng kahit 1 opsyon upang ipakita ang menu
 more-picker-hint-default = Lumilitaw lang ang matalinong item sa tugmang teksto · Alt+↑↓ ayusin
 more-item-quick-calc = Mabilisang kalkulasyon (= resulta)

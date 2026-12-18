@@ -291,6 +291,9 @@ accent-picker-status-system = Na-eji agba sistemụ Windows
 more-picker-title = Nhọrọ Ọzọ
 more-picker-heading = Ọzọ ({ $count }/{ $total })
 more-picker-smart-badge = Amamihe
+more-picker-smart-tip-calc = Na-apụta naanị mgbe ahọrọrọ mgbakọ (dịka 125 * 4).
+more-picker-smart-tip-link = Na-apụta naanị mgbe ahọrọrọ njikọ http:// ma ọ bụ https://.
+more-picker-smart-tip-email = Na-apụta naanị mgbe ahọrọrọ adreesị email ziri ezi.
 more-picker-hint-empty = Họrọ opekata mpe 1 nhọrọ iji gosi menu
 more-picker-hint-default = Ihe amamihe na-apụta naanị n'ederede dabara · Alt+↑↓ hazie
 more-item-quick-calc = Ngụkọ ọsọ (= nsonaazụ)

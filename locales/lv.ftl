@@ -300,6 +300,9 @@ accent-picker-status-system = Tiek izmantota Windows sistēmas krāsa
 more-picker-title = Vairāk opcijas
 more-picker-heading = Vairāk ({ $count }/{ $total })
 more-picker-smart-badge = Vieds
+more-picker-smart-tip-calc = Tiek rādīts tikai tad, ja ir atlasīta matemātiska izteiksme (piem. 125 * 4).
+more-picker-smart-tip-link = Tiek rādīts tikai tad, ja ir atlasīta http:// vai https:// saite.
+more-picker-smart-tip-email = Tiek rādīts tikai tad, ja ir atlasīta derīga e-pasta adrese.
 more-picker-hint-empty = Atlasiet vismaz 1 opciju, lai rādītu izvēlni
 more-picker-hint-default = Viedie vienumi parādās tikai atbilstošam tekstam · Alt+↑↓ secība
 more-item-quick-calc = Ātrais aprēķins (= rezultāts)

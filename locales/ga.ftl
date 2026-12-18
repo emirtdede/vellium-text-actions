@@ -300,6 +300,9 @@ accent-picker-status-system = Ag úsáid dath córais Windows
 more-picker-title = Roghanna Tuilleadh
 more-picker-heading = Tuilleadh ({ $count }/{ $total })
 more-picker-smart-badge = Cliste
+more-picker-smart-tip-calc = Taispeántar é ach nuair a roghnaítear slonn matamaitice (m.sh. 125 * 4).
+more-picker-smart-tip-link = Taispeántar é ach nuair a roghnaítear nasc http:// nó https://.
+more-picker-smart-tip-email = Taispeántar é ach nuair a roghnaítear seoladh ríomhphoist bailí.
 more-picker-hint-empty = Roghnaigh 1 rogha ar a laghad chun an roghchlár a thaispeáint
 more-picker-hint-default = Taispeántar míreanna cliste ar théacs meaitseála amháin · Alt+↑↓ ord
 more-item-quick-calc = Ríomh tapa (= toradh)

@@ -291,6 +291,9 @@ accent-picker-status-system = 正使用 Windows 系統色彩
 more-picker-title = 更多選項
 more-picker-heading = 更多 ({ $count }/{ $total })
 more-picker-smart-badge = 智慧
+more-picker-smart-tip-calc = 僅在選取數學運算式時顯示（例如 125 * 4）。
+more-picker-smart-tip-link = 僅在選取 http:// 或 https:// 連結時顯示。
+more-picker-smart-tip-email = 僅在選取有效電子郵件地址時顯示。
 more-picker-hint-empty = 請至少選取 1 個選項以顯示選單
 more-picker-hint-default = 智慧項目僅於符合文字時顯示 · Alt+↑↓ 排序
 more-item-quick-calc = 快速計算 (= 結果)

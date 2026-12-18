@@ -291,6 +291,9 @@ accent-picker-status-system = Ana amfani da launin tsarin Windows
 more-picker-title = Zaɓuɓɓukan Ƙari
 more-picker-heading = Ƙari ({ $count }/{ $total })
 more-picker-smart-badge = Wayo
+more-picker-smart-tip-calc = Yana bayyana ne kawai idan an zaɓi lissafi (misali 125 * 4).
+more-picker-smart-tip-link = Yana bayyana ne kawai idan an zaɓi hanyar haɗi ta http:// ko https://.
+more-picker-smart-tip-email = Yana bayyana ne kawai idan an zaɓi adireshin imel mai inganci.
 more-picker-hint-empty = Zaɓi aƙalla zaɓi 1 don nuna jerin zaɓuka
 more-picker-hint-default = Abubuwan wayo suna bayyana ne kawai a rubutun da ya dace · Alt+↑↓ jera
 more-item-quick-calc = Lissafi mai sauri (= sakamako)

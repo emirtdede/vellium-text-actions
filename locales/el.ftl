@@ -300,6 +300,9 @@ accent-picker-status-system = Χρήση χρώματος συστήματος W
 more-picker-title = Επιλογές Περισσότερα
 more-picker-heading = Περισσότερα ({ $count }/{ $total })
 more-picker-smart-badge = Έξυπνο
+more-picker-smart-tip-calc = Εμφανίζεται μόνο όταν επιλεγεί μαθηματική παράσταση (π.χ. 125 * 4).
+more-picker-smart-tip-link = Εμφανίζεται μόνο όταν επιλεγεί σύνδεσμος http:// ή https://.
+more-picker-smart-tip-email = Εμφανίζεται μόνο όταν επιλεγεί έγκυρη διεύθυνση email.
 more-picker-hint-empty = Επιλέξτε τουλάχιστον 1 επιλογή για εμφάνιση του μενού
 more-picker-hint-default = Τα έξυπνα στοιχεία εμφανίζονται μόνο σε αντίστοιχο κείμενο · Alt+↑↓ σειρά
 more-item-quick-calc = Γρήγορος υπολογισμός (= αποτέλεσμα)

@@ -294,6 +294,9 @@ accent-picker-status-system = Po përdoret ngjyra e sistemit Windows
 more-picker-title = Opsionet Më shumë
 more-picker-heading = Më shumë ({ $count }/{ $total })
 more-picker-smart-badge = I zgjuar
+more-picker-smart-tip-calc = Shfaqet vetëm kur zgjidhet një shprehje matematikore (p.sh. 125 * 4).
+more-picker-smart-tip-link = Shfaqet vetëm kur zgjidhet një lidhje http:// ose https://.
+more-picker-smart-tip-email = Shfaqet vetëm kur zgjidhet një adresë e vlefshme email.
 more-picker-hint-empty = Zgjidhni të paktën 1 opsion për të shfaqur menynë
 more-picker-hint-default = Elementet e zgjuara shfaqen vetëm në tekstin përkatës · Alt+↑↓ rendit
 more-item-quick-calc = Llogaritje e shpejtë (= rezultati)

@@ -291,6 +291,9 @@ accent-picker-status-system = Đang dùng màu hệ thống Windows
 more-picker-title = Tùy chọn Thêm
 more-picker-heading = Thêm ({ $count }/{ $total })
 more-picker-smart-badge = Thông minh
+more-picker-smart-tip-calc = Chỉ hiển thị khi chọn biểu thức toán học (vd. 125 * 4).
+more-picker-smart-tip-link = Chỉ hiển thị khi chọn liên kết http:// hoặc https://.
+more-picker-smart-tip-email = Chỉ hiển thị khi chọn địa chỉ email hợp lệ.
 more-picker-hint-empty = Chọn ít nhất 1 mục để hiển thị menu
 more-picker-hint-default = Mục thông minh chỉ hiện khi văn bản khớp · Alt+↑↓ sắp xếp
 more-item-quick-calc = Tính nhanh (= kết quả)

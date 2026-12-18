@@ -291,6 +291,9 @@ accent-picker-status-system = Օգտագործվում է Windows համակար
 more-picker-title = Ավելին ընտրանքներ
 more-picker-heading = Ավելին ({ $count }/{ $total })
 more-picker-smart-badge = Խելացի
+more-picker-smart-tip-calc = Ցուցադրվում է միայն մաթեմատիկական արտահայտություն ընտրելիս (օր.՝ 125 * 4):
+more-picker-smart-tip-link = Ցուցադրվում է միայն http:// կամ https:// հղում ընտրելիս:
+more-picker-smart-tip-email = Ցուցադրվում է միայն վավեր էլ. փոստի հասցե ընտրելիս:
 more-picker-hint-empty = Մենյուն ցուցադրելու համար ընտրեք առնվազն 1 տարր
 more-picker-hint-default = Խելացի տարրերը երևում են միայն համապատասխան տեքստում · Alt+↑↓ կարգ
 more-item-quick-calc = Արագ հաշվարկ (= արդյունք)

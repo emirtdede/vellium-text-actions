@@ -66,6 +66,7 @@ struct State {
     owner: HWND,
     scale: f32,
     hover: Option<Hit>,
+    hovered_badge: Option<usize>,
     pressed: Option<Hit>,
     focus: Option<FocusTarget>,
     last_row: usize,
@@ -158,6 +159,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.owner = owner;
             st.scale = scale;
             st.hover = None;
+            st.hovered_badge = None;
             st.pressed = None;
             st.focus = None;
             st.last_row = 0;
@@ -307,6 +309,71 @@ fn row_rects(pos: usize, rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
         let up = rect(row.right - 58.0, btn_y0, row.right - 34.0, btn_y1);
         (row, up, down)
     }
+}
+
+fn smart_badge_rect(pos: usize, rtl: bool) -> D2D_RECT_F {
+    let (row_rc, up_rc, _) = row_rects(pos, rtl);
+    let badge_w = 66.0;
+    if rtl {
+        rect(
+            up_rc.right + 8.0,
+            row_rc.top + 7.0,
+            up_rc.right + 8.0 + badge_w,
+            row_rc.bottom - 7.0,
+        )
+    } else {
+        rect(
+            up_rc.left - 8.0 - badge_w,
+            row_rc.top + 7.0,
+            up_rc.left - 8.0,
+            row_rc.bottom - 7.0,
+        )
+    }
+}
+
+fn smart_badge_at(x: f32, y: f32, rtl: bool) -> Option<usize> {
+    if !(LIST_LEFT..=LIST_RIGHT).contains(&x) || !(LIST_TOP..=LIST_BOTTOM).contains(&y) {
+        return None;
+    }
+    let order = menu::more_order();
+    for (pos, &idx_u8) in order.iter().enumerate() {
+        let Some(item) = menu::MORE_ITEMS.get(usize::from(idx_u8)).copied() else {
+            continue;
+        };
+        if item.is_smart_conditional() && contains(smart_badge_rect(pos, rtl), x, y) {
+            return Some(pos);
+        }
+    }
+    None
+}
+
+fn smart_tooltip_key(item: menu::MoreItem) -> Option<&'static str> {
+    match item {
+        menu::MoreItem::QuickCalc => Some("more-picker-smart-tip-calc"),
+        menu::MoreItem::OpenLink => Some("more-picker-smart-tip-link"),
+        menu::MoreItem::SendEmail => Some("more-picker-smart-tip-email"),
+        _ => None,
+    }
+}
+
+fn tooltip_rect(anchor: D2D_RECT_F, rtl: bool) -> D2D_RECT_F {
+    let tip_w = 320.0;
+    let tip_h = 46.0;
+    let raw_left = if rtl {
+        anchor.left
+    } else {
+        anchor.right - tip_w
+    };
+    let left = raw_left.clamp(
+        LIST_LEFT + 6.0,
+        (LIST_RIGHT - 6.0 - tip_w).max(LIST_LEFT + 6.0),
+    );
+    let top = if anchor.top - 6.0 - tip_h >= LIST_TOP + 2.0 {
+        anchor.top - 6.0 - tip_h
+    } else {
+        anchor.bottom + 6.0
+    };
+    rect(left, top, left + tip_w, top + tip_h)
 }
 
 fn hit_test(x: f32, y: f32, rtl: bool) -> Option<Hit> {
@@ -557,11 +624,16 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 }
                 let (px, py) = client_mouse_xy(hwnd, lparam);
                 let scale = STATE.with(|s| s.borrow().scale.max(0.5));
-                let hit = hit_test(px / scale, py / scale, i18n::is_rtl());
+                let lx = px / scale;
+                let ly = py / scale;
+                let rtl = i18n::is_rtl();
+                let hit = hit_test(lx, ly, rtl);
+                let badge = smart_badge_at(lx, ly, rtl);
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let diff = st.hover != hit;
+                    let diff = st.hover != hit || st.hovered_badge != badge;
                     st.hover = hit;
+                    st.hovered_badge = badge;
                     diff
                 });
                 if changed {
@@ -573,7 +645,9 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     st.tracking_mouse = false;
-                    st.hover.take().is_some()
+                    let had_hover = st.hover.take().is_some();
+                    let had_badge = st.hovered_badge.take().is_some();
+                    had_hover || had_badge
                 });
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
@@ -725,6 +799,7 @@ struct DialogPainter {
     muted_fmt: IDWriteTextFormat,
     badge_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
+    tip_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
     recreate_streak: u8,
 }
@@ -790,6 +865,19 @@ impl DialogPainter {
                 DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
             )?;
+            let tip_fmt = write.CreateTextFormat(
+                w!("Segoe UI Variable"),
+                None,
+                DWRITE_FONT_WEIGHT_NORMAL,
+                DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL,
+                11.5,
+                PCWSTR(locale.as_ptr()),
+            )?;
+            let _ = tip_fmt.SetReadingDirection(dir);
+            let _ = tip_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+            let _ = tip_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+            let _ = tip_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
 
             Ok(Self {
                 factory,
@@ -800,6 +888,7 @@ impl DialogPainter {
                 muted_fmt,
                 badge_fmt,
                 center_fmt,
+                tip_fmt,
                 buffer: DibBuffer::new()?,
                 recreate_streak: 0,
             })
@@ -812,9 +901,15 @@ impl DialogPainter {
         if !self.buffer.ensure_exact(width, height) {
             return false;
         }
-        let (scale, hover, pressed, focus) = STATE.with(|s| {
+        let (scale, hover, hovered_badge, pressed, focus) = STATE.with(|s| {
             let st = s.borrow();
-            (st.scale.max(0.5), st.hover, st.pressed, st.focus)
+            (
+                st.scale.max(0.5),
+                st.hover,
+                st.hovered_badge,
+                st.pressed,
+                st.focus,
+            )
         });
         let focused_row = match focus {
             Some(FocusTarget::List(p)) => Some(p),
@@ -983,21 +1078,8 @@ impl DialogPainter {
                 let badge_w = if smart { 66.0 } else { 0.0 };
                 let badge_gap = if smart { 8.0 } else { 0.0 };
                 if smart {
-                    let badge_rc = if rtl {
-                        rect(
-                            up_rc.right + 8.0,
-                            row_rc.top + 7.0,
-                            up_rc.right + 8.0 + badge_w,
-                            row_rc.bottom - 7.0,
-                        )
-                    } else {
-                        rect(
-                            up_rc.left - 8.0 - badge_w,
-                            row_rc.top + 7.0,
-                            up_rc.left - 8.0,
-                            row_rc.bottom - 7.0,
-                        )
-                    };
+                    let badge_rc = smart_badge_rect(pos, rtl);
+                    let badge_hot = hovered_badge == Some(pos);
                     let (b_fill, b_border, b_ink) = if hc {
                         (
                             pal.bg,
@@ -1008,14 +1090,20 @@ impl DialogPainter {
                             },
                             pal.text,
                         )
-                    } else {
+                    } else if badge_hot {
                         (
-                            rgba(20, 22, 30, 1.0),
-                            rgba(badge_accent.0, badge_accent.1, badge_accent.2, 0.42),
+                            rgba(badge_accent.0, badge_accent.1, badge_accent.2, 0.24),
+                            rgba(badge_accent.0, badge_accent.1, badge_accent.2, 0.55),
                             rgba(badge_accent.0, badge_accent.1, badge_accent.2, 1.0),
                         )
+                    } else {
+                        (
+                            rgba(badge_accent.0, badge_accent.1, badge_accent.2, 0.12),
+                            rgba(0, 0, 0, 0.0),
+                            rgba(badge_accent.0, badge_accent.1, badge_accent.2, 0.92),
+                        )
                     };
-                    self.fill_round(badge_rc, 5.0, b_fill, b_border);
+                    self.fill_round(badge_rc, 10.0, b_fill, b_border);
                     i18n::with_wide("more-picker-smart-badge", |wide| {
                         self.draw_wide(wide, &self.badge_fmt, badge_rc, b_ink);
                     });
@@ -1085,6 +1173,35 @@ impl DialogPainter {
                     &pal,
                 );
             });
+
+            // Floating hover tooltip when pointer rests on a "Smart" pill badge.
+            if let Some(pos) = hovered_badge
+                && let Some(&idx_u8) = order.get(pos)
+                && let Some(item) = menu::MORE_ITEMS.get(usize::from(idx_u8)).copied()
+                && let Some(tip_key) = smart_tooltip_key(item)
+            {
+                let anchor = smart_badge_rect(pos, rtl);
+                let tip_rc = tooltip_rect(anchor, rtl);
+                let (t_fill, t_border, t_ink) = if hc {
+                    (pal.bg, pal.text, pal.text)
+                } else {
+                    (
+                        rgba(18, 20, 26, 0.98),
+                        rgba(badge_accent.0, badge_accent.1, badge_accent.2, 0.48),
+                        pal.text,
+                    )
+                };
+                self.fill_round(tip_rc, 8.0, t_fill, t_border);
+                let inner = rect(
+                    tip_rc.left + 10.0,
+                    tip_rc.top + 4.0,
+                    tip_rc.right - 10.0,
+                    tip_rc.bottom - 4.0,
+                );
+                i18n::with_wide(tip_key, |wide| {
+                    self.draw_wide(wide, &self.tip_fmt, inner, t_ink);
+                });
+            }
 
             let finish = self.target.EndDraw(None, None);
             if let Err(err) = finish {
@@ -1379,5 +1496,24 @@ mod tests {
         assert!(select_all_rect(true).left < heading_rect(true).left);
         assert!(done_rect(false).left > hint_rect(false).left);
         assert!(done_rect(true).left < hint_rect(true).left);
+    }
+
+    #[test]
+    fn smart_badge_tooltip_covers_all_conditional_items_and_stays_in_bounds() {
+        for item in menu::MORE_ITEMS {
+            assert_eq!(
+                smart_tooltip_key(item).is_some(),
+                item.is_smart_conditional(),
+                "smart tooltip mismatch for {item:?}"
+            );
+        }
+        for rtl in [false, true] {
+            for pos in 0..menu::MORE_COUNT {
+                let badge = smart_badge_rect(pos, rtl);
+                let tip = tooltip_rect(badge, rtl);
+                assert!(tip.left >= LIST_LEFT && tip.right <= LIST_RIGHT);
+                assert!(tip.top >= LIST_TOP && tip.bottom <= LIST_BOTTOM);
+            }
+        }
     }
 }

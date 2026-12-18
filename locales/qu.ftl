@@ -291,6 +291,9 @@ accent-picker-status-system = Windows sistema llimp'i llamk'achkan
 more-picker-title = Aswan akllanakuna
 more-picker-heading = Aswan ({ $count }/{ $total })
 more-picker-smart-badge = Yachaysapa
+more-picker-smart-tip-calc = Yupay qillqasqata akllaptillam rikukun (qh. 125 * 4).
+more-picker-smart-tip-link = http:// utaq https:// tinkita akllaptillam rikukun.
+more-picker-smart-tip-email = Allin chaski qillqasqata akllaptillam rikukun.
 more-picker-hint-empty = Menú rikuchinapaq huk akllanallatapas akllay
 more-picker-hint-default = Yachaysapa kaqkunaqa tupaq qillqallapi rikurin · Alt+↑↓ allichay
 more-item-quick-calc = Utqay yupay (= lluqsiynin)

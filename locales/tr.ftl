@@ -291,6 +291,9 @@ accent-picker-status-system = Windows sistem rengi kullanılıyor
 more-picker-title = Diğer seçenekleri
 more-picker-heading = Diğer ({ $count }/{ $total })
 more-picker-smart-badge = Akıllı
+more-picker-smart-tip-calc = Yalnızca bir matematik işlemi seçildiğinde görünür (örn. 125 * 4).
+more-picker-smart-tip-link = Yalnızca http:// veya https:// web bağlantısı seçildiğinde görünür.
+more-picker-smart-tip-email = Yalnızca geçerli bir e-posta adresi seçildiğinde görünür.
 more-picker-hint-empty = Menüyü açmak için en az 1 seçenek işaretleyin
 more-picker-hint-default = Akıllı öğeler yalnız eşleşen metinde görünür · Alt+↑↓ sırala
 more-item-quick-calc = Hızlı hesaplama (= sonuç)

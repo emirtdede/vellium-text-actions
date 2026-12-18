@@ -291,6 +291,9 @@ accent-picker-status-system = Windows سسٹم کا رنگ استعمال ہو �
 more-picker-title = مزید اختیارات
 more-picker-heading = مزید ({ $count }/{ $total })
 more-picker-smart-badge = ذہین
+more-picker-smart-tip-calc = صرف اس وقت ظاہر ہوتا ہے جب حسابی عبارت منتخب ہو (مثلاً 125 * 4)۔
+more-picker-smart-tip-link = صرف اس وقت ظاہر ہوتا ہے جب http:// یا https:// لنک منتخب ہو۔
+more-picker-smart-tip-email = صرف اس وقت ظاہر ہوتا ہے جب درست ای میل پتہ منتخب ہو۔
 more-picker-hint-empty = مینو دکھانے کے لیے کم از کم 1 اختیار منتخب کریں
 more-picker-hint-default = ذہین اشیاء صرف موزوں متن پر ظاہر ہوتی ہیں · Alt+↑↓ ترتیب
 more-item-quick-calc = فوری حساب (= نتیجہ)

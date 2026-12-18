@@ -303,6 +303,9 @@ accent-picker-status-system = Windows-systeemkleur wordt gebruikt
 more-picker-title = Opties voor Meer
 more-picker-heading = Meer ({ $count }/{ $total })
 more-picker-smart-badge = Slim
+more-picker-smart-tip-calc = Wordt alleen getoond bij een wiskundige uitdrukking (bijv. 125 * 4).
+more-picker-smart-tip-link = Wordt alleen getoond bij een http://- of https://-link.
+more-picker-smart-tip-email = Wordt alleen getoond bij een geldig e-mailadres.
 more-picker-hint-empty = Selecteer minimaal 1 optie om het menu te tonen
 more-picker-hint-default = Slimme items verschijnen alleen bij passende tekst · Alt+↑↓ volgorde
 more-item-quick-calc = Snelle berekening (= resultaat)

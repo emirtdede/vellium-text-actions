@@ -291,6 +291,9 @@ accent-picker-status-system = Windows rendszerszín használata
 more-picker-title = Továbbiak beállításai
 more-picker-heading = Továbbiak ({ $count }/{ $total })
 more-picker-smart-badge = Okos
+more-picker-smart-tip-calc = Csak matematikai kifejezés kijelölésekor jelenik meg (pl. 125 * 4).
+more-picker-smart-tip-link = Csak http:// vagy https:// hivatkozás kijelölésekor jelenik meg.
+more-picker-smart-tip-email = Csak érvényes e-mail-cím kijelölésekor jelenik meg.
 more-picker-hint-empty = Válasszon legalább 1 elemet a menü megjelenítéséhez
 more-picker-hint-default = Az okos elemek csak megfelelő szövegnél jelennek meg · Alt+↑↓ sorrend
 more-item-quick-calc = Gyors számítás (= eredmény)

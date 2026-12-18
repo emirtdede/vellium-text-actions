@@ -291,6 +291,9 @@ accent-picker-status-system = Windows సిస్టమ్ రంగు ఉప�
 more-picker-title = మరిన్ని ఎంపికలు
 more-picker-heading = మరిన్ని ({ $count }/{ $total })
 more-picker-smart-badge = స్మార్ట్
+more-picker-smart-tip-calc = గణిత సమీకరణం ఎంచుకున్నప్పుడు మాత్రమే కనిపిస్తుంది (ఉదా. 125 * 4).
+more-picker-smart-tip-link = http:// లేదా https:// లింక్ ఎంచుకున్నప్పుడు మాత్రమే కనిపిస్తుంది.
+more-picker-smart-tip-email = చెల్లుబాటు అయ్యే ఇమెయిల్ చిరునామా ఎంచుకున్నప్పుడు మాత్రమే కనిపిస్తుంది.
 more-picker-hint-empty = మెనూ చూపడానికి కనీసం 1 ఎంపికను ఎంచుకోండి
 more-picker-hint-default = స్మార్ట్ అంశాలు సరిపోయే టెక్స్ట్‌లో మాత్రమే కనిపిస్తాయి · Alt+↑↓ క్రమం
 more-item-quick-calc = త్వరిత గణన (= ఫలితం)
