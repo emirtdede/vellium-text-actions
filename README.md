@@ -67,7 +67,7 @@
 
 Unlike web-wrapped desktop utilities, Vellium Text Actions renders directly through Direct3D 11, Direct2D, DirectWrite, and `Windows.UI.Composition` with zero Electron or WebView runtime overhead. When Windows transparency is disabled, High Contrast mode is active, or hardware acceleration is unavailable, it degrades cleanly to crisp anti-aliased solid surfaces and WARP software rendering.
 
-The application is strictly local-first and offline by default. It contains no embedded HTTP client, logs zero keystrokes, collects zero telemetry, maintains no persistent clipboard history, and automatically suppresses itself on password fields.
+The application is strictly local-first and offline by default. It contains no embedded HTTP client, logs zero keystrokes, collects zero telemetry, writes zero clipboard history to disk, and automatically suppresses itself on password fields. Optional RAM-only clipboard history is disabled by default and offers configurable retention duration, item limits, content-type filters, live memory budget visibility, password-manager exclusion, and lock/sleep auto-clear.
 
 ---
 
@@ -94,6 +94,7 @@ The application is strictly local-first and offline by default. It contains no e
 - **Zero background network traffic:** No analytics, crash uploads, update pings, or background connections.
 - **Password field boundary:** Automatic selection suppresses the toolbar whenever UI Automation reports a password field. Explicit `Ctrl+Alt+Shift+Space` invocation exposes only Paste and Delete without reading password contents.
 - **Verified edit dispatch:** Cut, Paste, and Delete re-validate the focused element and selection bounds before dispatching keystrokes.
+- **Opt-in RAM-only clipboard history:** Disabled by default. When enabled in Settings, keeps bounded plain-text entries strictly in volatile RAM with configurable TTL (`30s` to session), item cap (`3` to `25`), content-type filters (plain text, URLs, paths, emails, code/slugs), live memory budget gauge, mandatory password-manager exclusion, heuristic secret filtering, and automatic lock/sleep clearing.
 - **Explicit browser handoff:** Search (11 built-in engines plus up to 5 custom HTTPS `{query}` engines) and Translate (Google Translate, DeepL, Bing Translator, or Yandex Translate across 73 languages) open in your default browser only after an explicit click.
 
 ---
@@ -253,7 +254,7 @@ The compiled executable is emitted at `target\release\vellium-text-actions.exe`.
 
 ### Runtime Controls & Built-in Installer Modes
 - **Normal Launch:** Run `Vellium Text Actions.exe` directly to open Settings and stay active in the notification area; launching again brings the existing Settings window to the foreground (single-instance guard). Pass `--background` to start silently in the system tray.
-- **System Tray Controls:** Left-click opens **Settings**; right-click opens the quick menu (**Settings**, **Enabled**, **About**, **Exit**).
+- **System Tray Controls:** Left-click opens **Settings**; right-click opens the borderless Windows 11 Fluent dark quick menu (**Settings**, **Enabled**, **Start with Windows**, **About**, **Exit**).
 - **Built-in Setup Wizard:** Run `Vellium Text Actions.exe --setup` (portable/desktop channel) to install locally with shortcuts and Apps & Features uninstall integration.
 - **Built-in Uninstaller:** Run `Vellium Text Actions.exe --uninstall` (or remove from Windows Apps & Features).
 - **Shortcuts:** `Ctrl+Alt+Shift+Space` opens actions at the active caret; `Ctrl+Alt+Shift+Q` exits the application cleanly.
@@ -317,7 +318,7 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
 
 Web tabanlı masaüstü sarmalayıcıların aksine Vellium Text Actions doğrudan Direct3D 11, Direct2D, DirectWrite ve `Windows.UI.Composition` üzerinde çalışır; Electron veya WebView yükü taşımaz. Windows saydamlık efektleri kapalıyken, Yüksek Karşıtlık etkinken veya donanım hızlandırma kullanılamadığında keskin kenar yumuşatmalı opak yüzeylere ve WARP yazılım motoruna sorunsuz geçiş yapar.
 
-Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü HTTP istemcisi içermez, tuş kaydı tutmaz, telemetri toplamaz, kalıcı pano geçmişi oluşturmaz ve parola alanlarında otomatik açılmayı bastırır.
+Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü HTTP istemcisi içermez, tuş kaydı tutmaz, telemetri toplamaz, diske pano geçmişi yazmaz ve parola alanlarında otomatik açılmayı bastırır. İsteğe bağlı ve varsayılan olarak kapalı RAM içi pano geçmişi; saklanma süresi, öğe sınırı, içerik türü filtreleri, canlı bellek bütçesi çubuğu, parola yöneticisi engelleme ve kilit/uyku temizliği sunar.
 
 ---
 
@@ -344,6 +345,7 @@ Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü 
 - **Arka plan ağ trafiği yok:** Analitik, hata raporu gönderimi, güncelleme yoklaması veya gizli bağlantı yapılmaz.
 - **Parola alanı sınırı:** UI Automation parola alanı bildirdiğinde otomatik açılma engellenir; `Ctrl+Alt+Shift+Space` ile elle çağrıldığında parola okunmadan yalnızca Yapıştır ve Sil sunulur.
 - **Doğrulanmış düzenleme:** Kes, Yapıştır ve Sil komutları gönderilmeden önce odaklı öğe ve seçim sınırları yeniden doğrulanır.
+- **İsteğe bağlı RAM içi pano geçmişi:** Varsayılan kapalıdır. Ayarlar'dan açıldığında düz metin öğelerini yalnızca geçici RAM'de tutar; saklanma süresi (`30 sn` - oturum), öğe limiti (`3` - `25`), içerik türü filtreleri (düz metin, URL, dosya yolu, e-posta, kod/slug), canlı bellek bütçesi çubuğu, zorunlu parola yöneticisi engelleme, sezgisel parola/anahtar filtresi ve ekran kilidi/uykuda otomatik temizleme sağlar.
 - **Açık tarayıcı aktarımı:** Ara (11 yerleşik arama motoru ve 5 adede kadar özel HTTPS `{query}` motoru) ile Çevir (73 dilde Google Çeviri, DeepL, Bing Translator veya Yandex Çeviri) yalnızca kullanıcı tıkladığında varsayılan tarayıcıda açılır.
 
 ---

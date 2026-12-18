@@ -1269,6 +1269,18 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     ok &= save_translate_targets(default_translate_targets());
     ok &= set_custom_accent_rgb(None);
     ok &= set_preview_backdrop(0);
+    ok &= super::clipboard_history::reset_to_defaults(false);
+    if !hwnd.is_invalid() {
+        // SAFETY: Syncs clipboard listener shutdown on our own main window.
+        unsafe {
+            let _ = PostMessageW(
+                Some(hwnd),
+                super::CLIPBOARD_CONFIG_SYNC,
+                WPARAM(0),
+                LPARAM(0),
+            );
+        }
+    }
     if !ok {
         notify_save_failed(hwnd);
     }
@@ -2690,6 +2702,18 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
             }
             _ => {}
         },
+        5 => {
+            if selected == Some(super::clipboard_history::CLEAR_PANEL_ID) {
+                super::clipboard_history::clear_all();
+                super::clipboard_picker::invalidate();
+                show_tray_toast(hwnd, &i18n::t("toast-history-cleared"), false);
+            } else if let Some(entry_id) = selected
+                && let Some(buf) = super::clipboard_history::get_entry_text_by_id(entry_id)
+                && let Some(requests) = REQUESTS.get()
+            {
+                let _ = requests.try_send(Request::PasteText(selection, buf, Instant::now()));
+            }
+        }
         _ => {}
     }
 }
@@ -2699,6 +2723,9 @@ pub(super) fn panel_items(
     selection: &Selection,
     radial: bool,
 ) -> Vec<(usize, String)> {
+    if kind == 5 {
+        return super::clipboard_history::panel_items(radial);
+    }
     if kind == 1 {
         let enabled = enabled_search_entries();
         if enabled.len() <= 1 {

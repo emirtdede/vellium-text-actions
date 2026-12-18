@@ -1785,6 +1785,41 @@ mod tests {
                     | ("fr" | "nl" | "ro", "about-legal-14")
                     | ("ro", "settings-layout-radial")
                     | ("de" | "nl", "installer-err-details-prefix")
+                    | ("fr" | "fr-CA" | "sv" | "da", "clipboard-ttl-session")
+                    | ("de" | "nl" | "da" | "pt-BR", "clipboard-type-url")
+                    | ("fr" | "fr-CA" | "fi", "clipboard-age-sec")
+                    | (
+                        "fr" | "fr-CA"
+                            | "es"
+                            | "es-419"
+                            | "es-MX"
+                            | "pt"
+                            | "pt-BR"
+                            | "it"
+                            | "nl"
+                            | "pl"
+                            | "sv"
+                            | "cs"
+                            | "ro"
+                            | "da"
+                            | "fi"
+                            | "nb"
+                            | "sk"
+                            | "hr"
+                            | "sl"
+                            | "lv"
+                            | "et"
+                            | "ca"
+                            | "sq"
+                            | "ht"
+                            | "qu"
+                            | "ms"
+                            | "fil"
+                            | "af"
+                            | "sm"
+                            | "fj",
+                        "clipboard-age-min",
+                    )
             )
         };
 
@@ -1989,6 +2024,7 @@ mod tests {
             "action-cut",
             "action-copy",
             "action-paste",
+            "action-history",
             "action-delete",
         ];
         for loc in SUPPORTED_LOCALES {

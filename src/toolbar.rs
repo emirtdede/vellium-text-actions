@@ -155,6 +155,7 @@ pub(super) enum Action {
     Cut,
     Copy,
     Paste,
+    PasteHistory,
     Delete,
     Search,
     Translate,
@@ -169,6 +170,7 @@ impl Action {
             (Self::Copy, true) => "action-copied",
             (Self::Copy, false) => "action-copy",
             (Self::Paste, _) => "action-paste",
+            (Self::PasteHistory, _) => "action-history",
             (Self::Delete, _) => "action-delete",
             (Self::Search, _) => "action-search",
             (Self::Translate, _) => "action-translate",
@@ -960,6 +962,8 @@ impl Surface {
             self.enabled.clear();
             let has_text = !selection.text.is_empty();
             let has_clipboard_text = IsClipboardFormatAvailable(13).is_ok();
+            let has_paste_history =
+                super::clipboard_history::available_for_toolbar(has_clipboard_text);
             let has_searches = menu::enabled_search_count() > 0;
             let has_translates = menu::effective_translate_count() > 0;
             let has_transforms = menu::selected_transform_count() > 0;
@@ -972,6 +976,7 @@ impl Surface {
                 selection.editable,
                 selection.protected,
                 has_clipboard_text,
+                has_paste_history,
                 has_searches,
                 has_translates,
                 has_transforms,
@@ -1266,6 +1271,7 @@ impl Surface {
                             Action::Translate => Some(2),
                             Action::Transform => Some(3),
                             Action::More => Some(4),
+                            Action::PasteHistory => Some(5),
                             _ => None,
                         } {
                             let _ =
@@ -1537,6 +1543,7 @@ impl Surface {
             2 => Some(Action::Translate),
             3 => Some(Action::Transform),
             4 => Some(Action::More),
+            5 => Some(Action::PasteHistory),
             _ => None,
         })
     }
@@ -1907,6 +1914,7 @@ fn resolve_selection_actions(
     editable: bool,
     protected: bool,
     has_clipboard_text: bool,
+    has_paste_history: bool,
     has_searches: bool,
     has_translates: bool,
     has_transforms: bool,
@@ -1917,8 +1925,8 @@ fn resolve_selection_actions(
     } else {
         &ACTIONS[..4]
     };
-    let mut actions = Vec::with_capacity(candidates.len());
-    let mut enabled = Vec::with_capacity(candidates.len());
+    let mut actions = Vec::with_capacity(candidates.len() + 1);
+    let mut enabled = Vec::with_capacity(candidates.len() + 1);
     for (index, action) in candidates.iter().copied().enumerate() {
         if (visible_mask & (1_u8 << index)) == 0
             || (protected && !matches!(action, Action::Paste | Action::Delete))
@@ -1941,6 +1949,10 @@ fn resolve_selection_actions(
             enabled.push(action);
             actions.push(action);
         }
+        if action == Action::Paste && editable && !protected && has_paste_history {
+            enabled.push(Action::PasteHistory);
+            actions.push(Action::PasteHistory);
+        }
     }
     (actions, enabled)
 }
@@ -1948,6 +1960,7 @@ fn resolve_selection_actions(
 fn action_available(action: Action, has_text: bool, editable: bool, clipboard_text: bool) -> bool {
     match action {
         Action::Paste => editable && clipboard_text,
+        Action::PasteHistory => editable,
         Action::Copy | Action::Search | Action::Translate | Action::Transform | Action::More => {
             has_text
         }
@@ -1972,6 +1985,22 @@ pub(super) fn icon_paths(action: Action, confirmed: bool) -> &'static [&'static 
             &[(7, 3), (13, 3), (13, 7), (7, 7), (7, 3)],
             &[(7, 11), (13, 11)],
             &[(7, 14), (12, 14)],
+        ],
+        (Action::PasteHistory, _) => &[
+            // Rewind arrow + clock circle + hands
+            &[
+                (4, 8),
+                (6, 5),
+                (10, 3),
+                (14, 4),
+                (17, 8),
+                (17, 13),
+                (14, 16),
+                (9, 17),
+                (5, 14),
+            ],
+            &[(3, 4), (4, 8), (8, 7)],
+            &[(10, 6), (10, 10), (13, 12)],
         ],
         (Action::Search, _) => &[
             &[
@@ -2222,6 +2251,7 @@ mod tests {
             true,
             false,
             true,
+            false,
             true,
             true,
             true,
@@ -2230,11 +2260,28 @@ mod tests {
         assert_eq!(actions, vec![Action::Paste]);
         assert_eq!(enabled, vec![Action::Paste]);
 
-        // Empty caret with empty clipboard must suppress the popup completely.
+        // Empty caret with clipboard history enabled adds History right beside Paste.
+        let (hist_actions, hist_enabled) = resolve_selection_actions(
+            default_mask,
+            false,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+        );
+        assert_eq!(hist_actions, vec![Action::Paste, Action::PasteHistory]);
+        assert_eq!(hist_enabled, vec![Action::Paste, Action::PasteHistory]);
+
+        // Empty caret with empty clipboard must suppress the popup completely when history is empty.
         let (empty_actions, empty_enabled) = resolve_selection_actions(
             default_mask,
             false,
             true,
+            false,
             false,
             false,
             true,
@@ -2245,10 +2292,11 @@ mod tests {
         assert!(empty_actions.is_empty());
         assert!(empty_enabled.is_empty());
 
-        // Password box (protected = true) still allows Paste and Delete (when visible).
+        // Password box (protected = true) still allows Paste and Delete (and suppresses PasteHistory).
         let all_mask: u8 = 0xFF;
-        let (pw_actions, pw_enabled) =
-            resolve_selection_actions(all_mask, false, true, true, true, true, true, true, true);
+        let (pw_actions, pw_enabled) = resolve_selection_actions(
+            all_mask, false, true, true, true, true, true, true, true, true,
+        );
         assert_eq!(pw_actions, vec![Action::Paste, Action::Delete]);
         assert_eq!(pw_enabled, vec![Action::Paste, Action::Delete]);
     }

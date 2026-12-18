@@ -1,6 +1,6 @@
 //! The notification-area icon opens one native settings window.
 use super::{
-    accent_picker, i18n, language_picker,
+    accent_picker, clipboard_history, clipboard_picker, i18n, language_picker,
     menu::{self, Preference, ToolbarLayout},
     more_picker, search_picker, text,
     toolbar::{ACTIONS, Action, glass, icon_paths},
@@ -55,6 +55,7 @@ static COMMON_CONTROLS_INIT: Once = Once::new();
 const TRANSFORM_CHANGED: u32 = WM_APP + 12;
 const REBUILD_UI: u32 = WM_APP + 13;
 const STARTUP_SYNC: u32 = WM_APP + 14;
+const CLIPBOARD_CHANGED: u32 = WM_APP + 15;
 const LANGUAGE_SELECTED: u32 = WM_APP + 16;
 const ACCENT_CHANGED: u32 = WM_APP + 18;
 const MORE_CHANGED: u32 = WM_APP + 19;
@@ -66,7 +67,7 @@ const fn is_combo_id(id: usize) -> bool {
 }
 
 const fn is_picker_id(id: usize) -> bool {
-    matches!(id, 101 | 105..=109)
+    matches!(id, 101 | 105..=109 | ID_CLIPBOARD)
 }
 const ID_ACCENT: usize = 108;
 const ID_MORE: usize = 109;
@@ -74,6 +75,7 @@ const ID_ENABLED: usize = 310;
 const ID_STARTUP: usize = 311;
 const ID_RESTORE: usize = 312;
 const ID_ABOUT: usize = 313;
+const ID_CLIPBOARD: usize = 314;
 const FADE_TIMER: usize = 91;
 const FADE_OPEN_MS: f32 = 155.0;
 const FADE_CLOSE_MS: f32 = 120.0;
@@ -153,18 +155,20 @@ const SECTIONS: [(i32, i32, i32, i32); 5] = [
 struct FooterControlRects {
     enabled: (i32, i32, i32, i32),
     startup: (i32, i32, i32, i32),
+    clipboard: (i32, i32, i32, i32),
     restore: (i32, i32, i32, i32),
     about: (i32, i32, i32, i32),
 }
 
 const fn footer_control_rects() -> FooterControlRects {
     // Inside SECTIONS[4] = (16, 720, 664, 804) with 16 DIP side / 9 DIP vertical padding:
-    // Row 1: 2 equal-width toggle buttons spanning 32..648 (303 + 10 + 303 = 616).
-    // Row 2: 2 equal-width action buttons aligned directly beneath Row 1 (303 + 10 + 303 = 616).
+    // Row 1: 3 equal-width controls spanning 32..648 (200 + 8 + 200 + 8 + 200 = 616).
+    // Row 2: 2 equal-width action buttons spanning 32..648 (303 + 10 + 303 = 616).
     // Both rows share identical 29 DIP height with 8 DIP vertical gap (9 + 29 + 8 + 29 + 9 = 84).
     FooterControlRects {
-        enabled: (32, 729, 303, 29),
-        startup: (345, 729, 303, 29),
+        enabled: (32, 729, 200, 29),
+        startup: (240, 729, 200, 29),
+        clipboard: (448, 729, 200, 29),
         restore: (32, 766, 303, 29),
         about: (345, 766, 303, 29),
     }
@@ -964,6 +968,15 @@ fn populate(hwnd: HWND) -> Result<()> {
         )?;
         set_check(startup, menu::has_startup_entry());
         let push_style = WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32);
+        let clipboard_summary = clipboard_history::settings_button_summary();
+        let clipboard_btn = control(
+            w!("BUTTON"),
+            &clipboard_summary,
+            ID_CLIPBOARD,
+            push_style,
+            footer.clipboard,
+        )?;
+        register_tooltip_tool(hwnd, clipboard_btn, &clipboard_summary);
         control(
             w!("BUTTON"),
             &i18n::t("settings-restore"),
@@ -3917,6 +3930,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let prev_pref = menu::language_preference();
                             let needs_restart =
                                 menu::restore_defaults(owner_hwnd, hwnd, STARTUP_SYNC);
+                            clipboard_picker::close();
                             PREVIEW_BG.with(|slot| slot.set(menu::preview_backdrop()));
                             super::about::invalidate();
                             notify_toolbar_theme();
@@ -3951,6 +3965,9 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         ID_ABOUT => {
                             super::about::open(hwnd);
+                        }
+                        ID_CLIPBOARD => {
+                            clipboard_picker::open(hwnd, CLIPBOARD_CHANGED);
                         }
                         101 => {
                             language_picker::open(hwnd, LANGUAGE_SELECTED);
@@ -4082,7 +4099,27 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 translate_picker::invalidate();
                 transform_picker::invalidate();
                 more_picker::invalidate();
+                clipboard_picker::invalidate();
                 notify_toolbar_theme();
+                LRESULT(0)
+            }
+            CLIPBOARD_CHANGED => {
+                if let Ok(picker) = GetDlgItem(Some(hwnd), ID_CLIPBOARD as i32) {
+                    let summary_text = clipboard_history::settings_button_summary();
+                    let summary = menu::wide(&summary_text);
+                    let _ = SetWindowTextW(picker, PCWSTR(summary.as_ptr()));
+                    update_tooltip_text(hwnd, picker, &summary_text);
+                    let _ = InvalidateRect(Some(picker), None, false);
+                }
+                let owner_hwnd = OWNER.with(Cell::get);
+                if !owner_hwnd.is_invalid() {
+                    let _ = PostMessageW(
+                        Some(owner_hwnd),
+                        super::CLIPBOARD_CONFIG_SYNC,
+                        WPARAM(0),
+                        LPARAM(0),
+                    );
+                }
                 LRESULT(0)
             }
             MORE_CHANGED => {
@@ -4406,6 +4443,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 transform_picker::close();
                 accent_picker::close();
                 more_picker::close();
+                clipboard_picker::close();
                 super::about::close();
                 destroy_swatch_tooltip();
                 HOVERED.with(|slot| slot.set(HWND::default()));
@@ -4876,26 +4914,30 @@ mod tests {
     }
 
     #[test]
-    fn footer_controls_span_full_card_in_equal_two_by_two_grid() {
+    fn footer_controls_span_full_card_in_balanced_three_plus_two_grid() {
         let f = footer_control_rects();
         let (card_l, card_t, card_r, card_b) = SECTIONS[4];
         let inner_l = card_l + 16;
         let inner_r = card_r - 16;
-        // Row 1: 2 equal-width toggle buttons spanning inner_l..inner_r.
+        // Row 1: 3 equal-width controls (Enabled | Start with Windows | Clipboard history) spanning inner_l..inner_r.
         assert_eq!(f.enabled.0, inner_l);
         assert_eq!(f.enabled.2, f.startup.2);
-        assert_eq!(f.startup.0 + f.startup.2, inner_r);
+        assert_eq!(f.startup.2, f.clipboard.2);
+        assert_eq!(f.clipboard.0 + f.clipboard.2, inner_r);
         assert_eq!(f.enabled.1, f.startup.1);
+        assert_eq!(f.startup.1, f.clipboard.1);
         assert_eq!(f.enabled.3, f.startup.3);
-        assert!(f.startup.0 > f.enabled.0 + f.enabled.2);
-        // Row 2: 2 equal-width action buttons aligned directly beneath Row 1.
-        assert_eq!(f.restore.0, f.enabled.0);
-        assert_eq!(f.restore.2, f.enabled.2);
-        assert_eq!(f.about.0, f.startup.0);
-        assert_eq!(f.about.2, f.startup.2);
+        assert_eq!(f.startup.3, f.clipboard.3);
+        let gap1 = f.startup.0 - (f.enabled.0 + f.enabled.2);
+        let gap2 = f.clipboard.0 - (f.startup.0 + f.startup.2);
+        assert_eq!(gap1, gap2);
+        assert!(gap1 >= 8);
+        // Row 2: 2 equal-width action buttons spanning inner_l..inner_r.
+        assert_eq!(f.restore.0, inner_l);
+        assert_eq!(f.restore.2, f.about.2);
         assert_eq!(f.about.0 + f.about.2, inner_r);
-        let gap = f.about.0 - (f.restore.0 + f.restore.2);
-        assert!(gap >= 8);
+        let gap_row2 = f.about.0 - (f.restore.0 + f.restore.2);
+        assert!(gap_row2 >= 8);
         // Both rows share identical button height and symmetric top/bottom padding inside card.
         assert_eq!(f.restore.1, f.about.1);
         assert_eq!(f.restore.3, f.about.3);
@@ -4905,9 +4947,9 @@ mod tests {
         let row_gap = f.restore.1 - (f.enabled.1 + f.enabled.3);
         assert_eq!(top_pad, bottom_pad);
         assert!(row_gap >= 6);
-        // RTL mirroring preserves exact 2x2 bounds and symmetry.
+        // RTL mirroring preserves exact bounds and outer alignment.
         let rtl_x = |r: (i32, i32, i32, i32)| WIDTH - r.0 - r.2;
-        assert_eq!(rtl_x(f.startup), inner_l);
+        assert_eq!(rtl_x(f.clipboard), inner_l);
         assert_eq!(rtl_x(f.enabled) + f.enabled.2, inner_r);
         assert_eq!(rtl_x(f.about), inner_l);
         assert_eq!(rtl_x(f.restore) + f.restore.2, inner_r);

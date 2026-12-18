@@ -13,7 +13,10 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::Gdi::{BeginPaint, EndPaint, PAINTSTRUCT},
-        System::{Com::*, DataExchange::*, LibraryLoader::*, Memory::*, Ole::*, Threading::*},
+        System::{
+            Com::*, DataExchange::*, LibraryLoader::*, Memory::*, Ole::*, RemoteDesktop::*,
+            Threading::*,
+        },
         UI::{
             Accessibility::*, Controls::WM_MOUSELEAVE, HiDpi::*, Input::KeyboardAndMouse::*,
             WindowsAndMessaging::*,
@@ -78,6 +81,8 @@ fn enqueue(source: HWND, allow_caret: bool) {
 
 mod about;
 mod accent_picker;
+mod clipboard_history;
+mod clipboard_picker;
 mod i18n;
 mod installer;
 mod language_picker;
@@ -99,6 +104,12 @@ const HOTKEY_SHOW: i32 = 2;
 const REFRESH: u32 = WM_APP + 1;
 const ACTIVATE_EXISTING: u32 = WM_APP + 2;
 pub(crate) const REQUEST_RESTART: u32 = WM_APP + 15;
+pub(crate) const CLIPBOARD_CONFIG_SYNC: u32 = WM_APP + 23;
+const CLIPBOARD_CAPTURE_TIMER: usize = 9001;
+const CLIPBOARD_EXPIRE_TIMER: usize = 9002;
+const CLIPBOARD_CAPTURE_DEBOUNCE_MS: u32 = 45;
+const CLIPBOARD_CAPTURE_RETRY_MS: u32 = 60;
+const CLIPBOARD_CAPTURE_MAX_RETRIES: u8 = 3;
 const MAX_AGE: Duration = Duration::from_millis(650);
 const INSTANCE_MUTEX_NAME: PCWSTR = w!("Local\\Vellium.TextActions.SingleInstance");
 const RESTORED_SEQ_VALID: u64 = 1 << 32;
@@ -125,6 +136,7 @@ fn cached_clipboard_format(slot: &OnceLock<u32>, name: PCWSTR) -> u32 {
 
 fn close_all_dialogs() {
     tray_menu::close();
+    clipboard_picker::close();
     language_picker::close();
     search_picker::close();
     translate_picker::close();
@@ -424,6 +436,7 @@ enum Request {
     },
     Edit(Action, Selection, Instant),
     Replace(Selection, Vec<u16>, Instant),
+    PasteText(Selection, clipboard_history::ZeroizingUtf16, Instant),
 }
 
 struct Mailbox {
@@ -539,6 +552,51 @@ thread_local! {
     static ACTIVE: std::cell::RefCell<Surface> = const { std::cell::RefCell::new(Surface::new()) };
     static DEFERRED: std::cell::RefCell<DeferredMessages> =
         std::cell::RefCell::new(DeferredMessages::default());
+    static CLIPBOARD_LISTENER_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static WTS_NOTIF_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static CLIPBOARD_RETRY_COUNT: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+unsafe fn sync_clipboard_listener(hwnd: HWND) {
+    let want = clipboard_history::is_enabled();
+    let active = CLIPBOARD_LISTENER_ACTIVE.with(std::cell::Cell::get);
+    // SAFETY: Attaches or detaches the Win32 clipboard listener strictly on our main UI HWND.
+    unsafe {
+        if want && !active {
+            if AddClipboardFormatListener(hwnd).is_ok() {
+                CLIPBOARD_LISTENER_ACTIVE.with(|c| c.set(true));
+            }
+        } else if !want && active {
+            let _ = RemoveClipboardFormatListener(hwnd);
+            CLIPBOARD_LISTENER_ACTIVE.with(|c| c.set(false));
+            let _ = KillTimer(Some(hwnd), CLIPBOARD_CAPTURE_TIMER);
+            let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+        }
+    }
+}
+
+unsafe fn unregister_clipboard_and_session(hwnd: HWND) {
+    // SAFETY: Detaches clipboard and WTS session listeners registered on our main UI HWND.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), CLIPBOARD_CAPTURE_TIMER);
+        let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+        if CLIPBOARD_LISTENER_ACTIVE.with(|c| c.replace(false)) {
+            let _ = RemoveClipboardFormatListener(hwnd);
+        }
+        if WTS_NOTIF_ACTIVE.with(|c| c.replace(false)) {
+            let _ = WTSUnRegisterSessionNotification(hwnd);
+        }
+    }
+}
+
+unsafe fn reschedule_clipboard_expiry(hwnd: HWND) {
+    // SAFETY: Arms at most one single-shot expiry timer on our main UI HWND (zero polling).
+    unsafe {
+        let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+        if let Some(delay_ms) = clipboard_history::next_expiry_delay_ms() {
+            let _ = SetTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER, delay_ms, None);
+        }
+    }
 }
 
 fn defer_flag(flag: u32) {
@@ -663,6 +721,7 @@ fn main() -> windows::core::Result<()> {
         return Ok(());
     };
     menu::load_settings();
+    clipboard_history::load_config();
     menu::ensure_default_startup();
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -754,6 +813,10 @@ fn main() -> windows::core::Result<()> {
         )
         .is_ok();
         let _ = TASKBAR_CREATED.set(RegisterWindowMessageW(w!("TaskbarCreated")));
+        if WTSRegisterSessionNotification(popup, NOTIFY_FOR_THIS_SESSION).is_ok() {
+            WTS_NOTIF_ACTIVE.with(|c| c.set(true));
+        }
+        sync_clipboard_listener(popup);
         menu::notify_icon(popup, true);
         if !show_hotkey_ok && !background {
             menu::hotkey_conflict_notice(popup);
@@ -1000,6 +1063,19 @@ unsafe fn resolve_events(target: isize, queue: &WorkerQueue) {
                         }
                         continue;
                     }
+                    Request::PasteText(previous, text, clicked) => {
+                        last_caret_allow = None;
+                        if !previous.protected {
+                            paste_history_text(
+                                &automation,
+                                &previous,
+                                text.as_slice(),
+                                clicked,
+                                HWND(target as _),
+                            );
+                        }
+                        continue;
+                    }
                 };
                 if at.elapsed() > MAX_AGE || GetForegroundWindow().0 as isize != source {
                     continue;
@@ -1062,6 +1138,78 @@ fn should_fallback_copy_after_failed_replace(
         !preserve_existing_clipboard
     } else {
         !fallback_protected
+    }
+}
+
+fn paste_history_text(
+    automation: &IUIAutomation,
+    previous: &Selection,
+    text: &[u16],
+    clicked: Instant,
+    hwnd: HWND,
+) {
+    if text.is_empty() || !edit_is_current(automation, previous, clicked) {
+        return;
+    }
+    // SAFETY: Inspects existing clipboard atomically so rich/protected entries are never overwritten.
+    let snapshot = unsafe { snapshot_clipboard(hwnd) };
+    match &snapshot {
+        ClipboardSnapshot::ProtectedOrComplex => {
+            let single_line = !text.iter().any(|&u| u == 10 || u == 13 || u == 9);
+            if single_line && text.len() <= 256 && toolbar::send_replacement(text, previous.source)
+            {
+                return;
+            }
+            // SAFETY: Notifies user rather than overwriting a protected or non-text clipboard item.
+            unsafe {
+                let _ = PostMessageW(Some(hwnd), menu::REPLACE_FEEDBACK, WPARAM(0), LPARAM(0));
+            }
+        }
+        ClipboardSnapshot::Empty | ClipboardSnapshot::Text(_) => {
+            let prior = match &snapshot {
+                ClipboardSnapshot::Text(prev_text) => Some(prev_text.as_slice()),
+                _ => None,
+            };
+            // SAFETY: Stages privacy-tagged delayed paste, triggers Ctrl+V, and restores prior clipboard.
+            let write = unsafe { stage_browser_paste(hwnd, text) };
+            if write.copied && toolbar::send_edit(Action::Paste, previous.source) {
+                if let Some(paste_gen) = write.delayed_gen {
+                    let outcome = wait_for_paste_consumption(
+                        Duration::from_millis(450),
+                        Duration::from_millis(15),
+                        || DELAYED_PASTE_CONSUMED.load(Ordering::Acquire),
+                        || !still_owns_paste(hwnd, paste_gen),
+                        std::thread::sleep,
+                    );
+                    if outcome == PasteWaitOutcome::Consumed {
+                        std::thread::sleep(Duration::from_millis(45));
+                    }
+                    clear_delayed_paste();
+                    if outcome != PasteWaitOutcome::OwnershipLost {
+                        unsafe {
+                            restore_clipboard_for_generation(hwnd, paste_gen, prior);
+                        }
+                    }
+                    return;
+                } else if let Some(seq_after) = write.restore_seq {
+                    std::thread::sleep(Duration::from_millis(160));
+                    unsafe {
+                        restore_clipboard_if_unchanged(hwnd, seq_after, prior);
+                    }
+                    return;
+                }
+            }
+            clear_delayed_paste();
+            if let Some(paste_gen) = write.delayed_gen {
+                unsafe {
+                    restore_clipboard_for_generation(hwnd, paste_gen, prior);
+                }
+            } else if let Some(seq_after) = write.restore_seq {
+                unsafe {
+                    restore_clipboard_if_unchanged(hwnd, seq_after, prior);
+                }
+            }
+        }
     }
 }
 
@@ -1582,6 +1730,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     *slot = None;
                 }
                 DEFERRED.with(|slot| *slot.borrow_mut() = DeferredMessages::default());
+                clipboard_history::clear_all();
+                unregister_clipboard_and_session(hwnd);
                 close_all_dialogs();
                 ACTIVE.with(|active| {
                     if let Ok(mut toolbar) = active.try_borrow_mut() {
@@ -1592,6 +1742,43 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 });
                 menu::notify_icon(hwnd, false);
                 let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_WTSSESSION_CHANGE => {
+                if matches!(
+                    wp.0 as u32,
+                    WTS_SESSION_LOCK
+                        | WTS_SESSION_LOGOFF
+                        | WTS_CONSOLE_DISCONNECT
+                        | WTS_REMOTE_DISCONNECT
+                ) {
+                    clipboard_history::handle_session_lock_or_sleep();
+                    let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+                    clipboard_picker::invalidate();
+                }
+                LRESULT(0)
+            }
+            WM_POWERBROADCAST if wp.0 as u32 == PBT_APMSUSPEND => {
+                clipboard_history::handle_session_lock_or_sleep();
+                let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+                clipboard_picker::invalidate();
+                LRESULT(0)
+            }
+            WM_CLIPBOARDUPDATE => {
+                if clipboard_history::is_enabled() {
+                    CLIPBOARD_RETRY_COUNT.with(|c| c.set(0));
+                    let _ = SetTimer(
+                        Some(hwnd),
+                        CLIPBOARD_CAPTURE_TIMER,
+                        CLIPBOARD_CAPTURE_DEBOUNCE_MS,
+                        None,
+                    );
+                }
+                LRESULT(0)
+            }
+            CLIPBOARD_CONFIG_SYNC => {
+                sync_clipboard_listener(hwnd);
+                reschedule_clipboard_expiry(hwnd);
                 LRESULT(0)
             }
             REQUEST_RESTART => {
@@ -1617,6 +1804,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_DESTROY => {
                 clear_delayed_paste();
+                clipboard_history::clear_all();
+                unregister_clipboard_and_session(hwnd);
                 DEFERRED.with(|slot| *slot.borrow_mut() = DeferredMessages::default());
                 if let Some(queue) = REQUESTS.get() {
                     queue.close();
@@ -1810,6 +1999,43 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 if ran {
                     drain_deferred(hwnd);
                 }
+                LRESULT(0)
+            }
+            WM_TIMER if wp.0 == CLIPBOARD_CAPTURE_TIMER => {
+                let _ = KillTimer(Some(hwnd), CLIPBOARD_CAPTURE_TIMER);
+                match clipboard_history::capture_current_clipboard(hwnd) {
+                    clipboard_history::CaptureOutcome::RetryBusy => {
+                        let attempt = CLIPBOARD_RETRY_COUNT.with(|c| {
+                            let next = c.get().saturating_add(1);
+                            c.set(next);
+                            next
+                        });
+                        if attempt <= CLIPBOARD_CAPTURE_MAX_RETRIES {
+                            let _ = SetTimer(
+                                Some(hwnd),
+                                CLIPBOARD_CAPTURE_TIMER,
+                                CLIPBOARD_CAPTURE_RETRY_MS,
+                                None,
+                            );
+                        }
+                    }
+                    clipboard_history::CaptureOutcome::Captured => {
+                        CLIPBOARD_RETRY_COUNT.with(|c| c.set(0));
+                        reschedule_clipboard_expiry(hwnd);
+                        clipboard_picker::invalidate();
+                    }
+                    clipboard_history::CaptureOutcome::Skipped => {
+                        CLIPBOARD_RETRY_COUNT.with(|c| c.set(0));
+                    }
+                }
+                LRESULT(0)
+            }
+            WM_TIMER if wp.0 == CLIPBOARD_EXPIRE_TIMER => {
+                let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+                if clipboard_history::sweep_expired_now() {
+                    clipboard_picker::invalidate();
+                }
+                reschedule_clipboard_expiry(hwnd);
                 LRESULT(0)
             }
             WM_TIMER => {
@@ -2203,6 +2429,9 @@ unsafe fn stage_browser_paste(hwnd: HWND, text: &[u16]) -> ClipboardWrite {
                 }
             }
             let _ = CloseClipboard();
+            if staged_gen.is_some() {
+                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            }
         }
         ClipboardWrite {
             copied: staged_gen.is_some(),
@@ -2264,15 +2493,16 @@ unsafe fn restore_clipboard_for_generation(hwnd: HWND, generation: u64, prior: O
             let _ = CloseClipboard();
         }
         if moved {
+            let seq_now = GetClipboardSequenceNumber();
+            clipboard_history::mark_internal_sequence(seq_now);
             if GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
-                LAST_RESTORED_CLIPBOARD_SEQ.store(
-                    u64::from(GetClipboardSequenceNumber()) | RESTORED_SEQ_VALID,
-                    Ordering::Relaxed,
-                );
+                LAST_RESTORED_CLIPBOARD_SEQ
+                    .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
             } else {
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
         } else if emptied_only {
+            clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
             LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
         }
         if let Some(mem) = block
@@ -2321,15 +2551,16 @@ unsafe fn restore_clipboard_if_unchanged(hwnd: HWND, expected_seq: u32, prior: O
             // synthesizes CF_LOCALE / CF_TEXT / CF_OEMTEXT inside NtUserCloseClipboard and
             // increments GetClipboardSequenceNumber() for each synthesized format.
             if moved {
+                let seq_now = GetClipboardSequenceNumber();
+                clipboard_history::mark_internal_sequence(seq_now);
                 if GetClipboardOwner().is_ok_and(|cur| cur == owner) {
-                    LAST_RESTORED_CLIPBOARD_SEQ.store(
-                        u64::from(GetClipboardSequenceNumber()) | RESTORED_SEQ_VALID,
-                        Ordering::Relaxed,
-                    );
+                    LAST_RESTORED_CLIPBOARD_SEQ
+                        .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
                 } else {
                     LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
                 }
             } else if emptied_only {
+                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
             moved
@@ -2384,7 +2615,9 @@ unsafe fn copy_with_privacy(
                     delayed_gen: None,
                 };
             }
-            if !exclude_from_history {
+            if exclude_from_history {
+                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            } else {
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
             let restore_seq = GetClipboardOwner()
