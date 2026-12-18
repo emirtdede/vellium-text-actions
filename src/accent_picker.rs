@@ -36,19 +36,19 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 468;
-const LOGICAL_H: i32 = 440;
+const LOGICAL_H: i32 = 402;
 const MARGIN: f32 = 16.0;
 const SV_LEFT: f32 = MARGIN;
-const SV_TOP: f32 = 54.0;
+const SV_TOP: f32 = 16.0;
 const SV_RIGHT: f32 = 452.0;
-const SV_BOTTOM: f32 = 244.0;
-const HUE_TOP: f32 = 256.0;
-const HUE_BOTTOM: f32 = 276.0;
-const HEX_CARD_TOP: f32 = 290.0;
-const HEX_CARD_BOTTOM: f32 = 354.0;
-const HINT_TOP: f32 = 360.0;
-const FOOTER_TOP: f32 = 390.0;
-const FOOTER_BOTTOM: f32 = 424.0;
+const SV_BOTTOM: f32 = 206.0;
+const HUE_TOP: f32 = 218.0;
+const HUE_BOTTOM: f32 = 238.0;
+const HEX_CARD_TOP: f32 = 252.0;
+const HEX_CARD_BOTTOM: f32 = 316.0;
+const HINT_TOP: f32 = 322.0;
+const FOOTER_TOP: f32 = 352.0;
+const FOOTER_BOTTOM: f32 = 386.0;
 
 const SV_BMP_W: u32 = 180;
 const SV_BMP_H: u32 = 90;
@@ -346,22 +346,6 @@ fn contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
     x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
 }
 
-fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    if rtl {
-        rect(176.0, 12.0, SV_RIGHT, 42.0)
-    } else {
-        rect(SV_LEFT + 2.0, 12.0, 292.0, 42.0)
-    }
-}
-
-fn system_btn_rect(rtl: bool) -> D2D_RECT_F {
-    if rtl {
-        rect(SV_LEFT, 13.0, 166.0, 41.0)
-    } else {
-        rect(302.0, 13.0, SV_RIGHT, 41.0)
-    }
-}
-
 fn sv_rect() -> D2D_RECT_F {
     rect(SV_LEFT, SV_TOP, SV_RIGHT, SV_BOTTOM)
 }
@@ -390,25 +374,34 @@ fn hex_row_rects(rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
     }
 }
 
-fn footer_rects(rtl: bool) -> (D2D_RECT_F, D2D_RECT_F) {
-    let done_w = 108.0;
+fn footer_rects(rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
+    let done_w = 96.0;
+    let sys_w = 128.0;
+    let gap = 8.0;
     if rtl {
-        (
-            rect(SV_LEFT + done_w + 12.0, FOOTER_TOP, SV_RIGHT, FOOTER_BOTTOM),
-            rect(SV_LEFT, FOOTER_TOP, SV_LEFT + done_w, FOOTER_BOTTOM),
-        )
+        let done = rect(SV_LEFT, FOOTER_TOP, SV_LEFT + done_w, FOOTER_BOTTOM);
+        let sys = rect(
+            done.right + gap,
+            FOOTER_TOP,
+            done.right + gap + sys_w,
+            FOOTER_BOTTOM,
+        );
+        let status = rect(sys.right + gap, FOOTER_TOP, SV_RIGHT, FOOTER_BOTTOM);
+        (status, sys, done)
     } else {
-        (
-            rect(SV_LEFT, FOOTER_TOP, SV_RIGHT - done_w - 12.0, FOOTER_BOTTOM),
-            rect(SV_RIGHT - done_w, FOOTER_TOP, SV_RIGHT, FOOTER_BOTTOM),
-        )
+        let done = rect(SV_RIGHT - done_w, FOOTER_TOP, SV_RIGHT, FOOTER_BOTTOM);
+        let sys = rect(
+            done.left - gap - sys_w,
+            FOOTER_TOP,
+            done.left - gap,
+            FOOTER_BOTTOM,
+        );
+        let status = rect(SV_LEFT, FOOTER_TOP, sys.left - gap, FOOTER_BOTTOM);
+        (status, sys, done)
     }
 }
 
 fn hit_test(x: f32, y: f32, rtl: bool) -> Option<Hit> {
-    if contains(system_btn_rect(rtl), x, y) {
-        return Some(Hit::SystemBtn);
-    }
     if contains(sv_rect(), x, y) {
         return Some(Hit::SvCanvas);
     }
@@ -422,7 +415,10 @@ fn hit_test(x: f32, y: f32, rtl: bool) -> Option<Hit> {
     if contains(apply_rc, x, y) {
         return Some(Hit::ApplyBtn);
     }
-    let (_, done_rc) = footer_rects(rtl);
+    let (_, sys_rc, done_rc) = footer_rects(rtl);
+    if contains(sys_rc, x, y) {
+        return Some(Hit::SystemBtn);
+    }
     if contains(done_rc, x, y) {
         return Some(Hit::DoneBtn);
     }
@@ -678,16 +674,16 @@ fn handle_hex_char(ch: char) -> bool {
 
 fn next_focus(current: Option<FocusTarget>, reverse: bool) -> FocusTarget {
     let order = [
-        FocusTarget::SystemBtn,
         FocusTarget::HexBox,
         FocusTarget::ApplyBtn,
+        FocusTarget::SystemBtn,
         FocusTarget::DoneBtn,
     ];
     let Some(cur) = current else {
         return if reverse {
             FocusTarget::DoneBtn
         } else {
-            FocusTarget::SystemBtn
+            FocusTarget::HexBox
         };
     };
     let idx = order.iter().position(|&t| t == cur).unwrap_or(0);
@@ -1122,7 +1118,6 @@ struct DialogPainter {
     write: IDWriteFactory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
-    title_fmt: IDWriteTextFormat,
     mono_fmt: IDWriteTextFormat,
     mono_status_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
@@ -1175,11 +1170,6 @@ impl DialogPainter {
                 }
                 Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
             };
-            let title_fmt = make(
-                16.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-            )?;
             let center_fmt = make(
                 12.5,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
@@ -1219,7 +1209,6 @@ impl DialogPainter {
                 write,
                 target,
                 brush,
-                title_fmt,
                 mono_fmt,
                 mono_status_fmt,
                 center_fmt,
@@ -1374,23 +1363,6 @@ impl DialogPainter {
             self.target
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&pal.bg));
-
-            // Header title + System Default toggle button
-            i18n::with_wide("accent-picker-heading", |w| {
-                self.draw_wide(w, &self.title_fmt, heading_rect(rtl), pal.text);
-            });
-            i18n::with_wide("accent-picker-system", |w| {
-                self.draw_pill(
-                    system_btn_rect(rtl),
-                    w,
-                    use_system,
-                    hover == Some(Hit::SystemBtn),
-                    pressed == Some(Hit::SystemBtn) && hover == Some(Hit::SystemBtn),
-                    focus == Some(FocusTarget::SystemBtn),
-                    true,
-                    &pal,
-                );
-            });
 
             // 2D HSV Saturation / Value square
             let sv_rc = sv_rect();
@@ -1630,8 +1602,8 @@ impl DialogPainter {
                 );
             });
 
-            // Footer: active summary + Done button
-            let (status_rc, done_rc) = footer_rects(rtl);
+            // Footer: active summary + subtle System Default toggle + Done button
+            let (status_rc, sys_rc, done_rc) = footer_rects(rtl);
             if use_system {
                 i18n::with_wide("accent-picker-status-system", |w| {
                     self.draw_wide(w, &self.muted_fmt, status_rc, pal.muted);
@@ -1641,6 +1613,17 @@ impl DialogPainter {
                 let code_w: Vec<u16> = code.encode_utf16().collect();
                 self.draw_wide(&code_w, &self.mono_status_fmt, status_rc, pal.muted);
             }
+            i18n::with_wide("accent-picker-system", |w| {
+                self.draw_ghost_toggle(
+                    sys_rc,
+                    w,
+                    use_system,
+                    hover == Some(Hit::SystemBtn),
+                    pressed == Some(Hit::SystemBtn) && hover == Some(Hit::SystemBtn),
+                    focus == Some(FocusTarget::SystemBtn),
+                    &pal,
+                );
+            });
             i18n::with_wide("picker-done", |w| {
                 self.draw_pill(
                     done_rc,
@@ -1707,6 +1690,67 @@ impl DialogPainter {
                     None,
                 );
             }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    unsafe fn draw_ghost_toggle(
+        &self,
+        r: D2D_RECT_F,
+        wide: &[u16],
+        active: bool,
+        hovered: bool,
+        pressed: bool,
+        focused: bool,
+        pal: &DialogPalette,
+    ) {
+        // SAFETY: Called only inside BeginDraw..EndDraw.
+        unsafe {
+            let (fill, border, ink) = if pal.hc {
+                if active || hovered || pressed {
+                    (pal.accent, pal.text, pal.accent_text)
+                } else {
+                    (
+                        pal.bg,
+                        if focused { pal.accent } else { pal.text },
+                        pal.text,
+                    )
+                }
+            } else if active {
+                (
+                    D2D1_COLOR_F {
+                        a: 0.16,
+                        ..pal.accent
+                    },
+                    if focused {
+                        pal.accent
+                    } else {
+                        D2D1_COLOR_F {
+                            a: 0.45,
+                            ..pal.accent
+                        }
+                    },
+                    pal.accent,
+                )
+            } else if pressed {
+                (pal.ctrl_pressed, rgba(0, 0, 0, 0.0), pal.text)
+            } else if hovered {
+                (pal.ctrl_hover, rgba(0, 0, 0, 0.0), pal.text)
+            } else {
+                (
+                    rgba(0, 0, 0, 0.0),
+                    if focused {
+                        pal.accent
+                    } else {
+                        rgba(0, 0, 0, 0.0)
+                    },
+                    pal.muted,
+                )
+            };
+            if fill.a > 0.0 || border.a > 0.0 {
+                self.fill_round(r, 8.0, fill, border);
+            }
+            self.draw_wide(wide, &self.center_fmt, r, ink);
         }
     }
 
@@ -1824,15 +1868,15 @@ mod tests {
     }
 
     #[test]
-    fn accent_picker_rtl_mirrors_header_hex_and_footer() {
-        assert!(system_btn_rect(false).left > heading_rect(false).left);
-        assert!(system_btn_rect(true).left < heading_rect(true).left);
+    fn accent_picker_rtl_mirrors_hex_and_footer() {
         let (ltr_sw, _, ltr_ap) = hex_row_rects(false);
         let (rtl_sw, _, rtl_ap) = hex_row_rects(true);
         assert!(ltr_sw.left < ltr_ap.left);
         assert!(rtl_sw.left > rtl_ap.left);
-        let (_, ltr_done) = footer_rects(false);
-        let (_, rtl_done) = footer_rects(true);
+        let (ltr_status, ltr_sys, ltr_done) = footer_rects(false);
+        let (rtl_status, rtl_sys, rtl_done) = footer_rects(true);
+        assert!(ltr_status.right < ltr_sys.left && ltr_sys.right < ltr_done.left);
+        assert!(rtl_done.right < rtl_sys.left && rtl_sys.right < rtl_status.left);
         assert!(ltr_done.left > rtl_done.left);
     }
 

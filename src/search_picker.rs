@@ -38,7 +38,7 @@ use windows_numerics::{Matrix3x2, Vector2};
 const LOGICAL_W: i32 = 568;
 const LOGICAL_H: i32 = 592;
 const LIST_LEFT: f32 = 16.0;
-const LIST_TOP: f32 = 58.0;
+const LIST_TOP: f32 = 46.0;
 const LIST_RIGHT: f32 = 552.0;
 const LIST_BOTTOM: f32 = 396.0;
 const ROW_H: f32 = 34.0;
@@ -74,20 +74,20 @@ enum FocusTarget {
 }
 
 #[derive(Default)]
-struct TextInput {
-    value: String,
-    caret: usize, // char index
-    select_all: bool,
+pub(super) struct TextInput {
+    pub(super) value: String,
+    pub(super) caret: usize, // char index
+    pub(super) select_all: bool,
 }
 
 impl TextInput {
-    fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.value.clear();
         self.caret = 0;
         self.select_all = false;
     }
 
-    fn char_len(&self) -> usize {
+    pub(super) fn char_len(&self) -> usize {
         self.value.chars().count()
     }
 
@@ -98,7 +98,7 @@ impl TextInput {
             .map_or(self.value.len(), |(b, _)| b)
     }
 
-    fn utf16_offset(&self, char_idx: usize) -> u32 {
+    pub(super) fn utf16_offset(&self, char_idx: usize) -> u32 {
         self.value
             .chars()
             .take(char_idx)
@@ -106,7 +106,7 @@ impl TextInput {
             .sum::<usize>() as u32
     }
 
-    fn insert_str(&mut self, s: &str, max_chars: usize) {
+    pub(super) fn insert_str(&mut self, s: &str, max_chars: usize) {
         if self.select_all {
             self.clear();
         }
@@ -132,7 +132,7 @@ impl TextInput {
         self.select_all = false;
     }
 
-    fn insert_str_max_bytes(&mut self, s: &str, max_bytes: usize) {
+    pub(super) fn insert_str_max_bytes(&mut self, s: &str, max_bytes: usize) {
         if self.select_all {
             self.clear();
         }
@@ -159,7 +159,7 @@ impl TextInput {
         self.select_all = false;
     }
 
-    fn backspace(&mut self) {
+    pub(super) fn backspace(&mut self) {
         if self.select_all {
             self.clear();
             return;
@@ -175,7 +175,7 @@ impl TextInput {
         self.caret = pos - 1;
     }
 
-    fn delete(&mut self) {
+    pub(super) fn delete(&mut self) {
         if self.select_all {
             self.clear();
             return;
@@ -190,7 +190,7 @@ impl TextInput {
         self.value.replace_range(start..end, "");
     }
 
-    fn move_left(&mut self) {
+    pub(super) fn move_left(&mut self) {
         if self.select_all {
             self.caret = 0;
             self.select_all = false;
@@ -199,7 +199,7 @@ impl TextInput {
         }
     }
 
-    fn move_right(&mut self) {
+    pub(super) fn move_right(&mut self) {
         let len = self.char_len();
         if self.select_all {
             self.caret = len;
@@ -209,12 +209,12 @@ impl TextInput {
         }
     }
 
-    fn move_home(&mut self) {
+    pub(super) fn move_home(&mut self) {
         self.caret = 0;
         self.select_all = false;
     }
 
-    fn move_end(&mut self) {
+    pub(super) fn move_end(&mut self) {
         self.caret = self.char_len();
         self.select_all = false;
     }
@@ -469,15 +469,15 @@ fn thumb_metrics(scroll: f32, count: usize) -> (f32, f32, f32, f32) {
 }
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 14.0, 224.0, 44.0), rtl)
+    mirror_rect(rect(18.0, 12.0, 224.0, 38.0), rtl)
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(232.0, 16.0, 388.0, 42.0), rtl)
+    mirror_rect(rect(232.0, 12.0, 388.0, 38.0), rtl)
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(396.0, 16.0, 552.0, 42.0), rtl)
+    mirror_rect(rect(396.0, 12.0, 552.0, 38.0), rtl)
 }
 
 fn custom_heading_rect(rtl: bool) -> D2D_RECT_F {
@@ -1551,7 +1551,6 @@ struct DialogPainter {
     brush: ID2D1SolidColorBrush,
     stroke_round: ID2D1StrokeStyle,
     write: IDWriteFactory,
-    heading_fmt: IDWriteTextFormat,
     pill_fmt: IDWriteTextFormat,
     row_fmt: IDWriteTextFormat,
     row_edit_fmt: IDWriteTextFormat,
@@ -1612,13 +1611,6 @@ impl DialogPainter {
                 target,
                 brush,
                 stroke_round,
-                heading_fmt: make(
-                    15.5,
-                    DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                    DWRITE_TEXT_ALIGNMENT_LEADING,
-                    false,
-                    true,
-                )?,
                 pill_fmt: make(
                     12.0,
                     DWRITE_FONT_WEIGHT_MEDIUM,
@@ -1758,22 +1750,84 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 });
                 p.target.Clear(Some(&pal.bg));
 
-                // Header with live selected/total count matching Transform & More pickers
+                // Subtle muted count in top utility bar (no duplicate in-page heading)
                 let total_rows = st.entries.len();
-                p.brush.SetColor(&pal.text);
-                let heading_text = format!(
-                    "{} \u{200E}({enabled_count}/{total_rows})\u{200E}",
-                    i18n::t("search-picker-heading")
-                );
-                let title_w = fill_wide(&mut p.wide_buf, &heading_text);
+                p.brush.SetColor(&pal.muted);
+                let count_text = format!("\u{200E}{enabled_count} / {total_rows}\u{200E}");
+                let count_w = fill_wide(&mut p.wide_buf, &count_text);
                 p.target.DrawText(
-                    title_w,
-                    &p.heading_fmt,
+                    count_w,
+                    &p.hint_fmt,
                     &heading_rect(rtl),
                     &p.brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
                 );
+
+                // Calm borderless ghost text action helper for top utility bar
+                let draw_ghost_key = |p: &mut DialogPainter,
+                                      r: D2D_RECT_F,
+                                      key: &str,
+                                      hit_id: Hit,
+                                      enabled: bool,
+                                      focused: bool| {
+                    let is_hover = enabled && hover == Some(hit_id);
+                    let is_press = enabled && pressed == Some(hit_id) && is_hover;
+                    let rr = D2D1_ROUNDED_RECT {
+                        rect: r,
+                        radiusX: 6.0,
+                        radiusY: 6.0,
+                    };
+                    if is_hover || is_press || hc {
+                        let fill = if !enabled {
+                            if hc { pal.bg } else { rgba(0, 0, 0, 0.0) }
+                        } else if is_press {
+                            pal.ctrl_pressed
+                        } else if is_hover {
+                            pal.ctrl_hover
+                        } else {
+                            pal.bg
+                        };
+                        if fill.a > 0.0 {
+                            p.brush.SetColor(&fill);
+                            p.target.FillRoundedRectangle(&rr, &p.brush);
+                        }
+                    }
+                    if focused || hc {
+                        p.brush.SetColor(&if focused {
+                            focus_ring
+                        } else if enabled {
+                            pal.text
+                        } else {
+                            pal.disabled
+                        });
+                        p.target.DrawRoundedRectangle(
+                            &rr,
+                            &p.brush,
+                            if focused { 1.5 } else { 1.0 },
+                            None,
+                        );
+                    }
+                    p.brush.SetColor(&if !enabled {
+                        pal.disabled
+                    } else if hc && (is_hover || is_press) {
+                        pal.accent_text
+                    } else if is_hover || is_press {
+                        pal.text
+                    } else {
+                        pal.muted
+                    });
+                    i18n::with_wide(key, |lw| {
+                        p.target.DrawText(
+                            lw,
+                            &p.pill_fmt,
+                            &r,
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
+                };
 
                 let draw_pill_key = |p: &mut DialogPainter,
                                      r: D2D_RECT_F,
@@ -1866,7 +1920,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     });
                 };
 
-                draw_pill_key(
+                draw_ghost_key(
                     p,
                     select_all_rect(rtl),
                     if all_selected {
@@ -1876,16 +1930,14 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     },
                     Hit::SelectAll,
                     true,
-                    false,
                     focus == Some(FocusTarget::SelectAll),
                 );
-                draw_pill_key(
+                draw_ghost_key(
                     p,
                     reset_order_rect(rtl),
                     "picker-reset-order",
                     Hit::ResetOrder,
                     !is_default,
-                    false,
                     focus == Some(FocusTarget::ResetOrder),
                 );
 
@@ -2149,88 +2201,66 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         );
                     }
 
-                    // Reorder up / down chevrons inside crisp rounded boxes matching Transform/More
+                    // Minimal borderless reorder chevrons (pill ONLY on hover/press or HC)
                     for (btn_rect, is_up, enabled, hit_id) in [
                         (geom.up, true, pos > 0, Hit::RowUp(pos)),
                         (geom.down, false, pos + 1 < total_rows, Hit::RowDown(pos)),
                     ] {
                         let is_h = enabled && hover == Some(hit_id);
                         let is_p = enabled && pressed == Some(hit_id) && is_h;
-                        let (btn_fill, btn_border, chevron_ink) = if hc {
-                            if !enabled {
-                                (
-                                    pal.bg,
-                                    if row_hovered {
-                                        pal.accent_text
-                                    } else {
-                                        pal.disabled
-                                    },
-                                    pal.disabled,
-                                )
-                            } else if is_h || is_p {
-                                if row_hovered {
-                                    (pal.bg, pal.text, pal.text)
+                        if is_h || is_p || hc {
+                            let btn_rr = D2D1_ROUNDED_RECT {
+                                rect: btn_rect,
+                                radiusX: 5.0,
+                                radiusY: 5.0,
+                            };
+                            let fill = if hc {
+                                if enabled && (is_h || is_p) && !row_hovered {
+                                    pal.accent
                                 } else {
-                                    (pal.accent, pal.text, pal.accent_text)
+                                    pal.bg
                                 }
+                            } else if is_p {
+                                pal.ctrl_pressed
                             } else {
-                                (
-                                    pal.bg,
-                                    if row_hovered {
-                                        pal.accent_text
-                                    } else {
-                                        pal.text
-                                    },
-                                    pal.text,
-                                )
+                                pal.ctrl_hover
+                            };
+                            p.brush.SetColor(&fill);
+                            p.target.FillRoundedRectangle(&btn_rr, &p.brush);
+                            if hc {
+                                p.brush.SetColor(&if !enabled {
+                                    pal.disabled
+                                } else if row_hovered {
+                                    pal.accent_text
+                                } else {
+                                    pal.text
+                                });
+                                p.target.DrawRoundedRectangle(&btn_rr, &p.brush, 1.0, None);
                             }
-                        } else if !enabled {
-                            (
-                                rgba(12, 12, 16, 1.0),
-                                rgba(24, 24, 30, 1.0),
-                                rgba(70, 70, 82, 1.0),
-                            )
-                        } else if is_p {
-                            (pal.ctrl_pressed, rgba(84, 84, 100, 1.0), pal.text)
+                        }
+                        p.brush.SetColor(&if !enabled {
+                            if hc {
+                                pal.disabled
+                            } else {
+                                rgba(52, 52, 62, 1.0)
+                            }
+                        } else if hc {
+                            if is_h && !row_hovered {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            }
                         } else if is_h {
-                            (rgba(36, 36, 46, 1.0), rgba(72, 72, 86, 1.0), pal.text)
+                            pal.text
                         } else {
-                            (
-                                rgba(18, 18, 24, 1.0),
-                                rgba(36, 36, 46, 1.0),
-                                rgba(220, 222, 232, 1.0),
-                            )
-                        };
-                        let btn_rr = D2D1_ROUNDED_RECT {
-                            rect: btn_rect,
-                            radiusX: 6.0,
-                            radiusY: 6.0,
-                        };
-                        p.brush.SetColor(&btn_fill);
-                        p.target.FillRoundedRectangle(&btn_rr, &p.brush);
-                        p.brush.SetColor(&btn_border);
-                        p.target.DrawRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: rect(
-                                    btn_rect.left + 0.5,
-                                    btn_rect.top + 0.5,
-                                    btn_rect.right - 0.5,
-                                    btn_rect.bottom - 0.5,
-                                ),
-                                radiusX: 5.5,
-                                radiusY: 5.5,
-                            },
-                            &p.brush,
-                            1.0,
-                            None,
-                        );
-                        p.brush.SetColor(&chevron_ink);
+                            pal.muted
+                        });
                         let cx = (btn_rect.left + btn_rect.right) * 0.5;
                         let cy = (btn_rect.top + btn_rect.bottom) * 0.5;
                         let dy = if is_up { -2.2 } else { 2.2 };
                         p.target.DrawLine(
                             Vector2 {
-                                X: cx - 4.0,
+                                X: cx - 3.8,
                                 Y: cy - dy,
                             },
                             Vector2 { X: cx, Y: cy + dy },
@@ -2241,7 +2271,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         p.target.DrawLine(
                             Vector2 { X: cx, Y: cy + dy },
                             Vector2 {
-                                X: cx + 4.0,
+                                X: cx + 3.8,
                                 Y: cy - dy,
                             },
                             &p.brush,

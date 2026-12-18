@@ -160,6 +160,72 @@ impl SearchEntry {
 
 pub(super) const TRANSLATE_AUTO_TAG: &str = "auto";
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum TranslateService {
+    Builtin(text::TranslateProvider),
+    Custom(usize),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum ActiveTranslator {
+    Builtin(text::TranslateProvider),
+    Custom {
+        index: usize,
+        custom: text::CustomTranslator,
+    },
+}
+
+impl ActiveTranslator {
+    pub(super) fn label(&self) -> &str {
+        match self {
+            Self::Builtin(p) => p.label(),
+            Self::Custom { custom, .. } => custom.name.as_str(),
+        }
+    }
+
+    pub(super) fn service_id(&self) -> TranslateService {
+        match self {
+            Self::Builtin(p) => TranslateService::Builtin(*p),
+            Self::Custom { index, .. } => TranslateService::Custom(*index),
+        }
+    }
+
+    pub(super) fn supports(&self, bcp47: &str) -> bool {
+        match self {
+            Self::Builtin(p) => p.supports(bcp47),
+            Self::Custom { .. } => true,
+        }
+    }
+
+    pub(super) fn supports_source(&self, bcp47: &str) -> bool {
+        match self {
+            Self::Builtin(p) => p.supports_source(bcp47),
+            Self::Custom { .. } => true,
+        }
+    }
+
+    pub(super) fn uses_target(&self) -> bool {
+        match self {
+            Self::Builtin(_) => true,
+            Self::Custom { custom, .. } => custom.uses_target(),
+        }
+    }
+
+    pub(super) fn uses_source(&self) -> bool {
+        match self {
+            Self::Builtin(_) => true,
+            Self::Custom { custom, .. } => custom.uses_source(),
+        }
+    }
+
+    pub(super) fn url(&self, source_bcp47: &str, target_bcp47: &str, text: &str) -> Option<String> {
+        match self {
+            Self::Builtin(p) => p.url_with_source(source_bcp47, target_bcp47, text),
+            Self::Custom { custom, .. } => custom.url(source_bcp47, target_bcp47, text),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct ResolvedTranslateTarget {
     pub(super) tag: &'static str,
@@ -167,7 +233,9 @@ pub(super) struct ResolvedTranslateTarget {
 }
 
 static SEARCH_ENTRIES: RwLock<Option<Vec<SearchEntry>>> = RwLock::new(None);
-static TRANSLATE_PROVIDER: AtomicU32 = AtomicU32::new(0);
+static TRANSLATE_SERVICE: RwLock<Option<TranslateService>> = RwLock::new(None);
+static CUSTOM_TRANSLATORS: RwLock<Option<Vec<text::CustomTranslator>>> = RwLock::new(None);
+static TRANSLATE_SOURCE: RwLock<Option<&'static str>> = RwLock::new(None);
 static TRANSLATE_TARGETS: RwLock<Option<Vec<&'static str>>> = RwLock::new(None);
 static THEME_CACHE_LOADED: AtomicBool = AtomicBool::new(false);
 static APPS_LIGHT_THEME: AtomicBool = AtomicBool::new(false);
@@ -323,22 +391,54 @@ fn serialize_translate_targets(targets: &[&'static str]) -> String {
     targets.join(",")
 }
 
-fn provider_to_u32(provider: text::TranslateProvider) -> u32 {
-    match provider {
-        text::TranslateProvider::Google => 0,
-        text::TranslateProvider::DeepL => 1,
-        text::TranslateProvider::Bing => 2,
-        text::TranslateProvider::Yandex => 3,
+fn serialize_custom_translators(items: &[text::CustomTranslator]) -> String {
+    let mut out = String::new();
+    for item in items {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(&item.name);
+        out.push('\t');
+        out.push_str(&item.template);
+    }
+    out
+}
+
+fn parse_custom_translators(raw: &str) -> Vec<text::CustomTranslator> {
+    let mut out = Vec::with_capacity(text::MAX_CUSTOM_TRANSLATORS);
+    for line in raw.lines() {
+        if out.len() >= text::MAX_CUSTOM_TRANSLATORS {
+            break;
+        }
+        let mut parts = line.split('\t');
+        if let (Some(name), Some(tpl), None) = (parts.next(), parts.next(), parts.next())
+            && let Ok(valid) = text::validate_custom_translate(name, tpl)
+        {
+            out.push(valid);
+        }
+    }
+    out
+}
+
+fn serialize_translate_service(svc: &TranslateService) -> String {
+    match svc {
+        TranslateService::Builtin(p) => p.id().to_owned(),
+        TranslateService::Custom(idx) => format!("custom:{idx}"),
     }
 }
 
-fn u32_to_provider(raw: u32) -> text::TranslateProvider {
-    match raw {
-        1 => text::TranslateProvider::DeepL,
-        2 => text::TranslateProvider::Bing,
-        3 => text::TranslateProvider::Yandex,
-        _ => text::TranslateProvider::Google,
+fn parse_translate_service(raw: &str, custom_len: usize) -> Option<TranslateService> {
+    let clean = raw.trim();
+    if let Some(builtin) = text::TranslateProvider::from_id(clean) {
+        return Some(TranslateService::Builtin(builtin));
     }
+    if let Some(rest) = clean.strip_prefix("custom:")
+        && let Ok(idx) = rest.parse::<usize>()
+        && idx < custom_len
+    {
+        return Some(TranslateService::Custom(idx));
+    }
+    None
 }
 
 static PREVIEW_BACKDROP: AtomicU32 = AtomicU32::new(0);
@@ -1628,7 +1728,9 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     ok &= save_more_mask(DEFAULT_MORE_MASK);
     ok &= save_more_order(default_more_order());
     ok &= save_search_entries(default_search_entries());
-    ok &= set_translate_provider(text::TranslateProvider::Google);
+    ok &= save_custom_translators(Vec::new());
+    ok &= set_translate_service(TranslateService::Builtin(text::TranslateProvider::Google));
+    ok &= set_translate_source(TRANSLATE_AUTO_TAG);
     ok &= save_translate_targets(default_translate_targets());
     ok &= set_custom_accent_rgb(None);
     ok &= set_preview_backdrop(0);
@@ -1885,16 +1987,140 @@ pub(super) fn reset_search_entries() -> bool {
     save_search_entries(next)
 }
 
-pub(super) fn translate_provider() -> text::TranslateProvider {
-    u32_to_provider(TRANSLATE_PROVIDER.load(Relaxed))
+pub(super) fn custom_translators() -> Vec<text::CustomTranslator> {
+    if let Ok(guard) = CUSTOM_TRANSLATORS.read()
+        && let Some(items) = guard.as_ref()
+    {
+        return items.clone();
+    }
+    Vec::new()
 }
 
-pub(super) fn set_translate_provider(provider: text::TranslateProvider) -> bool {
-    if !write_reg_sz(SETTINGS_KEY, w!("TranslateProvider"), provider.id()) {
+fn save_custom_translators(items: Vec<text::CustomTranslator>) -> bool {
+    let serialized = serialize_custom_translators(&items);
+    if !write_reg_sz(SETTINGS_KEY, w!("CustomTranslators"), &serialized) {
         return false;
     }
-    TRANSLATE_PROVIDER.store(provider_to_u32(provider), Relaxed);
+    if let Ok(mut slot) = CUSTOM_TRANSLATORS.write() {
+        *slot = Some(items);
+    }
     true
+}
+
+pub(super) fn active_translator() -> ActiveTranslator {
+    let svc = TRANSLATE_SERVICE
+        .read()
+        .ok()
+        .and_then(|g| g.clone())
+        .unwrap_or(TranslateService::Builtin(text::TranslateProvider::Google));
+    match svc {
+        TranslateService::Builtin(p) => ActiveTranslator::Builtin(p),
+        TranslateService::Custom(index) => {
+            if let Ok(guard) = CUSTOM_TRANSLATORS.read()
+                && let Some(item) = guard.as_ref().and_then(|list| list.get(index))
+            {
+                ActiveTranslator::Custom {
+                    index,
+                    custom: item.clone(),
+                }
+            } else {
+                ActiveTranslator::Builtin(text::TranslateProvider::Google)
+            }
+        }
+    }
+}
+
+pub(super) fn set_translate_service(service: TranslateService) -> bool {
+    let custom_len = CUSTOM_TRANSLATORS
+        .read()
+        .ok()
+        .and_then(|g| g.as_ref().map(Vec::len))
+        .unwrap_or(0);
+    if let TranslateService::Custom(idx) = service
+        && idx >= custom_len
+    {
+        return false;
+    }
+    let serialized = serialize_translate_service(&service);
+    if !write_reg_sz(SETTINGS_KEY, w!("TranslateProvider"), &serialized) {
+        return false;
+    }
+    if let Ok(mut slot) = TRANSLATE_SERVICE.write() {
+        *slot = Some(service);
+    }
+    true
+}
+
+pub(super) fn add_custom_translator(
+    name: &str,
+    template: &str,
+) -> Result<usize, text::CustomTranslateError> {
+    let valid = text::validate_custom_translate(name, template)?;
+    let mut items = custom_translators();
+    if items.len() >= text::MAX_CUSTOM_TRANSLATORS {
+        return Err(text::CustomTranslateError::LimitReached);
+    }
+    items.push(valid);
+    let new_index = items.len() - 1;
+    if !save_custom_translators(items) {
+        return Err(text::CustomTranslateError::SaveFailed);
+    }
+    let _ = set_translate_service(TranslateService::Custom(new_index));
+    Ok(new_index)
+}
+
+pub(super) fn remove_custom_translator(index: usize) -> bool {
+    let mut items = custom_translators();
+    if index >= items.len() {
+        return false;
+    }
+    let current = active_translator().service_id();
+    items.remove(index);
+    if !save_custom_translators(items) {
+        return false;
+    }
+    match current {
+        TranslateService::Custom(active_idx) if active_idx == index => {
+            let _ =
+                set_translate_service(TranslateService::Builtin(text::TranslateProvider::Google));
+        }
+        TranslateService::Custom(active_idx) if active_idx > index => {
+            let _ = set_translate_service(TranslateService::Custom(active_idx - 1));
+        }
+        _ => {}
+    }
+    true
+}
+
+pub(super) fn translate_source() -> &'static str {
+    TRANSLATE_SOURCE
+        .read()
+        .ok()
+        .and_then(|g| *g)
+        .unwrap_or(TRANSLATE_AUTO_TAG)
+}
+
+pub(super) fn set_translate_source(tag: &str) -> bool {
+    let Some(clean) = sanitize_translate_target(tag) else {
+        return false;
+    };
+    if !write_reg_sz(SETTINGS_KEY, w!("TranslateSource"), clean) {
+        return false;
+    }
+    if let Ok(mut slot) = TRANSLATE_SOURCE.write() {
+        *slot = Some(clean);
+    }
+    true
+}
+
+pub(super) fn effective_translate_source() -> &'static str {
+    let src = translate_source();
+    let active = active_translator();
+    if active.supports_source(src) {
+        src
+    } else {
+        TRANSLATE_AUTO_TAG
+    }
 }
 
 fn with_translate_targets<R>(f: impl FnOnce(&[&'static str]) -> R) -> R {
@@ -1950,7 +2176,7 @@ pub(super) fn toggle_translate_target(tag: &str) -> bool {
         targets.remove(pos);
     } else {
         let resolved = resolve_translate_tag(clean);
-        if !translate_provider().supports(resolved) {
+        if !active_translator().supports(resolved) {
             return false;
         }
         let active_tag = i18n::active().tag;
@@ -1986,13 +2212,15 @@ pub(super) fn move_translate_target(tag: &str, delta: isize) -> Option<usize> {
 }
 
 pub(super) fn reset_translate_config() -> bool {
-    let ok_p = set_translate_provider(text::TranslateProvider::Google);
+    let ok_p = set_translate_service(TranslateService::Builtin(text::TranslateProvider::Google));
+    let ok_s = set_translate_source(TRANSLATE_AUTO_TAG);
     let ok_t = save_translate_targets(default_translate_targets());
-    ok_p && ok_t
+    ok_p && ok_s && ok_t
 }
 
 pub(super) fn is_default_translate_config() -> bool {
-    translate_provider() == text::TranslateProvider::Google
+    active_translator().service_id() == TranslateService::Builtin(text::TranslateProvider::Google)
+        && translate_source() == TRANSLATE_AUTO_TAG
         && translate_targets() == [TRANSLATE_AUTO_TAG]
 }
 
@@ -2008,10 +2236,16 @@ pub(super) fn resolve_translate_tag(tag: &str) -> &'static str {
 }
 
 pub(super) fn effective_translate_targets_from(
-    provider: text::TranslateProvider,
+    provider: &ActiveTranslator,
     targets: &[&'static str],
 ) -> Vec<ResolvedTranslateTarget> {
     let active = i18n::active();
+    if !provider.uses_target() {
+        return vec![ResolvedTranslateTarget {
+            tag: active.tag,
+            autonym: active.autonym,
+        }];
+    }
     let mut out = Vec::with_capacity(targets.len());
     for &raw in targets {
         let loc = if raw == TRANSLATE_AUTO_TAG {
@@ -2037,12 +2271,15 @@ pub(super) fn effective_translate_targets_from(
 }
 
 pub(super) fn effective_translate_targets() -> Vec<ResolvedTranslateTarget> {
-    let provider = translate_provider();
-    with_translate_targets(|targets| effective_translate_targets_from(provider, targets))
+    let provider = active_translator();
+    with_translate_targets(|targets| effective_translate_targets_from(&provider, targets))
 }
 
 pub(super) fn effective_translate_count() -> usize {
-    let provider = translate_provider();
+    let provider = active_translator();
+    if !provider.uses_target() {
+        return 1;
+    }
     let active = i18n::active().tag;
     with_translate_targets(|targets| {
         let mut seen_tags: Vec<&'static str> = Vec::with_capacity(targets.len().min(8));
@@ -2061,7 +2298,10 @@ pub(super) fn effective_translate_count() -> usize {
 }
 
 pub(super) fn unsupported_selected_translate_count() -> usize {
-    let provider = translate_provider();
+    let provider = active_translator();
+    if !provider.uses_target() {
+        return 0;
+    }
     let active_tag = i18n::active().tag;
     with_translate_targets(|targets| {
         dedup_translate_targets_for_active(targets, active_tag)
@@ -2338,10 +2578,25 @@ pub(super) fn load_settings() {
         *slot = Some(loaded_search);
     }
     let (legacy_provider, legacy_targets) = legacy_translate_config(Preference::Translation.get());
-    let loaded_provider = read_reg_sz(SETTINGS_KEY, w!("TranslateProvider"))
-        .and_then(|raw| text::TranslateProvider::from_id(raw.trim()))
-        .unwrap_or(legacy_provider);
-    TRANSLATE_PROVIDER.store(provider_to_u32(loaded_provider), Relaxed);
+    let loaded_customs = read_reg_sz_bounded(SETTINGS_KEY, w!("CustomTranslators"), 8192)
+        .map(|raw| parse_custom_translators(&raw))
+        .unwrap_or_default();
+    let custom_len = loaded_customs.len();
+    if let Ok(mut slot) = CUSTOM_TRANSLATORS.write() {
+        *slot = Some(loaded_customs);
+    }
+    let loaded_service = read_reg_sz(SETTINGS_KEY, w!("TranslateProvider"))
+        .and_then(|raw| parse_translate_service(&raw, custom_len))
+        .unwrap_or(TranslateService::Builtin(legacy_provider));
+    if let Ok(mut slot) = TRANSLATE_SERVICE.write() {
+        *slot = Some(loaded_service);
+    }
+    let loaded_source = read_reg_sz(SETTINGS_KEY, w!("TranslateSource"))
+        .and_then(|raw| sanitize_translate_target(&raw))
+        .unwrap_or(TRANSLATE_AUTO_TAG);
+    if let Ok(mut slot) = TRANSLATE_SOURCE.write() {
+        *slot = Some(loaded_source);
+    }
     let loaded_targets = read_reg_sz_bounded(SETTINGS_KEY, w!("TranslateTargets"), 4096)
         .map(|raw| parse_translate_targets(&raw))
         .unwrap_or(legacy_targets);
@@ -2772,13 +3027,15 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
             }
         }
         2 => {
+            let active = active_translator();
+            let source = effective_translate_source();
             let targets = effective_translate_targets();
             let target = selected
                 .and_then(|id| id.checked_sub(1))
                 .and_then(|idx| targets.get(idx))
                 .or_else(|| targets.first());
             if let Some(target) = target
-                && let Some(url) = translate_provider().url(target.tag, &text)
+                && let Some(url) = active.url(source, target.tag, &text)
             {
                 open_browser(hwnd, &url);
             }
@@ -2809,8 +3066,10 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                 show_tray_toast(hwnd, &i18n::t(key), !copied);
             }
             3 => {
+                let active = active_translator();
+                let source = effective_translate_source();
                 if let Some(target) = effective_translate_targets().first()
-                    && let Some(url) = translate_provider().url(target.tag, &text)
+                    && let Some(url) = active.url(source, target.tag, &text)
                 {
                     open_browser(hwnd, &url);
                 }
@@ -3548,6 +3807,42 @@ mod tests {
         assert_eq!(
             dedup_translate_targets_for_active(&["auto", "tr"], "en"),
             vec!["auto", "tr"]
+        );
+
+        // Custom translators & service IDs serialize/parse safely with strict validation.
+        let custom_list = vec![
+            text::CustomTranslator {
+                name: "Kagi".into(),
+                template: "https://translate.kagi.com/?from={from}&to={to}&text={text}".into(),
+            },
+            text::CustomTranslator {
+                name: "Tureng".into(),
+                template: "https://tureng.com/tr/turkce-ingilizce/{text}".into(),
+            },
+        ];
+        let raw_custom = serialize_custom_translators(&custom_list);
+        assert_eq!(parse_custom_translators(&raw_custom), custom_list);
+        assert_eq!(
+            parse_translate_service("custom:1", 2),
+            Some(TranslateService::Custom(1))
+        );
+        assert_eq!(parse_translate_service("custom:5", 2), None);
+        assert_eq!(
+            parse_translate_service("deepl", 0),
+            Some(TranslateService::Builtin(text::TranslateProvider::DeepL))
+        );
+        // Fixed-target custom translator (no {to}) always yields 1 effective direct target.
+        let fixed_active = ActiveTranslator::Custom {
+            index: 1,
+            custom: text::CustomTranslator {
+                name: "Tureng".into(),
+                template: "https://tureng.com/tr/turkce-ingilizce/{text}".into(),
+            },
+        };
+        assert!(!fixed_active.uses_target());
+        assert_eq!(
+            effective_translate_targets_from(&fixed_active, &[]).len(),
+            1
         );
     }
 

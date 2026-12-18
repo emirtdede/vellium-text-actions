@@ -531,7 +531,7 @@ struct Layout {
 
 fn compute_layout(rtl: bool) -> Layout {
     let total_w = CONTENT_RIGHT - PAD_X; // 826
-    let hero_y = 78.0;
+    let hero_y = 44.0;
     let hero_h = 264.0;
     let hero_gap = 14.0;
     let hero_left_w = 516.0;
@@ -1586,7 +1586,6 @@ struct AboutPainter {
     brush: ID2D1SolidColorBrush,
     stroke_round: ID2D1StrokeStyle,
     vellium_logo: Option<ID2D1PathGeometry>,
-    title_fmt: IDWriteTextFormat,
     section_fmt: IDWriteTextFormat,
     card_title_fmt: IDWriteTextFormat,
     body_fmt: IDWriteTextFormat,
@@ -1655,13 +1654,6 @@ impl AboutPainter {
             };
             let ui = w!("Segoe UI Variable");
             let mono = w!("Cascadia Mono");
-            let title_fmt = make(
-                ui,
-                21.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
             let section_fmt = make(
                 ui,
                 13.5,
@@ -1733,7 +1725,6 @@ impl AboutPainter {
                 brush,
                 stroke_round,
                 vellium_logo,
-                title_fmt,
                 section_fmt,
                 card_title_fmt,
                 body_fmt,
@@ -2089,10 +2080,14 @@ impl AboutPainter {
             (p.copied_bg, p.copied_border, p.copied_text)
         } else if hovered {
             (p.tile_hover, p.border_hover, p.hover_text)
-        } else {
+        } else if p.high_contrast {
             (p.inset, p.border, p.muted)
+        } else {
+            (rgba(0, 0, 0, 0.0), rgba(0, 0, 0, 0.0), p.muted)
         };
-        self.round_box(bounds, 6.0, fill, border);
+        if fill.a > 0.0 || border.a > 0.0 {
+            self.round_box(bounds, 6.0, fill, border);
+        }
         self.text_key(
             if copied { "about-copied" } else { "about-copy" },
             &self.center_small_fmt,
@@ -2149,18 +2144,12 @@ impl AboutPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&p.bg));
 
-            // Header
-            if 66.0 - scroll >= 0.0 && 16.0 - scroll <= viewport_h {
-                self.text_key(
-                    "about-heading",
-                    &self.title_fmt,
-                    d2d_rect(content_l, 16.0 - scroll, content_r, 44.0 - scroll),
-                    p.text,
-                );
+            // Compact subtitle directly under the native window titlebar (no duplicate heading).
+            if 34.0 - scroll >= 0.0 && 12.0 - scroll <= viewport_h {
                 self.text_key(
                     "about-subtitle",
                     &self.small_fmt,
-                    d2d_rect(content_l, 46.0 - scroll, content_r, 66.0 - scroll),
+                    d2d_rect(content_l, 12.0 - scroll, content_r, 32.0 - scroll),
                     p.muted,
                 );
             }

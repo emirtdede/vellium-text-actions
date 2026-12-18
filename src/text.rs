@@ -891,12 +891,43 @@ impl TranslateProvider {
         }
     }
 
+    pub(crate) fn source_code(self, bcp47: &str) -> Option<&'static str> {
+        if bcp47.eq_ignore_ascii_case("auto") {
+            return Some("auto");
+        }
+        match self {
+            Self::DeepL => match bcp47 {
+                "en" | "en-AU" | "en-CA" => Some("en"),
+                "es" | "es-419" | "es-MX" => Some("es"),
+                "pt" | "pt-BR" => Some("pt"),
+                "zh-Hans" | "zh-Hant" => Some("zh"),
+                other => self.target_code(other),
+            },
+            Self::Google | Self::Bing | Self::Yandex => self.target_code(bcp47),
+        }
+    }
+
     pub(crate) fn supports(self, bcp47: &str) -> bool {
         self.target_code(bcp47).is_some()
     }
 
+    pub(crate) fn supports_source(self, bcp47: &str) -> bool {
+        self.source_code(bcp47).is_some()
+    }
+
+    #[cfg(test)]
     pub(crate) fn url(self, target_bcp47: &str, text: &str) -> Option<String> {
-        let code = self.target_code(target_bcp47)?;
+        self.url_with_source("auto", target_bcp47, text)
+    }
+
+    pub(crate) fn url_with_source(
+        self,
+        source_bcp47: &str,
+        target_bcp47: &str,
+        text: &str,
+    ) -> Option<String> {
+        let to_code = self.target_code(target_bcp47)?;
+        let from_code = self.source_code(source_bcp47).unwrap_or("auto");
         let text = text.trim();
         if text.is_empty() || text.len() > 2000 {
             return None;
@@ -905,24 +936,142 @@ impl TranslateProvider {
             Self::Google => {
                 let encoded = url_encode(text);
                 format!(
-                    "https://translate.google.com/?sl=auto&tl={code}&text={encoded}&op=translate"
+                    "https://translate.google.com/?sl={from_code}&tl={to_code}&text={encoded}&op=translate"
                 )
             }
             Self::DeepL => {
                 let encoded = deepl_hash_encode(text);
-                format!("https://www.deepl.com/translator#auto/{code}/{encoded}")
+                format!("https://www.deepl.com/translator#{from_code}/{to_code}/{encoded}")
             }
             Self::Bing => {
                 let encoded = url_encode(text);
-                format!("https://www.bing.com/translator?to={code}&text={encoded}")
+                if from_code == "auto" {
+                    format!("https://www.bing.com/translator?to={to_code}&text={encoded}")
+                } else {
+                    format!(
+                        "https://www.bing.com/translator?from={from_code}&to={to_code}&text={encoded}"
+                    )
+                }
             }
             Self::Yandex => {
                 let encoded = url_encode(text);
-                format!("https://translate.yandex.com/?lang=auto-{code}&text={encoded}")
+                format!("https://translate.yandex.com/?lang={from_code}-{to_code}&text={encoded}")
             }
         };
         (url.len() <= 2048).then_some(url)
     }
+}
+
+pub(crate) const MAX_CUSTOM_TRANSLATORS: usize = 5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CustomTranslateError {
+    EmptyName,
+    NameTooLong,
+    MustBeHttps,
+    MissingText,
+    PlaceholderInHost,
+    InvalidUrl,
+    LimitReached,
+    SaveFailed,
+}
+
+impl CustomTranslateError {
+    pub(crate) const fn i18n_key(self) -> &'static str {
+        match self {
+            Self::EmptyName | Self::NameTooLong => "search-picker-err-name",
+            Self::MustBeHttps => "search-picker-err-https",
+            Self::MissingText => "translate-err-missing-text",
+            Self::PlaceholderInHost => "translate-err-host-placeholder",
+            Self::InvalidUrl => "search-picker-err-url",
+            Self::LimitReached => "search-picker-err-limit",
+            Self::SaveFailed => "toast-save-failed",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct CustomTranslator {
+    pub(crate) name: String,
+    pub(crate) template: String,
+}
+
+impl CustomTranslator {
+    pub(crate) fn uses_target(&self) -> bool {
+        self.template.contains("{to}")
+    }
+
+    pub(crate) fn uses_source(&self) -> bool {
+        self.template.contains("{from}")
+    }
+
+    pub(crate) fn url(&self, source_bcp47: &str, target_bcp47: &str, text: &str) -> Option<String> {
+        build_custom_translate_url(&self.template, source_bcp47, target_bcp47, text)
+    }
+}
+
+pub(crate) fn validate_custom_translate(
+    name: &str,
+    template: &str,
+) -> Result<CustomTranslator, CustomTranslateError> {
+    let clean_name = name.trim();
+    if clean_name.is_empty() || clean_name.chars().any(|c| c.is_control() || c == '\t') {
+        return Err(CustomTranslateError::EmptyName);
+    }
+    if clean_name.chars().count() > 40 {
+        return Err(CustomTranslateError::NameTooLong);
+    }
+    let clean_tpl = template.trim();
+    if !clean_tpl.starts_with("https://") {
+        return Err(CustomTranslateError::MustBeHttps);
+    }
+    if !clean_tpl.contains("{text}") {
+        return Err(CustomTranslateError::MissingText);
+    }
+    if clean_tpl.len() > 300
+        || clean_tpl.chars().any(|c| {
+            c.is_whitespace() || c.is_control() || matches!(c, '\\' | '"' | '\'' | '<' | '>')
+        })
+    {
+        return Err(CustomTranslateError::InvalidUrl);
+    }
+    let after_scheme = &clean_tpl["https://".len()..];
+    let authority = after_scheme.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains("{text}") || authority.contains("{from}") || authority.contains("{to}") {
+        return Err(CustomTranslateError::PlaceholderInHost);
+    }
+    if !is_valid_http_authority(authority) {
+        return Err(CustomTranslateError::InvalidUrl);
+    }
+    Ok(CustomTranslator {
+        name: clean_name.to_owned(),
+        template: clean_tpl.to_owned(),
+    })
+}
+
+pub(crate) fn build_custom_translate_url(
+    template: &str,
+    source_bcp47: &str,
+    target_bcp47: &str,
+    text: &str,
+) -> Option<String> {
+    let valid = validate_custom_translate("ok", template).ok()?;
+    let text = text.trim();
+    if text.is_empty() || text.len() > 2000 {
+        return None;
+    }
+    let from_val = if source_bcp47.eq_ignore_ascii_case("auto") {
+        "auto"
+    } else {
+        source_bcp47
+    };
+    let encoded = url_encode(text);
+    let url = valid
+        .template
+        .replace("{from}", from_val)
+        .replace("{to}", target_bcp47)
+        .replace("{text}", &encoded);
+    (url.len() <= 2048).then_some(url)
 }
 
 fn deepl_hash_encode(text: &str) -> String {
@@ -1488,6 +1637,92 @@ mod tests {
         assert_eq!(
             TranslateProvider::DeepL.url("pt-BR", "hello").as_deref(),
             Some("https://www.deepl.com/translator#auto/pt-br/hello")
+        );
+        // Explicit source language across all 4 built-in providers (including DeepL base source codes).
+        assert_eq!(
+            TranslateProvider::Google
+                .url_with_source("en", "tr", "hello")
+                .as_deref(),
+            Some("https://translate.google.com/?sl=en&tl=tr&text=hello&op=translate")
+        );
+        assert_eq!(
+            TranslateProvider::DeepL
+                .url_with_source("en-AU", "tr", "hello")
+                .as_deref(),
+            Some("https://www.deepl.com/translator#en/tr/hello")
+        );
+        assert_eq!(
+            TranslateProvider::DeepL
+                .url_with_source("zh-Hans", "pt-BR", "hello")
+                .as_deref(),
+            Some("https://www.deepl.com/translator#zh/pt-br/hello")
+        );
+        assert_eq!(
+            TranslateProvider::Bing
+                .url_with_source("en", "tr", "hello")
+                .as_deref(),
+            Some("https://www.bing.com/translator?from=en&to=tr&text=hello")
+        );
+        assert_eq!(
+            TranslateProvider::Yandex
+                .url_with_source("tr", "de", "merhaba")
+                .as_deref(),
+            Some("https://translate.yandex.com/?lang=tr-de&text=merhaba")
+        );
+        // Unsupported source falls back cleanly to auto-detect without failing the translation.
+        assert_eq!(
+            TranslateProvider::DeepL
+                .url_with_source("am", "tr", "hello")
+                .as_deref(),
+            Some("https://www.deepl.com/translator#auto/tr/hello")
+        );
+    }
+
+    #[test]
+    fn custom_translate_validation_and_urls_enforce_https_and_placeholders() {
+        let valid = validate_custom_translate(
+            "Kagi",
+            "https://translate.kagi.com/?from={from}&to={to}&text={text}",
+        )
+        .expect("valid custom translator");
+        assert!(valid.uses_source());
+        assert!(valid.uses_target());
+        assert_eq!(
+            valid.url("en", "tr", "hello world").as_deref(),
+            Some("https://translate.kagi.com/?from=en&to=tr&text=hello%20world")
+        );
+        assert_eq!(
+            valid.url("auto", "de", "a&b").as_deref(),
+            Some("https://translate.kagi.com/?from=auto&to=de&text=a%26b")
+        );
+        let fixed =
+            validate_custom_translate("Tureng", "https://tureng.com/tr/turkce-ingilizce/{text}")
+                .expect("fixed-target translator");
+        assert!(!fixed.uses_source());
+        assert!(!fixed.uses_target());
+        assert_eq!(
+            fixed.url("auto", "tr", "kitap").as_deref(),
+            Some("https://tureng.com/tr/turkce-ingilizce/kitap")
+        );
+        assert_eq!(
+            validate_custom_translate(" ", "https://example.com/?t={text}"),
+            Err(CustomTranslateError::EmptyName)
+        );
+        assert_eq!(
+            validate_custom_translate("Http", "http://example.com/?t={text}"),
+            Err(CustomTranslateError::MustBeHttps)
+        );
+        assert_eq!(
+            validate_custom_translate("NoText", "https://example.com/?from={from}&to={to}"),
+            Err(CustomTranslateError::MissingText)
+        );
+        assert_eq!(
+            validate_custom_translate("HostInj", "https://{to}.example.com/?t={text}"),
+            Err(CustomTranslateError::PlaceholderInHost)
+        );
+        assert_eq!(
+            validate_custom_translate("UserInfo", "https://user@example.com/?t={text}"),
+            Err(CustomTranslateError::InvalidUrl)
         );
     }
 }

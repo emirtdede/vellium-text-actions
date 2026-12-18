@@ -10,7 +10,6 @@ use super::{
         high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
-use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
 use windows::{
     Win32::{
@@ -38,10 +37,10 @@ use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 576;
 const LOGICAL_H: i32 = 568;
-const PILL_Y: f32 = 50.0;
-const PILL_H: f32 = 28.0;
+const PILL_Y: f32 = 12.0;
+const PILL_H: f32 = 30.0;
 const LIST_LEFT: f32 = 16.0;
-const LIST_TOP: f32 = 88.0;
+const LIST_TOP: f32 = 50.0;
 const LIST_RIGHT: f32 = 560.0;
 const LIST_BOTTOM: f32 = 486.0;
 const ROW_H: f32 = 38.0;
@@ -904,7 +903,6 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
 struct CachedPickerView {
     catalog_gen: u64,
     filter: ContinentFilter,
-    heading_w: Vec<u16>,
     tabs_w: [Vec<u16>; 6],
     note_w: Vec<u16>,
     close_w: Vec<u16>,
@@ -915,12 +913,6 @@ struct CachedPickerView {
 impl CachedPickerView {
     fn build(catalog_gen: u64, filter: ContinentFilter) -> Self {
         let detected_system = i18n::detect_system_locale();
-        let heading_w = i18n::t_args(
-            "lang-picker-heading",
-            &[("total", FluentValue::from(SUPPORTED_LOCALES.len()))],
-        )
-        .encode_utf16()
-        .collect();
         let tabs_w = std::array::from_fn(|idx| {
             ContinentFilter::ALL_TABS[idx]
                 .label()
@@ -990,7 +982,6 @@ impl CachedPickerView {
         Self {
             catalog_gen,
             filter,
-            heading_w,
             tabs_w,
             note_w,
             close_w,
@@ -1005,7 +996,6 @@ struct DialogPainter {
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke: ID2D1StrokeStyle,
-    title_fmt: IDWriteTextFormat,
     body_fmt: IDWriteTextFormat,
     meta_fmt: IDWriteTextFormat,
     pill_fmt: IDWriteTextFormat,
@@ -1060,12 +1050,6 @@ impl DialogPainter {
                 }
                 Ok(fmt)
             };
-            let title_fmt = make_fmt(
-                16.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-                false,
-            )?;
             let body_fmt = make_fmt(
                 13.0,
                 DWRITE_FONT_WEIGHT_NORMAL,
@@ -1079,7 +1063,7 @@ impl DialogPainter {
                 false,
             )?;
             let pill_fmt = make_fmt(
-                11.4,
+                11.6,
                 DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
                 false,
@@ -1095,7 +1079,6 @@ impl DialogPainter {
                 target,
                 brush,
                 stroke,
-                title_fmt,
                 body_fmt,
                 meta_fmt,
                 pill_fmt,
@@ -1242,46 +1225,78 @@ impl DialogPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&bg));
 
-            // Header
-            self.draw_wide(
-                &view.heading_w,
-                &self.title_fmt,
-                rect(LIST_LEFT + 2.0, 12.0, LIST_RIGHT - 2.0, 42.0),
-                text_main,
+            // Clean borderless underline continent tab strip (no duplicate heading, no pill boxes)
+            self.brush.SetColor(&card_border);
+            self.target.DrawLine(
+                Vector2 {
+                    X: LIST_LEFT,
+                    Y: PILL_Y + PILL_H,
+                },
+                Vector2 {
+                    X: LIST_RIGHT,
+                    Y: PILL_Y + PILL_H,
+                },
+                &self.brush,
+                1.0,
+                None,
             );
-
-            // Continent filter pills (mirrored right-to-left in RTL locales)
             for (idx, &tab) in ContinentFilter::ALL_TABS.iter().enumerate() {
                 let r = tab_rect(idx, rtl);
                 let active = tab == filter;
                 let hovered = hover == Some(Hit::Tab(idx));
                 let is_pressed = pressed == Some(Hit::Tab(idx));
                 let focused = focus == Some(FocusTarget::Tab(idx));
-                let (fill, border, ink) = if hc {
-                    if active || hovered {
+                if hc {
+                    let (fill, border, ink) = if active || hovered {
                         (accent, text_main, accent_text)
                     } else {
                         (bg, if focused { accent } else { text_main }, text_main)
-                    }
-                } else if active {
-                    (accent, accent, accent_text)
-                } else if is_pressed {
-                    (rgba(16, 16, 20, 1.0), rgba(66, 66, 78, 1.0), text_main)
-                } else if hovered {
-                    (rgba(30, 30, 36, 1.0), rgba(74, 74, 88, 1.0), text_main)
+                    };
+                    self.fill_round(r, 6.0, fill, border);
+                    self.draw_wide(&view.tabs_w[idx], &self.pill_fmt, r, ink);
                 } else {
-                    (
-                        rgba(18, 18, 22, 1.0),
-                        if focused {
-                            accent
+                    if is_pressed || hovered {
+                        let fill = if is_pressed {
+                            rgba(16, 16, 22, 1.0)
                         } else {
-                            rgba(38, 38, 46, 1.0)
-                        },
-                        text_muted,
-                    )
-                };
-                self.fill_round(r, 7.0, fill, border);
-                self.draw_wide(&view.tabs_w[idx], &self.pill_fmt, r, ink);
+                            rgba(22, 22, 28, 1.0)
+                        };
+                        self.fill_round(
+                            rect(r.left, r.top, r.right, r.bottom - 2.0),
+                            6.0,
+                            fill,
+                            rgba(0, 0, 0, 0.0),
+                        );
+                    }
+                    if focused {
+                        self.fill_round(
+                            rect(r.left + 0.5, r.top + 0.5, r.right - 0.5, r.bottom - 2.5),
+                            6.0,
+                            rgba(0, 0, 0, 0.0),
+                            accent,
+                        );
+                    }
+                    let ink = if active || hovered || is_pressed {
+                        text_main
+                    } else {
+                        text_muted
+                    };
+                    self.draw_wide(&view.tabs_w[idx], &self.pill_fmt, r, ink);
+                    if active {
+                        let bar_inset = 10.0;
+                        let ul_l = (r.left + bar_inset).min(r.right - 4.0);
+                        let ul_r = (r.right - bar_inset).max(ul_l + 4.0);
+                        self.brush.SetColor(&accent);
+                        self.target.FillRoundedRectangle(
+                            &D2D1_ROUNDED_RECT {
+                                rect: rect(ul_l, r.bottom - 2.5, ul_r, r.bottom),
+                                radiusX: 1.25,
+                                radiusY: 1.25,
+                            },
+                            &self.brush,
+                        );
+                    }
+                }
             }
 
             // List card surface

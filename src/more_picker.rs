@@ -9,7 +9,6 @@ use super::{
         high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
-use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
 use windows::{
     Win32::{
@@ -38,7 +37,7 @@ use windows_numerics::{Matrix3x2, Vector2};
 const LOGICAL_W: i32 = 548;
 const LOGICAL_H: i32 = 540;
 const LIST_LEFT: f32 = 16.0;
-const LIST_TOP: f32 = 60.0;
+const LIST_TOP: f32 = 46.0;
 const LIST_RIGHT: f32 = 532.0;
 const LIST_BOTTOM: f32 = 482.0;
 const ROW_H: f32 = 34.0;
@@ -234,25 +233,25 @@ fn contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(344.0, 14.0, LIST_RIGHT - 2.0, 48.0)
+        rect(344.0, 12.0, LIST_RIGHT - 2.0, 38.0)
     } else {
-        rect(LIST_LEFT + 2.0, 14.0, 204.0, 48.0)
+        rect(LIST_LEFT + 2.0, 12.0, 204.0, 38.0)
     }
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(LIST_LEFT + 164.0, 16.0, LIST_LEFT + 320.0, 46.0)
+        rect(LIST_LEFT + 164.0, 12.0, LIST_LEFT + 320.0, 38.0)
     } else {
-        rect(LIST_RIGHT - 320.0, 16.0, LIST_RIGHT - 164.0, 46.0)
+        rect(LIST_RIGHT - 320.0, 12.0, LIST_RIGHT - 164.0, 38.0)
     }
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(LIST_LEFT, 16.0, LIST_LEFT + 156.0, 46.0)
+        rect(LIST_LEFT, 12.0, LIST_LEFT + 156.0, 38.0)
     } else {
-        rect(LIST_RIGHT - 156.0, 16.0, LIST_RIGHT, 46.0)
+        rect(LIST_RIGHT - 156.0, 12.0, LIST_RIGHT, 38.0)
     }
 }
 
@@ -693,13 +692,11 @@ struct DialogPainter {
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke: ID2D1StrokeStyle,
-    title_fmt: IDWriteTextFormat,
     body_fmt: IDWriteTextFormat,
     muted_fmt: IDWriteTextFormat,
     badge_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
-    heading_cache: Option<(usize, u64, Vec<u16>)>,
     recreate_streak: u8,
 }
 
@@ -744,11 +741,6 @@ impl DialogPainter {
                 }
                 Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
             };
-            let title_fmt = make(
-                16.0,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-            )?;
             let body_fmt = make(
                 13.5,
                 DWRITE_FONT_WEIGHT_NORMAL,
@@ -765,8 +757,8 @@ impl DialogPainter {
                 DWRITE_TEXT_ALIGNMENT_CENTER,
             )?;
             let center_fmt = make(
-                12.5,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                12.0,
+                DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
             )?;
 
@@ -775,13 +767,11 @@ impl DialogPainter {
                 target,
                 brush,
                 stroke,
-                title_fmt,
                 body_fmt,
                 muted_fmt,
                 badge_fmt,
                 center_fmt,
                 buffer: DibBuffer::new()?,
-                heading_cache: None,
                 recreate_streak: 0,
             })
         }
@@ -805,28 +795,6 @@ impl DialogPainter {
         let selected_count = menu::selected_more_count();
         let rtl = i18n::is_rtl();
         let hc = high_contrast_enabled();
-        let generation = i18n::catalog_generation();
-        if !self
-            .heading_cache
-            .as_ref()
-            .is_some_and(|(c, g, _)| *c == selected_count && *g == generation)
-        {
-            let wide: Vec<u16> = i18n::t_args(
-                "more-picker-heading",
-                &[
-                    ("count", FluentValue::from(selected_count)),
-                    ("total", FluentValue::from(menu::MORE_COUNT)),
-                ],
-            )
-            .encode_utf16()
-            .collect();
-            self.heading_cache = Some((selected_count, generation, wide));
-        }
-        let heading_w = &self
-            .heading_cache
-            .as_ref()
-            .expect("heading_cache populated")
-            .2;
         let local = RECT {
             left: 0,
             top: 0,
@@ -850,8 +818,12 @@ impl DialogPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&pal.bg));
 
-            // Header title + Select All / Reset Order buttons
-            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), pal.text);
+            // Subtle muted selection counter + borderless ghost Select All / Reset Order
+            let count_w: Vec<u16> =
+                format!("\u{200E}{selected_count} / {}\u{200E}", menu::MORE_COUNT)
+                    .encode_utf16()
+                    .collect();
+            self.draw_wide(&count_w, &self.muted_fmt, heading_rect(rtl), pal.muted);
             let all_selected = menu::all_more_selected();
             let can_reset = !menu::is_default_more_order();
             let select_key = if all_selected {
@@ -860,7 +832,7 @@ impl DialogPainter {
                 "picker-select-all"
             };
             i18n::with_wide(select_key, |wide| {
-                self.draw_pill_button_wide(
+                self.draw_ghost_button_wide(
                     select_all_rect(rtl),
                     wide,
                     hover == Some(Hit::SelectAll),
@@ -871,7 +843,7 @@ impl DialogPainter {
                 );
             });
             i18n::with_wide("picker-reset-order", |wide| {
-                self.draw_pill_button_wide(
+                self.draw_ghost_button_wide(
                     reset_order_rect(rtl),
                     wide,
                     hover == Some(Hit::ResetOrder),
@@ -1169,6 +1141,56 @@ impl DialogPainter {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
+    unsafe fn draw_ghost_button_wide(
+        &self,
+        r: D2D_RECT_F,
+        wide: &[u16],
+        hovered: bool,
+        pressed: bool,
+        focused: bool,
+        enabled: bool,
+        pal: &DialogPalette,
+    ) {
+        // SAFETY: Called only inside BeginDraw..EndDraw.
+        unsafe {
+            let (fill, border, ink) = if pal.hc {
+                if !enabled {
+                    (pal.bg, pal.disabled, pal.disabled)
+                } else if hovered || pressed || focused {
+                    (pal.accent, pal.text, pal.accent_text)
+                } else {
+                    (pal.bg, pal.text, pal.text)
+                }
+            } else {
+                let fill = if !enabled {
+                    rgba(0, 0, 0, 0.0)
+                } else if pressed {
+                    pal.ctrl_pressed
+                } else if hovered {
+                    pal.ctrl_hover
+                } else {
+                    rgba(0, 0, 0, 0.0)
+                };
+                let border = if focused && enabled {
+                    pal.accent
+                } else {
+                    rgba(0, 0, 0, 0.0)
+                };
+                let ink = if !enabled {
+                    pal.disabled
+                } else if hovered || pressed {
+                    pal.text
+                } else {
+                    pal.muted
+                };
+                (fill, border, ink)
+            };
+            self.fill_round(r, 6.0, fill, border);
+            self.draw_wide(wide, &self.center_fmt, r, ink);
+        }
+    }
+
     unsafe fn draw_arrow_button(
         &self,
         r: D2D_RECT_F,
@@ -1206,27 +1228,23 @@ impl DialogPainter {
                 }
             } else {
                 let fill = if enabled && hovered {
-                    rgba(36, 36, 46, 1.0)
-                } else if enabled {
-                    rgba(18, 18, 24, 1.0)
+                    rgba(34, 34, 44, 1.0)
                 } else {
-                    rgba(12, 12, 16, 1.0)
+                    rgba(0, 0, 0, 0.0)
                 };
-                let border = if enabled && hovered {
-                    rgba(72, 72, 86, 1.0)
-                } else if enabled {
-                    rgba(36, 36, 46, 1.0)
+                let border = rgba(0, 0, 0, 0.0);
+                let ink = if !enabled {
+                    rgba(52, 52, 62, 1.0)
+                } else if hovered {
+                    pal.text
                 } else {
-                    rgba(24, 24, 30, 1.0)
-                };
-                let ink = if enabled {
-                    rgba(220, 222, 232, 1.0)
-                } else {
-                    rgba(70, 70, 82, 1.0)
+                    pal.muted
                 };
                 (fill, border, ink)
             };
-            self.fill_round(r, 5.0, fill, border);
+            if fill.a > 0.0 || border.a > 0.0 {
+                self.fill_round(r, 5.0, fill, border);
+            }
             let cx = (r.left + r.right) * 0.5;
             let cy = (r.top + r.bottom) * 0.5;
             let dy = if up { -2.2 } else { 2.2 };

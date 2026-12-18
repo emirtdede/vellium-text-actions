@@ -333,18 +333,45 @@ fn search_summary() -> String {
 }
 
 fn translate_summary() -> String {
-    let provider = menu::translate_provider().label();
+    let active = menu::active_translator();
+    let provider = active.label();
+    if !active.uses_target() {
+        return provider.to_owned();
+    }
     let targets = menu::effective_translate_targets();
+    let source_tag = if active.uses_source() {
+        menu::effective_translate_source()
+    } else {
+        menu::TRANSLATE_AUTO_TAG
+    };
+    let source_name = (source_tag != menu::TRANSLATE_AUTO_TAG)
+        .then(|| {
+            i18n::SUPPORTED_LOCALES
+                .iter()
+                .find(|loc| loc.tag == source_tag)
+                .map(|loc| loc.autonym)
+        })
+        .flatten();
     if targets.is_empty() {
         return format!("{provider} · {}", i18n::t("settings-translate-none"));
     }
     if targets.len() == 1 {
-        format!("{provider} · {}", targets[0].autonym)
+        if let Some(src) = source_name {
+            let arrow = if i18n::is_rtl() { "←" } else { "→" };
+            format!("{provider} · {src} {arrow} {}", targets[0].autonym)
+        } else {
+            format!("{provider} · {}", targets[0].autonym)
+        }
     } else {
+        let provider_display = if let Some(src) = source_name {
+            format!("{provider} ({src})")
+        } else {
+            provider.to_owned()
+        };
         i18n::t_args(
             "settings-translate-selected",
             &[
-                ("provider", FluentValue::from(provider)),
+                ("provider", FluentValue::from(provider_display)),
                 ("count", FluentValue::from(targets.len())),
             ],
         )

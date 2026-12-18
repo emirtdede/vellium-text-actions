@@ -8,7 +8,6 @@ use super::{
         high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
-use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
 use windows::{
     Win32::{
@@ -37,7 +36,7 @@ use windows_numerics::{Matrix3x2, Vector2};
 const LOGICAL_W: i32 = 548;
 const LOGICAL_H: i32 = 540;
 const LIST_LEFT: f32 = 16.0;
-const LIST_TOP: f32 = 60.0;
+const LIST_TOP: f32 = 46.0;
 const LIST_RIGHT: f32 = 532.0;
 const LIST_BOTTOM: f32 = 482.0;
 const ROW_H: f32 = 34.0;
@@ -279,15 +278,15 @@ fn mirror_rect(r: D2D_RECT_F, rtl: bool) -> D2D_RECT_F {
 }
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 14.0, 204.0, 46.0), rtl)
+    mirror_rect(rect(18.0, 12.0, 204.0, 38.0), rtl)
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(212.0, 18.0, 368.0, 44.0), rtl)
+    mirror_rect(rect(212.0, 12.0, 368.0, 38.0), rtl)
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(376.0, 18.0, 532.0, 44.0), rtl)
+    mirror_rect(rect(376.0, 12.0, 532.0, 38.0), rtl)
 }
 
 fn done_rect(rtl: bool) -> D2D_RECT_F {
@@ -914,13 +913,11 @@ struct DialogPainter {
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke: ID2D1StrokeStyle,
-    title_fmt: IDWriteTextFormat,
     body_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
     muted_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
     wide_buf: RefCell<Vec<u16>>,
-    heading_cache: Option<(usize, u64, Vec<u16>)>,
     recreate_streak: u8,
 }
 
@@ -961,18 +958,13 @@ impl DialogPainter {
                 )?;
                 Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
             };
-            let title_fmt = make(
-                15.5,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_TEXT_ALIGNMENT_LEADING,
-            )?;
             let body_fmt = make(
                 13.0,
                 DWRITE_FONT_WEIGHT_NORMAL,
                 DWRITE_TEXT_ALIGNMENT_LEADING,
             )?;
             let center_fmt = make(
-                11.4,
+                11.6,
                 DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
             )?;
@@ -987,13 +979,11 @@ impl DialogPainter {
                 target,
                 brush,
                 stroke,
-                title_fmt,
                 body_fmt,
                 center_fmt,
                 muted_fmt,
                 buffer,
                 wide_buf: RefCell::new(Vec::with_capacity(64)),
-                heading_cache: None,
                 recreate_streak: 0,
             })
         }
@@ -1030,28 +1020,6 @@ impl DialogPainter {
         let selected_count = menu::selected_transform_count();
         let rtl = i18n::is_rtl();
         let hc = high_contrast_enabled();
-        let generation = i18n::catalog_generation();
-        if !self
-            .heading_cache
-            .as_ref()
-            .is_some_and(|(c, g, _)| *c == selected_count && *g == generation)
-        {
-            let wide: Vec<u16> = i18n::t_args(
-                "picker-heading",
-                &[
-                    ("count", FluentValue::from(selected_count)),
-                    ("total", FluentValue::from(menu::TRANSFORM_COUNT)),
-                ],
-            )
-            .encode_utf16()
-            .collect();
-            self.heading_cache = Some((selected_count, generation, wide));
-        }
-        let heading_w = &self
-            .heading_cache
-            .as_ref()
-            .expect("heading_cache populated")
-            .2;
         let p = DialogPalette::current(hc);
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
@@ -1068,10 +1036,14 @@ impl DialogPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&p.bg));
 
-            // Header title + selected count (mirrored in RTL).
-            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), p.text);
+            // Subtle muted selection counter (no duplicate in-page heading)
+            let count_str = format!(
+                "\u{200E}{selected_count} / {}\u{200E}",
+                menu::TRANSFORM_COUNT
+            );
+            self.draw_text(&count_str, &self.muted_fmt, heading_rect(rtl), p.muted);
 
-            // Top quick action pill buttons (widened to 156px for all 73 locales, mirrored in RTL).
+            // Calm borderless ghost actions for Select All / Reset Order
             let all_selected = menu::all_transforms_selected();
             let can_reset = !menu::is_default_transform_order();
             let select_key = if all_selected {
@@ -1080,7 +1052,7 @@ impl DialogPainter {
                 "picker-select-all"
             };
             i18n::with_wide(select_key, |wide| {
-                self.draw_pill_button_wide(
+                self.draw_ghost_button_wide(
                     select_all_rect(rtl),
                     wide,
                     hover == Some(Hit::SelectAll),
@@ -1091,7 +1063,7 @@ impl DialogPainter {
                 );
             });
             i18n::with_wide("picker-reset-order", |wide| {
-                self.draw_pill_button_wide(
+                self.draw_ghost_button_wide(
                     reset_order_rect(rtl),
                     wide,
                     hover == Some(Hit::ResetOrder),
@@ -1424,6 +1396,56 @@ impl DialogPainter {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
+    unsafe fn draw_ghost_button_wide(
+        &self,
+        r: D2D_RECT_F,
+        wide: &[u16],
+        hovered: bool,
+        pressed: bool,
+        focused: bool,
+        enabled: bool,
+        p: &DialogPalette,
+    ) {
+        // SAFETY: Called only inside BeginDraw..EndDraw.
+        unsafe {
+            let (fill, border, ink) = if p.hc {
+                if !enabled {
+                    (p.bg, p.disabled, p.disabled)
+                } else if hovered || pressed || focused {
+                    (p.accent, p.text, p.accent_text)
+                } else {
+                    (p.bg, p.text, p.text)
+                }
+            } else {
+                let fill = if !enabled {
+                    rgba(0, 0, 0, 0.0)
+                } else if pressed {
+                    rgba(18, 18, 24, 1.0)
+                } else if hovered {
+                    rgba(26, 26, 34, 1.0)
+                } else {
+                    rgba(0, 0, 0, 0.0)
+                };
+                let border = if focused && enabled {
+                    p.accent
+                } else {
+                    rgba(0, 0, 0, 0.0)
+                };
+                let ink = if !enabled {
+                    rgba(82, 82, 96, 1.0)
+                } else if hovered || pressed {
+                    rgba(244, 244, 248, 1.0)
+                } else {
+                    p.muted
+                };
+                (fill, border, ink)
+            };
+            self.fill_round(r, 6.0, fill, border);
+            self.draw_wide(wide, &self.center_fmt, r, ink);
+        }
+    }
+
     unsafe fn draw_arrow_button(
         &self,
         r: D2D_RECT_F,
@@ -1444,49 +1466,45 @@ impl DialogPainter {
                 }
             } else {
                 let fill = if enabled && hovered {
-                    rgba(36, 36, 46, 1.0)
-                } else if enabled {
-                    rgba(18, 18, 24, 1.0)
+                    rgba(34, 34, 44, 1.0)
                 } else {
-                    rgba(12, 12, 16, 1.0)
+                    rgba(0, 0, 0, 0.0)
                 };
-                let border = if enabled && hovered {
-                    rgba(72, 72, 86, 1.0)
-                } else if enabled {
-                    rgba(36, 36, 46, 1.0)
+                let border = rgba(0, 0, 0, 0.0);
+                let ink = if !enabled {
+                    rgba(52, 52, 62, 1.0)
+                } else if hovered {
+                    rgba(242, 242, 248, 1.0)
                 } else {
-                    rgba(24, 24, 30, 1.0)
-                };
-                let ink = if enabled {
-                    rgba(220, 222, 232, 1.0)
-                } else {
-                    rgba(70, 70, 82, 1.0)
+                    p.muted
                 };
                 (fill, border, ink)
             };
-            self.fill_round(r, 6.0, fill, border);
+            if fill.a > 0.0 || border.a > 0.0 {
+                self.fill_round(r, 5.0, fill, border);
+            }
             let cx = (r.left + r.right) * 0.5;
             let cy = (r.top + r.bottom) * 0.5;
             let dy = if up { -2.2 } else { 2.2 };
             self.brush.SetColor(&ink);
             self.target.DrawLine(
                 Vector2 {
-                    X: cx - 4.0,
+                    X: cx - 3.8,
                     Y: cy - dy,
                 },
                 Vector2 { X: cx, Y: cy + dy },
                 &self.brush,
-                1.4,
+                1.45,
                 Some(&self.stroke),
             );
             self.target.DrawLine(
                 Vector2 { X: cx, Y: cy + dy },
                 Vector2 {
-                    X: cx + 4.0,
+                    X: cx + 3.8,
                     Y: cy - dy,
                 },
                 &self.brush,
-                1.4,
+                1.45,
                 Some(&self.stroke),
             );
         }
