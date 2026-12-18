@@ -1267,8 +1267,66 @@ struct TrayMenuItem {
     bold: bool,
 }
 
+struct TrayMenuGdi {
+    surface_brush: HBRUSH,
+    pill_brush: HBRUSH,
+    sep_brush: HBRUSH,
+    check_pen: HPEN,
+    regular_font: HFONT,
+    bold_font: HFONT,
+}
+
+impl TrayMenuGdi {
+    unsafe fn new(scale: f32) -> Self {
+        // SAFETY: Creates session-scoped GDI brushes, pen, and fonts released cleanly in Drop.
+        unsafe {
+            Self {
+                surface_brush: CreateSolidBrush(COLORREF(0x000E_0A0A)), // RGB(10, 10, 14) AMOLED surface
+                pill_brush: CreateSolidBrush(tray_hover_colorref()),
+                sep_brush: CreateSolidBrush(COLORREF(0x002E_2424)), // RGB(36, 36, 46)
+                check_pen: CreatePen(
+                    PS_SOLID,
+                    (1.7 * scale).round().max(1.0) as i32,
+                    rgb_to_colorref(effective_amoled_accent_rgb()),
+                ),
+                regular_font: create_tray_menu_font(scale, false),
+                bold_font: create_tray_menu_font(scale, true),
+            }
+        }
+    }
+
+    fn font(&self, bold: bool) -> HFONT {
+        if bold {
+            self.bold_font
+        } else {
+            self.regular_font
+        }
+    }
+}
+
+impl Drop for TrayMenuGdi {
+    fn drop(&mut self) {
+        // SAFETY: Releases every owned GDI object created for this popup menu session.
+        unsafe {
+            for handle in [
+                HGDIOBJ(self.surface_brush.0),
+                HGDIOBJ(self.pill_brush.0),
+                HGDIOBJ(self.sep_brush.0),
+                HGDIOBJ(self.check_pen.0),
+                HGDIOBJ(self.regular_font.0),
+                HGDIOBJ(self.bold_font.0),
+            ] {
+                if !handle.is_invalid() {
+                    let _ = DeleteObject(handle);
+                }
+            }
+        }
+    }
+}
+
 thread_local! {
     static TRAY_MENU_ITEMS: RefCell<Vec<TrayMenuItem>> = const { RefCell::new(Vec::new()) };
+    static TRAY_MENU_GDI: RefCell<Option<TrayMenuGdi>> = const { RefCell::new(None) };
     static TRAY_MENU_SCALE: Cell<f32> = const { Cell::new(1.0) };
 }
 
@@ -1331,12 +1389,17 @@ pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRU
             measure.itemHeight = (9.0 * scale).round().max(5.0) as u32;
             return true;
         }
-        // SAFETY: Measures text in a temporary screen DC and releases all GDI objects immediately.
+        // SAFETY: Measures text in a temporary screen DC using cached session fonts.
         unsafe {
             let dc = GetDC(Some(hwnd));
             let mut text_w = (120.0 * scale).round() as i32;
             if !dc.is_invalid() {
-                let font = create_tray_menu_font(scale, item.bold);
+                let cached_font =
+                    TRAY_MENU_GDI.with(|g| g.borrow().as_ref().map(|res| res.font(item.bold)));
+                let (font, owned_font) = match cached_font {
+                    Some(f) if !f.is_invalid() => (f, false),
+                    _ => (create_tray_menu_font(scale, item.bold), true),
+                };
                 let old = if !font.is_invalid() {
                     SelectObject(dc, font.into())
                 } else {
@@ -1350,7 +1413,7 @@ pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRU
                 if !old.is_invalid() {
                     let _ = SelectObject(dc, old);
                 }
-                if !font.is_invalid() {
+                if owned_font && !font.is_invalid() {
                     let _ = DeleteObject(font.into());
                 }
                 let _ = ReleaseDC(Some(hwnd), dc);
@@ -1418,7 +1481,7 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
         let dc = item.hDC;
         let selected = (item.itemState.0 & ODS_SELECTED.0) != 0;
         let rtl = i18n::is_rtl();
-        // SAFETY: Paints strictly into Win32's WM_DRAWITEM DC and cleans up every GDI object.
+        // SAFETY: Paints strictly into Win32's WM_DRAWITEM DC reusing session-scoped GDI objects.
         unsafe {
             let dc_rtl = (GetLayout(dc) & LAYOUT_RTL.0) != 0;
             let layout = tray_item_layout(
@@ -1429,14 +1492,22 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                 rtl,
                 dc_rtl,
             );
-            let surface_brush = CreateSolidBrush(COLORREF(0x000E_0A0A)); // RGB(10, 10, 14) AMOLED surface
-            if !surface_brush.is_invalid() {
-                FillRect(dc, &rc, surface_brush);
-                let _ = DeleteObject(surface_brush.into());
-            }
-            if selected && !entry.separator {
-                let pill_brush = CreateSolidBrush(tray_hover_colorref());
-                if !pill_brush.is_invalid() {
+            TRAY_MENU_GDI.with(|g_slot| {
+                let g_ref = g_slot.borrow();
+                let (surface_brush, pill_brush, sep_brush, check_pen, font) = match g_ref.as_ref() {
+                    Some(res) => (
+                        res.surface_brush,
+                        res.pill_brush,
+                        res.sep_brush,
+                        res.check_pen,
+                        res.font(entry.bold),
+                    ),
+                    None => return,
+                };
+                if !surface_brush.is_invalid() {
+                    FillRect(dc, &rc, surface_brush);
+                }
+                if selected && !entry.separator && !pill_brush.is_invalid() {
                     let old_brush = SelectObject(dc, pill_brush.into());
                     let old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
                     let pad_x = (4.0 * scale).round().max(2.0) as i32;
@@ -1457,40 +1528,30 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                     if !old_brush.is_invalid() {
                         let _ = SelectObject(dc, old_brush);
                     }
-                    let _ = DeleteObject(pill_brush.into());
                 }
-            }
-            if entry.separator {
-                let y = (rc.top + rc.bottom) / 2;
-                let pad = (10.0 * scale).round() as i32;
-                let line_rc = RECT {
-                    left: rc.left + pad,
-                    top: y,
-                    right: (rc.right - pad).max(rc.left + pad),
-                    bottom: y + 1,
-                };
-                let sep_brush = CreateSolidBrush(COLORREF(0x002E_2424)); // RGB(36, 36, 46)
-                if !sep_brush.is_invalid() {
-                    FillRect(dc, &line_rc, sep_brush);
-                    let _ = DeleteObject(sep_brush.into());
+                if entry.separator {
+                    let y = (rc.top + rc.bottom) / 2;
+                    let pad = (10.0 * scale).round() as i32;
+                    let line_rc = RECT {
+                        left: rc.left + pad,
+                        top: y,
+                        right: (rc.right - pad).max(rc.left + pad),
+                        bottom: y + 1,
+                    };
+                    if !sep_brush.is_invalid() {
+                        FillRect(dc, &line_rc, sep_brush);
+                    }
+                    return;
                 }
-                return true;
-            }
-            if entry.checked {
-                let cx = layout.check_x;
-                let cy = (rc.top + rc.bottom) / 2;
-                let dir = if layout.check_flip_x {
-                    -1.0_f32
-                } else {
-                    1.0_f32
-                };
-                let pen = CreatePen(
-                    PS_SOLID,
-                    (1.7 * scale).round().max(1.0) as i32,
-                    rgb_to_colorref(effective_amoled_accent_rgb()),
-                );
-                if !pen.is_invalid() {
-                    let old_pen = SelectObject(dc, pen.into());
+                if entry.checked && !check_pen.is_invalid() {
+                    let cx = layout.check_x;
+                    let cy = (rc.top + rc.bottom) / 2;
+                    let dir = if layout.check_flip_x {
+                        -1.0_f32
+                    } else {
+                        1.0_f32
+                    };
+                    let old_pen = SelectObject(dc, check_pen.into());
                     let s = scale * dir;
                     let _ = MoveToEx(dc, cx - (4.0 * s).round() as i32, cy, None);
                     let _ = LineTo(
@@ -1504,41 +1565,36 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
                         cy - (3.2 * scale).round() as i32,
                     );
                     let _ = SelectObject(dc, old_pen);
-                    let _ = DeleteObject(pen.into());
                 }
-            }
-            let font = create_tray_menu_font(scale, entry.bold);
-            let old_font = if !font.is_invalid() {
-                SelectObject(dc, font.into())
-            } else {
-                HGDIOBJ::default()
-            };
-            SetBkMode(dc, TRANSPARENT);
-            SetTextColor(dc, COLORREF(0x00F7_F5F5)); // RGB(245, 245, 247)
-            let mut text_rc = RECT {
-                left: layout.text_left,
-                top: rc.top,
-                right: layout.text_right,
-                bottom: rc.bottom,
-            };
-            let mut label = entry.label.clone();
-            let text_len = label.len().saturating_sub(1);
-            let mut flags = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
-            if layout.align_right {
-                flags |= DT_RIGHT;
-            } else {
-                flags |= DT_LEFT;
-            }
-            if rtl {
-                flags |= DT_RTLREADING;
-            }
-            let _ = DrawTextW(dc, &mut label[..text_len], &mut text_rc, flags);
-            if !old_font.is_invalid() {
-                let _ = SelectObject(dc, old_font);
-            }
-            if !font.is_invalid() {
-                let _ = DeleteObject(font.into());
-            }
+                let old_font = if !font.is_invalid() {
+                    SelectObject(dc, font.into())
+                } else {
+                    HGDIOBJ::default()
+                };
+                SetBkMode(dc, TRANSPARENT);
+                SetTextColor(dc, COLORREF(0x00F7_F5F5)); // RGB(245, 245, 247)
+                let mut text_rc = RECT {
+                    left: layout.text_left,
+                    top: rc.top,
+                    right: layout.text_right,
+                    bottom: rc.bottom,
+                };
+                let mut label = entry.label.clone();
+                let text_len = label.len().saturating_sub(1);
+                let mut flags = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
+                if layout.align_right {
+                    flags |= DT_RIGHT;
+                } else {
+                    flags |= DT_LEFT;
+                }
+                if rtl {
+                    flags |= DT_RTLREADING;
+                }
+                let _ = DrawTextW(dc, &mut label[..text_len], &mut text_rc, flags);
+                if !old_font.is_invalid() {
+                    let _ = SelectObject(dc, old_font);
+                }
+            });
         }
         true
     })
@@ -1564,8 +1620,8 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
         };
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
-        TRAY_MENU_SCALE.with(|slot| slot.set(dpi_scale_at_point(hwnd, pt)));
-        let mut bg_brush = HBRUSH::default();
+        let scale = dpi_scale_at_point(hwnd, pt);
+        TRAY_MENU_SCALE.with(|slot| slot.set(scale));
         if high_contrast {
             let _ = AppendMenuW(menu, MF_STRING, CMD_SETTINGS, PCWSTR(settings_lbl.as_ptr()));
             let check_flag = if is_enabled() {
@@ -1620,13 +1676,15 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
                     bold: false,
                 });
             });
-            bg_brush = CreateSolidBrush(COLORREF(0x000E_0A0A));
-            if !bg_brush.is_invalid() {
+            let gdi = TrayMenuGdi::new(scale);
+            let surface_brush = gdi.surface_brush;
+            TRAY_MENU_GDI.with(|slot| *slot.borrow_mut() = Some(gdi));
+            if !surface_brush.is_invalid() {
                 let info = MENUINFO {
                     cbSize: size_of::<MENUINFO>() as u32,
                     fMask: MIM_BACKGROUND | MIM_STYLE,
                     dwStyle: MNS_NOCHECK,
-                    hbrBack: bg_brush,
+                    hbrBack: surface_brush,
                     ..Default::default()
                 };
                 let _ = SetMenuInfo(menu, &info);
@@ -1679,9 +1737,7 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
         let selected = TrackPopupMenuEx(menu, flags.0, pt.x, pt.y, hwnd, None);
         let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(menu);
-        if !bg_brush.is_invalid() {
-            let _ = DeleteObject(bg_brush.into());
-        }
+        TRAY_MENU_GDI.with(|slot| *slot.borrow_mut() = None);
         TRAY_MENU_ITEMS.with(|slot| slot.borrow_mut().clear());
         selected.0 as usize
     };
@@ -2077,38 +2133,48 @@ pub(super) fn add_custom_translator(
     template: &str,
 ) -> Result<usize, text::CustomTranslateError> {
     let valid = text::validate_custom_translate(name, template)?;
-    let mut items = custom_translators();
-    if items.len() >= text::MAX_CUSTOM_TRANSLATORS {
+    let previous = custom_translators();
+    if previous.len() >= text::MAX_CUSTOM_TRANSLATORS {
         return Err(text::CustomTranslateError::LimitReached);
     }
+    let mut items = previous.clone();
     items.push(valid);
     let new_index = items.len() - 1;
     if !save_custom_translators(items) {
         return Err(text::CustomTranslateError::SaveFailed);
     }
-    let _ = set_translate_service(TranslateService::Custom(new_index));
+    if !set_translate_service(TranslateService::Custom(new_index)) {
+        let _ = save_custom_translators(previous);
+        return Err(text::CustomTranslateError::SaveFailed);
+    }
     Ok(new_index)
 }
 
 pub(super) fn remove_custom_translator(index: usize) -> bool {
-    let mut items = custom_translators();
-    if index >= items.len() {
+    let previous = custom_translators();
+    if index >= previous.len() {
         return false;
     }
     let current = active_translator().service_id();
+    let mut items = previous.clone();
     items.remove(index);
     if !save_custom_translators(items) {
         return false;
     }
-    match current {
+    let next_service = match current {
         TranslateService::Custom(active_idx) if active_idx == index => {
-            let _ =
-                set_translate_service(TranslateService::Builtin(text::TranslateProvider::Google));
+            Some(TranslateService::Builtin(text::TranslateProvider::Google))
         }
         TranslateService::Custom(active_idx) if active_idx > index => {
-            let _ = set_translate_service(TranslateService::Custom(active_idx - 1));
+            Some(TranslateService::Custom(active_idx - 1))
         }
-        _ => {}
+        _ => None,
+    };
+    if let Some(svc) = next_service
+        && !set_translate_service(svc)
+    {
+        let _ = save_custom_translators(previous);
+        return false;
     }
     true
 }

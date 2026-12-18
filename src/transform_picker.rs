@@ -1244,12 +1244,20 @@ impl DialogPainter {
                     None => {}
                 }
                 // Reorder up / down minimal buttons
-                self.draw_arrow_button(up_rc, true, pos > 0, hover == Some(Hit::RowUp(pos)), &p);
+                self.draw_arrow_button(
+                    up_rc,
+                    true,
+                    pos > 0,
+                    hover == Some(Hit::RowUp(pos)),
+                    row_hovered,
+                    &p,
+                );
                 self.draw_arrow_button(
                     down_rc,
                     false,
                     pos + 1 < menu::TRANSFORM_COUNT,
                     hover == Some(Hit::RowDown(pos)),
+                    row_hovered,
                     &p,
                 );
             }
@@ -1464,17 +1472,30 @@ impl DialogPainter {
         up: bool,
         enabled: bool,
         hovered: bool,
+        row_hovered: bool,
         p: &DialogPalette,
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
             let (fill, border, ink) = if p.hc {
                 if !enabled {
-                    (p.bg, p.disabled, p.disabled)
+                    (
+                        p.bg,
+                        if row_hovered {
+                            p.accent_text
+                        } else {
+                            p.disabled
+                        },
+                        p.disabled,
+                    )
                 } else if hovered {
-                    (p.accent, p.text, p.accent_text)
-                } else {
                     (p.bg, p.text, p.text)
+                } else {
+                    (
+                        p.bg,
+                        if row_hovered { p.accent_text } else { p.text },
+                        p.text,
+                    )
                 }
             } else {
                 let fill = if enabled && hovered {

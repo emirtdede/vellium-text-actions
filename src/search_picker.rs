@@ -4,10 +4,11 @@ use super::{
     i18n, menu, text,
     ui_common::{
         AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
-        DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
-        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
-        dialog_ex_style, draw_dialog_scrollbar, format_dialog_title, handle_dialog_dpi_changed,
-        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
+        DialogPalette, DibBuffer, TextInput, TextInputDrawCtx, apply_amoled_chrome,
+        blit_dialog_buffer, client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
+        create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar, draw_dialog_text_input,
+        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
+        release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -72,153 +73,6 @@ enum FocusTarget {
     UrlInput,
     AddCustom,
     Done,
-}
-
-#[derive(Default)]
-pub(super) struct TextInput {
-    pub(super) value: String,
-    pub(super) caret: usize, // char index
-    pub(super) select_all: bool,
-}
-
-impl TextInput {
-    pub(super) fn clear(&mut self) {
-        self.value.clear();
-        self.caret = 0;
-        self.select_all = false;
-    }
-
-    pub(super) fn char_len(&self) -> usize {
-        self.value.chars().count()
-    }
-
-    fn byte_index(&self, char_idx: usize) -> usize {
-        self.value
-            .char_indices()
-            .nth(char_idx)
-            .map_or(self.value.len(), |(b, _)| b)
-    }
-
-    pub(super) fn utf16_offset(&self, char_idx: usize) -> u32 {
-        self.value
-            .chars()
-            .take(char_idx)
-            .map(char::len_utf16)
-            .sum::<usize>() as u32
-    }
-
-    pub(super) fn insert_str(&mut self, s: &str, max_chars: usize) {
-        if self.select_all {
-            self.clear();
-        }
-        let mut current_len = self.char_len();
-        let mut insert_buf = String::new();
-        for ch in s.chars() {
-            if ch.is_control() || ch == '\t' {
-                continue;
-            }
-            if current_len >= max_chars {
-                break;
-            }
-            insert_buf.push(ch);
-            current_len += 1;
-        }
-        if insert_buf.is_empty() {
-            return;
-        }
-        let clamped = self.caret.min(self.char_len());
-        let byte_pos = self.byte_index(clamped);
-        self.value.insert_str(byte_pos, &insert_buf);
-        self.caret = clamped + insert_buf.chars().count();
-        self.select_all = false;
-    }
-
-    pub(super) fn insert_str_max_bytes(&mut self, s: &str, max_bytes: usize) {
-        if self.select_all {
-            self.clear();
-        }
-        let mut current_bytes = self.value.len();
-        let mut insert_buf = String::new();
-        for ch in s.chars() {
-            if ch.is_control() || ch == '\t' {
-                continue;
-            }
-            let ch_len = ch.len_utf8();
-            if current_bytes + ch_len > max_bytes {
-                break;
-            }
-            insert_buf.push(ch);
-            current_bytes += ch_len;
-        }
-        if insert_buf.is_empty() {
-            return;
-        }
-        let clamped = self.caret.min(self.char_len());
-        let byte_pos = self.byte_index(clamped);
-        self.value.insert_str(byte_pos, &insert_buf);
-        self.caret = clamped + insert_buf.chars().count();
-        self.select_all = false;
-    }
-
-    pub(super) fn backspace(&mut self) {
-        if self.select_all {
-            self.clear();
-            return;
-        }
-        let len = self.char_len();
-        let pos = self.caret.min(len);
-        if pos == 0 {
-            return;
-        }
-        let start = self.byte_index(pos - 1);
-        let end = self.byte_index(pos);
-        self.value.replace_range(start..end, "");
-        self.caret = pos - 1;
-    }
-
-    pub(super) fn delete(&mut self) {
-        if self.select_all {
-            self.clear();
-            return;
-        }
-        let len = self.char_len();
-        let pos = self.caret.min(len);
-        if pos >= len {
-            return;
-        }
-        let start = self.byte_index(pos);
-        let end = self.byte_index(pos + 1);
-        self.value.replace_range(start..end, "");
-    }
-
-    pub(super) fn move_left(&mut self) {
-        if self.select_all {
-            self.caret = 0;
-            self.select_all = false;
-        } else {
-            self.caret = self.caret.saturating_sub(1);
-        }
-    }
-
-    pub(super) fn move_right(&mut self) {
-        let len = self.char_len();
-        if self.select_all {
-            self.caret = len;
-            self.select_all = false;
-        } else {
-            self.caret = (self.caret + 1).min(len);
-        }
-    }
-
-    pub(super) fn move_home(&mut self) {
-        self.caret = 0;
-        self.select_all = false;
-    }
-
-    pub(super) fn move_end(&mut self) {
-        self.caret = self.char_len();
-        self.select_all = false;
-    }
 }
 
 #[derive(Default)]
@@ -775,15 +629,19 @@ fn submit_custom_search(hwnd: HWND) {
 }
 
 fn domain_hint(template: &str) -> &str {
-    template
-        .strip_prefix("https://")
-        .and_then(|rest| rest.split(['/', '?', '#']).next())
-        .unwrap_or("")
+    if template
+        .as_bytes()
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"https://"))
+    {
+        template[8..].split(['/', '?', '#']).next().unwrap_or("")
+    } else {
+        ""
+    }
 }
 
-fn isolate_ltr_tokens(text: &str) -> String {
-    text.replace("{query}", "\u{200E}{query}\u{200E}")
-        .replace("https://", "\u{200E}https://\u{200E}")
+fn isolate_search_tokens(text: &str) -> String {
+    isolate_ltr_tokens(text, &["{query}", "https://"])
 }
 
 extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -1253,11 +1111,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let mut st = s.borrow_mut();
                             st.pending_surrogate = None;
                             if is_name {
-                                if rtl_name {
-                                    st.name_input.move_right();
-                                } else {
-                                    st.name_input.move_left();
-                                }
+                                st.name_input.move_visual_left(rtl_name);
                             } else {
                                 st.url_input.move_left();
                             }
@@ -1266,11 +1120,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let mut st = s.borrow_mut();
                             st.pending_surrogate = None;
                             if is_name {
-                                if rtl_name {
-                                    st.name_input.move_left();
-                                } else {
-                                    st.name_input.move_right();
-                                }
+                                st.name_input.move_visual_right(rtl_name);
                             } else {
                                 st.url_input.move_right();
                             }
@@ -2379,193 +2229,30 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                                   focused: bool,
                                   hovered: bool,
                                   is_url: bool| {
-                    let rr = D2D1_ROUNDED_RECT {
-                        rect: r,
-                        radiusX: 6.0,
-                        radiusY: 6.0,
-                    };
-                    let input_bg = if hc { pal.bg } else { rgba(18, 18, 24, 1.0) };
-                    p.brush.SetColor(&input_bg);
-                    p.target.FillRoundedRectangle(&rr, &p.brush);
-                    if input.select_all && !input.value.is_empty() {
-                        let sel_bg = if hc {
-                            pal.accent
-                        } else {
-                            rgba(
-                                (pal.accent.r * 255.0) as u8,
-                                (pal.accent.g * 255.0) as u8,
-                                (pal.accent.b * 255.0) as u8,
-                                0.28,
-                            )
-                        };
-                        p.brush.SetColor(&sel_bg);
-                        p.target.FillRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: rect(
-                                    r.left + 4.0,
-                                    r.top + 4.0,
-                                    r.right - 4.0,
-                                    r.bottom - 4.0,
-                                ),
-                                radiusX: 4.0,
-                                radiusY: 4.0,
-                            },
-                            &p.brush,
-                        );
-                    }
-                    p.brush.SetColor(&if focused {
-                        focus_ring
-                    } else if hovered {
-                        if hc {
-                            pal.accent
-                        } else {
-                            rgba(72, 72, 86, 1.0)
-                        }
-                    } else {
-                        pal.card_border
-                    });
-                    p.target.DrawRoundedRectangle(
-                        &rr,
-                        &p.brush,
-                        if focused { 1.5 } else { 1.0 },
-                        None,
-                    );
-
-                    let text_rc = rect(r.left + 8.0, r.top, r.right - 8.0, r.bottom);
-                    let inner_w = (text_rc.right - text_rc.left).max(1.0);
-                    let inner_h = (text_rc.bottom - text_rc.top).max(1.0);
-                    let is_rtl_field = rtl && !is_url;
-                    if input.value.is_empty() {
-                        let ph_rc = if focused {
-                            if is_rtl_field {
-                                rect(
-                                    text_rc.left,
-                                    text_rc.top,
-                                    text_rc.right - 5.0,
-                                    text_rc.bottom,
-                                )
-                            } else {
-                                rect(
-                                    text_rc.left + 5.0,
-                                    text_rc.top,
-                                    text_rc.right,
-                                    text_rc.bottom,
-                                )
-                            }
-                        } else {
-                            text_rc
-                        };
-                        p.brush.SetColor(&if hc { pal.disabled } else { pal.muted });
-                        let ph_w = fill_wide(&mut p.wide_buf, placeholder);
-                        let ph_fmt = if is_url { &p.url_fmt } else { &p.row_fmt };
-                        p.target.DrawText(
-                            ph_w,
-                            ph_fmt,
-                            &ph_rc,
-                            &p.brush,
-                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                            DWRITE_MEASURING_MODE_NATURAL,
-                        );
-                        if focused {
-                            let cx = if is_rtl_field {
-                                text_rc.right - 1.0
-                            } else {
-                                text_rc.left + 1.0
-                            };
-                            p.brush.SetColor(&pal.text);
-                            p.target.DrawLine(
-                                Vector2 {
-                                    X: cx,
-                                    Y: r.top + 6.0,
-                                },
-                                Vector2 {
-                                    X: cx,
-                                    Y: r.bottom - 6.0,
-                                },
-                                &p.brush,
-                                1.5,
-                                None,
-                            );
-                        }
-                    } else if focused {
-                        let edit_fmt = if is_url {
+                    let mut ctx = TextInputDrawCtx {
+                        target: &p.target,
+                        brush: &p.brush,
+                        write: &p.write,
+                        display_fmt: if is_url { &p.url_fmt } else { &p.row_fmt },
+                        edit_fmt: if is_url {
                             &p.url_edit_fmt
                         } else {
                             &p.row_edit_fmt
-                        };
-                        p.wide_buf.clear();
-                        p.wide_buf.extend(input.value.encode_utf16());
-                        let utf16_caret = input.utf16_offset(input.caret);
-                        if let Ok(layout) =
-                            p.write
-                                .CreateTextLayout(&p.wide_buf, edit_fmt, inner_w, inner_h)
-                        {
-                            let mut caret_x = if is_rtl_field { inner_w } else { 0.0 };
-                            let mut caret_y = 0.0_f32;
-                            let mut htm = DWRITE_HIT_TEST_METRICS::default();
-                            let _ = layout.HitTestTextPosition(
-                                utf16_caret,
-                                false,
-                                &mut caret_x,
-                                &mut caret_y,
-                                &mut htm,
-                            );
-                            let shift_x = if is_rtl_field {
-                                (2.0 - caret_x).max(0.0)
-                            } else {
-                                -((caret_x - (inner_w - 2.0)).max(0.0))
-                            };
-                            p.target
-                                .PushAxisAlignedClip(&text_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-                            p.brush.SetColor(&if hc && input.select_all {
-                                pal.accent_text
-                            } else {
-                                pal.text
-                            });
-                            p.target.DrawTextLayout(
-                                Vector2 {
-                                    X: text_rc.left + shift_x,
-                                    Y: text_rc.top,
-                                },
-                                &layout,
-                                &p.brush,
-                                D2D1_DRAW_TEXT_OPTIONS_NONE,
-                            );
-                            let draw_cx = (text_rc.left + caret_x + shift_x)
-                                .clamp(text_rc.left + 0.75, text_rc.right - 0.75);
-                            p.brush.SetColor(&if hc && input.select_all {
-                                pal.accent_text
-                            } else {
-                                pal.text
-                            });
-                            p.target.DrawLine(
-                                Vector2 {
-                                    X: draw_cx,
-                                    Y: r.top + 6.0,
-                                },
-                                Vector2 {
-                                    X: draw_cx,
-                                    Y: r.bottom - 6.0,
-                                },
-                                &p.brush,
-                                1.5,
-                                None,
-                            );
-                            p.target.PopAxisAlignedClip();
-                        }
-                    } else {
-                        p.brush.SetColor(&pal.text);
-                        let fmt = if is_url { &p.url_fmt } else { &p.row_fmt };
-                        let vw = fill_wide(&mut p.wide_buf, &input.value);
-                        p.target.DrawText(
-                            vw,
-                            fmt,
-                            &text_rc,
-                            &p.brush,
-                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                            DWRITE_MEASURING_MODE_NATURAL,
-                        );
-                    }
+                        },
+                        wide_buf: &mut p.wide_buf,
+                        pal: &pal,
+                        focus_ring,
+                    };
+                    draw_dialog_text_input(
+                        &mut ctx,
+                        r,
+                        input,
+                        placeholder,
+                        focused,
+                        hovered,
+                        rtl,
+                        is_url,
+                    );
                 };
 
                 let name_ph = i18n::t("search-picker-name-placeholder");
@@ -2579,7 +2266,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     false,
                 );
                 p.brush.SetColor(&pal.muted);
-                let url_hint = isolate_ltr_tokens(&i18n::t("search-picker-url-hint"));
+                let url_hint = isolate_search_tokens(&i18n::t("search-picker-url-hint"));
                 let tpl_hint = fill_wide(&mut p.wide_buf, &url_hint);
                 p.target.DrawText(
                     tpl_hint,
@@ -2611,7 +2298,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 // Status / validation line inside custom card
                 if let Some(err_key) = st.error_key {
                     p.brush.SetColor(&pal.error_text);
-                    let err_txt = isolate_ltr_tokens(&i18n::t(err_key));
+                    let err_txt = isolate_search_tokens(&i18n::t(err_key));
                     let ew = fill_wide(&mut p.wide_buf, &err_txt);
                     p.target.DrawText(
                         ew,
@@ -2764,5 +2451,10 @@ mod tests {
             (inner_h % ROW_H).abs() < 0.01,
             "search list inner height {inner_h} must be an exact multiple of ROW_H {ROW_H}"
         );
+        // Case-insensitive domain hint & LRI-isolated RTL placeholders
+        assert_eq!(domain_hint("HTTPS://docs.rs/?q={query}"), "docs.rs");
+        let isolated = isolate_search_tokens("استخدم https:// مع {query}");
+        assert!(isolated.contains("\u{2066}\u{200E}https://\u{200E}\u{2069}"));
+        assert!(isolated.contains("\u{2066}\u{200E}{query}\u{200E}\u{2069}"));
     }
 }

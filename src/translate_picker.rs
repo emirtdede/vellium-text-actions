@@ -6,13 +6,13 @@
 use super::{
     i18n::{self, Continent, SUPPORTED_LOCALES},
     menu::{self, ActiveTranslator, TRANSLATE_AUTO_TAG, TranslateService},
-    search_picker::TextInput,
     text::{self, CustomTranslator, TRANSLATE_PROVIDERS},
     ui_common::{
         AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_W, DialogPalette, DibBuffer,
-        apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy, compute_clamped_dialog_scale,
-        create_bgra_dc_target, create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar,
-        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        TextInput, TextInputDrawCtx, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        dialog_ex_style, draw_dialog_scrollbar, draw_dialog_text_input, format_dialog_title,
+        handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
         release_capture_if_owned, rgba_u8 as rgba,
     },
 };
@@ -1006,17 +1006,19 @@ fn clear_capture_state(st: &mut State) -> bool {
 }
 
 fn domain_hint(template: &str) -> &str {
-    template
-        .strip_prefix("https://")
-        .and_then(|rest| rest.split(['/', '?', '#']).next())
-        .unwrap_or("")
+    if template
+        .as_bytes()
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"https://"))
+    {
+        template[8..].split(['/', '?', '#']).next().unwrap_or("")
+    } else {
+        ""
+    }
 }
 
-fn isolate_ltr_tokens(text: &str) -> String {
-    text.replace("{text}", "\u{200E}{text}\u{200E}")
-        .replace("{from}", "\u{200E}{from}\u{200E}")
-        .replace("{to}", "\u{200E}{to}\u{200E}")
-        .replace("https://", "\u{200E}https://\u{200E}")
+fn isolate_translate_tokens(text: &str) -> String {
+    isolate_ltr_tokens(text, &["{text}", "{from}", "{to}", "https://"])
 }
 
 fn submit_custom_translator(hwnd: HWND) {
@@ -1915,10 +1917,12 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 });
                                 if !text_val.is_empty() {
                                     let units: Vec<u16> = text_val.encode_utf16().collect();
-                                    let _ = crate::copy(hwnd, &units);
-                                    if wp.0 as u8 == b'X' {
+                                    let copied = crate::copy(hwnd, &units);
+                                    if wp.0 as u8 == b'X' && copied {
                                         STATE.with(|s| {
                                             let mut st = s.borrow_mut();
+                                            st.pending_surrogate = None;
+                                            st.error_key = None;
                                             if is_name {
                                                 st.name_input.clear();
                                             } else {
@@ -1933,12 +1937,14 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             _ => {}
                         }
                     }
+                    let rtl_name = is_name && i18n::is_rtl();
                     match key {
                         VK_LEFT => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
+                                st.pending_surrogate = None;
                                 if is_name {
-                                    st.name_input.move_left();
+                                    st.name_input.move_visual_left(rtl_name);
                                 } else {
                                     st.url_input.move_left();
                                 }
@@ -1948,8 +1954,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         VK_RIGHT => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
+                                st.pending_surrogate = None;
                                 if is_name {
-                                    st.name_input.move_right();
+                                    st.name_input.move_visual_right(rtl_name);
                                 } else {
                                     st.url_input.move_right();
                                 }
@@ -1959,6 +1966,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         VK_HOME => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
+                                st.pending_surrogate = None;
                                 if is_name {
                                     st.name_input.move_home();
                                 } else {
@@ -1970,6 +1978,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         VK_END => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
+                                st.pending_surrogate = None;
                                 if is_name {
                                     st.name_input.move_end();
                                 } else {
@@ -1981,6 +1990,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         VK_DELETE => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
+                                st.pending_surrogate = None;
                                 st.error_key = None;
                                 if is_name {
                                     st.name_input.delete();
@@ -1994,7 +2004,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             if is_name {
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
+                                    st.pending_surrogate = None;
                                     st.focus = Some(FocusTarget::CustomUrl);
+                                    st.name_input.select_all = false;
                                     st.url_input.caret = st.url_input.char_len();
                                 });
                                 let _ = InvalidateRect(Some(hwnd), None, false);
@@ -2074,6 +2086,12 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             };
                             if alt {
                                 let tag = st.rows[row].tag();
+                                let pos = st.targets.iter().position(|t| *t == tag);
+                                let can_move = match (pos, delta) {
+                                    (Some(p), d) if d < 0 => p > 0,
+                                    (Some(p), d) if d > 0 => p + 1 < st.targets.len(),
+                                    _ => false,
+                                };
                                 if menu::move_translate_target(tag, delta).is_some() {
                                     st.refresh_cache();
                                     if let Some(new_pos) =
@@ -2090,6 +2108,8 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     }
                                     changed = true;
                                     repaint = true;
+                                } else if can_move {
+                                    save_failed = true;
                                 }
                             } else {
                                 let next = row.saturating_add_signed(delta).min(count - 1);
@@ -2590,13 +2610,13 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     );
                 };
 
-                // Helper: draw calm borderless ghost text button (soft hover fill, HC border)
-                let draw_ghost = |p: &mut DialogPainter,
-                                  r: D2D_RECT_F,
-                                  label: &str,
-                                  hit_id: Hit,
-                                  enabled: bool,
-                                  focused: bool| {
+                // Helper: draw calm borderless ghost text button via zero-alloc i18n wide lookup
+                let draw_ghost_key = |p: &mut DialogPainter,
+                                      r: D2D_RECT_F,
+                                      key: &str,
+                                      hit_id: Hit,
+                                      enabled: bool,
+                                      focused: bool| {
                     let is_h = enabled && hover == Some(hit_id);
                     let is_p = enabled && pressed == Some(hit_id) && is_h;
                     let rr = D2D1_ROUNDED_RECT {
@@ -2643,25 +2663,26 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     } else {
                         pal.muted
                     });
-                    let lw = fill_wide(&mut p.wide_buf, label);
-                    p.target.DrawText(
-                        lw,
-                        &p.pill_fmt,
-                        &r,
-                        &p.brush,
-                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                        DWRITE_MEASURING_MODE_NATURAL,
-                    );
+                    i18n::with_wide(key, |lw| {
+                        p.target.DrawText(
+                            lw,
+                            &p.pill_fmt,
+                            &r,
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
                 };
 
-                // Helper: draw primary/standard pill button (Add / Done)
-                let draw_pill = |p: &mut DialogPainter,
-                                 r: D2D_RECT_F,
-                                 label: &str,
-                                 hit_id: Hit,
-                                 enabled: bool,
-                                 primary: bool,
-                                 focused: bool| {
+                // Helper: draw primary/standard pill button (Add / Done) via zero-alloc i18n lookup
+                let draw_pill_key = |p: &mut DialogPainter,
+                                     r: D2D_RECT_F,
+                                     key: &str,
+                                     hit_id: Hit,
+                                     enabled: bool,
+                                     primary: bool,
+                                     focused: bool| {
                     let is_h = enabled && hover == Some(hit_id);
                     let is_p = enabled && pressed == Some(hit_id) && is_h;
                     let fill = if !enabled {
@@ -2725,15 +2746,16 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     } else {
                         pal.btn_text
                     });
-                    let lw = fill_wide(&mut p.wide_buf, label);
-                    p.target.DrawText(
-                        lw,
-                        &p.pill_fmt,
-                        &r,
-                        &p.brush,
-                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                        DWRITE_MEASURING_MODE_NATURAL,
-                    );
+                    i18n::with_wide(key, |lw| {
+                        p.target.DrawText(
+                            lw,
+                            &p.pill_fmt,
+                            &r,
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
                 };
 
                 // Row 1: Service selector + Source language selector (NO duplicate page heading!)
@@ -2759,11 +2781,10 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     );
                 });
 
-                let service_text = st.active.label().to_owned();
                 draw_dropdown(
                     p,
                     service_drop_rect(rtl),
-                    &service_text,
+                    st.active.label(),
                     Hit::ServiceDrop,
                     true,
                     st.open_dropdown == Some(OpenDropdown::Service),
@@ -2824,7 +2845,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         DWRITE_MEASURING_MODE_NATURAL,
                     );
 
-                    // DirectWrite text input helper (matches search_picker caret/placeholder UX)
+                    // Shared DirectWrite text input renderer (identical caret/RTL/HC behavior)
                     let draw_input = |p: &mut DialogPainter,
                                       r: D2D_RECT_F,
                                       input: &TextInput,
@@ -2832,151 +2853,30 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                                       focused: bool,
                                       hovered: bool,
                                       is_url: bool| {
-                        let rr = D2D1_ROUNDED_RECT {
-                            rect: r,
-                            radiusX: 6.0,
-                            radiusY: 6.0,
+                        let mut ctx = TextInputDrawCtx {
+                            target: &p.target,
+                            brush: &p.brush,
+                            write: &p.write,
+                            display_fmt: if is_url { &p.url_fmt } else { &p.row_fmt },
+                            edit_fmt: if is_url {
+                                &p.url_edit_fmt
+                            } else {
+                                &p.row_edit_fmt
+                            },
+                            wide_buf: &mut p.wide_buf,
+                            pal: &pal,
+                            focus_ring,
                         };
-                        p.brush
-                            .SetColor(&if hc { pal.bg } else { rgba(18, 18, 24, 1.0) });
-                        p.target.FillRoundedRectangle(&rr, &p.brush);
-                        if input.select_all && !input.value.is_empty() {
-                            let sel_bg = if hc {
-                                pal.accent
-                            } else {
-                                rgba(
-                                    (pal.accent.r * 255.0) as u8,
-                                    (pal.accent.g * 255.0) as u8,
-                                    (pal.accent.b * 255.0) as u8,
-                                    0.28,
-                                )
-                            };
-                            p.brush.SetColor(&sel_bg);
-                            p.target.FillRoundedRectangle(
-                                &D2D1_ROUNDED_RECT {
-                                    rect: rect(r.left + 4.0, r.top + 4.0, r.right - 4.0, r.bottom - 4.0),
-                                    radiusX: 4.0,
-                                    radiusY: 4.0,
-                                },
-                                &p.brush,
-                            );
-                        }
-                        p.brush.SetColor(&if focused {
-                            focus_ring
-                        } else if hovered {
-                            if hc { pal.accent } else { rgba(72, 72, 86, 1.0) }
-                        } else {
-                            pal.card_border
-                        });
-                        p.target.DrawRoundedRectangle(
-                            &rr,
-                            &p.brush,
-                            if focused { 1.5 } else { 1.0 },
-                            None,
+                        draw_dialog_text_input(
+                            &mut ctx,
+                            r,
+                            input,
+                            placeholder,
+                            focused,
+                            hovered,
+                            rtl,
+                            is_url,
                         );
-                        let text_rc = rect(r.left + 8.0, r.top, r.right - 8.0, r.bottom);
-                        let inner_w = (text_rc.right - text_rc.left).max(1.0);
-                        let inner_h = (text_rc.bottom - text_rc.top).max(1.0);
-                        let is_rtl_field = rtl && !is_url;
-                        if input.value.is_empty() {
-                            let ph_rc = if focused {
-                                if is_rtl_field {
-                                    rect(text_rc.left, text_rc.top, text_rc.right - 5.0, text_rc.bottom)
-                                } else {
-                                    rect(text_rc.left + 5.0, text_rc.top, text_rc.right, text_rc.bottom)
-                                }
-                            } else {
-                                text_rc
-                            };
-                            p.brush.SetColor(&if hc { pal.disabled } else { pal.muted });
-                            let ph_w = fill_wide(&mut p.wide_buf, placeholder);
-                            let ph_fmt = if is_url { &p.url_fmt } else { &p.row_fmt };
-                            p.target.DrawText(
-                                ph_w,
-                                ph_fmt,
-                                &ph_rc,
-                                &p.brush,
-                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                                DWRITE_MEASURING_MODE_NATURAL,
-                            );
-                            if focused {
-                                let cx = if is_rtl_field {
-                                    text_rc.right - 1.0
-                                } else {
-                                    text_rc.left + 1.0
-                                };
-                                p.brush.SetColor(&pal.text);
-                                p.target.DrawLine(
-                                    Vector2 { X: cx, Y: r.top + 6.0 },
-                                    Vector2 { X: cx, Y: r.bottom - 6.0 },
-                                    &p.brush,
-                                    1.5,
-                                    None,
-                                );
-                            }
-                        } else if focused {
-                            let edit_fmt = if is_url { &p.url_edit_fmt } else { &p.row_edit_fmt };
-                            p.wide_buf.clear();
-                            p.wide_buf.extend(input.value.encode_utf16());
-                            let utf16_caret = input.utf16_offset(input.caret);
-                            if let Ok(layout) =
-                                p.write.CreateTextLayout(&p.wide_buf, edit_fmt, inner_w, inner_h)
-                            {
-                                let mut caret_x = if is_rtl_field { inner_w } else { 0.0 };
-                                let mut caret_y = 0.0_f32;
-                                let mut htm = DWRITE_HIT_TEST_METRICS::default();
-                                let _ = layout.HitTestTextPosition(
-                                    utf16_caret,
-                                    false,
-                                    &mut caret_x,
-                                    &mut caret_y,
-                                    &mut htm,
-                                );
-                                let shift_x = if is_rtl_field {
-                                    (2.0 - caret_x).max(0.0)
-                                } else {
-                                    -((caret_x - (inner_w - 2.0)).max(0.0))
-                                };
-                                p.target
-                                    .PushAxisAlignedClip(&text_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-                                p.brush.SetColor(&if hc && input.select_all {
-                                    pal.accent_text
-                                } else {
-                                    pal.text
-                                });
-                                p.target.DrawTextLayout(
-                                    Vector2 {
-                                        X: text_rc.left + shift_x,
-                                        Y: text_rc.top,
-                                    },
-                                    &layout,
-                                    &p.brush,
-                                    D2D1_DRAW_TEXT_OPTIONS_NONE,
-                                );
-                                let draw_cx = (text_rc.left + caret_x + shift_x)
-                                    .clamp(text_rc.left + 0.75, text_rc.right - 0.75);
-                                p.target.DrawLine(
-                                    Vector2 { X: draw_cx, Y: r.top + 6.0 },
-                                    Vector2 { X: draw_cx, Y: r.bottom - 6.0 },
-                                    &p.brush,
-                                    1.5,
-                                    None,
-                                );
-                                p.target.PopAxisAlignedClip();
-                            }
-                        } else {
-                            let val_fmt = if is_url { &p.url_fmt } else { &p.row_fmt };
-                            p.brush.SetColor(&pal.text);
-                            let vw = fill_wide(&mut p.wide_buf, &input.value);
-                            p.target.DrawText(
-                                vw,
-                                val_fmt,
-                                &text_rc,
-                                &p.brush,
-                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                                DWRITE_MEASURING_MODE_NATURAL,
-                            );
-                        }
                     };
 
                     let name_ph = i18n::t("translate-custom-name-placeholder");
@@ -2990,7 +2890,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         false,
                     );
                     p.brush.SetColor(&pal.muted);
-                    let url_hint = isolate_ltr_tokens(&i18n::t("translate-custom-url-hint"));
+                    let url_hint = isolate_translate_tokens(&i18n::t("translate-custom-url-hint"));
                     let uh_w = fill_wide(&mut p.wide_buf, &url_hint);
                     p.target.DrawText(
                         uh_w,
@@ -3009,29 +2909,30 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         hover == Some(Hit::CustomUrl),
                         true,
                     );
-                    let cancel_lbl = i18n::t("installer-cancel-btn");
-                    draw_ghost(
+                    draw_ghost_key(
                         p,
                         custom_cancel_rect(rtl),
-                        &cancel_lbl,
+                        "installer-cancel-btn",
                         Hit::CustomCancel,
                         true,
                         focus == Some(FocusTarget::CustomCancel),
                     );
-                    let add_lbl = i18n::t("search-picker-add");
-                    draw_pill(
+                    draw_pill_key(
                         p,
                         custom_add_rect(rtl),
-                        &add_lbl,
+                        "search-picker-add",
                         Hit::CustomAdd,
                         st.customs.len() < text::MAX_CUSTOM_TRANSLATORS,
                         true,
                         focus == Some(FocusTarget::CustomAdd),
                     );
                     let (status_str, status_color) = if let Some(ek) = st.error_key {
-                        (isolate_ltr_tokens(&i18n::t(ek)), pal.error_text)
+                        (isolate_translate_tokens(&i18n::t(ek)), pal.error_text)
                     } else {
-                        (isolate_ltr_tokens(&i18n::t("search-picker-https-note")), pal.muted)
+                        (
+                            isolate_translate_tokens(&i18n::t("search-picker-https-note")),
+                            pal.muted,
+                        )
                     };
                     p.brush.SetColor(&status_color);
                     let sw = fill_wide(&mut p.wide_buf, &status_str);
@@ -3075,11 +2976,10 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     st.open_dropdown == Some(OpenDropdown::Filter),
                     focus == Some(FocusTarget::FilterDrop),
                 );
-                let reset_lbl = i18n::t("picker-reset-order");
-                draw_ghost(
+                draw_ghost_key(
                     p,
                     reset_rect(st.show_add_custom, rtl),
-                    &reset_lbl,
+                    "picker-reset-order",
                     Hit::Reset,
                     !st.is_default,
                     focus == Some(FocusTarget::Reset),
@@ -3399,19 +3299,12 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                             };
                         }
 
-                        // Tag / resolved locale hint
+                        // Tag / resolved locale hint (zero heap allocation for Locale rows)
                         let tag_w = if matches!(row_kind, RowKind::Auto) { 108.0 } else { 64.0 };
                         let tag_rc = if rtl {
                             rect(trailing_bound, row.top, trailing_bound + tag_w, row.bottom)
                         } else {
                             rect(trailing_bound - tag_w, row.top, trailing_bound, row.bottom)
-                        };
-                        let tag_text = match row_kind {
-                            RowKind::Auto => {
-                                let act = i18n::active();
-                                format!("{} · {}", act.autonym, act.tag)
-                            }
-                            RowKind::Locale(idx) => SUPPORTED_LOCALES[idx].tag.to_owned(),
                         };
                         p.brush.SetColor(&if !supported {
                             if hc { pal.disabled } else { rgba(74, 74, 86, 1.0) }
@@ -3420,17 +3313,36 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         } else {
                             pal.muted
                         });
-                        let tw = fill_wide(&mut p.wide_buf, &tag_text);
-                        p.target.DrawText(
-                            tw,
-                            &p.tag_fmt,
-                            &tag_rc,
-                            &p.brush,
-                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                            DWRITE_MEASURING_MODE_NATURAL,
-                        );
+                        match row_kind {
+                            RowKind::Auto => {
+                                let act = i18n::active();
+                                p.wide_buf.clear();
+                                p.wide_buf.extend(act.autonym.encode_utf16());
+                                p.wide_buf.extend(" · ".encode_utf16());
+                                p.wide_buf.extend(act.tag.encode_utf16());
+                                p.target.DrawText(
+                                    &p.wide_buf,
+                                    &p.tag_fmt,
+                                    &tag_rc,
+                                    &p.brush,
+                                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                    DWRITE_MEASURING_MODE_NATURAL,
+                                );
+                            }
+                            RowKind::Locale(idx) => {
+                                let tw = fill_wide(&mut p.wide_buf, SUPPORTED_LOCALES[idx].tag);
+                                p.target.DrawText(
+                                    tw,
+                                    &p.tag_fmt,
+                                    &tag_rc,
+                                    &p.brush,
+                                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                    DWRITE_MEASURING_MODE_NATURAL,
+                                );
+                            }
+                        }
 
-                        // Language name
+                        // Language name (zero heap allocation on every visible row)
                         let (lbl_left, lbl_right) = if rtl {
                             (tag_rc.right + 6.0, cb_left - 10.0)
                         } else {
@@ -3445,19 +3357,32 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         } else {
                             rgba(210, 210, 220, 1.0)
                         });
-                        let name = match row_kind {
-                            RowKind::Auto => i18n::t("translate-target-auto"),
-                            RowKind::Locale(idx) => SUPPORTED_LOCALES[idx].autonym.to_owned(),
-                        };
-                        let nw = fill_wide(&mut p.wide_buf, &name);
-                        p.target.DrawText(
-                            nw,
-                            &p.row_fmt,
-                            &rect(lbl_left, row.top, lbl_right, row.bottom),
-                            &p.brush,
-                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                            DWRITE_MEASURING_MODE_NATURAL,
-                        );
+                        let name_rc = rect(lbl_left, row.top, lbl_right, row.bottom);
+                        match row_kind {
+                            RowKind::Auto => {
+                                i18n::with_wide("translate-target-auto", |nw| {
+                                    p.target.DrawText(
+                                        nw,
+                                        &p.row_fmt,
+                                        &name_rc,
+                                        &p.brush,
+                                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                        DWRITE_MEASURING_MODE_NATURAL,
+                                    );
+                                });
+                            }
+                            RowKind::Locale(idx) => {
+                                let nw = fill_wide(&mut p.wide_buf, SUPPORTED_LOCALES[idx].autonym);
+                                p.target.DrawText(
+                                    nw,
+                                    &p.row_fmt,
+                                    &name_rc,
+                                    &p.brush,
+                                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                    DWRITE_MEASURING_MODE_NATURAL,
+                                );
+                            }
+                        }
                     }
                     p.target.PopAxisAlignedClip();
 
@@ -3546,11 +3471,10 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
                 );
-                let done_lbl = i18n::t("picker-done");
-                draw_pill(
+                draw_pill_key(
                     p,
                     done_rect(rtl),
-                    &done_lbl,
+                    "picker-done",
                     Hit::Done,
                     true,
                     false,
@@ -4079,5 +4003,15 @@ mod tests {
         assert!(hit_is_enabled(Hit::FooterHint, &st_bad));
         st_bad.filter = FilterMode::SelectedOnly;
         assert!(!hit_is_enabled(Hit::FooterHint, &st_bad));
+        // Case-insensitive domain hint & LRI-isolated RTL placeholders
+        assert_eq!(
+            domain_hint("HTTPS://translate.kagi.com/?text={text}"),
+            "translate.kagi.com"
+        );
+        let isolated = isolate_translate_tokens("استخدم https:// مع {from} و {to} و {text}");
+        assert!(isolated.contains("\u{2066}\u{200E}https://\u{200E}\u{2069}"));
+        assert!(isolated.contains("\u{2066}\u{200E}{from}\u{200E}\u{2069}"));
+        assert!(isolated.contains("\u{2066}\u{200E}{to}\u{200E}\u{2069}"));
+        assert!(isolated.contains("\u{2066}\u{200E}{text}\u{200E}\u{2069}"));
     }
 }

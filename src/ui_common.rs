@@ -1,10 +1,12 @@
 //! Shared Win32, DWM, GDI double-buffer, and Direct2D helpers used across native UI surfaces.
 use crate::menu;
+use std::sync::atomic::{AtomicU8, Ordering};
 use windows::{
     Win32::{
         Foundation::*,
         Graphics::{
             Direct2D::{Common::*, *},
+            DirectWrite::*,
             Dwm::*,
             Dxgi::Common::*,
             Gdi::*,
@@ -608,7 +610,10 @@ pub(crate) unsafe fn create_round_stroke_style(factory: &ID2D1Factory) -> Result
     }
 }
 
-pub(crate) fn high_contrast_enabled() -> bool {
+// 0 = uninitialized, 1 = disabled, 2 = enabled
+static HIGH_CONTRAST_CACHE: AtomicU8 = AtomicU8::new(0);
+
+fn query_high_contrast_spi() -> bool {
     let mut contrast = HIGHCONTRASTW {
         cbSize: size_of::<HIGHCONTRASTW>() as u32,
         ..Default::default()
@@ -623,6 +628,20 @@ pub(crate) fn high_contrast_enabled() -> bool {
         )
         .is_ok()
             && contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
+    }
+}
+
+pub(crate) fn refresh_high_contrast_cache() -> bool {
+    let active = query_high_contrast_spi();
+    HIGH_CONTRAST_CACHE.store(if active { 2 } else { 1 }, Ordering::Release);
+    active
+}
+
+pub(crate) fn high_contrast_enabled() -> bool {
+    match HIGH_CONTRAST_CACHE.load(Ordering::Acquire) {
+        1 => false,
+        2 => true,
+        _ => refresh_high_contrast_cache(),
     }
 }
 
@@ -883,7 +902,7 @@ pub(crate) unsafe fn handle_dialog_dpi_changed(
 }
 
 pub(crate) unsafe fn apply_amoled_chrome(hwnd: HWND, border_dark: COLORREF) -> bool {
-    let hc = high_contrast_enabled();
+    let hc = refresh_high_contrast_cache();
     let dark = i32::from(!hc);
     // SAFETY: Applies DWM dark/AMOLED caption attributes strictly to our owned dialog HWND.
     unsafe {
@@ -1351,6 +1370,383 @@ pub(crate) unsafe fn client_mouse_xy(hwnd: HWND, lp: LPARAM) -> (f32, f32) {
     (px, py)
 }
 
+/// Editable single-line UTF-8 text input state shared across Direct2D picker dialogs.
+#[derive(Default, Clone, Debug)]
+pub(crate) struct TextInput {
+    pub value: String,
+    pub caret: usize,
+    pub select_all: bool,
+}
+
+impl TextInput {
+    pub(crate) fn clear(&mut self) {
+        self.value.clear();
+        self.caret = 0;
+        self.select_all = false;
+    }
+
+    pub(crate) fn char_len(&self) -> usize {
+        self.value.chars().count()
+    }
+
+    fn byte_index(&self, char_idx: usize) -> usize {
+        self.value
+            .char_indices()
+            .nth(char_idx)
+            .map_or(self.value.len(), |(b, _)| b)
+    }
+
+    pub(crate) fn utf16_offset(&self, char_idx: usize) -> u32 {
+        self.value
+            .chars()
+            .take(char_idx)
+            .map(char::len_utf16)
+            .sum::<usize>() as u32
+    }
+
+    pub(crate) fn insert_str(&mut self, s: &str, max_chars: usize) {
+        if self.select_all {
+            self.clear();
+        }
+        let mut current_len = self.char_len();
+        let mut insert_buf = String::new();
+        for ch in s.chars() {
+            if ch.is_control() || ch == '\t' {
+                continue;
+            }
+            if current_len >= max_chars {
+                break;
+            }
+            insert_buf.push(ch);
+            current_len += 1;
+        }
+        if insert_buf.is_empty() {
+            return;
+        }
+        let clamped = self.caret.min(self.char_len());
+        let byte_pos = self.byte_index(clamped);
+        self.value.insert_str(byte_pos, &insert_buf);
+        self.caret = clamped + insert_buf.chars().count();
+        self.select_all = false;
+    }
+
+    pub(crate) fn insert_str_max_bytes(&mut self, s: &str, max_bytes: usize) {
+        if self.select_all {
+            self.clear();
+        }
+        let mut current_bytes = self.value.len();
+        let mut insert_buf = String::new();
+        for ch in s.chars() {
+            if ch.is_control() || ch == '\t' {
+                continue;
+            }
+            let ch_len = ch.len_utf8();
+            if current_bytes + ch_len > max_bytes {
+                break;
+            }
+            insert_buf.push(ch);
+            current_bytes += ch_len;
+        }
+        if insert_buf.is_empty() {
+            return;
+        }
+        let clamped = self.caret.min(self.char_len());
+        let byte_pos = self.byte_index(clamped);
+        self.value.insert_str(byte_pos, &insert_buf);
+        self.caret = clamped + insert_buf.chars().count();
+        self.select_all = false;
+    }
+
+    pub(crate) fn backspace(&mut self) {
+        if self.select_all {
+            self.clear();
+            return;
+        }
+        let len = self.char_len();
+        let pos = self.caret.min(len);
+        if pos == 0 {
+            return;
+        }
+        let start = self.byte_index(pos - 1);
+        let end = self.byte_index(pos);
+        self.value.replace_range(start..end, "");
+        self.caret = pos - 1;
+    }
+
+    pub(crate) fn delete(&mut self) {
+        if self.select_all {
+            self.clear();
+            return;
+        }
+        let len = self.char_len();
+        let pos = self.caret.min(len);
+        if pos >= len {
+            return;
+        }
+        let start = self.byte_index(pos);
+        let end = self.byte_index(pos + 1);
+        self.value.replace_range(start..end, "");
+    }
+
+    pub(crate) fn move_left(&mut self) {
+        if self.select_all {
+            self.caret = 0;
+            self.select_all = false;
+        } else {
+            self.caret = self.caret.saturating_sub(1);
+        }
+    }
+
+    pub(crate) fn move_right(&mut self) {
+        let len = self.char_len();
+        if self.select_all {
+            self.caret = len;
+            self.select_all = false;
+        } else {
+            self.caret = (self.caret + 1).min(len);
+        }
+    }
+
+    /// Moves the caret one visual step left, honoring RTL reading direction for localized fields.
+    pub(crate) fn move_visual_left(&mut self, rtl_field: bool) {
+        if rtl_field {
+            self.move_right();
+        } else {
+            self.move_left();
+        }
+    }
+
+    /// Moves the caret one visual step right, honoring RTL reading direction for localized fields.
+    pub(crate) fn move_visual_right(&mut self, rtl_field: bool) {
+        if rtl_field {
+            self.move_left();
+        } else {
+            self.move_right();
+        }
+    }
+
+    pub(crate) fn move_home(&mut self) {
+        self.caret = 0;
+        self.select_all = false;
+    }
+
+    pub(crate) fn move_end(&mut self) {
+        self.caret = self.char_len();
+        self.select_all = false;
+    }
+}
+
+pub(crate) struct TextInputDrawCtx<'a> {
+    pub target: &'a ID2D1DCRenderTarget,
+    pub brush: &'a ID2D1SolidColorBrush,
+    pub write: &'a IDWriteFactory,
+    pub display_fmt: &'a IDWriteTextFormat,
+    pub edit_fmt: &'a IDWriteTextFormat,
+    pub wide_buf: &'a mut Vec<u16>,
+    pub pal: &'a DialogPalette,
+    pub focus_ring: D2D1_COLOR_F,
+}
+
+/// Paints a DirectWrite-measured text input with proportional caret, RTL support, High Contrast
+/// selection tokens, and automatic horizontal scrolling around the caret.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn draw_dialog_text_input(
+    ctx: &mut TextInputDrawCtx<'_>,
+    r: D2D_RECT_F,
+    input: &TextInput,
+    placeholder: &str,
+    focused: bool,
+    hovered: bool,
+    rtl: bool,
+    is_url: bool,
+) {
+    let pal = ctx.pal;
+    let hc = pal.hc;
+    let rr = D2D1_ROUNDED_RECT {
+        rect: r,
+        radiusX: 6.0,
+        radiusY: 6.0,
+    };
+    // SAFETY: Caller invokes only inside an active Direct2D BeginDraw..EndDraw pass.
+    unsafe {
+        ctx.brush
+            .SetColor(&if hc { pal.bg } else { rgba_u8(18, 18, 24, 1.0) });
+        ctx.target.FillRoundedRectangle(&rr, ctx.brush);
+        if input.select_all && !input.value.is_empty() {
+            let sel_bg = if hc {
+                pal.accent
+            } else {
+                rgba_u8(
+                    (pal.accent.r * 255.0) as u8,
+                    (pal.accent.g * 255.0) as u8,
+                    (pal.accent.b * 255.0) as u8,
+                    0.28,
+                )
+            };
+            ctx.brush.SetColor(&sel_bg);
+            ctx.target.FillRoundedRectangle(
+                &D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F {
+                        left: r.left + 4.0,
+                        top: r.top + 4.0,
+                        right: r.right - 4.0,
+                        bottom: r.bottom - 4.0,
+                    },
+                    radiusX: 4.0,
+                    radiusY: 4.0,
+                },
+                ctx.brush,
+            );
+        }
+        ctx.brush.SetColor(&if focused {
+            ctx.focus_ring
+        } else if hovered {
+            if hc {
+                pal.accent
+            } else {
+                rgba_u8(72, 72, 86, 1.0)
+            }
+        } else {
+            pal.card_border
+        });
+        ctx.target
+            .DrawRoundedRectangle(&rr, ctx.brush, if focused { 1.5 } else { 1.0 }, None);
+
+        let text_rc = D2D_RECT_F {
+            left: r.left + 8.0,
+            top: r.top,
+            right: r.right - 8.0,
+            bottom: r.bottom,
+        };
+        let inner_w = (text_rc.right - text_rc.left).max(1.0);
+        let inner_h = (text_rc.bottom - text_rc.top).max(1.0);
+        let is_rtl_field = rtl && !is_url;
+        if input.value.is_empty() {
+            let ph_rc = if focused {
+                if is_rtl_field {
+                    D2D_RECT_F {
+                        left: text_rc.left,
+                        top: text_rc.top,
+                        right: text_rc.right - 5.0,
+                        bottom: text_rc.bottom,
+                    }
+                } else {
+                    D2D_RECT_F {
+                        left: text_rc.left + 5.0,
+                        top: text_rc.top,
+                        right: text_rc.right,
+                        bottom: text_rc.bottom,
+                    }
+                }
+            } else {
+                text_rc
+            };
+            ctx.brush
+                .SetColor(&if hc { pal.disabled } else { pal.muted });
+            ctx.wide_buf.clear();
+            ctx.wide_buf.extend(placeholder.encode_utf16());
+            ctx.target.DrawText(
+                ctx.wide_buf,
+                ctx.display_fmt,
+                &ph_rc,
+                ctx.brush,
+                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                DWRITE_MEASURING_MODE_NATURAL,
+            );
+            if focused {
+                let cx = if is_rtl_field {
+                    text_rc.right - 1.0
+                } else {
+                    text_rc.left + 1.0
+                };
+                ctx.brush.SetColor(&pal.text);
+                ctx.target.DrawLine(
+                    Vector2 {
+                        X: cx,
+                        Y: r.top + 6.0,
+                    },
+                    Vector2 {
+                        X: cx,
+                        Y: r.bottom - 6.0,
+                    },
+                    ctx.brush,
+                    1.5,
+                    None,
+                );
+            }
+        } else if focused {
+            ctx.wide_buf.clear();
+            ctx.wide_buf.extend(input.value.encode_utf16());
+            let utf16_caret = input.utf16_offset(input.caret);
+            if let Ok(layout) =
+                ctx.write
+                    .CreateTextLayout(ctx.wide_buf, ctx.edit_fmt, inner_w, inner_h)
+            {
+                let mut caret_x = if is_rtl_field { inner_w } else { 0.0 };
+                let mut caret_y = 0.0_f32;
+                let mut htm = DWRITE_HIT_TEST_METRICS::default();
+                let _ = layout.HitTestTextPosition(
+                    utf16_caret,
+                    false,
+                    &mut caret_x,
+                    &mut caret_y,
+                    &mut htm,
+                );
+                let shift_x = if is_rtl_field {
+                    (2.0 - caret_x).max(0.0)
+                } else {
+                    -((caret_x - (inner_w - 2.0)).max(0.0))
+                };
+                ctx.target
+                    .PushAxisAlignedClip(&text_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                let ink = if hc && input.select_all {
+                    pal.accent_text
+                } else {
+                    pal.text
+                };
+                ctx.brush.SetColor(&ink);
+                ctx.target.DrawTextLayout(
+                    Vector2 {
+                        X: text_rc.left + shift_x,
+                        Y: text_rc.top,
+                    },
+                    &layout,
+                    ctx.brush,
+                    D2D1_DRAW_TEXT_OPTIONS_NONE,
+                );
+                let draw_cx = (text_rc.left + caret_x + shift_x)
+                    .clamp(text_rc.left + 0.75, text_rc.right - 0.75);
+                ctx.target.DrawLine(
+                    Vector2 {
+                        X: draw_cx,
+                        Y: r.top + 6.0,
+                    },
+                    Vector2 {
+                        X: draw_cx,
+                        Y: r.bottom - 6.0,
+                    },
+                    ctx.brush,
+                    1.5,
+                    None,
+                );
+                ctx.target.PopAxisAlignedClip();
+            }
+        } else {
+            ctx.brush.SetColor(&pal.text);
+            ctx.wide_buf.clear();
+            ctx.wide_buf.extend(input.value.encode_utf16());
+            ctx.target.DrawText(
+                ctx.wide_buf,
+                ctx.display_fmt,
+                &text_rc,
+                ctx.brush,
+                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                DWRITE_MEASURING_MODE_NATURAL,
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1416,5 +1812,24 @@ mod tests {
             assert!((arc_bounds.right - arc_bounds.left - 182.0).abs() < 1.5);
             assert!((arc_bounds.bottom - arc_bounds.top - 182.0).abs() < 1.5);
         }
+    }
+
+    #[test]
+    fn text_input_visual_navigation_mirrors_in_rtl_and_hc_cache_is_consistent() {
+        let mut inp = TextInput::default();
+        inp.insert_str("abc", 10);
+        assert_eq!(inp.caret, 3);
+        inp.move_visual_left(false);
+        assert_eq!(inp.caret, 2);
+        inp.move_visual_right(false);
+        assert_eq!(inp.caret, 3);
+        // In RTL fields, visual right moves toward logical start (0) and visual left toward end.
+        inp.move_visual_right(true);
+        assert_eq!(inp.caret, 2);
+        inp.move_visual_left(true);
+        assert_eq!(inp.caret, 3);
+
+        let refreshed = refresh_high_contrast_cache();
+        assert_eq!(high_contrast_enabled(), refreshed);
     }
 }

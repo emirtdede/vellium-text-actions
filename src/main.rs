@@ -847,9 +847,19 @@ impl Click {
     }
 }
 
+/// Resolves the physical `WH_MOUSE_LL` down/up messages for the user's primary mouse button,
+/// honoring Windows' `SM_SWAPBUTTON` left-handed setting.
+const fn primary_mouse_messages(swapped: bool) -> (usize, usize) {
+    if swapped {
+        (WM_RBUTTONDOWN as usize, WM_RBUTTONUP as usize)
+    } else {
+        (WM_LBUTTONDOWN as usize, WM_LBUTTONUP as usize)
+    }
+}
+
 extern "system" fn on_mouse(code: i32, message: WPARAM, data: LPARAM) -> LRESULT {
     // SAFETY: Windows supplies MSLLHOOKSTRUCT for HC_ACTION. The hook only
-    // observes real left-button releases and always forwards the message.
+    // observes real primary-button releases and always forwards the message.
     unsafe {
         if code == HC_ACTION as i32
             && [
@@ -863,21 +873,21 @@ extern "system" fn on_mouse(code: i32, message: WPARAM, data: LPARAM) -> LRESULT
             let point = (*(data.0 as *const MSLLHOOKSTRUCT)).pt;
             toolbar::dismiss_panel_outside(point);
         }
-        if code == HC_ACTION as i32
-            && (message.0 == WM_LBUTTONDOWN as usize || message.0 == WM_LBUTTONUP as usize)
-        {
+        let (primary_down, primary_up) =
+            primary_mouse_messages(GetSystemMetrics(SM_SWAPBUTTON) != 0);
+        if code == HC_ACTION as i32 && (message.0 == primary_down || message.0 == primary_up) {
             let click = &*(data.0 as *const MSLLHOOKSTRUCT);
-            if message.0 == WM_LBUTTONUP as usize {
+            if message.0 == primary_up {
                 DRAG_BUTTON_DOWN.store(false, Ordering::Relaxed);
             }
             if !menu::ENABLED.load(Ordering::Relaxed) {
-                if message.0 == WM_LBUTTONUP as usize {
+                if message.0 == primary_up {
                     CLICK_START.with(|start| start.set(None));
                     LAST_CLICK.with(|last| last.set(None));
                 }
                 return CallNextHookEx(None, code, message, data);
             }
-            if click.flags & LLMHF_INJECTED == 0 && message.0 == WM_LBUTTONDOWN as usize {
+            if click.flags & LLMHF_INJECTED == 0 && message.0 == primary_down {
                 let hit = WindowFromPoint(click.pt);
                 let mut hit_pid = 0_u32;
                 if !hit.is_invalid() {
@@ -1705,7 +1715,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     DefWindowProcW(hwnd, message, wp, lp)
                 }
             }
-            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_DWMCOMPOSITIONCHANGED => {
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE | WM_DWMCOMPOSITIONCHANGED => {
+                ui_common::refresh_high_contrast_cache();
                 menu::refresh_system_theme_cache();
                 toolbar::glass::refresh_transparency_cache();
                 let ran = ACTIVE.with(|active| {
@@ -2650,5 +2661,17 @@ mod click_tests {
             }
             let _ = DestroyWindow(hwnd);
         }
+    }
+
+    #[test]
+    fn primary_mouse_messages_respect_left_handed_swap_setting() {
+        assert_eq!(
+            primary_mouse_messages(false),
+            (WM_LBUTTONDOWN as usize, WM_LBUTTONUP as usize)
+        );
+        assert_eq!(
+            primary_mouse_messages(true),
+            (WM_RBUTTONDOWN as usize, WM_RBUTTONUP as usize)
+        );
     }
 }

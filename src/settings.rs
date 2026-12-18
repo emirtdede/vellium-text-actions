@@ -4250,6 +4250,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(1)
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE | WM_DWMCOMPOSITIONCHANGED => {
+                crate::ui_common::refresh_high_contrast_cache();
                 menu::refresh_system_theme_cache();
                 glass::refresh_transparency_cache();
                 apply_theme(hwnd);

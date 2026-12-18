@@ -560,6 +560,18 @@ pub(crate) struct CustomSearch {
     pub(crate) template: String,
 }
 
+fn normalize_https_scheme(trimmed: &str) -> Option<String> {
+    if trimmed
+        .as_bytes()
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"https://"))
+    {
+        Some(format!("https://{}", &trimmed[8..]))
+    } else {
+        None
+    }
+}
+
 pub(crate) fn validate_custom_search(
     name: &str,
     template: &str,
@@ -571,10 +583,8 @@ pub(crate) fn validate_custom_search(
     if clean_name.chars().count() > 40 {
         return Err(CustomSearchError::NameTooLong);
     }
-    let clean_tpl = template.trim();
-    if !clean_tpl.starts_with("https://") {
-        return Err(CustomSearchError::MustBeHttps);
-    }
+    let clean_tpl =
+        normalize_https_scheme(template.trim()).ok_or(CustomSearchError::MustBeHttps)?;
     if !clean_tpl.contains("{query}") {
         return Err(CustomSearchError::MissingPlaceholder);
     }
@@ -592,7 +602,7 @@ pub(crate) fn validate_custom_search(
     }
     Ok(CustomSearch {
         name: clean_name.to_owned(),
-        template: clean_tpl.to_owned(),
+        template: clean_tpl,
     })
 }
 
@@ -1021,10 +1031,8 @@ pub(crate) fn validate_custom_translate(
     if clean_name.chars().count() > 40 {
         return Err(CustomTranslateError::NameTooLong);
     }
-    let clean_tpl = template.trim();
-    if !clean_tpl.starts_with("https://") {
-        return Err(CustomTranslateError::MustBeHttps);
-    }
+    let clean_tpl =
+        normalize_https_scheme(template.trim()).ok_or(CustomTranslateError::MustBeHttps)?;
     if !clean_tpl.contains("{text}") {
         return Err(CustomTranslateError::MissingText);
     }
@@ -1045,7 +1053,7 @@ pub(crate) fn validate_custom_translate(
     }
     Ok(CustomTranslator {
         name: clean_name.to_owned(),
-        template: clean_tpl.to_owned(),
+        template: clean_tpl,
     })
 }
 
@@ -1731,6 +1739,29 @@ mod tests {
         assert_eq!(
             CustomSearchError::LimitReached.i18n_key(),
             "search-picker-err-limit"
+        );
+
+        // Case-insensitive HTTPS scheme must pass and normalize to lowercase "https://".
+        let upper_search = validate_custom_search("Docs", "HTTPS://Example.COM/search?q={query}")
+            .expect("uppercase HTTPS search URL");
+        assert_eq!(
+            upper_search.template,
+            "https://Example.COM/search?q={query}"
+        );
+        assert_eq!(
+            build_custom_search_url("Https://example.com/?q={query}", "rust").as_deref(),
+            Some("https://example.com/?q=rust")
+        );
+        let upper_trans =
+            validate_custom_translate("Kagi", "HTTPS://translate.kagi.com/?text={text}")
+                .expect("uppercase HTTPS translate URL");
+        assert_eq!(
+            upper_trans.template,
+            "https://translate.kagi.com/?text={text}"
+        );
+        assert_eq!(
+            upper_trans.url("auto", "tr", "hello").as_deref(),
+            Some("https://translate.kagi.com/?text=hello")
         );
     }
 }

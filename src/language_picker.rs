@@ -1147,7 +1147,7 @@ impl DialogPainter {
         }
     }
 
-    fn ensure_view_cache(&mut self, filter: ContinentFilter) -> &CachedPickerView {
+    fn ensure_view_cache(&mut self, filter: ContinentFilter) {
         let generation = i18n::catalog_generation();
         let valid = self
             .view_cache
@@ -1156,7 +1156,6 @@ impl DialogPainter {
         if !valid {
             self.view_cache = Some(CachedPickerView::build(generation, filter));
         }
-        self.view_cache.as_ref().expect("view_cache populated")
     }
 
     fn render(&mut self, dc: HDC, client: RECT) -> bool {
@@ -1177,8 +1176,10 @@ impl DialogPainter {
                 st.dragging,
             )
         });
-        let _ = self.ensure_view_cache(filter);
-        let view = self.view_cache.as_ref().expect("view_cache populated");
+        self.ensure_view_cache(filter);
+        let Some(view) = self.view_cache.as_ref() else {
+            return false;
+        };
         let active_pref = menu::language_preference();
         let rtl = i18n::is_rtl();
         let hc = high_contrast_enabled();

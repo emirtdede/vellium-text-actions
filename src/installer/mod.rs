@@ -6,7 +6,7 @@ mod ops;
 use crate::ui_common::{
     DibBuffer, animations_enabled, colorref_to_d2d, compute_clamped_dialog_scale,
     create_bgra_dc_target, create_round_stroke_style, draw_app_emblem, high_contrast_enabled,
-    release_capture_if_owned, rgba_u8 as rgba,
+    refresh_high_contrast_cache, release_capture_if_owned, rgba_u8 as rgba,
 };
 use i18n::{LOCALES, Locale, Strings};
 use ops::{
@@ -1677,10 +1677,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
+                let hc_now = refresh_high_contrast_cache();
                 STATE.with(|cell| {
                     if let Some(st) = cell.borrow_mut().as_mut() {
                         st.reduced_motion = !animations_enabled();
-                        st.high_contrast = high_contrast_enabled();
+                        st.high_contrast = hc_now;
                     }
                 });
                 render_layered(hwnd);
