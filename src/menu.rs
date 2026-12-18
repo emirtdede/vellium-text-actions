@@ -2937,9 +2937,9 @@ pub(super) fn panel_items(
     build_more_panel_items(
         &text,
         &selected_more_items(),
-        selected_transform_count() > 0,
-        enabled_search_count() > 0,
-        effective_translate_count() > 0,
+        selected_transform_count(),
+        enabled_search_count(),
+        effective_translate_count(),
         radial,
     )
 }
@@ -2947,9 +2947,9 @@ pub(super) fn panel_items(
 fn build_more_panel_items(
     text: &str,
     configured: &[MoreItem],
-    has_transforms: bool,
-    has_searches: bool,
-    has_translates: bool,
+    transform_count: usize,
+    search_count: usize,
+    translate_count: usize,
     radial: bool,
 ) -> Vec<(usize, String)> {
     let words = text.split_whitespace().count();
@@ -3025,24 +3025,23 @@ fn build_more_panel_items(
                 }),
             )),
             MoreItem::Transform => {
-                if has_transforms {
+                if transform_count > 1 {
                     items.push((5, i18n::t("panel-transform-more")));
+                } else if transform_count == 1 {
+                    items.push((5, i18n::t("action-transform")));
                 }
             }
             MoreItem::Translate => {
-                if has_translates {
-                    items.push((
-                        3,
-                        i18n::t(if radial {
-                            "action-translate"
-                        } else {
-                            "panel-translate-online"
-                        }),
-                    ));
+                if translate_count > 1 {
+                    items.push((3, format!("{} ›", i18n::t("action-translate"))));
+                } else if translate_count == 1 {
+                    items.push((3, i18n::t("action-translate")));
                 }
             }
             MoreItem::Search => {
-                if has_searches {
+                if search_count > 1 {
+                    items.push((6, format!("{} ›", i18n::t("action-search"))));
+                } else if search_count == 1 {
                     items.push((6, i18n::t("action-search")));
                 }
             }
@@ -3065,9 +3064,16 @@ fn build_more_panel_items(
 
 fn safe_link(text: &str) -> Option<&str> {
     let value = text.trim();
-    let rest = if value.len() >= 8 && value[..8].eq_ignore_ascii_case("https://") {
+    let bytes = value.as_bytes();
+    let rest = if bytes
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"https://"))
+    {
         &value[8..]
-    } else if value.len() >= 7 && value[..7].eq_ignore_ascii_case("http://") {
+    } else if bytes
+        .get(..7)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"http://"))
+    {
         &value[7..]
     } else {
         return None;
@@ -3232,6 +3238,7 @@ mod tests {
     fn links_accept_only_http_with_no_credentials_or_control_characters() {
         assert!(safe_link("https://example.org/path?q=test").is_some());
         assert!(safe_link("HTTPS://example.org:443/path").is_some());
+        assert!(safe_link("Http://example.com:8080/test").is_some());
         assert!(safe_link("file:///C:/example.txt").is_none());
         assert!(safe_link("https://user@example.org/").is_none());
         assert!(safe_link("https://example.org/\r\ntest").is_none());
@@ -3239,6 +3246,22 @@ mod tests {
         assert!(safe_link("https://foo..bar/").is_none());
         assert!(safe_link("https://example.org:0/").is_none());
         assert!(safe_link("https://example.org/<tag>").is_none());
+        // Multi-byte UTF-8 characters spanning byte index 7 or 8 must never panic.
+        for sample in [
+            "izmir ılık güneş",
+            "merhaba ş",
+            "مرحبا بكم",
+            "こんにちは世界",
+            "hello 😀 world",
+            "über ß café",
+            "aaaaaaağ",
+            "aaaaaaı",
+        ] {
+            assert!(
+                safe_link(sample).is_none(),
+                "non-URL UTF-8 text must return None cleanly: {sample}"
+            );
+        }
     }
 
     #[test]
@@ -3362,40 +3385,55 @@ mod tests {
         let custom = [
             MoreItem::Search,
             MoreItem::Translate,
+            MoreItem::Transform,
             MoreItem::QuickCalc,
             MoreItem::OpenLink,
             MoreItem::SendEmail,
             MoreItem::WrapQuotes,
         ];
-        let plain = build_more_panel_items("hello world", &custom, true, true, true, false);
+        // Single-target items omit the submenu chevron; multi-target items show `›`.
+        let single = build_more_panel_items("izmir ılık güneş", &custom, 1, 1, 1, false);
         assert_eq!(
-            plain.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            vec![6, 3, 11]
+            single.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![6, 3, 5, 11]
         );
-        // Zero enabled searches/translates must omit Search/Translate from More (no dead clicks).
-        let no_ext = build_more_panel_items("hello world", &custom, true, false, false, false);
+        assert!(!single[0].1.contains('›'));
+        assert!(!single[1].1.contains('›'));
+        assert!(!single[2].1.contains('›'));
+
+        let multi = build_more_panel_items("hello world", &custom, 3, 2, 2, false);
+        assert_eq!(
+            multi.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![6, 3, 5, 11]
+        );
+        assert!(multi[0].1.ends_with('›'));
+        assert!(multi[1].1.ends_with('›'));
+        assert!(multi[2].1.ends_with('›'));
+
+        // Zero enabled searches/translates/transforms must omit them from More (no dead clicks).
+        let no_ext = build_more_panel_items("hello world", &custom, 0, 0, 0, false);
         assert_eq!(
             no_ext.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![11]
         );
 
-        let math = build_more_panel_items("100 * 1.18", &custom, true, true, false, false);
+        let math = build_more_panel_items("100 * 1.18", &custom, 1, 1, 0, false);
         assert_eq!(
             math.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            vec![6, 9, 11]
+            vec![6, 5, 9, 11]
         );
-        assert_eq!(math[1].1, "= 118");
+        assert_eq!(math[2].1, "= 118");
 
-        let mail = build_more_panel_items("support@vellium.dev", &custom, true, true, false, true);
+        let mail = build_more_panel_items("support@vellium.dev", &custom, 1, 1, 0, true);
         assert_eq!(
             mail.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            vec![6, 10, 11]
+            vec![6, 5, 10, 11]
         );
 
-        let url = build_more_panel_items("https://vellium.dev", &custom, true, true, false, false);
+        let url = build_more_panel_items("https://vellium.dev", &custom, 1, 1, 0, false);
         assert_eq!(
             url.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            vec![6, 1, 11]
+            vec![6, 5, 1, 11]
         );
     }
 
@@ -3420,8 +3458,7 @@ mod tests {
             .filter(|&i| (DEFAULT_MORE_MASK & (1 << i)) != 0)
             .map(|i| MORE_ITEMS[i])
             .collect();
-        let plain_more =
-            build_more_panel_items("Hello world", &default_more, true, true, true, false);
+        let plain_more = build_more_panel_items("Hello world", &default_more, 6, 1, 1, false);
         assert_eq!(plain_more.len(), 5);
     }
 

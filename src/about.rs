@@ -4,9 +4,10 @@
 use super::{
     i18n, menu,
     ui_common::{
-        AMOLED_BORDER_DARK, DibBuffer, apply_amoled_chrome, colorref_to_d2d, create_bgra_dc_target,
-        create_round_stroke_style, draw_app_emblem, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
+        colorref_to_d2d, create_bgra_dc_target, create_round_stroke_style, dialog_ex_style,
+        draw_app_emblem, format_dialog_title, high_contrast_enabled, release_capture_if_owned,
+        rgba_u8 as rgba,
     },
 };
 use std::{
@@ -749,8 +750,9 @@ pub(super) fn open(owner: HWND) {
             }
         };
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
+        let ex_style = dialog_ex_style();
         let mut chrome = RECT::default();
-        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
+        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, ex_style, dpi);
         let chrome_w = (chrome.right - chrome.left).max(0);
         let chrome_h = (chrome.bottom - chrome.top).max(0);
         let avail_client_w = (work.right - work.left - chrome_w - 16).max(360) as f32;
@@ -763,7 +765,7 @@ pub(super) fn open(owner: HWND) {
             right: (LOGICAL_W * scale).round() as i32,
             bottom: (max_client_h * scale).round() as i32,
         };
-        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi);
+        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, ex_style, dpi);
         let win_w = frame.right - frame.left;
         let win_h = frame.bottom - frame.top;
         let (x, y) = if visible_owner {
@@ -781,7 +783,7 @@ pub(super) fn open(owner: HWND) {
                 work.top + ((work.bottom - work.top - win_h) / 2).max(0),
             )
         };
-        let title = menu::wide(&i18n::t("about-window-title"));
+        let title = menu::wide(&format_dialog_title(&i18n::t("about-window-title")));
 
         STATE.with(|cell| {
             let mut st = cell.borrow_mut();
@@ -797,7 +799,7 @@ pub(super) fn open(owner: HWND) {
         });
 
         let Ok(hwnd) = CreateWindowExW(
-            WINDOW_EX_STYLE(0),
+            ex_style,
             class,
             PCWSTR(title.as_ptr()),
             style,
@@ -1129,8 +1131,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_MOUSEMOVE => {
-                let px = (lp.0 as u16) as i16 as f32;
-                let py = ((lp.0 >> 16) as u16) as i16 as f32;
+                let (px, py) = client_mouse_xy(hwnd, lp);
                 let mut redraw = false;
                 let mut need_track = false;
                 STATE.with(|s| {
@@ -1190,8 +1191,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_LBUTTONDOWN => {
-                let px = (lp.0 as u16) as i16 as f32;
-                let py = ((lp.0 >> 16) as u16) as i16 as f32;
+                let (px, py) = client_mouse_xy(hwnd, lp);
                 let mut capture = false;
                 let mut redraw = false;
                 STATE.with(|s| {
@@ -1246,8 +1246,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
-                let px = (lp.0 as u16) as i16 as f32;
-                let py = ((lp.0 >> 16) as u16) as i16 as f32;
+                let (px, py) = client_mouse_xy(hwnd, lp);
                 let mut action = None;
                 let mut redraw = false;
                 STATE.with(|s| {
@@ -1406,9 +1405,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     ..Default::default()
                 };
                 let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
+                let ex_style = WINDOW_EX_STYLE(GetWindowLongW(hwnd, GWL_EXSTYLE) as u32);
                 let mut chrome = RECT::default();
-                let _ =
-                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
+                let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, ex_style, dpi);
                 let chrome_w = (chrome.right - chrome.left).max(0);
                 let chrome_h = (chrome.bottom - chrome.top).max(0);
                 let (avail_w, avail_h, work_l, work_t, work_r, work_b) =
@@ -2805,17 +2804,7 @@ impl AboutPainter {
                 return false;
             }
             self.recreate_streak = 0;
-            let _ = BitBlt(
-                dc,
-                client.left,
-                client.top,
-                width,
-                height,
-                Some(self.buffer.dc()),
-                0,
-                0,
-                SRCCOPY,
-            );
+            blit_dialog_buffer(dc, width, height, self.buffer.dc());
             false
         }
     }

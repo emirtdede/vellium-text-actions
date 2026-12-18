@@ -1221,9 +1221,77 @@ impl DibBuffer {
     }
 }
 
+/// Ensures every secondary native dialog shares the canonical `"Vellium Text Actions · <Title>"`
+/// caption format without modifying existing 73-locale FTL keys.
+pub(crate) fn format_dialog_title(title: &str) -> String {
+    const PREFIX: &str = "Vellium Text Actions";
+    if title.starts_with(PREFIX) {
+        title.to_owned()
+    } else {
+        format!("{PREFIX} · {title}")
+    }
+}
+
+/// Extended window style for secondary Direct2D dialogs: enables native DWM RTL titlebar
+/// mirroring (`X` on left, icon and caption on right) in RTL locales.
+pub(crate) fn dialog_ex_style() -> WINDOW_EX_STYLE {
+    if crate::i18n::is_rtl() {
+        WS_EX_LAYOUTRTL
+    } else {
+        WINDOW_EX_STYLE(0)
+    }
+}
+
+/// Blits an already-mirrored Direct2D DIB buffer into a dialog's `WM_PAINT` `HDC` without
+/// letting GDI double-mirror it when `WS_EX_LAYOUTRTL` is set on the window.
+pub(crate) unsafe fn blit_dialog_buffer(dc: HDC, width: i32, height: i32, src: HDC) {
+    // SAFETY: Caller supplies live destination and source HDCs sized at least width x height.
+    unsafe {
+        let prev = GetLayout(dc);
+        let rtl_dc = prev != GDI_ERROR as u32 && (prev & LAYOUT_RTL.0) != 0;
+        if rtl_dc {
+            let _ = SetLayout(dc, DC_LAYOUT(0));
+        }
+        let _ = BitBlt(dc, 0, 0, width, height, Some(src), 0, 0, SRCCOPY);
+        if rtl_dc {
+            let _ = SetLayout(dc, DC_LAYOUT(prev));
+        }
+    }
+}
+
+/// Extracts client-space mouse coordinates from `lParam` in physical LTR pixels (`0 = left edge`)
+/// even when the window uses `WS_EX_LAYOUTRTL` for native RTL titlebar chrome.
+pub(crate) unsafe fn client_mouse_xy(hwnd: HWND, lp: LPARAM) -> (f32, f32) {
+    let mut px = (lp.0 & 0xFFFF) as i16 as f32;
+    let py = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
+    // SAFETY: Read-only extended style and client rect query on our owned dialog HWND.
+    unsafe {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if (ex & WS_EX_LAYOUTRTL.0) != 0 {
+            let mut rc = RECT::default();
+            if GetClientRect(hwnd, &mut rc).is_ok() {
+                px = (rc.right - rc.left) as f32 - px;
+            }
+        }
+    }
+    (px, py)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dialog_title_helper_normalizes_product_prefix_idempotently() {
+        assert_eq!(
+            format_dialog_title("Vurgu rengi"),
+            "Vellium Text Actions · Vurgu rengi"
+        );
+        assert_eq!(
+            format_dialog_title("Vellium Text Actions · Çeviri"),
+            "Vellium Text Actions · Çeviri"
+        );
+    }
 
     #[test]
     fn single_item_radial_wedge_and_outer_arc_build_full_annulus() {

@@ -2,10 +2,10 @@
 use super::{
     i18n, menu, text,
     ui_common::{
-        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome,
-        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
-        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
-        rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer,
+        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
+        create_round_stroke_style, dialog_ex_style, format_dialog_title, handle_dialog_dpi_changed,
+        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -132,8 +132,9 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
                 bottom: 1080,
             }
         };
+        let ex_style = dialog_ex_style();
         let mut chrome = RECT::default();
-        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
+        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, ex_style, dpi);
         let chrome_w = (chrome.right - chrome.left).max(0);
         let chrome_h = (chrome.bottom - chrome.top).max(0);
         let scale = compute_clamped_dialog_scale(
@@ -149,14 +150,14 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             right: (LOGICAL_W as f32 * scale).round() as i32,
             bottom: (LOGICAL_H as f32 * scale).round() as i32,
         };
-        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi);
+        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, ex_style, dpi);
         let win_w = frame.right - frame.left;
         let win_h = frame.bottom - frame.top;
         let x = (owner_rc.left + ((owner_rc.right - owner_rc.left - win_w) / 2))
             .clamp(work.left, (work.right - win_w).max(work.left));
         let y = (owner_rc.top + ((owner_rc.bottom - owner_rc.top - win_h) / 2))
             .clamp(work.top, (work.bottom - win_h).max(work.top));
-        let title = menu::wide(&i18n::t("picker-title"));
+        let title = menu::wide(&format_dialog_title(&i18n::t("picker-title")));
         STATE.with(|s| {
             let mut st = s.borrow_mut();
             st.owner = owner;
@@ -171,7 +172,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.tracking_mouse = false;
         });
         let Ok(hwnd) = CreateWindowExW(
-            WINDOW_EX_STYLE(0),
+            ex_style,
             class,
             PCWSTR(title.as_ptr()),
             style,
@@ -457,8 +458,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(1)
             }
             WM_MOUSEMOVE => {
-                let px = i32::from((lp.0 & 0xffff) as i16) as f32;
-                let py = i32::from(((lp.0 >> 16) & 0xffff) as i16) as f32;
+                let (px, py) = client_mouse_xy(hwnd, lp);
                 let (changed, need_track) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let need_track = !st.tracking_mouse;
@@ -531,8 +531,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_LBUTTONDOWN => {
-                let px = i32::from((lp.0 & 0xffff) as i16) as f32;
-                let py = i32::from(((lp.0 >> 16) & 0xffff) as i16) as f32;
+                let (px, py) = client_mouse_xy(hwnd, lp);
                 let (hit, had_focus) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let scale = st.scale.max(0.5);
@@ -577,8 +576,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
-                let px = i32::from((lp.0 & 0xffff) as i16) as f32;
-                let py = i32::from(((lp.0 >> 16) & 0xffff) as i16) as f32;
+                let (px, py) = client_mouse_xy(hwnd, lp);
                 let (was_dragging, pressed_hit, activated, hover_changed) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let was_d = st.dragging;
@@ -885,6 +883,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_DPICHANGED => {
+                let ex_style = WINDOW_EX_STYLE(GetWindowLongW(hwnd, GWL_EXSTYLE) as u32);
                 if let Some((_, scale)) = handle_dialog_dpi_changed(
                     hwnd,
                     wp,
@@ -892,7 +891,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     240,
                     WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
-                    WINDOW_EX_STYLE(0),
+                    ex_style,
                 ) {
                     STATE.with(|s| s.borrow_mut().scale = scale);
                     let _ = InvalidateRect(Some(hwnd), None, false);
@@ -1319,17 +1318,7 @@ impl DialogPainter {
                 return false;
             }
             self.recreate_streak = 0;
-            let _ = BitBlt(
-                dc,
-                bounds.left,
-                bounds.top,
-                width,
-                height,
-                Some(self.buffer.dc()),
-                0,
-                0,
-                SRCCOPY,
-            );
+            blit_dialog_buffer(dc, width, height, self.buffer.dc());
             false
         }
     }

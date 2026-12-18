@@ -3,9 +3,10 @@
 use super::{
     i18n, menu,
     ui_common::{
-        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome,
-        compute_clamped_dialog_scale, create_bgra_dc_target, handle_dialog_dpi_changed,
-        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer,
+        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target, dialog_ex_style,
+        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use std::cell::{Cell, RefCell};
@@ -232,8 +233,9 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
                 bottom: 1080,
             }
         };
+        let ex_style = dialog_ex_style();
         let mut chrome = RECT::default();
-        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
+        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, ex_style, dpi);
         let chrome_w = (chrome.right - chrome.left).max(0);
         let chrome_h = (chrome.bottom - chrome.top).max(0);
         let scale = compute_clamped_dialog_scale(
@@ -249,7 +251,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             right: (LOGICAL_W as f32 * scale).round() as i32,
             bottom: (LOGICAL_H as f32 * scale).round() as i32,
         };
-        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi);
+        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, ex_style, dpi);
         let win_w = frame.right - frame.left;
         let win_h = frame.bottom - frame.top;
         let x = (owner_rc.left + ((owner_rc.right - owner_rc.left - win_w) / 2))
@@ -285,9 +287,9 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.last_notified = Some(custom);
         });
 
-        let title = menu::wide(&i18n::t("accent-picker-title"));
+        let title = menu::wide(&format_dialog_title(&i18n::t("accent-picker-title")));
         let Ok(hwnd) = CreateWindowExW(
-            WINDOW_EX_STYLE(0),
+            ex_style,
             class,
             PCWSTR(title.as_ptr()),
             style,
@@ -702,6 +704,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
         match msg {
             WM_DPICHANGED => {
                 let style = WINDOW_STYLE(GetWindowLongW(hwnd, GWL_STYLE) as u32);
+                let ex_style = WINDOW_EX_STYLE(GetWindowLongW(hwnd, GWL_EXSTYLE) as u32);
                 if let Some((_, scale)) = handle_dialog_dpi_changed(
                     hwnd,
                     wparam,
@@ -709,7 +712,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     240,
                     style,
-                    WINDOW_EX_STYLE(0),
+                    ex_style,
                 ) {
                     STATE.with(|s| s.borrow_mut().scale = scale);
                     let _ = InvalidateRect(Some(hwnd), None, false);
@@ -775,8 +778,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                         STATE.with(|s| s.borrow_mut().tracking_mouse = true);
                     }
                 }
-                let px = (lparam.0 & 0xFFFF) as i16 as f32;
-                let py = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
+                let (px, py) = client_mouse_xy(hwnd, lparam);
                 let (scale, drag) = STATE.with(|s| {
                     let st = s.borrow();
                     (st.scale.max(0.5), st.drag)
@@ -820,8 +822,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 LRESULT(0)
             }
             WM_LBUTTONDOWN => {
-                let px = (lparam.0 & 0xFFFF) as i16 as f32;
-                let py = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
+                let (px, py) = client_mouse_xy(hwnd, lparam);
                 let scale = STATE.with(|s| s.borrow().scale.max(0.5));
                 let lx = px / scale;
                 let ly = py / scale;
@@ -876,8 +877,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
-                let px = (lparam.0 & 0xFFFF) as i16 as f32;
-                let py = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
+                let (px, py) = client_mouse_xy(hwnd, lparam);
                 let (scale, drag, pressed) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let d = st.drag;
@@ -1119,6 +1119,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
 
 struct DialogPainter {
     factory: ID2D1Factory,
+    write: IDWriteFactory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     title_fmt: IDWriteTextFormat,
@@ -1215,6 +1216,7 @@ impl DialogPainter {
 
             Ok(Self {
                 factory,
+                write,
                 target,
                 brush,
                 title_fmt,
@@ -1404,17 +1406,19 @@ impl DialogPainter {
             self.brush
                 .SetColor(&if hc { pal.text } else { rgba(48, 48, 60, 1.0) });
             self.target.DrawRectangle(&sv_rc, &self.brush, 1.0, None);
-            let cx = sv_rc.left + sat * (sv_rc.right - sv_rc.left);
-            let cy = sv_rc.top + (1.0 - val) * (sv_rc.bottom - sv_rc.top);
+            let cx = (sv_rc.left + sat * (sv_rc.right - sv_rc.left))
+                .clamp(sv_rc.left + 8.5, sv_rc.right - 8.5);
+            let cy = (sv_rc.top + (1.0 - val) * (sv_rc.bottom - sv_rc.top))
+                .clamp(sv_rc.top + 8.5, sv_rc.bottom - 8.5);
             let ring = D2D1_ELLIPSE {
                 point: Vector2 { X: cx, Y: cy },
-                radiusX: 7.0,
-                radiusY: 7.0,
+                radiusX: 6.5,
+                radiusY: 6.5,
             };
             self.brush.SetColor(&rgba(0, 0, 0, 0.85));
-            self.target.DrawEllipse(&ring, &self.brush, 3.0, None);
+            self.target.DrawEllipse(&ring, &self.brush, 2.8, None);
             self.brush.SetColor(&rgba(255, 255, 255, 1.0));
-            self.target.DrawEllipse(&ring, &self.brush, 1.6, None);
+            self.target.DrawEllipse(&ring, &self.brush, 1.5, None);
 
             // Horizontal Rainbow Hue slider
             let hue_rc = hue_rect();
@@ -1430,21 +1434,22 @@ impl DialogPainter {
             self.brush
                 .SetColor(&if hc { pal.text } else { rgba(48, 48, 60, 1.0) });
             self.target.DrawRectangle(&hue_rc, &self.brush, 1.0, None);
-            let hx = hue_rc.left + (hue / 360.0).clamp(0.0, 1.0) * (hue_rc.right - hue_rc.left);
+            let hx = (hue_rc.left + (hue / 360.0).clamp(0.0, 1.0) * (hue_rc.right - hue_rc.left))
+                .clamp(hue_rc.left + 9.5, hue_rc.right - 9.5);
             let hy = (hue_rc.top + hue_rc.bottom) * 0.5;
             let hue_rgb = hsv_to_rgb(hue, 1.0, 1.0);
             let thumb = D2D1_ELLIPSE {
                 point: Vector2 { X: hx, Y: hy },
-                radiusX: 9.0,
-                radiusY: 9.0,
+                radiusX: 8.0,
+                radiusY: 8.0,
             };
             self.brush
                 .SetColor(&rgba(hue_rgb.0, hue_rgb.1, hue_rgb.2, 1.0));
             self.target.FillEllipse(&thumb, &self.brush);
             self.brush.SetColor(&rgba(0, 0, 0, 0.85));
-            self.target.DrawEllipse(&thumb, &self.brush, 2.8, None);
+            self.target.DrawEllipse(&thumb, &self.brush, 2.6, None);
             self.brush.SetColor(&rgba(255, 255, 255, 1.0));
-            self.target.DrawEllipse(&thumb, &self.brush, 1.5, None);
+            self.target.DrawEllipse(&thumb, &self.brush, 1.4, None);
 
             // HEX input card
             self.fill_round(
@@ -1504,8 +1509,29 @@ impl DialogPainter {
                 input_rc.right - 10.0,
                 input_rc.bottom,
             );
-            if hex_focused && hex_sel && !hex_text.is_empty() {
-                let sel_w = (hex_text.len() as f32 * 8.6).min(text_rc.right - text_rc.left);
+            let hex_w: Vec<u16> = hex_text.encode_utf16().collect();
+            let inner_w = (text_rc.right - text_rc.left).max(1.0);
+            let inner_h = (text_rc.bottom - text_rc.top).max(1.0);
+            let hex_layout = self
+                .write
+                .CreateTextLayout(&hex_w, &self.mono_fmt, inner_w, inner_h)
+                .ok();
+            let measure_x = |utf16_pos: u32| -> f32 {
+                if let Some(layout) = &hex_layout {
+                    let mut px = 0.0_f32;
+                    let mut py = 0.0_f32;
+                    let mut htm = DWRITE_HIT_TEST_METRICS::default();
+                    if layout
+                        .HitTestTextPosition(utf16_pos, false, &mut px, &mut py, &mut htm)
+                        .is_ok()
+                    {
+                        return px.clamp(0.0, inner_w);
+                    }
+                }
+                (utf16_pos as f32 * 8.5).min(inner_w)
+            };
+            if hex_focused && hex_sel && !hex_w.is_empty() {
+                let sel_w = measure_x(hex_w.len() as u32).min(inner_w);
                 let sel_fill = if hc {
                     pal.accent
                 } else {
@@ -1518,7 +1544,7 @@ impl DialogPainter {
                     rect(
                         text_rc.left - 2.0,
                         text_rc.top + 6.0,
-                        text_rc.left + sel_w + 2.0,
+                        (text_rc.left + sel_w + 2.0).min(text_rc.right),
                         text_rc.bottom - 6.0,
                     ),
                     3.0,
@@ -1526,16 +1552,33 @@ impl DialogPainter {
                     rgba(0, 0, 0, 0.0),
                 );
             }
-            let hex_w: Vec<u16> = hex_text.encode_utf16().collect();
-            let hex_ink = if hc && hex_focused && hex_sel && !hex_text.is_empty() {
+            let hex_ink = if hc && hex_focused && hex_sel && !hex_w.is_empty() {
                 pal.accent_text
             } else {
                 pal.text
             };
-            self.draw_wide(&hex_w, &self.mono_fmt, text_rc, hex_ink);
+            if let Some(layout) = &hex_layout {
+                self.brush.SetColor(&hex_ink);
+                self.target.DrawTextLayout(
+                    Vector2 {
+                        X: text_rc.left,
+                        Y: text_rc.top,
+                    },
+                    layout,
+                    &self.brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                );
+            } else {
+                self.draw_wide(&hex_w, &self.mono_fmt, text_rc, hex_ink);
+            }
             if hex_focused && !hex_sel {
-                let caret_x = (text_rc.left + (hex_caret.min(hex_text.len()) as f32) * 8.25)
-                    .min(text_rc.right - 2.0);
+                let utf16_caret = hex_text
+                    .chars()
+                    .take(hex_caret)
+                    .map(char::len_utf16)
+                    .sum::<usize>() as u32;
+                let caret_x =
+                    (text_rc.left + measure_x(utf16_caret) + 1.0).min(text_rc.right - 1.5);
                 self.brush.SetColor(&pal.text);
                 self.target.DrawLine(
                     Vector2 {
@@ -1626,17 +1669,7 @@ impl DialogPainter {
                 return false;
             }
             self.recreate_streak = 0;
-            let _ = BitBlt(
-                dc,
-                0,
-                0,
-                width,
-                height,
-                Some(self.buffer.dc()),
-                0,
-                0,
-                SRCCOPY,
-            );
+            blit_dialog_buffer(dc, width, height, self.buffer.dc());
             false
         }
     }

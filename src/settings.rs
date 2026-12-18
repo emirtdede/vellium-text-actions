@@ -2508,6 +2508,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
         let icon_px = layout.icon_size;
         let icon_scale = icon_px / 20.0;
         let stroke_w = (1.45 * icon_scale).max(1.0);
+        let is_radial = layout.kind == ToolbarLayout::Radial;
         let is_vlist = layout.kind == ToolbarLayout::VerticalList;
         let is_vstack = layout.kind == ToolbarLayout::VerticalStack;
         for (index, (action, cell)) in actions.into_iter().zip(layout.cells).enumerate() {
@@ -2536,6 +2537,8 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 };
                 let icon_y = if mode == 1 || (is_vlist && mode == 0) {
                     (top + bottom - icon_px) * 0.5
+                } else if is_radial {
+                    top + 0.5 * scale
                 } else {
                     top + 1.0 * scale
                 };
@@ -2564,7 +2567,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                     }
                 } else {
                     let text_top = if mode == 0 {
-                        top + icon_px + (if is_vstack { 1.0 } else { 1.5 }) * scale
+                        top + icon_px + (if is_vstack || is_radial { 1.0 } else { 1.5 }) * scale
                     } else {
                         top
                     };
@@ -2650,9 +2653,9 @@ fn preview_layout(
             }
         };
         let cell_h = match mode {
-            0 => (icon_size + (if compact { 11.5 } else { 13.5 }) * scale).min(band - 6.0 * scale),
-            1 => (icon_size + 4.0 * scale).min(band - 6.0 * scale),
-            _ => (if compact { 13.5 } else { 15.5 } * scale).min(band - 6.0 * scale),
+            0 => (icon_size + (if compact { 15.0 } else { 16.5 }) * scale).min(band - 4.0 * scale),
+            1 => (icon_size + 4.0 * scale).min(band - 4.0 * scale),
+            _ => (if compact { 16.0 } else { 18.0 } * scale).min(band - 4.0 * scale),
         };
         let hw = cell_w * 0.5;
         let hh = cell_h * 0.5;
@@ -3483,7 +3486,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                         text_color,
                         pen_w,
                     );
-                    let mut text_lead = 8.0 * scale;
+                    let mut text_lead = 10.0 * scale;
                     if is_accent_picker {
                         let dot_r = 6.0 * scale;
                         let dot_cx = if rtl {
@@ -4555,6 +4558,53 @@ mod tests {
                                 assert!(
                                     text_h >= min_text_h,
                                     "horizontal preview text height {text_h} < {min_text_h} for count={count} size={size_preset} scale={scale}"
+                                );
+                            } else if mode == 1 {
+                                assert!(cell_h >= layout.icon_size);
+                            } else {
+                                assert!(cell_h >= min_text_h);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn radial_preview_keeps_tall_script_descenders_unclipped_across_all_sizes() {
+        for scale in [1.0_f32, 1.25, 1.5, 2.0] {
+            let area = RECT {
+                left: 0,
+                top: 0,
+                right: (616.0 * scale).round() as i32,
+                bottom: (188.0 * scale).round() as i32,
+            };
+            for count in 2..=8 {
+                for size_preset in 0..=4 {
+                    for mode in 0..=2 {
+                        let layout = preview_layout(
+                            area,
+                            count,
+                            size_preset,
+                            mode,
+                            ToolbarLayout::Radial,
+                            true,
+                            scale,
+                        );
+                        assert_eq!(layout.kind, ToolbarLayout::Radial);
+                        let min_text_h = if mode == 0 {
+                            13.0 * scale
+                        } else {
+                            14.5 * scale
+                        };
+                        for cell in &layout.cells {
+                            let cell_h = (cell.bottom - cell.top) as f32;
+                            if mode == 0 {
+                                let text_h = cell_h - (layout.icon_size + 1.0 * scale);
+                                assert!(
+                                    text_h >= min_text_h,
+                                    "radial preview text height {text_h} < {min_text_h} for count={count} size={size_preset} scale={scale}"
                                 );
                             } else if mode == 1 {
                                 assert!(cell_h >= layout.icon_size);
