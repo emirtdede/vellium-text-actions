@@ -21,7 +21,7 @@ use std::{
     path::Path,
     sync::{
         Mutex, OnceLock,
-        atomic::{AtomicU32, AtomicU64, Ordering, compiler_fence},
+        atomic::{AtomicU64, Ordering, compiler_fence},
     },
     time::{Duration, Instant},
 };
@@ -31,7 +31,10 @@ use windows::{
         System::{
             DataExchange::*,
             Memory::{GlobalLock, GlobalSize, GlobalUnlock},
-            ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
+            ProcessStatus::{
+                K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+                PROCESS_MEMORY_COUNTERS_EX2,
+            },
             Registry::*,
             SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
             Threading::{
@@ -46,6 +49,8 @@ use windows::{
 
 const SETTINGS_KEY: PCWSTR = w!(r"Software\Vellium\Vellium Text Actions");
 const CONFIG_VALUE: PCWSTR = w!("ClipboardHistoryConfig");
+const CUSTOM_TTL_VALUE: PCWSTR = w!("ClipboardCustomTtlSecs");
+const CUSTOM_LIMIT_VALUE: PCWSTR = w!("ClipboardCustomLimit");
 
 pub(super) const MAX_ITEM_UTF16_UNITS: usize = 4096;
 pub(super) const MAX_ITEM_BYTES: usize = MAX_ITEM_UTF16_UNITS * size_of::<u16>();
@@ -59,7 +64,14 @@ pub(super) const TTL_OPTIONS_SECS: [Option<u64>; 7] = [
     Some(10800),
     None,
 ];
-pub(super) const MAX_CEILING_BYTES: usize = LIMIT_OPTIONS[4] * MAX_ITEM_BYTES;
+pub(super) const CUSTOM_TTL_INDEX: u8 = 7;
+pub(super) const CUSTOM_LIMIT_INDEX: u8 = 7;
+pub(super) const MIN_CUSTOM_TTL_SECS: u64 = 10;
+pub(super) const MAX_CUSTOM_TTL_SECS: u64 = 86_400;
+pub(super) const DEFAULT_CUSTOM_TTL_SECS: u64 = 600;
+pub(super) const MIN_CUSTOM_LIMIT: usize = 1;
+pub(super) const MAX_CUSTOM_LIMIT: usize = 100;
+pub(super) const DEFAULT_CUSTOM_LIMIT: usize = 20;
 pub(super) const CLEAR_PANEL_ID: usize = 0x7FFF_FFFF;
 
 pub(super) const TYPE_PLAIN_TEXT: u8 = 1 << 0;
@@ -115,18 +127,80 @@ impl ContentKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BudgetLevel {
+pub(super) enum TtlUnit {
+    Seconds = 0,
+    Minutes = 1,
+    Hours = 2,
+}
+
+impl TtlUnit {
+    pub(super) const ALL: [Self; 3] = [Self::Seconds, Self::Minutes, Self::Hours];
+
+    pub(super) const fn from_bits(bits: u32) -> Self {
+        match bits & 0x3 {
+            0 => Self::Seconds,
+            2 => Self::Hours,
+            _ => Self::Minutes,
+        }
+    }
+
+    pub(super) const fn multiplier_secs(self) -> u64 {
+        match self {
+            Self::Seconds => 1,
+            Self::Minutes => 60,
+            Self::Hours => 3600,
+        }
+    }
+
+    pub(super) const fn min_value(self) -> u64 {
+        match self {
+            Self::Seconds => MIN_CUSTOM_TTL_SECS,
+            Self::Minutes | Self::Hours => 1,
+        }
+    }
+
+    pub(super) const fn max_value(self) -> u64 {
+        MAX_CUSTOM_TTL_SECS / self.multiplier_secs()
+    }
+
+    pub(super) fn display_value(self, secs: u64) -> u64 {
+        let clamped = secs.clamp(MIN_CUSTOM_TTL_SECS, MAX_CUSTOM_TTL_SECS);
+        let mul = self.multiplier_secs();
+        ((clamped + mul / 2) / mul).clamp(self.min_value(), self.max_value())
+    }
+
+    pub(super) fn to_clamped_secs(self, value: u64) -> u64 {
+        value
+            .saturating_mul(self.multiplier_secs())
+            .clamp(MIN_CUSTOM_TTL_SECS, MAX_CUSTOM_TTL_SECS)
+    }
+
+    pub(super) fn label(self) -> String {
+        match self {
+            Self::Seconds => i18n::t("clipboard-unit-sec"),
+            Self::Minutes => i18n::t("clipboard-unit-min"),
+            Self::Hours => i18n::t("clipboard-unit-hour"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum OccupancyLevel {
     Off,
+    Empty,
     Low,
     Moderate,
     High,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct MemoryBudget {
+pub(super) struct OccupancyMeter {
+    pub live_count: usize,
+    pub max_items: usize,
+    pub live_bytes: usize,
     pub ceiling_bytes: usize,
     pub percent: u8,
-    pub level: BudgetLevel,
+    pub level: OccupancyLevel,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -137,6 +211,9 @@ pub(super) struct ClipboardHistoryConfig {
     pub type_mask: u8,
     pub skip_sensitive: bool,
     pub clear_on_lock: bool,
+    pub custom_ttl_secs: u64,
+    pub custom_ttl_unit: TtlUnit,
+    pub custom_limit: usize,
 }
 
 impl Default for ClipboardHistoryConfig {
@@ -148,48 +225,128 @@ impl Default for ClipboardHistoryConfig {
             type_mask: ALL_CONTENT_TYPES,
             skip_sensitive: true,
             clear_on_lock: true,
+            custom_ttl_secs: DEFAULT_CUSTOM_TTL_SECS,
+            custom_ttl_unit: TtlUnit::Minutes,
+            custom_limit: DEFAULT_CUSTOM_LIMIT,
         }
     }
 }
 
 impl ClipboardHistoryConfig {
-    pub(super) fn pack(self) -> u32 {
-        let ttl = (usize::from(self.ttl_index).min(TTL_OPTIONS_SECS.len() - 1) as u32) & 0x7;
-        let lim = (usize::from(self.limit_index).min(LIMIT_OPTIONS.len() - 1) as u32) & 0x7;
+    pub(super) fn is_custom_ttl(self) -> bool {
+        self.ttl_index == CUSTOM_TTL_INDEX
+    }
+
+    pub(super) fn is_custom_limit(self) -> bool {
+        self.limit_index == CUSTOM_LIMIT_INDEX
+    }
+
+    pub(super) fn pack_flags(self) -> u32 {
+        let ttl = if self.is_custom_ttl() {
+            u32::from(CUSTOM_TTL_INDEX)
+        } else {
+            (usize::from(self.ttl_index).min(TTL_OPTIONS_SECS.len() - 1) as u32) & 0x7
+        };
+        let lim = if self.is_custom_limit() {
+            u32::from(CUSTOM_LIMIT_INDEX)
+        } else {
+            (usize::from(self.limit_index).min(LIMIT_OPTIONS.len() - 1) as u32) & 0x7
+        };
         let types = u32::from(self.type_mask & ALL_CONTENT_TYPES);
+        let unit = (self.custom_ttl_unit as u32) & 0x3;
         u32::from(self.enabled)
             | (ttl << 1)
             | (lim << 4)
             | (types << 7)
             | (u32::from(self.skip_sensitive) << 12)
             | (u32::from(self.clear_on_lock) << 13)
+            | (unit << 14)
+            | (1_u32 << 16) // unit-field-valid marker for legacy configs
             | (1_u32 << 31) // version marker distinguishing saved config from legacy/zero
     }
 
-    pub(super) fn unpack(raw: u32) -> Self {
-        if (raw & (1_u32 << 31)) == 0 {
+    pub(super) fn unpack_parts(
+        flags: u32,
+        custom_ttl_secs: Option<u32>,
+        custom_limit: Option<u32>,
+    ) -> Self {
+        if (flags & (1_u32 << 31)) == 0 {
             return Self::default();
         }
-        let ttl_idx = ((raw >> 1) & 0x7) as usize;
-        let lim_idx = ((raw >> 4) & 0x7) as usize;
-        let types = ((raw >> 7) & 0x1F) as u8;
+        let raw_ttl = ((flags >> 1) & 0x7) as u8;
+        let ttl_index = if raw_ttl == CUSTOM_TTL_INDEX {
+            CUSTOM_TTL_INDEX
+        } else {
+            raw_ttl.min((TTL_OPTIONS_SECS.len() - 1) as u8)
+        };
+        let raw_lim = ((flags >> 4) & 0x7) as u8;
+        let limit_index = if raw_lim == CUSTOM_LIMIT_INDEX {
+            CUSTOM_LIMIT_INDEX
+        } else {
+            raw_lim.min((LIMIT_OPTIONS.len() - 1) as u8)
+        };
+        let types = ((flags >> 7) & 0x1F) as u8;
+        let custom_ttl_unit = if (flags & (1_u32 << 16)) != 0 {
+            TtlUnit::from_bits(flags >> 14)
+        } else {
+            TtlUnit::Minutes
+        };
+        let ttl_secs = custom_ttl_secs
+            .map(u64::from)
+            .unwrap_or(DEFAULT_CUSTOM_TTL_SECS)
+            .clamp(MIN_CUSTOM_TTL_SECS, MAX_CUSTOM_TTL_SECS);
+        let limit = custom_limit
+            .map(|v| v as usize)
+            .unwrap_or(DEFAULT_CUSTOM_LIMIT)
+            .clamp(MIN_CUSTOM_LIMIT, MAX_CUSTOM_LIMIT);
         Self {
-            enabled: (raw & 1) != 0,
-            ttl_index: ttl_idx.min(TTL_OPTIONS_SECS.len() - 1) as u8,
-            limit_index: lim_idx.min(LIMIT_OPTIONS.len() - 1) as u8,
+            enabled: (flags & 1) != 0,
+            ttl_index,
+            limit_index,
             type_mask: types & ALL_CONTENT_TYPES,
-            skip_sensitive: ((raw >> 12) & 1) != 0,
-            clear_on_lock: ((raw >> 13) & 1) != 0,
+            skip_sensitive: ((flags >> 12) & 1) != 0,
+            clear_on_lock: ((flags >> 13) & 1) != 0,
+            custom_ttl_secs: ttl_secs,
+            custom_ttl_unit,
+            custom_limit: limit,
         }
+    }
+
+    fn pack_atomic(self) -> u64 {
+        let flags = u64::from(self.pack_flags());
+        let ttl_secs = self
+            .custom_ttl_secs
+            .clamp(MIN_CUSTOM_TTL_SECS, MAX_CUSTOM_TTL_SECS)
+            & 0x1_FFFF;
+        let limit = (self.custom_limit.clamp(MIN_CUSTOM_LIMIT, MAX_CUSTOM_LIMIT) as u64) & 0x7F;
+        flags | (ttl_secs << 32) | (limit << 49)
+    }
+
+    fn unpack_atomic(raw: u64) -> Self {
+        let flags = raw as u32;
+        let ttl_secs = ((raw >> 32) & 0x1_FFFF) as u32;
+        let limit = ((raw >> 49) & 0x7F) as u32;
+        Self::unpack_parts(flags, Some(ttl_secs), Some(limit))
     }
 
     pub(super) fn max_items(self) -> usize {
-        LIMIT_OPTIONS[usize::from(self.limit_index).min(LIMIT_OPTIONS.len() - 1)]
+        if self.is_custom_limit() {
+            self.custom_limit.clamp(MIN_CUSTOM_LIMIT, MAX_CUSTOM_LIMIT)
+        } else {
+            LIMIT_OPTIONS[usize::from(self.limit_index).min(LIMIT_OPTIONS.len() - 1)]
+        }
     }
 
     pub(super) fn ttl_duration(self) -> Option<Duration> {
-        TTL_OPTIONS_SECS[usize::from(self.ttl_index).min(TTL_OPTIONS_SECS.len() - 1)]
-            .map(Duration::from_secs)
+        if self.is_custom_ttl() {
+            Some(Duration::from_secs(
+                self.custom_ttl_secs
+                    .clamp(MIN_CUSTOM_TTL_SECS, MAX_CUSTOM_TTL_SECS),
+            ))
+        } else {
+            TTL_OPTIONS_SECS[usize::from(self.ttl_index).min(TTL_OPTIONS_SECS.len() - 1)]
+                .map(Duration::from_secs)
+        }
     }
 
     pub(super) fn allows_kind(self, kind: ContentKind) -> bool {
@@ -205,24 +362,35 @@ impl ClipboardHistoryConfig {
             && self.clear_on_lock == def.clear_on_lock
     }
 
-    pub(super) fn memory_budget(self) -> MemoryBudget {
+    pub(super) fn occupancy(self, live_count: usize, live_bytes: usize) -> OccupancyMeter {
+        let max_items = self.max_items();
         if !self.enabled {
-            return MemoryBudget {
+            return OccupancyMeter {
+                live_count: 0,
+                max_items,
+                live_bytes: 0,
                 ceiling_bytes: 0,
                 percent: 0,
-                level: BudgetLevel::Off,
+                level: OccupancyLevel::Off,
             };
         }
-        let ceiling_bytes = self.max_items() * MAX_ITEM_BYTES;
-        let percent = ((ceiling_bytes * 100) / MAX_CEILING_BYTES).clamp(1, 100) as u8;
-        let level = if percent <= 45 {
-            BudgetLevel::Low
-        } else if percent <= 75 {
-            BudgetLevel::Moderate
+        let ceiling_bytes = max_items * MAX_ITEM_BYTES;
+        let clamped = live_count.min(max_items);
+        let percent = if clamped == 0 {
+            0
         } else {
-            BudgetLevel::High
+            ((clamped * 100 + max_items / 2) / max_items).clamp(1, 100) as u8
         };
-        MemoryBudget {
+        let level = match percent {
+            0 => OccupancyLevel::Empty,
+            1..=59 => OccupancyLevel::Low,
+            60..=84 => OccupancyLevel::Moderate,
+            _ => OccupancyLevel::High,
+        };
+        OccupancyMeter {
+            live_count,
+            max_items,
+            live_bytes,
             ceiling_bytes,
             percent,
             level,
@@ -403,7 +571,7 @@ impl Store {
     }
 }
 
-static CONFIG_PACKED: AtomicU32 = AtomicU32::new(0);
+static CONFIG_PACKED: AtomicU64 = AtomicU64::new(0);
 static STORE: Mutex<Store> = Mutex::new(Store::new());
 static IGNORED_INTERNAL_SEQ: AtomicU64 = AtomicU64::new(0);
 const IGNORED_SEQ_VALID: u64 = 1_u64 << 32;
@@ -427,7 +595,7 @@ fn cached_fmt(slot: &OnceLock<u32>, name: PCWSTR) -> u32 {
     id
 }
 
-pub(super) fn load_config() {
+fn read_reg_dword(value_name: PCWSTR) -> Option<u32> {
     let mut value = 0_u32;
     let mut bytes = size_of::<u32>() as u32;
     // SAFETY: Read-only HKCU DWORD query for this application's clipboard history preferences.
@@ -435,19 +603,41 @@ pub(super) fn load_config() {
         RegGetValueW(
             HKEY_CURRENT_USER,
             SETTINGS_KEY,
-            CONFIG_VALUE,
+            value_name,
             RRF_RT_REG_DWORD,
             None,
             Some((&mut value as *mut u32).cast()),
             Some(&mut bytes),
         )
     };
-    let cfg = if status == ERROR_SUCCESS && bytes == size_of::<u32>() as u32 {
-        ClipboardHistoryConfig::unpack(value)
-    } else {
-        ClipboardHistoryConfig::default()
+    (status == ERROR_SUCCESS && bytes == size_of::<u32>() as u32).then_some(value)
+}
+
+fn write_reg_dword(value_name: PCWSTR, value: u32) -> bool {
+    // SAFETY: Writes only this application's preference DWORD under HKCU (never clipboard text).
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            value_name,
+            REG_DWORD.0,
+            Some((&value as *const u32).cast()),
+            size_of::<u32>() as u32,
+        )
     };
-    CONFIG_PACKED.store(cfg.pack(), Ordering::Relaxed);
+    status == ERROR_SUCCESS
+}
+
+pub(super) fn load_config() {
+    let cfg = match read_reg_dword(CONFIG_VALUE) {
+        Some(flags) => ClipboardHistoryConfig::unpack_parts(
+            flags,
+            read_reg_dword(CUSTOM_TTL_VALUE),
+            read_reg_dword(CUSTOM_LIMIT_VALUE),
+        ),
+        None => ClipboardHistoryConfig::default(),
+    };
+    CONFIG_PACKED.store(cfg.pack_atomic(), Ordering::Relaxed);
 }
 
 pub(super) fn config() -> ClipboardHistoryConfig {
@@ -455,7 +645,7 @@ pub(super) fn config() -> ClipboardHistoryConfig {
     if raw == 0 {
         ClipboardHistoryConfig::default()
     } else {
-        ClipboardHistoryConfig::unpack(raw)
+        ClipboardHistoryConfig::unpack_atomic(raw)
     }
 }
 
@@ -464,29 +654,28 @@ pub(super) fn is_enabled() -> bool {
 }
 
 pub(super) fn save_config(next: ClipboardHistoryConfig) -> bool {
-    let packed = next.pack();
-    // SAFETY: Writes only this application's preference DWORD under HKCU (never clipboard text).
-    let status = unsafe {
-        RegSetKeyValueW(
-            HKEY_CURRENT_USER,
-            SETTINGS_KEY,
-            CONFIG_VALUE,
-            REG_DWORD.0,
-            Some((&packed as *const u32).cast()),
-            size_of::<u32>() as u32,
-        )
+    let normalized = ClipboardHistoryConfig {
+        custom_ttl_secs: next
+            .custom_ttl_secs
+            .clamp(MIN_CUSTOM_TTL_SECS, MAX_CUSTOM_TTL_SECS),
+        custom_limit: next.custom_limit.clamp(MIN_CUSTOM_LIMIT, MAX_CUSTOM_LIMIT),
+        ..next
     };
-    if status != ERROR_SUCCESS {
+    let flags = normalized.pack_flags();
+    if !write_reg_dword(CONFIG_VALUE, flags)
+        || !write_reg_dword(CUSTOM_TTL_VALUE, normalized.custom_ttl_secs as u32)
+        || !write_reg_dword(CUSTOM_LIMIT_VALUE, normalized.custom_limit as u32)
+    {
         return false;
     }
-    CONFIG_PACKED.store(packed, Ordering::Relaxed);
+    CONFIG_PACKED.store(normalized.pack_atomic(), Ordering::Relaxed);
     if let Ok(mut store) = STORE.lock() {
-        if !next.enabled {
+        if !normalized.enabled {
             store.clear();
         } else {
-            store.sweep_expired(next.ttl_duration(), Instant::now());
-            store.enforce_type_mask(next);
-            store.enforce_limit(next.max_items());
+            store.sweep_expired(normalized.ttl_duration(), Instant::now());
+            store.enforce_type_mask(normalized);
+            store.enforce_limit(normalized.max_items());
         }
     }
     true
@@ -554,16 +743,23 @@ pub(super) fn live_stats() -> (usize, usize) {
     (count, bytes)
 }
 
+pub(super) fn live_occupancy() -> OccupancyMeter {
+    let cfg = config();
+    let (live_count, live_bytes) = live_stats();
+    cfg.occupancy(live_count, live_bytes)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct SystemMemoryTelemetry {
-    pub(super) process_working_set_bytes: u64,
+    pub(super) process_private_bytes: u64,
     pub(super) phys_avail_bytes: u64,
     pub(super) phys_total_bytes: u64,
 }
 
 /// Queries live Windows hardware physical RAM (`GlobalMemoryStatusEx`) and this process's
-/// actual Working Set footprint (`K32GetProcessMemoryInfo`). Returns `None` if the OS call fails
-/// instead of fabricating synthetic values.
+/// Task Manager-aligned Private Working Set (`PROCESS_MEMORY_COUNTERS_EX2.PrivateWorkingSetSize`,
+/// falling back to `PROCESS_MEMORY_COUNTERS_EX.PrivateUsage` on older Windows builds).
+/// Returns `None` if the OS call fails instead of fabricating synthetic values.
 pub(super) fn query_system_memory() -> Option<SystemMemoryTelemetry> {
     // SAFETY: Standard read-only Win32 memory telemetry queries for the current process and host.
     unsafe {
@@ -574,23 +770,48 @@ pub(super) fn query_system_memory() -> Option<SystemMemoryTelemetry> {
         if GlobalMemoryStatusEx(&mut status).is_err() || status.ullTotalPhys == 0 {
             return None;
         }
-        let mut pmc = PROCESS_MEMORY_COUNTERS {
-            cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+        let proc_handle = GetCurrentProcess();
+        let mut pmc2 = PROCESS_MEMORY_COUNTERS_EX2 {
+            cb: size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32,
             ..Default::default()
         };
         let proc_bytes = if K32GetProcessMemoryInfo(
-            GetCurrentProcess(),
-            &mut pmc,
-            size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+            proc_handle,
+            (&mut pmc2 as *mut PROCESS_MEMORY_COUNTERS_EX2).cast::<PROCESS_MEMORY_COUNTERS>(),
+            size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32,
         )
         .as_bool()
         {
-            pmc.WorkingSetSize as u64
+            if pmc2.PrivateWorkingSetSize > 0 {
+                pmc2.PrivateWorkingSetSize as u64
+            } else if pmc2.PrivateUsage > 0 {
+                pmc2.PrivateUsage as u64
+            } else {
+                pmc2.WorkingSetSize as u64
+            }
         } else {
-            0
+            let mut pmc_ex = PROCESS_MEMORY_COUNTERS_EX {
+                cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
+                ..Default::default()
+            };
+            if K32GetProcessMemoryInfo(
+                proc_handle,
+                (&mut pmc_ex as *mut PROCESS_MEMORY_COUNTERS_EX).cast::<PROCESS_MEMORY_COUNTERS>(),
+                size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
+            )
+            .as_bool()
+            {
+                if pmc_ex.PrivateUsage > 0 {
+                    pmc_ex.PrivateUsage as u64
+                } else {
+                    pmc_ex.WorkingSetSize as u64
+                }
+            } else {
+                0
+            }
         };
         Some(SystemMemoryTelemetry {
-            process_working_set_bytes: proc_bytes,
+            process_private_bytes: proc_bytes,
             phys_avail_bytes: status.ullAvailPhys.min(status.ullTotalPhys),
             phys_total_bytes: status.ullTotalPhys,
         })
@@ -1366,44 +1587,70 @@ mod tests {
         assert_eq!(def.type_mask, ALL_CONTENT_TYPES);
         assert!(def.skip_sensitive);
         assert!(def.clear_on_lock);
-        assert_eq!(ClipboardHistoryConfig::unpack(0), def);
-        assert_eq!(ClipboardHistoryConfig::unpack(def.pack()), def);
+        assert_eq!(ClipboardHistoryConfig::unpack_parts(0, None, None), def);
+        assert_eq!(
+            ClipboardHistoryConfig::unpack_atomic(def.pack_atomic()),
+            def
+        );
 
         let custom = ClipboardHistoryConfig {
             enabled: true,
-            ttl_index: 6,   // session
-            limit_index: 4, // 25 items
+            ttl_index: CUSTOM_TTL_INDEX,
+            limit_index: CUSTOM_LIMIT_INDEX,
             type_mask: TYPE_URL | TYPE_CODE_SLUG,
             skip_sensitive: false,
             clear_on_lock: false,
+            custom_ttl_secs: 420,
+            custom_ttl_unit: TtlUnit::Minutes,
+            custom_limit: 40,
         };
-        assert_eq!(ClipboardHistoryConfig::unpack(custom.pack()), custom);
-        assert_eq!(custom.max_items(), 25);
-        assert_eq!(custom.ttl_duration(), None);
+        assert_eq!(
+            ClipboardHistoryConfig::unpack_atomic(custom.pack_atomic()),
+            custom
+        );
+        assert_eq!(
+            ClipboardHistoryConfig::unpack_parts(custom.pack_flags(), Some(420), Some(40)),
+            custom
+        );
+        assert_eq!(custom.max_items(), 40);
+        assert_eq!(custom.ttl_duration(), Some(Duration::from_secs(420)));
+        assert!(!custom.is_default_settings());
+        assert_eq!(TtlUnit::Seconds.to_clamped_secs(2), MIN_CUSTOM_TTL_SECS);
+        assert_eq!(TtlUnit::Hours.to_clamped_secs(99), MAX_CUSTOM_TTL_SECS);
     }
 
     #[test]
-    fn memory_budget_scales_honestly_across_green_amber_and_red_zones() {
+    fn occupancy_meter_reports_real_slot_usage_without_fake_empty_alarms() {
         let mut cfg = ClipboardHistoryConfig::default();
-        assert_eq!(cfg.memory_budget().level, BudgetLevel::Off);
-        assert_eq!(cfg.memory_budget().percent, 0);
+        assert_eq!(cfg.occupancy(0, 0).level, OccupancyLevel::Off);
+        assert_eq!(cfg.occupancy(0, 0).percent, 0);
 
         cfg.enabled = true;
-        cfg.limit_index = 1; // 5 items = 40 KB = 20%
-        let b5 = cfg.memory_budget();
-        assert_eq!(b5.ceiling_bytes, 5 * MAX_ITEM_BYTES);
-        assert_eq!(b5.percent, 20);
-        assert_eq!(b5.level, BudgetLevel::Low);
+        cfg.limit_index = 2; // 10 items = 80 KB cap
+        let empty = cfg.occupancy(0, 0);
+        assert_eq!(empty.ceiling_bytes, 10 * MAX_ITEM_BYTES);
+        assert_eq!(empty.percent, 0);
+        assert_eq!(empty.level, OccupancyLevel::Empty);
 
-        cfg.limit_index = 3; // 15 items = 120 KB = 60%
-        let b15 = cfg.memory_budget();
-        assert_eq!(b15.percent, 60);
-        assert_eq!(b15.level, BudgetLevel::Moderate);
+        let low = cfg.occupancy(3, 1200);
+        assert_eq!(low.percent, 30);
+        assert_eq!(low.level, OccupancyLevel::Low);
 
-        cfg.limit_index = 4; // 25 items = 200 KB = 100%
-        let b25 = cfg.memory_budget();
-        assert_eq!(b25.percent, 100);
-        assert_eq!(b25.level, BudgetLevel::High);
+        let mid = cfg.occupancy(7, 4800);
+        assert_eq!(mid.percent, 70);
+        assert_eq!(mid.level, OccupancyLevel::Moderate);
+
+        let full = cfg.occupancy(10, 9600);
+        assert_eq!(full.percent, 100);
+        assert_eq!(full.level, OccupancyLevel::High);
+
+        // Custom limit 40 items -> 320 KB ceiling
+        cfg.limit_index = CUSTOM_LIMIT_INDEX;
+        cfg.custom_limit = 40;
+        let custom = cfg.occupancy(20, 12_000);
+        assert_eq!(custom.ceiling_bytes, 40 * MAX_ITEM_BYTES);
+        assert_eq!(custom.percent, 50);
+        assert_eq!(custom.level, OccupancyLevel::Low);
     }
 
     #[test]
@@ -1533,9 +1780,7 @@ mod tests {
             enabled: true,
             ttl_index: 0,   // 30s
             limit_index: 0, // 3 items
-            type_mask: ALL_CONTENT_TYPES,
-            skip_sensitive: true,
-            clear_on_lock: true,
+            ..ClipboardHistoryConfig::default()
         };
         let t0 = Instant::now();
         let u = |s: &str| -> Vec<u16> { s.encode_utf16().collect() };
@@ -1579,9 +1824,7 @@ mod tests {
             enabled: true,
             ttl_index: 6,   // session
             limit_index: 2, // 10 items
-            type_mask: ALL_CONTENT_TYPES,
-            skip_sensitive: true,
-            clear_on_lock: true,
+            ..ClipboardHistoryConfig::default()
         };
         let t0 = Instant::now();
         let u = |s: &str| -> Vec<u16> { s.encode_utf16().collect() };
@@ -1606,7 +1849,7 @@ mod tests {
         let mem = query_system_memory().expect("Windows GlobalMemoryStatusEx must succeed");
         assert!(mem.phys_total_bytes >= 256 * 1024 * 1024);
         assert!(mem.phys_avail_bytes <= mem.phys_total_bytes);
-        assert!(mem.process_working_set_bytes > 0);
+        assert!(mem.process_private_bytes > 0);
         assert!(format_bytes_u64(16 * 1024 * 1024 * 1024).ends_with(" GB"));
     }
 }

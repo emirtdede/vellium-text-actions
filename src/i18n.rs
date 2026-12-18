@@ -1787,7 +1787,10 @@ mod tests {
                     | ("de" | "nl", "installer-err-details-prefix")
                     | ("fr" | "fr-CA" | "sv" | "da", "clipboard-ttl-session")
                     | ("de" | "nl" | "da" | "pt-BR", "clipboard-type-url")
-                    | ("fr" | "fr-CA" | "fi", "clipboard-age-sec")
+                    | (
+                        "fr" | "fr-CA" | "fi",
+                        "clipboard-age-sec" | "clipboard-unit-sec"
+                    )
                     | (
                         "fr" | "fr-CA"
                             | "es"
@@ -1818,7 +1821,7 @@ mod tests {
                             | "af"
                             | "sm"
                             | "fj",
-                        "clipboard-age-min",
+                        "clipboard-age-min" | "clipboard-unit-min",
                     )
             )
         };
