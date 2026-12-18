@@ -541,8 +541,12 @@ try {
             } elseif ($val -is [byte[]]) {
                 Set-ItemProperty -Path $regPath -Name $n -Value $val -Type Binary
             } else {
-                $u32 = [uint32]$val
-                $signed = [BitConverter]::ToInt32([BitConverter]::GetBytes($u32), 0)
+                $signed = if ($val -is [int32]) {
+                    $val
+                } else {
+                    $u32 = [uint32]$val
+                    [BitConverter]::ToInt32([BitConverter]::GetBytes($u32), 0)
+                }
                 Set-ItemProperty -Path $regPath -Name $n -Value $signed -Type DWord
             }
         } else {

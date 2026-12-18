@@ -6,11 +6,22 @@ param(
     [string] $Version = "1.0.0.0",
     [string] $Destination = "dist",
     [string] $PfxPath = "",
-    [string] $PfxPassword = ""
+    [string] $PfxPassword = "",
+    [string] $TimestampUrl = ""
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') {
+    throw "Invalid MSIX version '$Version'. Expected four-part numeric version (e.g. 1.0.0.0)."
+}
+$cargoToml = Get-Content -LiteralPath (Join-Path $repoRoot "Cargo.toml") -Raw
+if ($cargoToml -match '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') {
+    $expectedPrefix = "$($Matches[1])."
+    if (-not $Version.StartsWith($expectedPrefix)) {
+        throw "MSIX version '$Version' does not match Cargo.toml package version '$($Matches[1])'."
+    }
+}
 $binInput = if ($PSBoundParameters.ContainsKey("Binary")) {
     $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Binary)
 } else {
@@ -143,8 +154,10 @@ if (-not [string]::IsNullOrWhiteSpace($PfxPath)) {
     $signTool = Find-WindowsSdkTool "signtool.exe"
     if (-not $signTool) { throw "signtool.exe not found for local signing." }
     # Do not pass /a alongside /f so local self-signed WACK test certificates sign cleanly.
+    $effectivePassword = if ($PfxPassword) { $PfxPassword } elseif ($env:MSIX_PFX_PASSWORD) { $env:MSIX_PFX_PASSWORD } else { "" }
     $signArgs = @("sign", "/fd", "SHA256", "/f", $resolvedPfx)
-    if ($PfxPassword) { $signArgs += @("/p", $PfxPassword) }
+    if ($effectivePassword) { $signArgs += @("/p", $effectivePassword) }
+    if ($TimestampUrl) { $signArgs += @("/tr", $TimestampUrl, "/td", "SHA256") }
     $signArgs += $msixPath
     & $signTool.FullName @signArgs
     if ($LASTEXITCODE -ne 0) { throw "signtool failed." }

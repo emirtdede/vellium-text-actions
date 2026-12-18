@@ -2,9 +2,9 @@
 //! PerMonitorV2 DPI awareness, and `longPathAware`) without external crates.
 use std::{env, fs, path::PathBuf};
 
-const APP_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+const APP_MANIFEST_TEMPLATE: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.0.0.0" processorArchitecture="*" name="Vellium.TextActions" type="win32"/>
+  <assemblyIdentity version="__VERSION__" processorArchitecture="*" name="Vellium.TextActions" type="win32"/>
   <description>Vellium Text Actions</description>
   <dependency>
     <dependentAssembly>
@@ -36,13 +36,20 @@ const APP_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="y
 fn main() {
     println!("cargo:rerun-if-changed=assets/app.ico");
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=CARGO_PKG_VERSION");
 
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
 
+    let major = env::var("CARGO_PKG_VERSION_MAJOR").expect("CARGO_PKG_VERSION_MAJOR set");
+    let minor = env::var("CARGO_PKG_VERSION_MINOR").expect("CARGO_PKG_VERSION_MINOR set");
+    let patch = env::var("CARGO_PKG_VERSION_PATCH").expect("CARGO_PKG_VERSION_PATCH set");
+    let manifest_version = format!("{major}.{minor}.{patch}.0");
+    let manifest = APP_MANIFEST_TEMPLATE.replace("__VERSION__", &manifest_version);
+
     let ico = fs::read("assets/app.ico").expect("assets/app.ico must exist");
-    let res = build_app_res(&ico).expect("assets/app.ico must be a valid ICO");
+    let res = build_app_res(&ico, manifest.as_bytes()).expect("assets/app.ico must be a valid ICO");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR set by Cargo"));
     let res_path = out_dir.join("app_icon.res");
@@ -50,7 +57,7 @@ fn main() {
     println!("cargo:rustc-link-arg-bins={}", res_path.display());
 }
 
-fn build_app_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
+fn build_app_res(ico: &[u8], manifest: &[u8]) -> Result<Vec<u8>, &'static str> {
     if ico.len() < 6 {
         return Err("ICO header truncated");
     }
@@ -61,7 +68,7 @@ fn build_app_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
         return Err("invalid ICO directory");
     }
 
-    let mut out = Vec::with_capacity(ico.len() + APP_MANIFEST.len() + 512);
+    let mut out = Vec::with_capacity(ico.len() + manifest.len() + 512);
     // Standard 32-byte empty Win32 .res file prefix record.
     write_res_record(&mut out, 0, 0, 0, 0, &[]);
 
@@ -90,7 +97,7 @@ fn build_app_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
     // RT_GROUP_ICON = 14, resource ID = 1 (default application icon in Windows Explorer/Shell).
     write_res_record(&mut out, 14, 1, 0x1030, 0, &group);
     // RT_MANIFEST = 24, resource ID = 1 (CREATEPROCESS_MANIFEST_RESOURCE_ID).
-    write_res_record(&mut out, 24, 1, 0x0030, 0, APP_MANIFEST.as_bytes());
+    write_res_record(&mut out, 24, 1, 0x0030, 0, manifest);
     Ok(out)
 }
 
