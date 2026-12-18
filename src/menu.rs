@@ -85,14 +85,18 @@ const DEFAULT_MORE_MASK: u32 =
 static MORE_MASK: AtomicU32 = AtomicU32::new(DEFAULT_MORE_MASK);
 static MORE_ORDER: Mutex<[u8; MORE_COUNT]> = Mutex::new(default_more_order());
 
-const fn default_more_order() -> [u8; MORE_COUNT] {
-    let mut order = [0_u8; MORE_COUNT];
+const fn default_order<const N: usize>() -> [u8; N] {
+    let mut order = [0_u8; N];
     let mut i = 0;
-    while i < MORE_COUNT {
+    while i < N {
         order[i] = i as u8;
         i += 1;
     }
     order
+}
+
+const fn default_more_order() -> [u8; MORE_COUNT] {
+    default_order::<MORE_COUNT>()
 }
 
 impl MoreItem {
@@ -158,9 +162,12 @@ pub(super) struct ResolvedTranslateTarget {
     pub(super) autonym: &'static str,
 }
 
-static SEARCH_ENTRIES: Mutex<Option<Vec<SearchEntry>>> = Mutex::new(None);
+static SEARCH_ENTRIES: RwLock<Option<Vec<SearchEntry>>> = RwLock::new(None);
 static TRANSLATE_PROVIDER: AtomicU32 = AtomicU32::new(0);
-static TRANSLATE_TARGETS: Mutex<Option<Vec<String>>> = Mutex::new(None);
+static TRANSLATE_TARGETS: RwLock<Option<Vec<&'static str>>> = RwLock::new(None);
+static THEME_CACHE_LOADED: AtomicBool = AtomicBool::new(false);
+static APPS_LIGHT_THEME: AtomicBool = AtomicBool::new(false);
+static SYSTEM_LIGHT_THEME: AtomicBool = AtomicBool::new(false);
 
 fn default_search_entries() -> Vec<SearchEntry> {
     text::BUILTIN_SEARCHES
@@ -272,15 +279,15 @@ fn parse_search_entries(raw: &str) -> Vec<SearchEntry> {
     entries
 }
 
-fn default_translate_targets() -> Vec<String> {
-    vec![TRANSLATE_AUTO_TAG.to_owned()]
+fn default_translate_targets() -> Vec<&'static str> {
+    vec![TRANSLATE_AUTO_TAG]
 }
 
-fn legacy_translate_config(legacy_pref: usize) -> (text::TranslateProvider, Vec<String>) {
+fn legacy_translate_config(legacy_pref: usize) -> (text::TranslateProvider, Vec<&'static str>) {
     match legacy_pref {
-        1 => (text::TranslateProvider::Google, vec!["en".to_owned()]),
-        2 => (text::TranslateProvider::DeepL, vec!["tr".to_owned()]),
-        3 => (text::TranslateProvider::DeepL, vec!["en".to_owned()]),
+        1 => (text::TranslateProvider::Google, vec!["en"]),
+        2 => (text::TranslateProvider::DeepL, vec!["tr"]),
+        3 => (text::TranslateProvider::DeepL, vec!["en"]),
         _ => (text::TranslateProvider::Google, default_translate_targets()),
     }
 }
@@ -296,19 +303,19 @@ fn sanitize_translate_target(tag: &str) -> Option<&'static str> {
         .map(|loc| loc.tag)
 }
 
-fn parse_translate_targets(raw: &str) -> Vec<String> {
+fn parse_translate_targets(raw: &str) -> Vec<&'static str> {
     let mut targets = Vec::new();
     for part in raw.split(',') {
         if let Some(valid) = sanitize_translate_target(part)
-            && !targets.iter().any(|existing: &String| existing == valid)
+            && !targets.contains(&valid)
         {
-            targets.push(valid.to_owned());
+            targets.push(valid);
         }
     }
     targets
 }
 
-fn serialize_translate_targets(targets: &[String]) -> String {
+fn serialize_translate_targets(targets: &[&'static str]) -> String {
     targets.join(",")
 }
 
@@ -337,13 +344,7 @@ const ACCENT_CUSTOM_FLAG: u32 = 0x0100_0000;
 static ACCENT_COLOR: AtomicU32 = AtomicU32::new(ACCENT_SYSTEM);
 
 const fn default_transform_order() -> [u8; TRANSFORM_COUNT] {
-    let mut order = [0_u8; TRANSFORM_COUNT];
-    let mut i = 0;
-    while i < TRANSFORM_COUNT {
-        order[i] = i as u8;
-        i += 1;
-    }
-    order
+    default_order::<TRANSFORM_COUNT>()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -442,20 +443,24 @@ pub(super) fn preview_backdrop() -> usize {
     (PREVIEW_BACKDROP.load(Relaxed) as usize).min(PREVIEW_BACKDROP_COUNT - 1)
 }
 
-pub(super) fn set_preview_backdrop(index: usize) {
+pub(super) fn set_preview_backdrop(index: usize) -> bool {
     let clamped = index.min(PREVIEW_BACKDROP_COUNT - 1) as u32;
-    PREVIEW_BACKDROP.store(clamped, Relaxed);
     // SAFETY: Writes strictly one DWORD under this application's HKCU settings key.
-    unsafe {
-        let _ = RegSetKeyValueW(
+    let status = unsafe {
+        RegSetKeyValueW(
             HKEY_CURRENT_USER,
             SETTINGS_KEY,
             w!("PreviewBackdrop"),
             REG_DWORD.0,
             Some((&clamped as *const u32).cast()),
             size_of::<u32>() as u32,
-        );
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return false;
     }
+    PREVIEW_BACKDROP.store(clamped, Relaxed);
+    true
 }
 
 pub(super) fn encode_accent(rgb: Option<(u8, u8, u8)>) -> u32 {
@@ -688,15 +693,29 @@ fn tray_hover_colorref() -> COLORREF {
     rgb_to_colorref(mixed)
 }
 
+pub(super) fn refresh_system_theme_cache() {
+    let apps_light = read_dword(
+        w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+        w!("AppsUseLightTheme"),
+    ) == Some(1);
+    let system_light = read_dword(
+        w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+        w!("SystemUsesLightTheme"),
+    ) == Some(1);
+    APPS_LIGHT_THEME.store(apps_light, Relaxed);
+    SYSTEM_LIGHT_THEME.store(system_light, Relaxed);
+    THEME_CACHE_LOADED.store(true, Relaxed);
+}
+
 pub(super) fn light_surface() -> bool {
     match Preference::Theme.get() {
         1 | 5 => false,
         2 => true,
         _ => {
-            read_dword(
-                w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
-                w!("AppsUseLightTheme"),
-            ) == Some(1)
+            if !THEME_CACHE_LOADED.load(Relaxed) {
+                refresh_system_theme_cache();
+            }
+            APPS_LIGHT_THEME.load(Relaxed)
         }
     }
 }
@@ -711,32 +730,49 @@ pub(super) fn language_preference() -> String {
 }
 
 pub(super) fn save_language_preference(pref: &str) -> bool {
+    save_language_preference_inner(pref, true)
+}
+
+fn save_language_preference_inner(pref: &str, sync_legacy_pref: bool) -> bool {
     let clean = i18n::sanitize_preference(pref);
-    let encoded = wide(clean);
-    // SAFETY: Writes strictly this application's HKCU Language REG_SZ preference.
-    let status = unsafe {
-        RegSetKeyValueW(
-            HKEY_CURRENT_USER,
-            SETTINGS_KEY,
-            w!("Language"),
-            REG_SZ.0,
-            Some(encoded.as_ptr().cast()),
-            (encoded.len() * size_of::<u16>()) as u32,
-        )
-    };
-    if status != ERROR_SUCCESS {
+    if !write_reg_sz(SETTINGS_KEY, w!("Language"), clean) {
         return false;
     }
     if let Ok(mut guard) = LANGUAGE_PREF.write() {
         *guard = clean.to_owned();
     }
-    // Keep legacy 2-bit Preferences field synced for tr/en/system backward compatibility.
-    let legacy_lang = match clean {
-        "tr" => 1,
-        "en" => 2,
-        _ => 0,
-    };
-    let _ = Preference::Language.set(legacy_lang);
+    if sync_legacy_pref {
+        // Keep legacy 2-bit Preferences field synced for tr/en/system backward compatibility.
+        let legacy_lang = match clean {
+            "tr" => 1,
+            "en" => 2,
+            _ => 0,
+        };
+        let _ = Preference::Language.set(legacy_lang);
+    }
+    true
+}
+
+/// Persists ONLY the installer-selected language tag without invoking `load_settings()` or
+/// mutating global `i18n::ACTIVE` on the installer worker thread.
+pub(crate) fn save_language_preference_preserving_dword(pref: &str) -> bool {
+    let clean = i18n::sanitize_preference(pref);
+    if !write_reg_sz(SETTINGS_KEY, w!("Language"), clean) {
+        return false;
+    }
+    if let Ok(mut guard) = LANGUAGE_PREF.write() {
+        *guard = clean.to_owned();
+    }
+    if let Some(existing) = read_dword(SETTINGS_KEY, w!("Preferences")) {
+        let migrated = migrate_preferences(existing);
+        let legacy_lang = match clean {
+            "tr" => 1_u32,
+            "en" => 2_u32,
+            _ => 0_u32,
+        };
+        let next = (migrated & !(3 << 10)) | ((legacy_lang & 3) << 10);
+        let _ = save_preferences(next);
+    }
     true
 }
 
@@ -811,14 +847,18 @@ const TRAY_WHITE_ICO: &[u8] = include_bytes!("../assets/tray-white.ico");
 const TRAY_DARK_ICO: &[u8] = include_bytes!("../assets/tray-dark.ico");
 const APP_ICO: &[u8] = include_bytes!("../assets/app.ico");
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum IconKind {
+    TrayWhite,
+    TrayDark,
+    TitlebarWhite,
+    TitlebarDark,
+    AppLarge,
+    AppSmall,
+}
+
 thread_local! {
-    static TRAY_ICON_WHITE: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
-    static TRAY_ICON_DARK: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
-    static TITLEBAR_ICON_WHITE: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
-    static TITLEBAR_ICON_DARK: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
-    static APP_ICON: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
-    static APP_ICON_SMALL: Cell<Option<(i32, HICON)>> = const { Cell::new(None) };
-    static RETIRED_ICONS: RefCell<Vec<HICON>> = const { RefCell::new(Vec::new()) };
+    static ICON_CACHE: RefCell<Vec<((IconKind, i32), HICON)>> = const { RefCell::new(Vec::new()) };
 }
 
 enum MsixStartupOp {
@@ -890,10 +930,10 @@ fn light_taskbar() -> bool {
     if let Some(hc_light) = high_contrast_light_surface() {
         return hc_light;
     }
-    read_dword(
-        w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
-        w!("SystemUsesLightTheme"),
-    ) == Some(1)
+    if !THEME_CACHE_LOADED.load(Relaxed) {
+        refresh_system_theme_cache();
+    }
+    SYSTEM_LIGHT_THEME.load(Relaxed)
 }
 
 fn select_ico_frame(ico: &[u8], target: i32) -> Option<&[u8]> {
@@ -981,47 +1021,37 @@ fn large_icon_metrics_for_dpi(dpi: u32) -> (i32, i32) {
     }
 }
 
-fn cached_dpi_icon(
-    slot_ref: &'static std::thread::LocalKey<Cell<Option<(i32, HICON)>>>,
-    ico: &[u8],
-    w: i32,
-    h: i32,
-) -> Option<HICON> {
+fn cached_dpi_icon(kind: IconKind, ico: &[u8], w: i32, h: i32) -> Option<HICON> {
     let target = w.max(h).max(16);
-    slot_ref.with(|slot| {
-        if let Some((cached_dim, icon)) = slot.get()
-            && cached_dim == target
-        {
+    ICON_CACHE.with(|cache| {
+        let mut entries = cache.borrow_mut();
+        if let Some(&(_, icon)) = entries.iter().find(|&&(k, _)| k == (kind, target)) {
             return Some(icon);
         }
         let icon = load_ico_frame(ico, w, h)?;
-        // Keep previously issued HICONs alive until process shutdown so live windows or Shell
-        // never hold a destroyed handle during a mid-session DPI change.
-        if let Some((_, old)) = slot.replace(Some((target, icon))) {
-            RETIRED_ICONS.with(|pool| pool.borrow_mut().push(old));
-        }
+        entries.push(((kind, target), icon));
         Some(icon)
     })
 }
 
 pub(super) fn tray_icon() -> Option<HICON> {
     let light = light_taskbar();
-    let slot_ref = if light {
-        &TRAY_ICON_DARK
+    let kind = if light {
+        IconKind::TrayDark
     } else {
-        &TRAY_ICON_WHITE
+        IconKind::TrayWhite
     };
     let (w, h) = small_icon_metrics_for_dpi(primary_monitor_dpi());
     let ico = if light { TRAY_DARK_ICO } else { TRAY_WHITE_ICO };
-    cached_dpi_icon(slot_ref, ico, w, h)
+    cached_dpi_icon(kind, ico, w, h)
 }
 
 pub(super) fn titlebar_icon_for_dpi(dpi: u32) -> Option<HICON> {
     let light_hc = high_contrast_light_caption();
-    let slot_ref = if light_hc {
-        &TITLEBAR_ICON_DARK
+    let kind = if light_hc {
+        IconKind::TitlebarDark
     } else {
-        &TITLEBAR_ICON_WHITE
+        IconKind::TitlebarWhite
     };
     let (w, h) = small_icon_metrics_for_dpi(dpi);
     let ico = if light_hc {
@@ -1029,7 +1059,7 @@ pub(super) fn titlebar_icon_for_dpi(dpi: u32) -> Option<HICON> {
     } else {
         TRAY_WHITE_ICO
     };
-    cached_dpi_icon(slot_ref, ico, w, h)
+    cached_dpi_icon(kind, ico, w, h)
 }
 
 pub(super) fn titlebar_icon() -> Option<HICON> {
@@ -1038,31 +1068,18 @@ pub(super) fn titlebar_icon() -> Option<HICON> {
 
 pub(super) fn app_icon_small() -> Option<HICON> {
     let (w, h) = small_icon_metrics_for_dpi(primary_monitor_dpi());
-    cached_dpi_icon(&APP_ICON_SMALL, APP_ICO, w, h)
+    cached_dpi_icon(IconKind::AppSmall, APP_ICO, w, h)
 }
 
 pub(super) fn app_icon_large() -> Option<HICON> {
     let (w, h) = large_icon_metrics_for_dpi(primary_monitor_dpi());
-    cached_dpi_icon(&APP_ICON, APP_ICO, w, h)
+    cached_dpi_icon(IconKind::AppLarge, APP_ICO, w, h)
 }
 
 pub(super) fn release_icon() {
-    for slot_ref in [
-        &TRAY_ICON_WHITE,
-        &TRAY_ICON_DARK,
-        &TITLEBAR_ICON_WHITE,
-        &TITLEBAR_ICON_DARK,
-        &APP_ICON,
-        &APP_ICON_SMALL,
-    ] {
-        if let Some((_, icon)) = slot_ref.with(Cell::take) {
+    ICON_CACHE.with(|cache| {
+        for (_, icon) in cache.borrow_mut().drain(..) {
             // SAFETY: All windows and the shell icon have been removed before shutdown cleanup.
-            let _ = unsafe { DestroyIcon(icon) };
-        }
-    }
-    RETIRED_ICONS.with(|pool| {
-        for icon in pool.borrow_mut().drain(..) {
-            // SAFETY: Process shutdown; no live window or shell icon references these handles.
             let _ = unsafe { DestroyIcon(icon) };
         }
     });
@@ -1541,9 +1558,9 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     if ok {
         ENABLED.store(true, Relaxed);
     }
-    let lang_saved = save_language_preference(i18n::SYSTEM_PREF);
+    // DEFAULTS already stores legacy Preference::Language = 0 and Preference::Transform = 0.
+    let lang_saved = save_language_preference_inner(i18n::SYSTEM_PREF, false);
     ok &= lang_saved;
-    // DEFAULTS already stores legacy Preference::Transform = 0, so skip the redundant registry write.
     ok &= save_transform_mask_inner(DEFAULT_TRANSFORMS_MASK, false);
     ok &= save_transform_order(default_transform_order());
     ok &= save_more_mask(DEFAULT_MORE_MASK);
@@ -1552,7 +1569,7 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     ok &= set_translate_provider(text::TranslateProvider::Google);
     ok &= save_translate_targets(default_translate_targets());
     ok &= set_custom_accent_rgb(None);
-    set_preview_backdrop(0);
+    ok &= set_preview_backdrop(0);
     if !ok {
         notify_save_failed(hwnd);
     }
@@ -1669,41 +1686,50 @@ pub(super) fn selected_more_count() -> usize {
     (MORE_MASK.load(Relaxed) & ALL_MORE_MASK).count_ones() as usize
 }
 
+fn with_search_entries<R>(f: impl FnOnce(&[SearchEntry]) -> R) -> R {
+    if let Ok(guard) = SEARCH_ENTRIES.read()
+        && let Some(entries) = guard.as_deref()
+    {
+        return f(entries);
+    }
+    let fallback = default_search_entries();
+    f(&fallback)
+}
+
 pub(super) fn search_entries() -> Vec<SearchEntry> {
-    SEARCH_ENTRIES
-        .lock()
-        .ok()
-        .and_then(|slot| slot.clone())
-        .unwrap_or_else(default_search_entries)
+    with_search_entries(|entries| entries.to_vec())
 }
 
 pub(super) fn enabled_search_entries() -> Vec<SearchEntry> {
-    search_entries()
-        .into_iter()
-        .filter(|entry| entry.enabled)
-        .collect()
+    with_search_entries(|entries| entries.iter().filter(|e| e.enabled).cloned().collect())
 }
 
 pub(super) fn enabled_search_count() -> usize {
-    search_entries().into_iter().filter(|e| e.enabled).count()
-}
-
-pub(super) fn custom_search_count() -> usize {
-    search_entries()
-        .into_iter()
-        .filter(SearchEntry::is_custom)
-        .count()
+    with_search_entries(|entries| entries.iter().filter(|e| e.enabled).count())
 }
 
 pub(super) fn all_searches_enabled() -> bool {
-    let entries = search_entries();
-    !entries.is_empty() && entries.iter().all(|e| e.enabled)
+    with_search_entries(|entries| !entries.is_empty() && entries.iter().all(|e| e.enabled))
+}
+
+pub(super) fn search_entries_are_reset_state(entries: &[SearchEntry]) -> bool {
+    let builtins = text::BUILTIN_SEARCHES;
+    if entries.len() < builtins.len() {
+        return false;
+    }
+    for (entry, expected) in entries.iter().zip(builtins.iter()) {
+        let want_enabled = *expected == text::BuiltinSearch::Google;
+        if entry.enabled != want_enabled || entry.kind != SearchKind::Builtin(*expected) {
+            return false;
+        }
+    }
+    entries[builtins.len()..]
+        .iter()
+        .all(|e| e.is_custom() && !e.enabled)
 }
 
 pub(super) fn is_default_search_entries() -> bool {
-    let entries = search_entries();
-    let default = default_search_entries();
-    entries.len() == default.len() && entries == default
+    with_search_entries(search_entries_are_reset_state)
 }
 
 fn save_search_entries(entries: Vec<SearchEntry>) -> bool {
@@ -1711,7 +1737,7 @@ fn save_search_entries(entries: Vec<SearchEntry>) -> bool {
     if !write_reg_sz(SETTINGS_KEY, w!("SearchEngines"), &serialized) {
         return false;
     }
-    if let Ok(mut slot) = SEARCH_ENTRIES.lock() {
+    if let Ok(mut slot) = SEARCH_ENTRIES.write() {
         *slot = Some(entries);
     }
     true
@@ -1738,7 +1764,7 @@ pub(super) fn toggle_all_searches() -> bool {
 pub(super) fn move_search_entry(position: usize, delta: isize) -> Option<usize> {
     let mut entries = search_entries();
     let target = position.checked_add_signed(delta)?;
-    if position >= entries.len() || target >= entries.len() {
+    if position >= entries.len() || target >= entries.len() || position == target {
         return None;
     }
     entries.swap(position, target);
@@ -1753,7 +1779,7 @@ pub(super) fn add_custom_search(
     let mut entries = search_entries();
     let custom_total = entries.iter().filter(|e| e.is_custom()).count();
     if custom_total >= text::MAX_CUSTOM_SEARCHES {
-        return Err(text::CustomSearchError::InvalidUrl);
+        return Err(text::CustomSearchError::LimitReached);
     }
     entries.push(SearchEntry {
         kind: SearchKind::Custom {
@@ -1764,7 +1790,7 @@ pub(super) fn add_custom_search(
     });
     let new_index = entries.len() - 1;
     if !save_search_entries(entries) {
-        return Err(text::CustomSearchError::InvalidUrl);
+        return Err(text::CustomSearchError::SaveFailed);
     }
     Ok(new_index)
 }
@@ -1781,14 +1807,17 @@ pub(super) fn remove_custom_search(position: usize) -> bool {
 pub(super) fn reset_search_entries() -> bool {
     // Restore default built-in order and Google-only default while keeping any user custom URLs
     // intact (unchecked at the end) so users don't lose typed URLs on an accidental reset.
-    let custom: Vec<SearchEntry> = search_entries()
-        .into_iter()
-        .filter(SearchEntry::is_custom)
-        .map(|mut e| {
-            e.enabled = false;
-            e
-        })
-        .collect();
+    let custom: Vec<SearchEntry> = with_search_entries(|entries| {
+        entries
+            .iter()
+            .filter(|e| e.is_custom())
+            .cloned()
+            .map(|mut e| {
+                e.enabled = false;
+                e
+            })
+            .collect()
+    });
     let mut next = default_search_entries();
     next.extend(custom);
     save_search_entries(next)
@@ -1806,29 +1835,28 @@ pub(super) fn set_translate_provider(provider: text::TranslateProvider) -> bool 
     true
 }
 
-pub(super) fn translate_targets() -> Vec<String> {
-    TRANSLATE_TARGETS
-        .lock()
-        .ok()
-        .and_then(|slot| slot.clone())
-        .unwrap_or_else(default_translate_targets)
+fn with_translate_targets<R>(f: impl FnOnce(&[&'static str]) -> R) -> R {
+    if let Ok(guard) = TRANSLATE_TARGETS.read()
+        && let Some(targets) = guard.as_deref()
+    {
+        return f(targets);
+    }
+    f(&[TRANSLATE_AUTO_TAG])
 }
 
-fn save_translate_targets(targets: Vec<String>) -> bool {
+pub(super) fn translate_targets() -> Vec<&'static str> {
+    with_translate_targets(|targets| targets.to_vec())
+}
+
+fn save_translate_targets(targets: Vec<&'static str>) -> bool {
     let serialized = serialize_translate_targets(&targets);
     if !write_reg_sz(SETTINGS_KEY, w!("TranslateTargets"), &serialized) {
         return false;
     }
-    if let Ok(mut slot) = TRANSLATE_TARGETS.lock() {
+    if let Ok(mut slot) = TRANSLATE_TARGETS.write() {
         *slot = Some(targets);
     }
     true
-}
-
-pub(super) fn translate_target_position(tag: &str) -> Option<usize> {
-    translate_targets()
-        .iter()
-        .position(|existing| existing == tag)
 }
 
 pub(super) fn toggle_translate_target(tag: &str) -> bool {
@@ -1836,23 +1864,39 @@ pub(super) fn toggle_translate_target(tag: &str) -> bool {
         return false;
     };
     let mut targets = translate_targets();
-    if let Some(pos) = targets.iter().position(|existing| existing == clean) {
+    if let Some(pos) = targets.iter().position(|&existing| existing == clean) {
         targets.remove(pos);
     } else {
         let resolved = resolve_translate_tag(clean);
         if !translate_provider().supports(resolved) {
             return false;
         }
-        targets.push(clean.to_owned());
+        let active_tag = i18n::active().tag;
+        // Avoid duplicating Auto and the currently active locale at the same time so the
+        // Selected (N) count always matches the effective target list when all are supported.
+        let alias = if clean == TRANSLATE_AUTO_TAG {
+            Some(active_tag)
+        } else if clean == active_tag {
+            Some(TRANSLATE_AUTO_TAG)
+        } else {
+            None
+        };
+        if let Some(alias_tag) = alias
+            && let Some(pos) = targets.iter().position(|&existing| existing == alias_tag)
+        {
+            targets[pos] = clean;
+        } else {
+            targets.push(clean);
+        }
     }
     save_translate_targets(targets)
 }
 
 pub(super) fn move_translate_target(tag: &str, delta: isize) -> Option<usize> {
     let mut targets = translate_targets();
-    let pos = targets.iter().position(|existing| existing == tag)?;
+    let pos = targets.iter().position(|&existing| existing == tag)?;
     let target = pos.checked_add_signed(delta)?;
-    if target >= targets.len() {
+    if target >= targets.len() || pos == target {
         return None;
     }
     targets.swap(pos, target);
@@ -1867,7 +1911,7 @@ pub(super) fn reset_translate_config() -> bool {
 
 pub(super) fn is_default_translate_config() -> bool {
     translate_provider() == text::TranslateProvider::Google
-        && translate_targets() == default_translate_targets()
+        && with_translate_targets(|targets| targets == [TRANSLATE_AUTO_TAG])
 }
 
 pub(super) fn resolve_translate_tag(tag: &str) -> &'static str {
@@ -1881,11 +1925,13 @@ pub(super) fn resolve_translate_tag(tag: &str) -> &'static str {
     }
 }
 
-pub(super) fn effective_translate_targets() -> Vec<ResolvedTranslateTarget> {
-    let provider = translate_provider();
+pub(super) fn effective_translate_targets_from(
+    provider: text::TranslateProvider,
+    targets: &[&'static str],
+) -> Vec<ResolvedTranslateTarget> {
     let active = i18n::active();
-    let mut out = Vec::new();
-    for raw in translate_targets() {
+    let mut out = Vec::with_capacity(targets.len());
+    for &raw in targets {
         let loc = if raw == TRANSLATE_AUTO_TAG {
             active
         } else if let Some(found) = i18n::SUPPORTED_LOCALES.iter().find(|l| l.tag == raw) {
@@ -1908,16 +1954,38 @@ pub(super) fn effective_translate_targets() -> Vec<ResolvedTranslateTarget> {
     out
 }
 
+pub(super) fn effective_translate_targets() -> Vec<ResolvedTranslateTarget> {
+    let provider = translate_provider();
+    with_translate_targets(|targets| effective_translate_targets_from(provider, targets))
+}
+
 pub(super) fn effective_translate_count() -> usize {
-    effective_translate_targets().len()
+    let provider = translate_provider();
+    let active = i18n::active().tag;
+    with_translate_targets(|targets| {
+        let mut seen_tags: Vec<&'static str> = Vec::with_capacity(targets.len().min(8));
+        for &raw in targets {
+            let resolved = if raw == TRANSLATE_AUTO_TAG {
+                active
+            } else {
+                raw
+            };
+            if provider.supports(resolved) && !seen_tags.contains(&resolved) {
+                seen_tags.push(resolved);
+            }
+        }
+        seen_tags.len()
+    })
 }
 
 pub(super) fn unsupported_selected_translate_count() -> usize {
     let provider = translate_provider();
-    translate_targets()
-        .into_iter()
-        .filter(|raw| !provider.supports(resolve_translate_tag(raw)))
-        .count()
+    with_translate_targets(|targets| {
+        targets
+            .iter()
+            .filter(|&&raw| !provider.supports(resolve_translate_tag(raw)))
+            .count()
+    })
 }
 
 pub(super) fn selected_more_items() -> Vec<MoreItem> {
@@ -1970,15 +2038,15 @@ pub(super) fn reset_more_order() -> bool {
     save_more_order(default_more_order())
 }
 
-fn validate_more_order(raw: &[u8]) -> Option<[u8; MORE_COUNT]> {
-    if raw.len() != MORE_COUNT {
+fn validate_order<const N: usize>(raw: &[u8]) -> Option<[u8; N]> {
+    if raw.len() != N {
         return None;
     }
-    let mut seen = [false; MORE_COUNT];
-    let mut order = [0_u8; MORE_COUNT];
+    let mut seen = [false; N];
+    let mut order = [0_u8; N];
     for (slot, &val) in order.iter_mut().zip(raw.iter()) {
         let idx = usize::from(val);
-        if idx >= MORE_COUNT || seen[idx] {
+        if idx >= N || seen[idx] {
             return None;
         }
         seen[idx] = true;
@@ -1987,24 +2055,49 @@ fn validate_more_order(raw: &[u8]) -> Option<[u8; MORE_COUNT]> {
     Some(order)
 }
 
-fn read_more_order() -> Option<[u8; MORE_COUNT]> {
-    let mut buf = [0_u8; MORE_COUNT];
-    let mut bytes = MORE_COUNT as u32;
-    // SAFETY: Registry output is bounded to MORE_COUNT bytes.
+fn read_order<const N: usize>(value_name: PCWSTR) -> Option<[u8; N]> {
+    let mut buf = [0_u8; N];
+    let mut bytes = N as u32;
+    // SAFETY: Registry output is bounded strictly to N bytes.
     let status = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
             SETTINGS_KEY,
-            w!("MoreOrder"),
+            value_name,
             RRF_RT_REG_BINARY,
             None,
             Some(buf.as_mut_ptr().cast()),
             Some(&mut bytes),
         )
     };
-    (status == ERROR_SUCCESS && bytes as usize == MORE_COUNT)
-        .then(|| validate_more_order(&buf))
+    (status == ERROR_SUCCESS && bytes as usize == N)
+        .then(|| validate_order::<N>(&buf))
         .flatten()
+}
+
+fn save_order<const N: usize>(value_name: PCWSTR, order: [u8; N], target: &Mutex<[u8; N]>) -> bool {
+    // SAFETY: Only this application's order bytes are written under HKCU.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            SETTINGS_KEY,
+            value_name,
+            REG_BINARY.0,
+            Some(order.as_ptr().cast()),
+            order.len() as u32,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return false;
+    }
+    if let Ok(mut slot) = target.lock() {
+        *slot = order;
+    }
+    true
+}
+
+fn read_more_order() -> Option<[u8; MORE_COUNT]> {
+    read_order::<MORE_COUNT>(w!("MoreOrder"))
 }
 
 fn save_more_mask(mask: u32) -> bool {
@@ -2028,46 +2121,12 @@ fn save_more_mask(mask: u32) -> bool {
 }
 
 fn save_more_order(order: [u8; MORE_COUNT]) -> bool {
-    // SAFETY: Only this application's More menu order bytes are written under HKCU.
-    let status = unsafe {
-        RegSetKeyValueW(
-            HKEY_CURRENT_USER,
-            SETTINGS_KEY,
-            w!("MoreOrder"),
-            REG_BINARY.0,
-            Some(order.as_ptr().cast()),
-            order.len() as u32,
-        )
-    };
-    if status != ERROR_SUCCESS {
-        return false;
-    }
-    if let Ok(mut slot) = MORE_ORDER.lock() {
-        *slot = order;
-    }
-    true
+    save_order(w!("MoreOrder"), order, &MORE_ORDER)
 }
 
 fn direct_transform() -> Option<usize> {
     let mask = TRANSFORM_MASK.load(Relaxed) & ALL_TRANSFORMS_MASK;
     (mask.count_ones() == 1).then(|| mask.trailing_zeros() as usize + 1)
-}
-
-fn validate_transform_order(raw: &[u8]) -> Option<[u8; TRANSFORM_COUNT]> {
-    if raw.len() != TRANSFORM_COUNT {
-        return None;
-    }
-    let mut seen = [false; TRANSFORM_COUNT];
-    let mut order = [0_u8; TRANSFORM_COUNT];
-    for (slot, &val) in order.iter_mut().zip(raw.iter()) {
-        let idx = usize::from(val);
-        if idx >= TRANSFORM_COUNT || seen[idx] {
-            return None;
-        }
-        seen[idx] = true;
-        *slot = val;
-    }
-    Some(order)
 }
 
 const SETTINGS_KEY: PCWSTR = w!(r"Software\Vellium\Vellium Text Actions");
@@ -2188,10 +2247,11 @@ pub(super) fn load_settings() {
         *guard = stored_lang.to_owned();
     }
     let _ = i18n::init_for_preference(stored_lang);
+    refresh_system_theme_cache();
     let loaded_search = read_reg_sz_bounded(SETTINGS_KEY, w!("SearchEngines"), 8192)
         .map(|raw| parse_search_entries(&raw))
         .unwrap_or_else(|| legacy_search_entries(Preference::Search.get()));
-    if let Ok(mut slot) = SEARCH_ENTRIES.lock() {
+    if let Ok(mut slot) = SEARCH_ENTRIES.write() {
         *slot = Some(loaded_search);
     }
     let (legacy_provider, legacy_targets) = legacy_translate_config(Preference::Translation.get());
@@ -2202,7 +2262,7 @@ pub(super) fn load_settings() {
     let loaded_targets = read_reg_sz_bounded(SETTINGS_KEY, w!("TranslateTargets"), 4096)
         .map(|raw| parse_translate_targets(&raw))
         .unwrap_or(legacy_targets);
-    if let Ok(mut slot) = TRANSLATE_TARGETS.lock() {
+    if let Ok(mut slot) = TRANSLATE_TARGETS.write() {
         *slot = Some(loaded_targets);
     }
 }
@@ -2263,23 +2323,7 @@ fn read_reg_sz_bounded(key: PCWSTR, name: PCWSTR, max_bytes: u32) -> Option<Stri
 }
 
 fn read_transform_order() -> Option<[u8; TRANSFORM_COUNT]> {
-    let mut buf = [0_u8; TRANSFORM_COUNT];
-    let mut bytes = TRANSFORM_COUNT as u32;
-    // SAFETY: Registry output is bounded to TRANSFORM_COUNT bytes.
-    let status = unsafe {
-        RegGetValueW(
-            HKEY_CURRENT_USER,
-            SETTINGS_KEY,
-            w!("TransformOrder"),
-            RRF_RT_REG_BINARY,
-            None,
-            Some(buf.as_mut_ptr().cast()),
-            Some(&mut bytes),
-        )
-    };
-    (status == ERROR_SUCCESS && bytes as usize == TRANSFORM_COUNT)
-        .then(|| validate_transform_order(&buf))
-        .flatten()
+    read_order::<TRANSFORM_COUNT>(w!("TransformOrder"))
 }
 
 fn save_transform_mask(mask: u32) -> bool {
@@ -2316,24 +2360,7 @@ fn save_transform_mask_inner(mask: u32, sync_legacy_pref: bool) -> bool {
 }
 
 fn save_transform_order(order: [u8; TRANSFORM_COUNT]) -> bool {
-    // SAFETY: Only this application's transform order bytes are written to HKCU.
-    let status = unsafe {
-        RegSetKeyValueW(
-            HKEY_CURRENT_USER,
-            SETTINGS_KEY,
-            w!("TransformOrder"),
-            REG_BINARY.0,
-            Some(order.as_ptr().cast()),
-            order.len() as u32,
-        )
-    };
-    if status != ERROR_SUCCESS {
-        return false;
-    }
-    if let Ok(mut slot) = TRANSFORM_ORDER.lock() {
-        *slot = order;
-    }
-    true
+    save_order(w!("TransformOrder"), order, &TRANSFORM_ORDER)
 }
 
 fn migrate_preferences(value: u32) -> u32 {
@@ -2430,83 +2457,101 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
     if !should_spawn {
         return;
     }
-    std::thread::spawn(move || {
-        // SAFETY: Dedicated MTA background thread so WinRT StartupTask never blocks WH_MOUSE_LL on the UI thread.
-        let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
-        loop {
-            let next = {
-                let Ok(mut q) = MSIX_STARTUP_QUEUE.lock() else {
-                    break;
-                };
-                match q.pending.take() {
-                    Some(op) => op,
-                    None => {
-                        q.running = false;
-                        MSIX_STARTUP_IDLE.notify_all();
-                        break;
-                    }
-                }
-            };
-            match next {
-                MsixStartupOp::Refresh {
-                    notify_hwnd,
-                    notify_msg,
-                } => {
-                    let state = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
-                        .ok()
-                        .and_then(|op| op.join().ok())
-                        .and_then(|task| task.State().ok());
-                    let enabled = matches!(
-                        state,
-                        Some(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
-                    );
-                    MSIX_STARTUP_ENABLED.store(enabled, Relaxed);
-                    post_msix_startup_sync(notify_hwnd, notify_msg, 0);
-                }
-                MsixStartupOp::Set {
-                    notify_hwnd,
-                    notify_msg,
-                    enable,
-                } => {
-                    let result = (|| -> Option<StartupTaskState> {
-                        let task = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
-                            .ok()?
-                            .join()
-                            .ok()?;
-                        if enable {
-                            task.RequestEnableAsync().ok()?.join().ok()
-                        } else {
-                            let _ = task.Disable();
-                            task.State().ok()
-                        }
-                    })();
-                    let now_enabled = matches!(
-                        result,
-                        Some(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
-                    );
-                    MSIX_STARTUP_ENABLED.store(now_enabled, Relaxed);
-                    let open_settings_uri = match result {
-                        Some(
-                            StartupTaskState::DisabledByUser | StartupTaskState::DisabledByPolicy,
-                        ) if enable => 1_usize,
-                        None if enable => 1_usize,
-                        _ => 0_usize,
-                    };
-                    post_msix_startup_sync(notify_hwnd, notify_msg, open_settings_uri);
-                }
-            }
-        }
-        if init {
-            // SAFETY: Matches CoInitializeEx on this background thread.
-            unsafe { CoUninitialize() };
-        }
-        if let Ok(mut q) = MSIX_STARTUP_QUEUE.lock()
-            && q.running
-        {
+    struct RunningGuard;
+    impl Drop for RunningGuard {
+        fn drop(&mut self) {
+            let mut q = MSIX_STARTUP_QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             q.running = false;
             MSIX_STARTUP_IDLE.notify_all();
         }
-    });
+    }
+    let spawned = std::thread::Builder::new()
+        .name("msix-startup".into())
+        .spawn(move || {
+            // Keep `q.running = true` across CoUninitialize and re-check `q.pending` before exit
+            // so a second worker can never overlap or have its `running` flag clobbered.
+            let _guard = RunningGuard;
+            loop {
+                // SAFETY: Dedicated MTA background thread so WinRT StartupTask never blocks WH_MOUSE_LL on the UI thread.
+                let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+                loop {
+                    let next = {
+                        let Ok(mut q) = MSIX_STARTUP_QUEUE.lock() else {
+                            break;
+                        };
+                        match q.pending.take() {
+                            Some(op) => op,
+                            None => break,
+                        }
+                    };
+                    match next {
+                        MsixStartupOp::Refresh {
+                            notify_hwnd,
+                            notify_msg,
+                        } => {
+                            let state = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
+                                .ok()
+                                .and_then(|op| op.join().ok())
+                                .and_then(|task| task.State().ok());
+                            let enabled = matches!(
+                                state,
+                                Some(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
+                            );
+                            MSIX_STARTUP_ENABLED.store(enabled, Relaxed);
+                            post_msix_startup_sync(notify_hwnd, notify_msg, 0);
+                        }
+                        MsixStartupOp::Set {
+                            notify_hwnd,
+                            notify_msg,
+                            enable,
+                        } => {
+                            let result = (|| -> Option<StartupTaskState> {
+                                let task = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
+                                    .ok()?
+                                    .join()
+                                    .ok()?;
+                                if enable {
+                                    task.RequestEnableAsync().ok()?.join().ok()
+                                } else {
+                                    let _ = task.Disable();
+                                    task.State().ok()
+                                }
+                            })();
+                            let now_enabled = matches!(
+                                result,
+                                Some(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
+                            );
+                            MSIX_STARTUP_ENABLED.store(now_enabled, Relaxed);
+                            let open_settings_uri = match result {
+                                Some(
+                                    StartupTaskState::DisabledByUser
+                                    | StartupTaskState::DisabledByPolicy,
+                                ) if enable => 1_usize,
+                                None if enable => 1_usize,
+                                _ => 0_usize,
+                            };
+                            post_msix_startup_sync(notify_hwnd, notify_msg, open_settings_uri);
+                        }
+                    }
+                }
+                if init {
+                    // SAFETY: Matches CoInitializeEx on this background thread.
+                    unsafe { CoUninitialize() };
+                }
+                let has_more = MSIX_STARTUP_QUEUE
+                    .lock()
+                    .ok()
+                    .is_some_and(|q| q.pending.is_some());
+                if !has_more {
+                    break;
+                }
+            }
+        });
+    if spawned.is_err() {
+        let mut q = MSIX_STARTUP_QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+        q.running = false;
+        MSIX_STARTUP_IDLE.notify_all();
+    }
 }
 
 pub(super) fn wait_msix_startup_idle(timeout: Duration) {
@@ -2591,17 +2636,14 @@ pub(super) fn toggle_startup_async(hwnd: HWND, notify_hwnd: HWND, notify_msg: u3
         });
         return;
     }
-    toggle_startup(hwnd, enabled);
+    toggle_startup_unpackaged(hwnd, enabled);
 }
 
-pub(super) fn toggle_startup(hwnd: HWND, enabled: bool) {
-    if is_msix_packaged() {
-        toggle_startup_async(hwnd, HWND::default(), 0, enabled);
-        return;
-    }
+fn toggle_startup_unpackaged(hwnd: HWND, enabled: bool) {
     // SAFETY: Only this application's per-user value is touched, on a menu click.
     let success = if enabled {
-        unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, STARTUP_KEY, STARTUP_NAME) == ERROR_SUCCESS }
+        let status = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, STARTUP_KEY, STARTUP_NAME) };
+        status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND
     } else {
         write_startup_entry_for_current_exe()
     };
@@ -2713,16 +2755,31 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                 let _ = super::settings::open(hwnd);
             }
             8 => {
-                // SAFETY: Reads plain text from clipboard on explicit user click to append locally.
-                let existing = unsafe { super::read_clipboard_text(hwnd) }.unwrap_or_default();
-                let mut combined = Vec::new();
-                if !existing.is_empty()
-                    && existing
+                // SAFETY: Distinguishes empty vs plain text vs non-text/locked/oversized clipboard
+                // so AppendClipboard never silently destroys images, files, or >4 MB clipboard data.
+                let read = unsafe { super::read_clipboard_text_status(hwnd) };
+                let existing = match read {
+                    super::ClipboardReadResult::Empty => Vec::new(),
+                    super::ClipboardReadResult::Text(buf) => buf,
+                    super::ClipboardReadResult::BusyOrUnsupported => {
+                        show_tray_toast(hwnd, &i18n::t("toast-plain-failed"), true);
+                        return;
+                    }
+                };
+                let needed = if existing.is_empty() {
+                    selection.text.len()
+                } else {
+                    existing
                         .len()
                         .saturating_add(selection.text.len())
                         .saturating_add(2)
-                        <= 2_097_152
-                {
+                };
+                if needed > 2_097_152 {
+                    show_tray_toast(hwnd, &i18n::t("toast-plain-failed"), true);
+                    return;
+                }
+                let mut combined = Vec::with_capacity(needed);
+                if !existing.is_empty() {
                     combined.extend_from_slice(&existing);
                     combined.push(b'\r' as u16);
                     combined.push(b'\n' as u16);
@@ -2810,6 +2867,8 @@ pub(super) fn panel_items(
         &text,
         &selected_more_items(),
         selected_transform_count() > 0,
+        enabled_search_count() > 0,
+        effective_translate_count() > 0,
         radial,
     )
 }
@@ -2818,6 +2877,8 @@ fn build_more_panel_items(
     text: &str,
     configured: &[MoreItem],
     has_transforms: bool,
+    has_searches: bool,
+    has_translates: bool,
     radial: bool,
 ) -> Vec<(usize, String)> {
     let words = text.split_whitespace().count();
@@ -2897,15 +2958,23 @@ fn build_more_panel_items(
                     items.push((5, i18n::t("panel-transform-more")));
                 }
             }
-            MoreItem::Translate => items.push((
-                3,
-                i18n::t(if radial {
-                    "action-translate"
-                } else {
-                    "panel-translate-online"
-                }),
-            )),
-            MoreItem::Search => items.push((6, i18n::t("action-search"))),
+            MoreItem::Translate => {
+                if has_translates {
+                    items.push((
+                        3,
+                        i18n::t(if radial {
+                            "action-translate"
+                        } else {
+                            "panel-translate-online"
+                        }),
+                    ));
+                }
+            }
+            MoreItem::Search => {
+                if has_searches {
+                    items.push((6, i18n::t("action-search")));
+                }
+            }
             MoreItem::Stats => items.push((
                 0,
                 i18n::t_args(
@@ -2925,15 +2994,17 @@ fn build_more_panel_items(
 
 fn safe_link(text: &str) -> Option<&str> {
     let value = text.trim();
-    let rest = value
-        .strip_prefix("https://")
-        .or_else(|| value.strip_prefix("http://"))?;
-    let host = rest.split(['/', '?', '#']).next()?;
-    (!host.is_empty()
-        && host.contains('.')
-        && !host.contains('@')
+    let rest = if value.len() >= 8 && value[..8].eq_ignore_ascii_case("https://") {
+        &value[8..]
+    } else if value.len() >= 7 && value[..7].eq_ignore_ascii_case("http://") {
+        &value[7..]
+    } else {
+        return None;
+    };
+    let authority = rest.split(['/', '?', '#']).next()?;
+    (text::is_valid_http_authority(authority)
         && value.len() <= 2000
-        && !value.contains(['\\', '"', '\''])
+        && !value.contains(['\\', '"', '\'', '<', '>'])
         && !value.chars().any(|c| c.is_whitespace() || c.is_control()))
     .then_some(value)
 }
@@ -2971,7 +3042,12 @@ mod tests {
     fn windows_loads_all_embedded_multi_dpi_icons() {
         assert!(tray_icon().is_some());
         assert!(titlebar_icon().is_some());
-        assert!(titlebar_icon_for_dpi(192).is_some());
+        let icon_96_a = titlebar_icon_for_dpi(96);
+        let icon_192_a = titlebar_icon_for_dpi(192);
+        let icon_96_b = titlebar_icon_for_dpi(96);
+        let icon_192_b = titlebar_icon_for_dpi(192);
+        assert!(icon_96_a.is_some() && icon_96_a == icon_96_b);
+        assert!(icon_192_a.is_some() && icon_192_a == icon_192_b);
         assert!(app_icon_small().is_some());
         assert!(app_icon_large().is_some());
         for size in [16, 20, 24, 32, 48, 64] {
@@ -3045,14 +3121,14 @@ mod tests {
     #[test]
     fn transform_order_validation_rejects_duplicates_and_out_of_range() {
         let default = default_transform_order();
-        assert_eq!(validate_transform_order(&default), Some(default));
+        assert_eq!(validate_order::<TRANSFORM_COUNT>(&default), Some(default));
         let mut swapped = default;
         swapped.swap(0, 2);
-        assert_eq!(validate_transform_order(&swapped), Some(swapped));
+        assert_eq!(validate_order::<TRANSFORM_COUNT>(&swapped), Some(swapped));
         let mut dup = default;
         dup[1] = 0;
-        assert_eq!(validate_transform_order(&dup), None);
-        assert_eq!(validate_transform_order(&default[..5]), None);
+        assert_eq!(validate_order::<TRANSFORM_COUNT>(&dup), None);
+        assert_eq!(validate_order::<TRANSFORM_COUNT>(&default[..5]), None);
     }
 
     #[test]
@@ -3084,9 +3160,14 @@ mod tests {
     #[test]
     fn links_accept_only_http_with_no_credentials_or_control_characters() {
         assert!(safe_link("https://example.org/path?q=test").is_some());
+        assert!(safe_link("HTTPS://example.org:443/path").is_some());
         assert!(safe_link("file:///C:/example.txt").is_none());
         assert!(safe_link("https://user@example.org/").is_none());
         assert!(safe_link("https://example.org/\r\ntest").is_none());
+        assert!(safe_link("https://.").is_none());
+        assert!(safe_link("https://foo..bar/").is_none());
+        assert!(safe_link("https://example.org:0/").is_none());
+        assert!(safe_link("https://example.org/<tag>").is_none());
     }
 
     #[test]
@@ -3200,40 +3281,47 @@ mod tests {
     #[test]
     fn more_order_validation_and_conditional_items_behave_accurately() {
         let default = default_more_order();
-        assert_eq!(validate_more_order(&default), Some(default));
+        assert_eq!(validate_order::<MORE_COUNT>(&default), Some(default));
         let mut dup = default;
         dup[2] = 0;
-        assert_eq!(validate_more_order(&dup), None);
-        assert_eq!(validate_more_order(&default[..4]), None);
+        assert_eq!(validate_order::<MORE_COUNT>(&dup), None);
+        assert_eq!(validate_order::<MORE_COUNT>(&default[..4]), None);
 
         // Conditional items only appear when selected text matches.
         let custom = [
             MoreItem::Search,
+            MoreItem::Translate,
             MoreItem::QuickCalc,
             MoreItem::OpenLink,
             MoreItem::SendEmail,
             MoreItem::WrapQuotes,
         ];
-        let plain = build_more_panel_items("hello world", &custom, true, false);
+        let plain = build_more_panel_items("hello world", &custom, true, true, true, false);
         assert_eq!(
             plain.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            vec![6, 11]
+            vec![6, 3, 11]
+        );
+        // Zero enabled searches/translates must omit Search/Translate from More (no dead clicks).
+        let no_ext = build_more_panel_items("hello world", &custom, true, false, false, false);
+        assert_eq!(
+            no_ext.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![11]
         );
 
-        let math = build_more_panel_items("100 * 1.18", &custom, true, false);
+        let math = build_more_panel_items("100 * 1.18", &custom, true, true, false, false);
         assert_eq!(
             math.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![6, 9, 11]
         );
         assert_eq!(math[1].1, "= 118");
 
-        let mail = build_more_panel_items("support@vellium.dev", &custom, true, true);
+        let mail = build_more_panel_items("support@vellium.dev", &custom, true, true, false, true);
         assert_eq!(
             mail.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![6, 10, 11]
         );
 
-        let url = build_more_panel_items("https://vellium.dev", &custom, true, false);
+        let url = build_more_panel_items("https://vellium.dev", &custom, true, true, false, false);
         assert_eq!(
             url.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             vec![6, 1, 11]
@@ -3261,7 +3349,8 @@ mod tests {
             .filter(|&i| (DEFAULT_MORE_MASK & (1 << i)) != 0)
             .map(|i| MORE_ITEMS[i])
             .collect();
-        let plain_more = build_more_panel_items("Hello world", &default_more, true, false);
+        let plain_more =
+            build_more_panel_items("Hello world", &default_more, true, true, true, false);
         assert_eq!(plain_more.len(), 5);
     }
 
@@ -3299,6 +3388,20 @@ mod tests {
             .map(SearchEntry::label)
             .collect();
         assert_eq!(enabled_labels, vec!["Google", "Bing", "DuckDuckGo"]);
+
+        // Reset state stays true even when unchecked custom engines are preserved at the tail.
+        let mut reset_with_custom = default_search_entries();
+        assert!(search_entries_are_reset_state(&reset_with_custom));
+        reset_with_custom.push(SearchEntry {
+            kind: SearchKind::Custom {
+                name: "TDK".into(),
+                template: "https://sozluk.gov.tr/?q={query}".into(),
+            },
+            enabled: false,
+        });
+        assert!(search_entries_are_reset_state(&reset_with_custom));
+        reset_with_custom.last_mut().unwrap().enabled = true;
+        assert!(!search_entries_are_reset_state(&reset_with_custom));
     }
 
     #[test]
@@ -3309,19 +3412,19 @@ mod tests {
 
         assert_eq!(
             legacy_translate_config(0),
-            (text::TranslateProvider::Google, vec!["auto".to_owned()])
+            (text::TranslateProvider::Google, vec!["auto"])
         );
         assert_eq!(
             legacy_translate_config(1),
-            (text::TranslateProvider::Google, vec!["en".to_owned()])
+            (text::TranslateProvider::Google, vec!["en"])
         );
         assert_eq!(
             legacy_translate_config(2),
-            (text::TranslateProvider::DeepL, vec!["tr".to_owned()])
+            (text::TranslateProvider::DeepL, vec!["tr"])
         );
         assert_eq!(
             legacy_translate_config(3),
-            (text::TranslateProvider::DeepL, vec!["en".to_owned()])
+            (text::TranslateProvider::DeepL, vec!["en"])
         );
     }
 }

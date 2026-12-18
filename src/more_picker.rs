@@ -3,9 +3,10 @@
 use super::{
     i18n, menu,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
-        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
+        rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -24,8 +25,8 @@ use windows::{
             HiDpi::*,
             Input::KeyboardAndMouse::{
                 GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
-                VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_MENU, VK_RETURN, VK_SHIFT, VK_SPACE,
-                VK_TAB, VK_UP,
+                VK_CONTROL, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_MENU, VK_RETURN, VK_SHIFT,
+                VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -68,6 +69,7 @@ struct State {
     pressed: Option<Hit>,
     focus: Option<FocusTarget>,
     last_row: usize,
+    tracking_mouse: bool,
     on_change_msg: u32,
 }
 
@@ -158,6 +160,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.pressed = None;
             st.focus = None;
             st.last_row = 0;
+            st.tracking_mouse = false;
             st.on_change_msg = notify_msg;
         });
         let Ok(hwnd) = CreateWindowExW(
@@ -188,7 +191,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+        apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
@@ -351,24 +354,49 @@ fn cycle_focus(current: Option<FocusTarget>, reverse: bool, last_row: usize) -> 
     }
 }
 
+fn notify_save_failed_owner() {
+    let owner = STATE.with(|s| s.borrow().owner);
+    if !owner.is_invalid() {
+        menu::notify_save_failed(owner);
+    }
+}
+
+fn hit_is_enabled(hit: Hit) -> bool {
+    match hit {
+        Hit::SelectAll | Hit::Done | Hit::RowToggle(_) => true,
+        Hit::ResetOrder => !menu::is_default_more_order(),
+        Hit::RowUp(pos) => pos > 0 && pos < menu::MORE_COUNT,
+        Hit::RowDown(pos) => pos + 1 < menu::MORE_COUNT,
+    }
+}
+
 fn perform_hit(hwnd: HWND, hit: Hit) {
+    let mut save_failed = false;
     let changed = match hit {
         Hit::SelectAll => {
-            if menu::all_more_selected() {
+            let ok = if menu::all_more_selected() {
                 menu::clear_all_more()
             } else {
                 menu::select_all_more()
+            };
+            if !ok {
+                save_failed = true;
             }
+            ok
         }
         Hit::ResetOrder => {
             if !menu::is_default_more_order() {
                 let ok = menu::reset_more_order();
-                STATE.with(|s| {
-                    let mut st = s.borrow_mut();
-                    if st.focus == Some(FocusTarget::ResetOrder) {
-                        st.focus = Some(FocusTarget::SelectAll);
-                    }
-                });
+                if ok {
+                    STATE.with(|s| {
+                        let mut st = s.borrow_mut();
+                        if st.focus == Some(FocusTarget::ResetOrder) {
+                            st.focus = Some(FocusTarget::SelectAll);
+                        }
+                    });
+                } else {
+                    save_failed = true;
+                }
                 ok
             } else {
                 false
@@ -389,7 +417,11 @@ fn perform_hit(hwnd: HWND, hit: Hit) {
                     st.last_row = pos;
                     st.focus = Some(FocusTarget::List(pos));
                 });
-                menu::toggle_more_item(usize::from(idx))
+                let ok = menu::toggle_more_item(usize::from(idx));
+                if !ok {
+                    save_failed = true;
+                }
+                ok
             } else {
                 false
             }
@@ -403,6 +435,9 @@ fn perform_hit(hwnd: HWND, hit: Hit) {
                 });
                 true
             } else {
+                if pos > 0 && pos < menu::MORE_COUNT {
+                    save_failed = true;
+                }
                 false
             }
         }
@@ -415,10 +450,16 @@ fn perform_hit(hwnd: HWND, hit: Hit) {
                 });
                 true
             } else {
+                if pos + 1 < menu::MORE_COUNT {
+                    save_failed = true;
+                }
                 false
             }
         }
     };
+    if save_failed {
+        notify_save_failed_owner();
+    }
     if changed {
         notify_owner();
     }
@@ -433,59 +474,23 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     unsafe {
         match msg {
             WM_DPICHANGED => {
-                let dpi = (wparam.0 & 0xFFFF) as u32;
-                let suggested = *(lparam.0 as *const RECT);
                 let style = WINDOW_STYLE(GetWindowLongW(hwnd, GWL_STYLE) as u32);
-                let mut chrome = RECT::default();
-                let _ =
-                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
-                let cw = (chrome.right - chrome.left).max(0);
-                let ch = (chrome.bottom - chrome.top).max(0);
-                let monitor = MonitorFromRect(&suggested, MONITOR_DEFAULTTONEAREST);
-                let mut mi = MONITORINFO {
-                    cbSize: size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let work = if GetMonitorInfoW(monitor, &mut mi).as_bool() {
-                    mi.rcWork
-                } else {
-                    RECT {
-                        left: 0,
-                        top: 0,
-                        right: 1920,
-                        bottom: 1080,
-                    }
-                };
-                let scale = compute_clamped_dialog_scale(
-                    (work.right - work.left, work.bottom - work.top),
-                    (cw, ch),
+                if let Some((_, scale)) = handle_dialog_dpi_changed(
+                    hwnd,
+                    wparam,
+                    lparam,
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     240,
-                    dpi,
-                );
-                STATE.with(|s| s.borrow_mut().scale = scale);
-                let mut frame = RECT {
-                    left: 0,
-                    top: 0,
-                    right: (LOGICAL_W as f32 * scale).round() as i32,
-                    bottom: (LOGICAL_H as f32 * scale).round() as i32,
-                };
-                let _ = AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi);
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    suggested.left,
-                    suggested.top,
-                    frame.right - frame.left,
-                    frame.bottom - frame.top,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                    style,
+                    WINDOW_EX_STYLE(0),
+                ) {
+                    STATE.with(|s| s.borrow_mut().scale = scale);
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -502,14 +507,32 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 }
                 LRESULT(0)
             }
+            WM_SETCURSOR => {
+                if (lparam.0 & 0xFFFF) as u32 == HTCLIENT {
+                    let cursor_id = STATE.with(|s| match s.borrow().hover {
+                        Some(h) if hit_is_enabled(h) => IDC_HAND,
+                        _ => IDC_ARROW,
+                    });
+                    if let Ok(cursor) = LoadCursorW(None, cursor_id) {
+                        SetCursor(Some(cursor));
+                    }
+                    return LRESULT(1);
+                }
+                DefWindowProcW(hwnd, msg, wparam, lparam)
+            }
             WM_MOUSEMOVE => {
-                let mut tme = TRACKMOUSEEVENT {
-                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: TME_LEAVE,
-                    hwndTrack: hwnd,
-                    dwHoverTime: 0,
-                };
-                let _ = TrackMouseEvent(&mut tme);
+                let need_track = STATE.with(|s| !s.borrow().tracking_mouse);
+                if need_track {
+                    let mut tme = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    if TrackMouseEvent(&mut tme).is_ok() {
+                        STATE.with(|s| s.borrow_mut().tracking_mouse = true);
+                    }
+                }
                 let px = (lparam.0 & 0xFFFF) as i16 as f32;
                 let py = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
                 let scale = STATE.with(|s| s.borrow().scale.max(0.5));
@@ -526,7 +549,11 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
-                let changed = STATE.with(|s| s.borrow_mut().hover.take().is_some());
+                let changed = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    st.tracking_mouse = false;
+                    st.hover.take().is_some()
+                });
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
@@ -569,8 +596,14 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             }
             WM_SYSKEYDOWN | WM_KEYDOWN => {
                 let vk = VIRTUAL_KEY(wparam.0 as u16);
+                if msg == WM_SYSKEYDOWN && !matches!(vk, VK_UP | VK_DOWN) {
+                    return DefWindowProcW(hwnd, msg, wparam, lparam);
+                }
+                let ctrl = (GetKeyState(i32::from(VK_CONTROL.0)) as u16 & 0x8000) != 0;
                 let shift = (GetKeyState(i32::from(VK_SHIFT.0)) as u16 & 0x8000) != 0;
-                let alt = (GetKeyState(i32::from(VK_MENU.0)) as u16 & 0x8000) != 0;
+                let alt = (msg == WM_SYSKEYDOWN
+                    || (GetKeyState(i32::from(VK_MENU.0)) as u16 & 0x8000) != 0)
+                    && !ctrl;
                 match vk {
                     VK_ESCAPE => {
                         let _ = DestroyWindow(hwnd);
@@ -686,80 +719,57 @@ impl DialogPainter {
             } else {
                 DWRITE_READING_DIRECTION_LEFT_TO_RIGHT
             };
-            let leading = if rtl {
-                DWRITE_TEXT_ALIGNMENT_TRAILING
-            } else {
-                DWRITE_TEXT_ALIGNMENT_LEADING
+            let make = |size: f32, weight: DWRITE_FONT_WEIGHT, align: DWRITE_TEXT_ALIGNMENT| {
+                let fmt = write.CreateTextFormat(
+                    w!("Segoe UI Variable"),
+                    None,
+                    weight,
+                    DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    size,
+                    PCWSTR(locale.as_ptr()),
+                )?;
+                let _ = fmt.SetReadingDirection(dir);
+                let _ = fmt.SetTextAlignment(align);
+                let _ = fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let _ = fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                if let Ok(sign) = write.CreateEllipsisTrimmingSign(&fmt) {
+                    let _ = fmt.SetTrimming(
+                        &DWRITE_TRIMMING {
+                            granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                            delimiter: 0,
+                            delimiterCount: 0,
+                        },
+                        &sign,
+                    );
+                }
+                Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
             };
-            let title_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
+            let title_fmt = make(
                 16.0,
-                PCWSTR(locale.as_ptr()),
+                DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
             )?;
-            let _ = title_fmt.SetReadingDirection(dir);
-            let _ = title_fmt.SetTextAlignment(leading);
-            let _ = title_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = title_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let body_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
+            let body_fmt = make(
                 13.5,
-                PCWSTR(locale.as_ptr()),
-            )?;
-            let _ = body_fmt.SetReadingDirection(dir);
-            let _ = body_fmt.SetTextAlignment(leading);
-            let _ = body_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = body_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let muted_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
                 DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?;
+            let muted_fmt = make(
                 11.5,
-                PCWSTR(locale.as_ptr()),
+                DWRITE_FONT_WEIGHT_NORMAL,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
             )?;
-            let _ = muted_fmt.SetReadingDirection(dir);
-            let _ = muted_fmt.SetTextAlignment(leading);
-            let _ = muted_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = muted_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let badge_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
+            let badge_fmt = make(
                 10.5,
-                PCWSTR(locale.as_ptr()),
-            )?;
-            let _ = badge_fmt.SetReadingDirection(dir);
-            let _ = badge_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            let _ = badge_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = badge_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let center_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                12.5,
-                PCWSTR(locale.as_ptr()),
+                DWRITE_TEXT_ALIGNMENT_CENTER,
             )?;
-            let _ = center_fmt.SetReadingDirection(dir);
-            let _ = center_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            let _ = center_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = center_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+            let center_fmt = make(
+                12.5,
+                DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                DWRITE_TEXT_ALIGNMENT_CENTER,
+            )?;
 
             Ok(Self {
                 factory,
@@ -824,43 +834,10 @@ impl DialogPainter {
             right: width,
             bottom: height,
         };
+        let pal = DialogPalette::current(hc);
+        let badge_accent = menu::effective_amoled_accent_rgb();
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            let accent = colorref_to_d2d(
-                if hc {
-                    COLORREF(GetSysColor(COLOR_HIGHLIGHT))
-                } else {
-                    menu::effective_accent_colorref()
-                },
-                1.0,
-            );
-            let accent_text = colorref_to_d2d(
-                if hc {
-                    COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT))
-                } else {
-                    menu::effective_accent_text_colorref()
-                },
-                1.0,
-            );
-            let bg = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0)
-            } else {
-                rgba(0, 0, 0, 1.0)
-            };
-            let card_bg = if hc { bg } else { rgba(10, 10, 13, 1.0) };
-            let text_main = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0)
-            } else {
-                rgba(245, 245, 247, 1.0)
-            };
-            let text_muted = if hc {
-                text_main
-            } else {
-                rgba(138, 138, 152, 1.0)
-            };
-            let card_border = if hc { text_main } else { rgba(34, 34, 42, 1.0) };
-            let badge_accent = menu::effective_amoled_accent_rgb();
-
             if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return false;
             }
@@ -872,10 +849,10 @@ impl DialogPainter {
             });
             self.target
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-            self.target.Clear(Some(&bg));
+            self.target.Clear(Some(&pal.bg));
 
             // Header title + Select All / Reset Order buttons
-            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), text_main);
+            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), pal.text);
             let all_selected = menu::all_more_selected();
             let can_reset = !menu::is_default_more_order();
             let select_key = if all_selected {
@@ -888,12 +865,10 @@ impl DialogPainter {
                     select_all_rect(rtl),
                     wide,
                     hover == Some(Hit::SelectAll),
-                    pressed == Some(Hit::SelectAll),
+                    pressed == Some(Hit::SelectAll) && hover == Some(Hit::SelectAll),
                     focus == Some(FocusTarget::SelectAll),
                     true,
-                    hc,
-                    accent,
-                    accent_text,
+                    &pal,
                 );
             });
             i18n::with_wide("picker-reset-order", |wide| {
@@ -901,18 +876,16 @@ impl DialogPainter {
                     reset_order_rect(rtl),
                     wide,
                     hover == Some(Hit::ResetOrder),
-                    pressed == Some(Hit::ResetOrder),
+                    pressed == Some(Hit::ResetOrder) && hover == Some(Hit::ResetOrder),
                     focus == Some(FocusTarget::ResetOrder),
                     can_reset,
-                    hc,
-                    accent,
-                    accent_text,
+                    &pal,
                 );
             });
 
             // List card surface
             let list_rc = rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM);
-            self.fill_round(list_rc, 10.0, card_bg, card_border);
+            self.fill_round(list_rc, 10.0, pal.card_bg, pal.card_border);
 
             for (pos, &idx_u8) in order.iter().enumerate() {
                 let idx = usize::from(idx_u8);
@@ -928,12 +901,12 @@ impl DialogPainter {
                 let row_focused = focused_row == Some(pos);
                 if row_hovered || row_focused {
                     let row_fill = if hc {
-                        if row_hovered { accent } else { bg }
+                        if row_hovered { pal.accent } else { pal.bg }
                     } else {
                         rgba(22, 22, 28, 1.0)
                     };
                     let row_border = if row_focused {
-                        if hc && row_hovered { text_main } else { accent }
+                        pal.focus_ring(row_hovered)
                     } else {
                         rgba(0, 0, 0, 0.0)
                     };
@@ -950,13 +923,21 @@ impl DialogPainter {
                 let cb_top = row_rc.top + (ROW_H - cb_size) * 0.5;
                 let cb_rc = rect(cb_left, cb_top, cb_left + cb_size, cb_top + cb_size);
                 let (cb_fill, cb_border, check_ink) = if hc && row_hovered {
-                    (bg, accent_text, text_main)
+                    (pal.bg, pal.accent_text, pal.text)
                 } else if is_selected {
-                    (accent, if hc { text_main } else { accent }, accent_text)
+                    (
+                        pal.accent,
+                        if hc { pal.text } else { pal.accent },
+                        pal.accent_text,
+                    )
                 } else if hc {
-                    (bg, text_main, accent_text)
+                    (pal.bg, pal.text, pal.accent_text)
                 } else {
-                    (rgba(20, 20, 25, 1.0), rgba(116, 116, 128, 1.0), accent_text)
+                    (
+                        rgba(20, 20, 25, 1.0),
+                        rgba(116, 116, 128, 1.0),
+                        pal.accent_text,
+                    )
                 };
                 self.fill_round(cb_rc, 4.0, cb_fill, cb_border);
                 if is_selected {
@@ -1001,9 +982,13 @@ impl DialogPainter {
                     };
                     let (b_fill, b_border, b_ink) = if hc {
                         (
-                            bg,
-                            if row_hovered { accent_text } else { text_main },
-                            text_main,
+                            pal.bg,
+                            if row_hovered {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            },
+                            pal.text,
                         )
                     } else {
                         (
@@ -1034,23 +1019,31 @@ impl DialogPainter {
                     )
                 };
                 let text_color = if hc && row_hovered {
-                    accent_text
-                } else if is_selected {
-                    text_main
+                    pal.accent_text
+                } else if is_selected || hc {
+                    pal.text
                 } else {
-                    text_muted
+                    pal.muted
                 };
                 i18n::with_wide(item.picker_label_key(), |wide| {
                     self.draw_wide(wide, &self.body_fmt, text_bounds, text_color);
                 });
 
-                self.draw_arrow_button(up_rc, true, pos > 0, hover == Some(Hit::RowUp(pos)), hc);
+                self.draw_arrow_button(
+                    up_rc,
+                    true,
+                    pos > 0,
+                    hover == Some(Hit::RowUp(pos)),
+                    row_hovered,
+                    &pal,
+                );
                 self.draw_arrow_button(
                     down_rc,
                     false,
                     pos + 1 < menu::MORE_COUNT,
                     hover == Some(Hit::RowDown(pos)),
-                    hc,
+                    row_hovered,
+                    &pal,
                 );
             }
 
@@ -1061,19 +1054,17 @@ impl DialogPainter {
                 "more-picker-hint-default"
             };
             i18n::with_wide(hint_key, |wide| {
-                self.draw_wide(wide, &self.muted_fmt, hint_rect(rtl), text_muted);
+                self.draw_wide(wide, &self.muted_fmt, hint_rect(rtl), pal.muted);
             });
             i18n::with_wide("picker-done", |wide| {
                 self.draw_pill_button_wide(
                     done_rect(rtl),
                     wide,
                     hover == Some(Hit::Done),
-                    pressed == Some(Hit::Done),
+                    pressed == Some(Hit::Done) && hover == Some(Hit::Done),
                     focus == Some(FocusTarget::Done),
                     true,
-                    hc,
-                    accent,
-                    accent_text,
+                    &pal,
                 );
             });
 
@@ -1150,47 +1141,38 @@ impl DialogPainter {
         pressed: bool,
         focused: bool,
         enabled: bool,
-        hc: bool,
-        accent: D2D1_COLOR_F,
-        accent_text: D2D1_COLOR_F,
+        pal: &DialogPalette,
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            let (fill, border, ink) = if hc {
-                let win = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0);
-                let txt = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0);
-                let dis = colorref_to_d2d(COLORREF(GetSysColor(COLOR_GRAYTEXT)), 1.0);
+            let (fill, border, ink) = if pal.hc {
                 if !enabled {
-                    (win, dis, dis)
+                    (pal.bg, pal.disabled, pal.disabled)
                 } else if hovered || pressed || focused {
-                    (accent, txt, accent_text)
+                    (pal.accent, pal.text, pal.accent_text)
                 } else {
-                    (win, txt, txt)
+                    (pal.bg, pal.text, pal.text)
                 }
             } else {
                 let fill = if !enabled {
-                    rgba(12, 12, 16, 1.0)
+                    pal.ctrl_disabled
                 } else if pressed {
-                    rgba(14, 14, 18, 1.0)
+                    pal.ctrl_pressed
                 } else if hovered {
-                    rgba(30, 30, 38, 1.0)
+                    pal.ctrl_hover
                 } else {
-                    rgba(18, 18, 23, 1.0)
+                    pal.ctrl_bg
                 };
                 let border = if !enabled {
-                    rgba(28, 28, 36, 1.0)
+                    pal.border_muted
                 } else if focused {
-                    accent
+                    pal.accent
                 } else if hovered || pressed {
                     rgba(66, 66, 80, 1.0)
                 } else {
-                    rgba(40, 40, 50, 1.0)
+                    pal.border
                 };
-                let ink = if enabled {
-                    rgba(242, 242, 246, 1.0)
-                } else {
-                    rgba(92, 92, 106, 1.0)
-                };
+                let ink = if enabled { pal.text } else { pal.disabled };
                 (fill, border, ink)
             };
             self.fill_round(r, 8.0, fill, border);
@@ -1204,22 +1186,34 @@ impl DialogPainter {
         up: bool,
         enabled: bool,
         hovered: bool,
-        hc: bool,
+        row_hovered: bool,
+        pal: &DialogPalette,
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            let (fill, border, ink) = if hc {
-                let win = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0);
-                let txt = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0);
-                let dis = colorref_to_d2d(COLORREF(GetSysColor(COLOR_GRAYTEXT)), 1.0);
-                let hi = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0);
-                let hitxt = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0);
+            let (fill, border, ink) = if pal.hc {
                 if !enabled {
-                    (win, dis, dis)
+                    (
+                        pal.bg,
+                        if row_hovered {
+                            pal.accent_text
+                        } else {
+                            pal.disabled
+                        },
+                        pal.disabled,
+                    )
                 } else if hovered {
-                    (hi, txt, hitxt)
+                    (pal.bg, pal.text, pal.text)
                 } else {
-                    (win, txt, txt)
+                    (
+                        pal.bg,
+                        if row_hovered {
+                            pal.accent_text
+                        } else {
+                            pal.text
+                        },
+                        pal.text,
+                    )
                 }
             } else {
                 let fill = if enabled && hovered {

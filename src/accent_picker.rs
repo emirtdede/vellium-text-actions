@@ -3,8 +3,9 @@
 use super::{
     i18n, menu,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
-        create_bgra_dc_target, high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome,
+        compute_clamped_dialog_scale, create_bgra_dc_target, handle_dialog_dpi_changed,
+        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use std::cell::{Cell, RefCell};
@@ -17,18 +18,14 @@ use windows::{
             Dxgi::Common::*,
             Gdi::*,
         },
-        System::{
-            DataExchange::*,
-            LibraryLoader::GetModuleHandleW,
-            Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock},
-        },
+        System::LibraryLoader::GetModuleHandleW,
         UI::{
             Controls::WM_MOUSELEAVE,
             HiDpi::*,
             Input::KeyboardAndMouse::{
                 GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
-                VK_BACK, VK_CONTROL, VK_DELETE, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_RETURN,
-                VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB,
+                VK_BACK, VK_CONTROL, VK_DELETE, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_MENU,
+                VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB,
             },
             WindowsAndMessaging::*,
         },
@@ -98,7 +95,10 @@ struct State {
     pressed: Option<Hit>,
     focus: Option<FocusTarget>,
     drag: DragMode,
+    tracking_mouse: bool,
     dirty_registry: bool,
+    persisted_choice: Option<(u8, u8, u8)>,
+    last_notified: Option<Option<(u8, u8, u8)>>,
 }
 
 impl Default for State {
@@ -119,7 +119,10 @@ impl Default for State {
             pressed: None,
             focus: None,
             drag: DragMode::None,
+            tracking_mouse: false,
             dirty_registry: false,
+            persisted_choice: None,
+            last_notified: None,
         }
     }
 }
@@ -276,7 +279,10 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.pressed = None;
             st.focus = None;
             st.drag = DragMode::None;
+            st.tracking_mouse = false;
             st.dirty_registry = false;
+            st.persisted_choice = custom;
+            st.last_notified = Some(custom);
         });
 
         let title = menu::wide(&i18n::t("accent-picker-title"));
@@ -308,7 +314,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+        apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
@@ -432,8 +438,42 @@ fn notify_owner() {
     }
 }
 
-fn apply_rgb_choice(rgb: (u8, u8, u8), persist: bool, keep_hue: bool) {
+fn sync_state_to_choice(choice: Option<(u8, u8, u8)>) {
+    let rgb = choice.unwrap_or_else(menu::system_accent_rgb);
+    let (h, s, v) = rgb_to_hsv(rgb);
+    let hex = menu::format_hex_color(rgb);
     STATE.with(|cell| {
+        let mut st = cell.borrow_mut();
+        if s > 0.005 || choice.is_none() {
+            st.hue = h;
+        }
+        st.sat = s;
+        st.val = v;
+        st.use_system = choice.is_none();
+        st.hex_caret = hex.len();
+        st.hex_text = hex;
+        st.hex_select_all = false;
+        st.hex_invalid = false;
+        st.dirty_registry = false;
+        st.last_notified = Some(choice);
+    });
+}
+
+fn revert_failed_save() {
+    let (prev, owner) = STATE.with(|cell| {
+        let st = cell.borrow();
+        (st.persisted_choice, st.owner)
+    });
+    menu::preview_custom_accent_rgb(prev);
+    sync_state_to_choice(prev);
+    if !owner.is_invalid() {
+        menu::notify_save_failed(owner);
+    }
+    notify_owner();
+}
+
+fn apply_rgb_choice(rgb: (u8, u8, u8), persist: bool, keep_hue: bool) {
+    let should_notify = STATE.with(|cell| {
         let mut st = cell.borrow_mut();
         if !keep_hue {
             let (h, s, v) = rgb_to_hsv(rgb);
@@ -450,33 +490,35 @@ fn apply_rgb_choice(rgb: (u8, u8, u8), persist: bool, keep_hue: bool) {
         st.hex_select_all = false;
         st.hex_invalid = false;
         st.dirty_registry = !persist;
+        let changed = st.last_notified != Some(Some(rgb));
+        if changed {
+            st.last_notified = Some(Some(rgb));
+        }
+        changed
     });
     if persist {
-        let _ = menu::set_custom_accent_rgb(Some(rgb));
+        if menu::set_custom_accent_rgb(Some(rgb)) {
+            STATE.with(|cell| cell.borrow_mut().persisted_choice = Some(rgb));
+            notify_owner();
+        } else {
+            revert_failed_save();
+        }
     } else {
         menu::preview_custom_accent_rgb(Some(rgb));
+        if should_notify {
+            notify_owner();
+        }
     }
-    notify_owner();
 }
 
 fn apply_system_choice() {
-    let sys_rgb = menu::system_accent_rgb();
-    let (h, s, v) = rgb_to_hsv(sys_rgb);
-    let hex = menu::format_hex_color(sys_rgb);
-    STATE.with(|cell| {
-        let mut st = cell.borrow_mut();
-        st.hue = h;
-        st.sat = s;
-        st.val = v;
-        st.use_system = true;
-        st.hex_caret = hex.len();
-        st.hex_text = hex;
-        st.hex_select_all = false;
-        st.hex_invalid = false;
-        st.dirty_registry = false;
-    });
-    let _ = menu::set_custom_accent_rgb(None);
-    notify_owner();
+    if menu::set_custom_accent_rgb(None) {
+        STATE.with(|cell| cell.borrow_mut().persisted_choice = None);
+        sync_state_to_choice(None);
+        notify_owner();
+    } else {
+        revert_failed_save();
+    }
 }
 
 fn commit_if_dirty() {
@@ -493,7 +535,11 @@ fn commit_if_dirty() {
         }
     });
     if let Some(choice) = commit {
-        let _ = menu::set_custom_accent_rgb(choice);
+        if menu::set_custom_accent_rgb(choice) {
+            STATE.with(|cell| cell.borrow_mut().persisted_choice = choice);
+        } else {
+            revert_failed_save();
+        }
     }
 }
 
@@ -539,56 +585,35 @@ fn apply_hex_input(commit_strict: bool) -> bool {
     }
 }
 
-fn read_clipboard_ascii_hex(hwnd: HWND) -> Option<String> {
-    // SAFETY: Reads bounded CF_UNICODETEXT on explicit user Ctrl+V inside HEX input.
-    unsafe {
-        if IsClipboardFormatAvailable(13).is_err() || OpenClipboard(Some(hwnd)).is_err() {
-            return None;
-        }
-        let result = (|| -> Option<String> {
-            let handle = GetClipboardData(13).ok()?;
-            let mem = HGLOBAL(handle.0);
-            let units = (GlobalSize(mem) / size_of::<u16>()).min(64);
-            if units == 0 {
-                return None;
-            }
-            let ptr = GlobalLock(mem).cast::<u16>();
-            if ptr.is_null() {
-                return None;
-            }
-            let slice = std::slice::from_raw_parts(ptr, units);
-            let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
-            let s = String::from_utf16_lossy(&slice[..len]);
-            let _ = GlobalUnlock(mem);
-            Some(s)
-        })();
-        let _ = CloseClipboard();
-        result
+/// Extracts a valid `#RRGGBB` / `RRGGBB` / `#RGB` / `RGB` token from clipboard text such as
+/// `"color: #0078D4;"` without swallowing stray hex letters (`c` from `"color"`).
+fn extract_hex_paste_token(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if let Some(rgb) = menu::parse_hex_color(trimmed) {
+        return Some(menu::format_hex_color(rgb));
     }
-}
-
-fn copy_hex_to_clipboard(hwnd: HWND, text: &str) {
-    let units: Vec<u16> = text.encode_utf16().chain([0]).collect();
-    // SAFETY: Writes a tiny NUL-terminated UTF-16 hex string to the clipboard on explicit Ctrl+C.
-    unsafe {
-        if OpenClipboard(Some(hwnd)).is_err() {
-            return;
-        }
-        let _ = EmptyClipboard();
-        if let Ok(block) = GlobalAlloc(GMEM_MOVEABLE, units.len() * size_of::<u16>()) {
-            let ptr = GlobalLock(block).cast::<u16>();
-            if !ptr.is_null() {
-                std::ptr::copy_nonoverlapping(units.as_ptr(), ptr, units.len());
-                let _ = GlobalUnlock(block);
-                if SetClipboardData(13, Some(HANDLE(block.0))).is_err() {
-                    let _ = GlobalFree(Some(block));
+    let bytes = trimmed.as_bytes();
+    for (idx, &b) in bytes.iter().enumerate() {
+        if b == b'#' {
+            let rest = &trimmed[idx + 1..];
+            let hex_len = rest.bytes().take_while(|c| c.is_ascii_hexdigit()).count();
+            if hex_len == 6 || hex_len == 3 {
+                let candidate = &trimmed[idx..idx + 1 + hex_len];
+                if let Some(rgb) = menu::parse_hex_color(candidate) {
+                    return Some(menu::format_hex_color(rgb));
                 }
-            } else {
-                let _ = GlobalFree(Some(block));
             }
         }
-        let _ = CloseClipboard();
     }
+    for token in trimmed.split(|c: char| !c.is_ascii_alphanumeric() && c != '#') {
+        if matches!(token.len(), 3 | 6)
+            && token.bytes().all(|c| c.is_ascii_hexdigit())
+            && let Some(rgb) = menu::parse_hex_color(token)
+        {
+            return Some(menu::format_hex_color(rgb));
+        }
+    }
+    None
 }
 
 fn handle_hex_char(ch: char) -> bool {
@@ -606,7 +631,12 @@ fn handle_hex_char(ch: char) -> bool {
         if upper == '#' && (st.hex_text.starts_with('#') || st.hex_caret != 0) {
             return None;
         }
-        if st.hex_text.len() >= 7 {
+        let max_len = if upper == '#' || st.hex_text.starts_with('#') {
+            7
+        } else {
+            6
+        };
+        if st.hex_text.len() >= max_len {
             return None;
         }
         let pos = st.hex_caret.min(st.hex_text.len());
@@ -621,21 +651,25 @@ fn handle_hex_char(ch: char) -> bool {
         }
     });
     if let Some(rgb) = auto_apply_rgb {
-        // Keep user's exact typed text & caret while updating HSV + live accent!
-        STATE.with(|cell| {
-            let mut st = cell.borrow_mut();
-            let (h, s, v) = rgb_to_hsv(rgb);
-            if s > 0.005 {
-                st.hue = h;
-            }
-            st.sat = s;
-            st.val = v;
-            st.use_system = false;
-            st.hex_invalid = false;
-            st.dirty_registry = false;
-        });
-        let _ = menu::set_custom_accent_rgb(Some(rgb));
-        notify_owner();
+        if menu::set_custom_accent_rgb(Some(rgb)) {
+            STATE.with(|cell| {
+                let mut st = cell.borrow_mut();
+                let (h, s, v) = rgb_to_hsv(rgb);
+                if s > 0.005 {
+                    st.hue = h;
+                }
+                st.sat = s;
+                st.val = v;
+                st.use_system = false;
+                st.hex_invalid = false;
+                st.dirty_registry = false;
+                st.persisted_choice = Some(rgb);
+                st.last_notified = Some(Some(rgb));
+            });
+            notify_owner();
+        } else {
+            revert_failed_save();
+        }
     }
     true
 }
@@ -667,59 +701,26 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     unsafe {
         match msg {
             WM_DPICHANGED => {
-                let dpi = (wparam.0 & 0xFFFF) as u32;
-                let suggested = *(lparam.0 as *const RECT);
                 let style = WINDOW_STYLE(GetWindowLongW(hwnd, GWL_STYLE) as u32);
-                let mut chrome = RECT::default();
-                let _ =
-                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
-                let cw = (chrome.right - chrome.left).max(0);
-                let ch = (chrome.bottom - chrome.top).max(0);
-                let monitor = MonitorFromRect(&suggested, MONITOR_DEFAULTTONEAREST);
-                let mut mi = MONITORINFO {
-                    cbSize: size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let work = if GetMonitorInfoW(monitor, &mut mi).as_bool() {
-                    mi.rcWork
-                } else {
-                    RECT {
-                        left: 0,
-                        top: 0,
-                        right: 1920,
-                        bottom: 1080,
-                    }
-                };
-                let scale = compute_clamped_dialog_scale(
-                    (work.right - work.left, work.bottom - work.top),
-                    (cw, ch),
+                if let Some((_, scale)) = handle_dialog_dpi_changed(
+                    hwnd,
+                    wparam,
+                    lparam,
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     240,
-                    dpi,
-                );
-                STATE.with(|s| s.borrow_mut().scale = scale);
-                let mut frame = RECT {
-                    left: 0,
-                    top: 0,
-                    right: (LOGICAL_W as f32 * scale).round() as i32,
-                    bottom: (LOGICAL_H as f32 * scale).round() as i32,
-                };
-                let _ = AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi);
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    suggested.left,
-                    suggested.top,
-                    frame.right - frame.left,
-                    frame.bottom - frame.top,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                    style,
+                    WINDOW_EX_STYLE(0),
+                ) {
+                    STATE.with(|s| s.borrow_mut().scale = scale);
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
+                if STATE.with(|s| s.borrow().use_system) {
+                    sync_state_to_choice(None);
+                }
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -736,14 +737,44 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 }
                 LRESULT(0)
             }
+            WM_SETCURSOR => {
+                if (lparam.0 & 0xFFFF) as u32 == HTCLIENT {
+                    let cursor_id = STATE.with(|s| {
+                        let st = s.borrow();
+                        match st.hover {
+                            Some(Hit::SvCanvas) => IDC_CROSS,
+                            Some(Hit::HexBox) => IDC_IBEAM,
+                            Some(Hit::ApplyBtn) => {
+                                if menu::parse_hex_color(&st.hex_text).is_some() {
+                                    IDC_HAND
+                                } else {
+                                    IDC_ARROW
+                                }
+                            }
+                            Some(Hit::HueBar | Hit::SystemBtn | Hit::DoneBtn) => IDC_HAND,
+                            None => IDC_ARROW,
+                        }
+                    });
+                    if let Ok(cursor) = LoadCursorW(None, cursor_id) {
+                        SetCursor(Some(cursor));
+                    }
+                    return LRESULT(1);
+                }
+                DefWindowProcW(hwnd, msg, wparam, lparam)
+            }
             WM_MOUSEMOVE => {
-                let mut tme = TRACKMOUSEEVENT {
-                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: TME_LEAVE,
-                    hwndTrack: hwnd,
-                    dwHoverTime: 0,
-                };
-                let _ = TrackMouseEvent(&mut tme);
+                let need_track = STATE.with(|s| !s.borrow().tracking_mouse);
+                if need_track {
+                    let mut tme = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    if TrackMouseEvent(&mut tme).is_ok() {
+                        STATE.with(|s| s.borrow_mut().tracking_mouse = true);
+                    }
+                }
                 let px = (lparam.0 & 0xFFFF) as i16 as f32;
                 let py = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
                 let (scale, drag) = STATE.with(|s| {
@@ -780,6 +811,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             WM_MOUSELEAVE => {
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    st.tracking_mouse = false;
                     st.hover.take().is_some()
                 });
                 if changed {
@@ -853,12 +885,13 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     (st.scale.max(0.5), d, st.pressed.take())
                 });
                 release_capture_if_owned(hwnd);
+                let hit = hit_test(px / scale, py / scale, i18n::is_rtl());
+                STATE.with(|s| s.borrow_mut().hover = hit);
                 if drag != DragMode::None {
                     commit_if_dirty();
                     let _ = InvalidateRect(Some(hwnd), None, false);
                     return LRESULT(0);
                 }
-                let hit = hit_test(px / scale, py / scale, i18n::is_rtl());
                 if pressed.is_some() && pressed == hit {
                     match hit {
                         Some(Hit::SystemBtn) => apply_system_choice(),
@@ -900,6 +933,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             WM_KEYDOWN => {
                 let vk = VIRTUAL_KEY(wparam.0 as u16);
                 let ctrl = (GetKeyState(i32::from(VK_CONTROL.0)) as u16 & 0x8000) != 0;
+                let alt = (GetKeyState(i32::from(VK_MENU.0)) as u16 & 0x8000) != 0;
                 let shift = (GetKeyState(i32::from(VK_SHIFT.0)) as u16 & 0x8000) != 0;
                 let focus = STATE.with(|s| s.borrow().focus);
                 if vk == VK_ESCAPE {
@@ -920,7 +954,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     return LRESULT(0);
                 }
                 if focus == Some(FocusTarget::HexBox) {
-                    if ctrl {
+                    if ctrl && !alt {
                         match wparam.0 as u8 {
                             b'A' => {
                                 STATE.with(|s| {
@@ -931,25 +965,32 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                                 let _ = InvalidateRect(Some(hwnd), None, false);
                                 return LRESULT(0);
                             }
-                            b'C' => {
+                            b'C' | b'X' => {
                                 let txt = STATE.with(|s| s.borrow().hex_text.clone());
-                                copy_hex_to_clipboard(hwnd, &txt);
+                                if !txt.is_empty() {
+                                    let units: Vec<u16> = txt.encode_utf16().collect();
+                                    let copied = crate::copy(hwnd, &units);
+                                    if wparam.0 as u8 == b'X' && copied {
+                                        STATE.with(|s| {
+                                            let mut st = s.borrow_mut();
+                                            st.hex_text.clear();
+                                            st.hex_caret = 0;
+                                            st.hex_select_all = false;
+                                            st.hex_invalid = false;
+                                        });
+                                        let _ = InvalidateRect(Some(hwnd), None, false);
+                                    }
+                                }
                                 return LRESULT(0);
                             }
                             b'V' => {
-                                if let Some(pasted) = read_clipboard_ascii_hex(hwnd) {
-                                    let filtered: String = pasted
-                                        .trim()
-                                        .chars()
-                                        .filter(|&c| c == '#' || c.is_ascii_hexdigit())
-                                        .take(7)
-                                        .map(|c| c.to_ascii_uppercase())
-                                        .collect();
-                                    if !filtered.is_empty() {
+                                if let Some(units) = crate::read_clipboard_text(hwnd) {
+                                    let pasted = String::from_utf16_lossy(&units);
+                                    if let Some(token) = extract_hex_paste_token(&pasted) {
                                         STATE.with(|s| {
                                             let mut st = s.borrow_mut();
-                                            st.hex_caret = filtered.len();
-                                            st.hex_text = filtered;
+                                            st.hex_caret = token.len();
+                                            st.hex_text = token;
                                             st.hex_select_all = false;
                                             st.hex_invalid = false;
                                         });
@@ -1082,9 +1123,11 @@ struct DialogPainter {
     brush: ID2D1SolidColorBrush,
     title_fmt: IDWriteTextFormat,
     mono_fmt: IDWriteTextFormat,
+    mono_status_fmt: IDWriteTextFormat,
     center_fmt: IDWriteTextFormat,
     muted_fmt: IDWriteTextFormat,
     sv_bitmap: Option<ID2D1Bitmap>,
+    sv_pixels: Vec<u8>,
     sv_cached_hue: f32,
     hue_bitmap: Option<ID2D1Bitmap>,
     buffer: DibBuffer,
@@ -1105,66 +1148,70 @@ impl DialogPainter {
             } else {
                 DWRITE_READING_DIRECTION_LEFT_TO_RIGHT
             };
-            let leading = if rtl {
+            let make = |size: f32, weight: DWRITE_FONT_WEIGHT, align: DWRITE_TEXT_ALIGNMENT| {
+                let fmt = write.CreateTextFormat(
+                    w!("Segoe UI Variable"),
+                    None,
+                    weight,
+                    DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    size,
+                    PCWSTR(locale.as_ptr()),
+                )?;
+                let _ = fmt.SetReadingDirection(dir);
+                let _ = fmt.SetTextAlignment(align);
+                let _ = fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let _ = fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                if let Ok(sign) = write.CreateEllipsisTrimmingSign(&fmt) {
+                    let _ = fmt.SetTrimming(
+                        &DWRITE_TRIMMING {
+                            granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                            delimiter: 0,
+                            delimiterCount: 0,
+                        },
+                        &sign,
+                    );
+                }
+                Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
+            };
+            let title_fmt = make(
+                16.0,
+                DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?;
+            let center_fmt = make(
+                12.5,
+                DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                DWRITE_TEXT_ALIGNMENT_CENTER,
+            )?;
+            let muted_fmt = make(
+                11.5,
+                DWRITE_FONT_WEIGHT_NORMAL,
+                DWRITE_TEXT_ALIGNMENT_LEADING,
+            )?;
+
+            let make_mono = |align: DWRITE_TEXT_ALIGNMENT| {
+                let fmt = write.CreateTextFormat(
+                    w!("Consolas"),
+                    None,
+                    DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                    DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    15.0,
+                    w!("en-US"),
+                )?;
+                let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_LEFT_TO_RIGHT);
+                let _ = fmt.SetTextAlignment(align);
+                let _ = fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let _ = fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
+            };
+            let mono_fmt = make_mono(DWRITE_TEXT_ALIGNMENT_LEADING)?;
+            let mono_status_fmt = make_mono(if rtl {
                 DWRITE_TEXT_ALIGNMENT_TRAILING
             } else {
                 DWRITE_TEXT_ALIGNMENT_LEADING
-            };
-            let title_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                16.0,
-                PCWSTR(locale.as_ptr()),
-            )?;
-            let _ = title_fmt.SetReadingDirection(dir);
-            let _ = title_fmt.SetTextAlignment(leading);
-            let _ = title_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = title_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let mono_fmt = write.CreateTextFormat(
-                w!("Consolas"),
-                None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                15.0,
-                w!("en-US"),
-            )?;
-            let _ = mono_fmt.SetReadingDirection(DWRITE_READING_DIRECTION_LEFT_TO_RIGHT);
-            let _ = mono_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-            let _ = mono_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = mono_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let center_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                12.5,
-                PCWSTR(locale.as_ptr()),
-            )?;
-            let _ = center_fmt.SetReadingDirection(dir);
-            let _ = center_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            let _ = center_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = center_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-            let muted_fmt = write.CreateTextFormat(
-                w!("Segoe UI Variable"),
-                None,
-                DWRITE_FONT_WEIGHT_NORMAL,
-                DWRITE_FONT_STYLE_NORMAL,
-                DWRITE_FONT_STRETCH_NORMAL,
-                11.5,
-                PCWSTR(locale.as_ptr()),
-            )?;
-            let _ = muted_fmt.SetReadingDirection(dir);
-            let _ = muted_fmt.SetTextAlignment(leading);
-            let _ = muted_fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let _ = muted_fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+            })?;
 
             Ok(Self {
                 factory,
@@ -1172,9 +1219,11 @@ impl DialogPainter {
                 brush,
                 title_fmt,
                 mono_fmt,
+                mono_status_fmt,
                 center_fmt,
                 muted_fmt,
                 sv_bitmap: None,
+                sv_pixels: vec![0_u8; (SV_BMP_W * SV_BMP_H * 4) as usize],
                 sv_cached_hue: -1.0,
                 hue_bitmap: None,
                 buffer: DibBuffer::new()?,
@@ -1219,31 +1268,40 @@ impl DialogPainter {
                     .ok();
             }
             if self.sv_bitmap.is_none() || (self.sv_cached_hue - hue).abs() > 0.25 {
-                let mut pixels = vec![0_u8; (SV_BMP_W * SV_BMP_H * 4) as usize];
+                let expected = (SV_BMP_W * SV_BMP_H * 4) as usize;
+                if self.sv_pixels.len() != expected {
+                    self.sv_pixels.resize(expected, 0);
+                }
                 for y in 0..SV_BMP_H {
                     let v = 1.0 - (y as f32 / (SV_BMP_H - 1) as f32);
                     for x in 0..SV_BMP_W {
                         let s = x as f32 / (SV_BMP_W - 1) as f32;
                         let (r, g, b) = hsv_to_rgb(hue, s, v);
                         let off = ((y * SV_BMP_W + x) * 4) as usize;
-                        pixels[off] = b;
-                        pixels[off + 1] = g;
-                        pixels[off + 2] = r;
-                        pixels[off + 3] = 255;
+                        self.sv_pixels[off] = b;
+                        self.sv_pixels[off + 1] = g;
+                        self.sv_pixels[off + 2] = r;
+                        self.sv_pixels[off + 3] = 255;
                     }
                 }
-                self.sv_bitmap = self
-                    .target
-                    .CreateBitmap(
-                        D2D_SIZE_U {
-                            width: SV_BMP_W,
-                            height: SV_BMP_H,
-                        },
-                        Some(pixels.as_ptr().cast()),
-                        SV_BMP_W * 4,
-                        &bmp_props,
-                    )
-                    .ok();
+                let updated = self.sv_bitmap.as_ref().is_some_and(|bmp| {
+                    bmp.CopyFromMemory(None, self.sv_pixels.as_ptr().cast(), SV_BMP_W * 4)
+                        .is_ok()
+                });
+                if !updated {
+                    self.sv_bitmap = self
+                        .target
+                        .CreateBitmap(
+                            D2D_SIZE_U {
+                                width: SV_BMP_W,
+                                height: SV_BMP_H,
+                            },
+                            Some(self.sv_pixels.as_ptr().cast()),
+                            SV_BMP_W * 4,
+                            &bmp_props,
+                        )
+                        .ok();
+                }
                 self.sv_cached_hue = hue;
             }
         }
@@ -1298,42 +1356,9 @@ impl DialogPainter {
             right: width,
             bottom: height,
         };
+        let pal = DialogPalette::current(hc);
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            let accent = colorref_to_d2d(
-                if hc {
-                    COLORREF(GetSysColor(COLOR_HIGHLIGHT))
-                } else {
-                    menu::effective_accent_colorref()
-                },
-                1.0,
-            );
-            let accent_text = colorref_to_d2d(
-                if hc {
-                    COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT))
-                } else {
-                    menu::effective_accent_text_colorref()
-                },
-                1.0,
-            );
-            let bg = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0)
-            } else {
-                rgba(0, 0, 0, 1.0)
-            };
-            let card_bg = if hc { bg } else { rgba(10, 10, 13, 1.0) };
-            let text_main = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0)
-            } else {
-                rgba(245, 245, 247, 1.0)
-            };
-            let text_muted = if hc {
-                text_main
-            } else {
-                rgba(146, 148, 162, 1.0)
-            };
-            let card_border = if hc { text_main } else { rgba(34, 34, 42, 1.0) };
-
             if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return false;
             }
@@ -1346,11 +1371,11 @@ impl DialogPainter {
             });
             self.target
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-            self.target.Clear(Some(&bg));
+            self.target.Clear(Some(&pal.bg));
 
             // Header title + System Default toggle button
             i18n::with_wide("accent-picker-heading", |w| {
-                self.draw_wide(w, &self.title_fmt, heading_rect(rtl), text_main);
+                self.draw_wide(w, &self.title_fmt, heading_rect(rtl), pal.text);
             });
             i18n::with_wide("accent-picker-system", |w| {
                 self.draw_pill(
@@ -1358,14 +1383,10 @@ impl DialogPainter {
                     w,
                     use_system,
                     hover == Some(Hit::SystemBtn),
-                    pressed == Some(Hit::SystemBtn),
+                    pressed == Some(Hit::SystemBtn) && hover == Some(Hit::SystemBtn),
                     focus == Some(FocusTarget::SystemBtn),
                     true,
-                    hc,
-                    accent,
-                    accent_text,
-                    bg,
-                    text_main,
+                    &pal,
                 );
             });
 
@@ -1381,7 +1402,7 @@ impl DialogPainter {
                 );
             }
             self.brush
-                .SetColor(&if hc { text_main } else { rgba(48, 48, 60, 1.0) });
+                .SetColor(&if hc { pal.text } else { rgba(48, 48, 60, 1.0) });
             self.target.DrawRectangle(&sv_rc, &self.brush, 1.0, None);
             let cx = sv_rc.left + sat * (sv_rc.right - sv_rc.left);
             let cy = sv_rc.top + (1.0 - val) * (sv_rc.bottom - sv_rc.top);
@@ -1407,7 +1428,7 @@ impl DialogPainter {
                 );
             }
             self.brush
-                .SetColor(&if hc { text_main } else { rgba(48, 48, 60, 1.0) });
+                .SetColor(&if hc { pal.text } else { rgba(48, 48, 60, 1.0) });
             self.target.DrawRectangle(&hue_rc, &self.brush, 1.0, None);
             let hx = hue_rc.left + (hue / 360.0).clamp(0.0, 1.0) * (hue_rc.right - hue_rc.left);
             let hy = (hue_rc.top + hue_rc.bottom) * 0.5;
@@ -1429,14 +1450,23 @@ impl DialogPainter {
             self.fill_round(
                 rect(SV_LEFT, HEX_CARD_TOP, SV_RIGHT, HEX_CARD_BOTTOM),
                 10.0,
-                card_bg,
-                card_border,
+                pal.card_bg,
+                pal.card_border,
             );
             let (swatch_rc, input_rc, apply_rc) = hex_row_rects(rtl);
             // Live swatch preview with contrast-tested "Aa"
             let sw_fill = rgba(active_rgb.0, active_rgb.1, active_rgb.2, 1.0);
             let sw_ink_rgb = menu::accent_text_rgb(active_rgb);
-            self.fill_round(swatch_rc, 7.0, sw_fill, rgba(255, 255, 255, 0.22));
+            self.fill_round(
+                swatch_rc,
+                7.0,
+                sw_fill,
+                if hc {
+                    pal.text
+                } else {
+                    rgba(255, 255, 255, 0.22)
+                },
+            );
             let aa_w: [u16; 2] = [b'A' as u16, b'a' as u16];
             self.draw_wide(
                 &aa_w,
@@ -1448,20 +1478,24 @@ impl DialogPainter {
             // HEX text field
             let hex_focused = focus == Some(FocusTarget::HexBox);
             let input_border = if hex_invalid {
-                rgba(240, 96, 106, 1.0)
+                pal.error_border
             } else if hex_focused {
-                accent
+                pal.accent
             } else if hover == Some(Hit::HexBox) {
-                rgba(76, 76, 92, 1.0)
+                if hc {
+                    pal.accent
+                } else {
+                    rgba(76, 76, 92, 1.0)
+                }
             } else if hc {
-                text_main
+                pal.text
             } else {
                 rgba(46, 46, 58, 1.0)
             };
             self.fill_round(
                 input_rc,
                 7.0,
-                if hc { bg } else { rgba(16, 16, 21, 1.0) },
+                if hc { pal.bg } else { rgba(16, 16, 21, 1.0) },
                 input_border,
             );
             let text_rc = rect(
@@ -1472,6 +1506,14 @@ impl DialogPainter {
             );
             if hex_focused && hex_sel && !hex_text.is_empty() {
                 let sel_w = (hex_text.len() as f32 * 8.6).min(text_rc.right - text_rc.left);
+                let sel_fill = if hc {
+                    pal.accent
+                } else {
+                    D2D1_COLOR_F {
+                        a: 0.35,
+                        ..pal.accent
+                    }
+                };
                 self.fill_round(
                     rect(
                         text_rc.left - 2.0,
@@ -1480,16 +1522,21 @@ impl DialogPainter {
                         text_rc.bottom - 6.0,
                     ),
                     3.0,
-                    rgba(accent.r_u8(), accent.g_u8(), accent.b_u8(), 0.35),
+                    sel_fill,
                     rgba(0, 0, 0, 0.0),
                 );
             }
             let hex_w: Vec<u16> = hex_text.encode_utf16().collect();
-            self.draw_wide(&hex_w, &self.mono_fmt, text_rc, text_main);
+            let hex_ink = if hc && hex_focused && hex_sel && !hex_text.is_empty() {
+                pal.accent_text
+            } else {
+                pal.text
+            };
+            self.draw_wide(&hex_w, &self.mono_fmt, text_rc, hex_ink);
             if hex_focused && !hex_sel {
                 let caret_x = (text_rc.left + (hex_caret.min(hex_text.len()) as f32) * 8.25)
                     .min(text_rc.right - 2.0);
-                self.brush.SetColor(&text_main);
+                self.brush.SetColor(&pal.text);
                 self.target.DrawLine(
                     Vector2 {
                         X: caret_x,
@@ -1513,14 +1560,10 @@ impl DialogPainter {
                     w,
                     false,
                     hover == Some(Hit::ApplyBtn),
-                    pressed == Some(Hit::ApplyBtn),
+                    pressed == Some(Hit::ApplyBtn) && hover == Some(Hit::ApplyBtn),
                     focus == Some(FocusTarget::ApplyBtn),
                     hex_valid,
-                    hc,
-                    accent,
-                    accent_text,
-                    bg,
-                    text_main,
+                    &pal,
                 );
             });
 
@@ -1530,10 +1573,10 @@ impl DialogPainter {
             } else {
                 "accent-picker-hint"
             };
-            let hint_ink = if hex_invalid && !hc {
-                rgba(244, 114, 124, 1.0)
+            let hint_ink = if hex_invalid {
+                pal.error_text
             } else {
-                text_muted
+                pal.muted
             };
             i18n::with_wide(hint_key, |w| {
                 self.draw_wide(
@@ -1548,12 +1591,12 @@ impl DialogPainter {
             let (status_rc, done_rc) = footer_rects(rtl);
             if use_system {
                 i18n::with_wide("accent-picker-status-system", |w| {
-                    self.draw_wide(w, &self.muted_fmt, status_rc, text_muted);
+                    self.draw_wide(w, &self.muted_fmt, status_rc, pal.muted);
                 });
             } else {
                 let code = menu::format_hex_color(active_rgb);
                 let code_w: Vec<u16> = code.encode_utf16().collect();
-                self.draw_wide(&code_w, &self.mono_fmt, status_rc, text_muted);
+                self.draw_wide(&code_w, &self.mono_status_fmt, status_rc, pal.muted);
             }
             i18n::with_wide("picker-done", |w| {
                 self.draw_pill(
@@ -1561,14 +1604,10 @@ impl DialogPainter {
                     w,
                     false,
                     hover == Some(Hit::DoneBtn),
-                    pressed == Some(Hit::DoneBtn),
+                    pressed == Some(Hit::DoneBtn) && hover == Some(Hit::DoneBtn),
                     focus == Some(FocusTarget::DoneBtn),
                     true,
-                    hc,
-                    accent,
-                    accent_text,
-                    bg,
-                    text_main,
+                    &pal,
                 );
             });
 
@@ -1648,44 +1687,35 @@ impl DialogPainter {
         pressed: bool,
         focused: bool,
         enabled: bool,
-        hc: bool,
-        accent: D2D1_COLOR_F,
-        accent_text: D2D1_COLOR_F,
-        bg: D2D1_COLOR_F,
-        text_main: D2D1_COLOR_F,
+        pal: &DialogPalette,
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            let (fill, border, ink) = if hc {
-                let dis = colorref_to_d2d(COLORREF(GetSysColor(COLOR_GRAYTEXT)), 1.0);
+            let (fill, border, ink) = if pal.hc {
                 if !enabled {
-                    (bg, dis, dis)
+                    (pal.bg, pal.disabled, pal.disabled)
                 } else if active || hovered || pressed {
-                    (accent, text_main, accent_text)
+                    (pal.accent, pal.text, pal.accent_text)
                 } else {
-                    (bg, if focused { accent } else { text_main }, text_main)
+                    (
+                        pal.bg,
+                        if focused { pal.accent } else { pal.text },
+                        pal.text,
+                    )
                 }
             } else if !enabled {
-                (
-                    rgba(12, 12, 16, 1.0),
-                    rgba(28, 28, 36, 1.0),
-                    rgba(92, 92, 106, 1.0),
-                )
+                (pal.ctrl_disabled, pal.border_muted, pal.disabled)
             } else if active {
-                (accent, accent, accent_text)
+                (pal.accent, pal.accent, pal.accent_text)
             } else if pressed {
-                (rgba(14, 14, 18, 1.0), rgba(66, 66, 80, 1.0), text_main)
+                (pal.ctrl_pressed, rgba(66, 66, 80, 1.0), pal.text)
             } else if hovered {
-                (rgba(30, 30, 38, 1.0), rgba(74, 74, 88, 1.0), text_main)
+                (pal.ctrl_hover, rgba(74, 74, 88, 1.0), pal.text)
             } else {
                 (
-                    rgba(18, 18, 23, 1.0),
-                    if focused {
-                        accent
-                    } else {
-                        rgba(42, 42, 52, 1.0)
-                    },
-                    text_main,
+                    pal.ctrl_bg,
+                    if focused { pal.accent } else { pal.border },
+                    pal.text,
                 )
             };
             self.fill_round(r, 8.0, fill, border);
@@ -1712,24 +1742,6 @@ impl DialogPainter {
                 DWRITE_MEASURING_MODE_NATURAL,
             );
         }
-    }
-}
-
-trait ColorU8Ext {
-    fn r_u8(self) -> u8;
-    fn g_u8(self) -> u8;
-    fn b_u8(self) -> u8;
-}
-
-impl ColorU8Ext for D2D1_COLOR_F {
-    fn r_u8(self) -> u8 {
-        (self.r * 255.0).round().clamp(0.0, 255.0) as u8
-    }
-    fn g_u8(self) -> u8 {
-        (self.g * 255.0).round().clamp(0.0, 255.0) as u8
-    }
-    fn b_u8(self) -> u8 {
-        (self.b * 255.0).round().clamp(0.0, 255.0) as u8
     }
 }
 
@@ -1789,5 +1801,26 @@ mod tests {
         let (_, ltr_done) = footer_rects(false);
         let (_, rtl_done) = footer_rects(true);
         assert!(ltr_done.left > rtl_done.left);
+    }
+
+    #[test]
+    fn extract_hex_paste_token_handles_css_snippets_and_bare_hex() {
+        assert_eq!(
+            extract_hex_paste_token("color: #0078D4;"),
+            Some("#0078D4".to_owned())
+        );
+        assert_eq!(
+            extract_hex_paste_token("  #ff8800  "),
+            Some("#FF8800".to_owned())
+        );
+        assert_eq!(
+            extract_hex_paste_token("00b294"),
+            Some("#00B294".to_owned())
+        );
+        assert_eq!(
+            extract_hex_paste_token("background: rgb(0, 0, 0); /* #1a2b3c */"),
+            Some("#1A2B3C".to_owned())
+        );
+        assert_eq!(extract_hex_paste_token("not-a-color"), None);
     }
 }

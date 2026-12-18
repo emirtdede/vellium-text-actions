@@ -11,7 +11,8 @@ use windows::{
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
-            HiDpi::GetDpiForWindow,
+            Controls::MARGINS,
+            HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow},
             Input::KeyboardAndMouse::{GetCapture, ReleaseCapture},
             WindowsAndMessaging::*,
         },
@@ -19,6 +20,8 @@ use windows::{
     core::Result,
 };
 use windows_numerics::Vector2;
+
+pub(crate) const AMOLED_BORDER_DARK: COLORREF = COLORREF(0x0024_1E1E);
 
 pub(crate) const fn rgba_u8(r: u8, g: u8, b: u8, a: f32) -> D2D1_COLOR_F {
     D2D1_COLOR_F {
@@ -609,6 +612,202 @@ pub(crate) fn high_contrast_enabled() -> bool {
     }
 }
 
+pub(crate) fn animations_enabled() -> bool {
+    let mut enabled = windows::core::BOOL(0);
+    // SAFETY: Standard read-only SPI_GETCLIENTAREAANIMATION query.
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&mut enabled as *mut windows::core::BOOL).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .is_ok()
+            && enabled.as_bool()
+    }
+}
+
+pub(crate) unsafe fn clear_system_backdrop(hwnd: HWND) {
+    // SAFETY: Clears DWM backdrop and frame margins strictly on our owned window HWND.
+    unsafe {
+        let _ = DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default());
+        let none = DWMSBT_NONE;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            (&none.0 as *const i32).cast(),
+            size_of::<i32>() as u32,
+        );
+    }
+}
+
+/// Canonical AMOLED + High Contrast palette tokens shared across Direct2D picker dialogs.
+#[derive(Clone, Copy)]
+pub(crate) struct DialogPalette {
+    pub hc: bool,
+    pub bg: D2D1_COLOR_F,
+    pub card_bg: D2D1_COLOR_F,
+    pub card_border: D2D1_COLOR_F,
+    pub row_hover: D2D1_COLOR_F,
+    pub ctrl_bg: D2D1_COLOR_F,
+    pub ctrl_hover: D2D1_COLOR_F,
+    pub ctrl_pressed: D2D1_COLOR_F,
+    pub ctrl_disabled: D2D1_COLOR_F,
+    pub border: D2D1_COLOR_F,
+    pub border_muted: D2D1_COLOR_F,
+    pub text: D2D1_COLOR_F,
+    pub btn_text: D2D1_COLOR_F,
+    pub muted: D2D1_COLOR_F,
+    pub disabled: D2D1_COLOR_F,
+    pub accent: D2D1_COLOR_F,
+    pub accent_text: D2D1_COLOR_F,
+    pub error_text: D2D1_COLOR_F,
+    pub error_border: D2D1_COLOR_F,
+    pub badge_bg: D2D1_COLOR_F,
+    pub scroll_thumb: D2D1_COLOR_F,
+    pub scroll_thumb_hover: D2D1_COLOR_F,
+}
+
+impl DialogPalette {
+    pub(crate) fn current(hc: bool) -> Self {
+        if hc {
+            // SAFETY: Standard read-only Windows High Contrast system color queries.
+            unsafe {
+                let win = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0);
+                let face = colorref_to_d2d(COLORREF(GetSysColor(COLOR_BTNFACE)), 1.0);
+                let text = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0);
+                let btn_text = colorref_to_d2d(COLORREF(GetSysColor(COLOR_BTNTEXT)), 1.0);
+                let disabled = colorref_to_d2d(COLORREF(GetSysColor(COLOR_GRAYTEXT)), 1.0);
+                let hl = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0);
+                let hl_text = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0);
+                return Self {
+                    hc: true,
+                    bg: win,
+                    card_bg: win,
+                    card_border: text,
+                    row_hover: hl,
+                    ctrl_bg: face,
+                    ctrl_hover: hl,
+                    ctrl_pressed: hl,
+                    ctrl_disabled: win,
+                    border: text,
+                    border_muted: disabled,
+                    text,
+                    btn_text,
+                    muted: text,
+                    disabled,
+                    accent: hl,
+                    accent_text: hl_text,
+                    error_text: text,
+                    error_border: text,
+                    badge_bg: win,
+                    scroll_thumb: text,
+                    scroll_thumb_hover: hl,
+                };
+            }
+        }
+        let accent = colorref_to_d2d(menu::effective_accent_colorref(), 1.0);
+        let accent_text = colorref_to_d2d(menu::effective_accent_text_colorref(), 1.0);
+        Self {
+            hc: false,
+            bg: rgba_u8(0, 0, 0, 1.0),
+            card_bg: rgba_u8(10, 10, 13, 1.0),
+            card_border: rgba_u8(36, 36, 44, 1.0),
+            row_hover: rgba_u8(29, 29, 36, 1.0),
+            ctrl_bg: rgba_u8(20, 20, 24, 1.0),
+            ctrl_hover: rgba_u8(32, 32, 38, 1.0),
+            ctrl_pressed: rgba_u8(14, 14, 18, 1.0),
+            ctrl_disabled: rgba_u8(15, 15, 18, 1.0),
+            border: rgba_u8(40, 40, 50, 1.0),
+            border_muted: rgba_u8(30, 30, 38, 1.0),
+            text: rgba_u8(245, 245, 247, 1.0),
+            btn_text: rgba_u8(245, 245, 247, 1.0),
+            muted: rgba_u8(154, 154, 168, 1.0),
+            disabled: rgba_u8(116, 116, 130, 1.0),
+            accent,
+            accent_text,
+            error_text: rgba_u8(255, 128, 128, 1.0),
+            error_border: rgba_u8(239, 68, 68, 1.0),
+            badge_bg: rgba_u8(30, 30, 38, 1.0),
+            scroll_thumb: rgba_u8(255, 255, 255, 0.28),
+            scroll_thumb_hover: rgba_u8(255, 255, 255, 0.44),
+        }
+    }
+
+    pub(crate) fn focus_ring(&self, on_highlight: bool) -> D2D1_COLOR_F {
+        if self.hc && on_highlight {
+            self.accent_text
+        } else {
+            self.accent
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn handle_dialog_dpi_changed(
+    hwnd: HWND,
+    wp: WPARAM,
+    lp: LPARAM,
+    logical_size: (f32, f32),
+    min_avail: i32,
+    style: WINDOW_STYLE,
+    ex_style: WINDOW_EX_STYLE,
+) -> Option<(u32, f32)> {
+    if lp.0 == 0 {
+        return None;
+    }
+    let dpi = ((wp.0 & 0xffff) as u32).max(96);
+    // SAFETY: Caller forwards valid WM_DPICHANGED arguments for an owned dialog HWND.
+    unsafe {
+        let suggested = &*(lp.0 as *const RECT);
+        let monitor = MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        let work = if GetMonitorInfoW(monitor, &mut info).as_bool() {
+            info.rcWork
+        } else {
+            RECT {
+                left: 0,
+                top: 0,
+                right: 1920,
+                bottom: 1080,
+            }
+        };
+        let mut chrome = RECT::default();
+        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, ex_style, dpi);
+        let chrome_w = (chrome.right - chrome.left).max(0);
+        let chrome_h = (chrome.bottom - chrome.top).max(0);
+        let scale = compute_clamped_dialog_scale(
+            (work.right - work.left, work.bottom - work.top),
+            (chrome_w, chrome_h),
+            logical_size,
+            min_avail,
+            dpi,
+        );
+        let win_w = (logical_size.0 * scale).round() as i32 + chrome_w;
+        let win_h = (logical_size.1 * scale).round() as i32 + chrome_h;
+        let x = suggested
+            .left
+            .clamp(work.left, (work.right - win_w).max(work.left));
+        let y = suggested
+            .top
+            .clamp(work.top, (work.bottom - win_h).max(work.top));
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            x,
+            y,
+            win_w,
+            win_h,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+        let _ = apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
+        Some((dpi, scale))
+    }
+}
+
 pub(crate) unsafe fn apply_amoled_chrome(hwnd: HWND, border_dark: COLORREF) -> bool {
     let hc = high_contrast_enabled();
     let dark = i32::from(!hc);
@@ -672,6 +871,187 @@ pub(crate) fn on_circle(center: Vector2, radius: f32, angle: f64) -> Vector2 {
     Vector2 {
         X: center.X + cos as f32 * radius,
         Y: center.Y + sin as f32 * radius,
+    }
+}
+
+/// Builds a wheel sector wedge (`count >= 2`) or a full 360-degree annulus (`count == 1`).
+pub(crate) fn create_wedge(
+    factory: &ID2D1Factory,
+    center: Vector2,
+    inner_r: f32,
+    outer_r: f32,
+    index: usize,
+    count: usize,
+    gap: f32,
+) -> Result<ID2D1PathGeometry> {
+    // SAFETY: PathGeometry and sink stay confined to this Direct2D factory on the UI thread.
+    unsafe {
+        let geometry = factory.CreatePathGeometry()?;
+        let sink = geometry.Open()?;
+        if count <= 1 {
+            let top_out = Vector2 {
+                X: center.X,
+                Y: center.Y - outer_r,
+            };
+            let bottom_out = Vector2 {
+                X: center.X,
+                Y: center.Y + outer_r,
+            };
+            let out_size = D2D_SIZE_F {
+                width: outer_r,
+                height: outer_r,
+            };
+            sink.BeginFigure(top_out, D2D1_FIGURE_BEGIN_FILLED);
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: bottom_out,
+                size: out_size,
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: D2D1_ARC_SIZE_SMALL,
+            });
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: top_out,
+                size: out_size,
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: D2D1_ARC_SIZE_SMALL,
+            });
+            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+
+            let top_in = Vector2 {
+                X: center.X,
+                Y: center.Y - inner_r,
+            };
+            let bottom_in = Vector2 {
+                X: center.X,
+                Y: center.Y + inner_r,
+            };
+            let in_size = D2D_SIZE_F {
+                width: inner_r,
+                height: inner_r,
+            };
+            sink.BeginFigure(top_in, D2D1_FIGURE_BEGIN_FILLED);
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: bottom_in,
+                size: in_size,
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                arcSize: D2D1_ARC_SIZE_SMALL,
+            });
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: top_in,
+                size: in_size,
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                arcSize: D2D1_ARC_SIZE_SMALL,
+            });
+            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+        } else {
+            let (a0_out, a1_out) = sector_angles(index, count, outer_r, gap);
+            let (a0_in, a1_in) = sector_angles(index, count, inner_r, gap);
+            let large_out = if (a1_out - a0_out) > std::f64::consts::PI {
+                D2D1_ARC_SIZE_LARGE
+            } else {
+                D2D1_ARC_SIZE_SMALL
+            };
+            let large_in = if (a1_in - a0_in) > std::f64::consts::PI {
+                D2D1_ARC_SIZE_LARGE
+            } else {
+                D2D1_ARC_SIZE_SMALL
+            };
+            sink.BeginFigure(on_circle(center, outer_r, a0_out), D2D1_FIGURE_BEGIN_FILLED);
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: on_circle(center, outer_r, a1_out),
+                size: D2D_SIZE_F {
+                    width: outer_r,
+                    height: outer_r,
+                },
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: large_out,
+            });
+            sink.AddLine(on_circle(center, inner_r, a1_in));
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: on_circle(center, inner_r, a0_in),
+                size: D2D_SIZE_F {
+                    width: inner_r,
+                    height: inner_r,
+                },
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                arcSize: large_in,
+            });
+            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+        }
+        sink.Close()?;
+        Ok(geometry)
+    }
+}
+
+/// Builds a wheel sector outer accent arc (`count >= 2`) or full 360-degree ring (`count == 1`).
+pub(crate) fn create_outer_arc(
+    factory: &ID2D1Factory,
+    center: Vector2,
+    radius: f32,
+    index: usize,
+    count: usize,
+    gap: f32,
+) -> Result<ID2D1PathGeometry> {
+    // SAFETY: PathGeometry and sink stay confined to this Direct2D factory on the UI thread.
+    unsafe {
+        let geometry = factory.CreatePathGeometry()?;
+        let sink = geometry.Open()?;
+        if count <= 1 {
+            let top = Vector2 {
+                X: center.X,
+                Y: center.Y - radius,
+            };
+            let bottom = Vector2 {
+                X: center.X,
+                Y: center.Y + radius,
+            };
+            let size = D2D_SIZE_F {
+                width: radius,
+                height: radius,
+            };
+            sink.BeginFigure(top, D2D1_FIGURE_BEGIN_HOLLOW);
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: bottom,
+                size,
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: D2D1_ARC_SIZE_SMALL,
+            });
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: top,
+                size,
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: D2D1_ARC_SIZE_SMALL,
+            });
+            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+        } else {
+            let (a0, a1) = sector_angles(index, count, radius, gap);
+            let large = if (a1 - a0) > std::f64::consts::PI {
+                D2D1_ARC_SIZE_LARGE
+            } else {
+                D2D1_ARC_SIZE_SMALL
+            };
+            sink.BeginFigure(on_circle(center, radius, a0), D2D1_FIGURE_BEGIN_HOLLOW);
+            sink.AddArc(&D2D1_ARC_SEGMENT {
+                point: on_circle(center, radius, a1),
+                size: D2D_SIZE_F {
+                    width: radius,
+                    height: radius,
+                },
+                rotationAngle: 0.0,
+                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                arcSize: large,
+            });
+            sink.EndFigure(D2D1_FIGURE_END_OPEN);
+        }
+        sink.Close()?;
+        Ok(geometry)
     }
 }
 
@@ -824,6 +1204,10 @@ impl DibBuffer {
                 return false;
             }
             let prev = SelectObject(self.mem_dc, next.into());
+            if prev.is_invalid() || prev.0 as isize == GDI_ERROR as isize {
+                let _ = DeleteObject(next.into());
+                return false;
+            }
             if self.old_bitmap.is_invalid() {
                 self.old_bitmap = prev;
             }
@@ -833,6 +1217,49 @@ impl DibBuffer {
             self.bitmap = next;
             self.size = (target_w, target_h);
             true
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn single_item_radial_wedge_and_outer_arc_build_full_annulus() {
+        // SAFETY: Creates a local single-threaded Direct2D factory strictly for geometry testing.
+        unsafe {
+            let factory: ID2D1Factory =
+                D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None).expect("d2d factory");
+            let center = Vector2 { X: 100.0, Y: 100.0 };
+            let wedge = create_wedge(&factory, center, 36.0, 90.0, 0, 1, 4.0)
+                .expect("1-item wedge geometry");
+            let arc =
+                create_outer_arc(&factory, center, 90.0, 0, 1, 4.0).expect("1-item arc geometry");
+            let bounds = wedge.GetBounds(None).expect("wedge bounds");
+            assert!((bounds.left - 10.0).abs() < 1.0);
+            assert!((bounds.right - 190.0).abs() < 1.0);
+            assert!((bounds.top - 10.0).abs() < 1.0);
+            assert!((bounds.bottom - 190.0).abs() < 1.0);
+            assert!(
+                !wedge
+                    .FillContainsPoint(center, None, 0.25)
+                    .expect("center hit")
+                    .as_bool(),
+                "annulus center hole must remain unfilled"
+            );
+            assert!(
+                wedge
+                    .FillContainsPoint(Vector2 { X: 100.0, Y: 40.0 }, None, 0.25)
+                    .expect("ring body hit")
+                    .as_bool(),
+                "annulus ring body must be filled"
+            );
+            let arc_bounds = arc
+                .GetWidenedBounds(2.0, None, None, 0.25)
+                .expect("arc stroked bounds");
+            assert!((arc_bounds.right - arc_bounds.left - 182.0).abs() < 1.5);
+            assert!((arc_bounds.bottom - arc_bounds.top - 182.0).abs() < 1.5);
         }
     }
 }

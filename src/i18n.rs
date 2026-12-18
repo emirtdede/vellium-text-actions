@@ -15,6 +15,8 @@
 //! - Changing language preflights ONLY the target locale in a temporary bundle (immediately
 //!   dropped after validation) before persisting the preference atomically and restarting cleanly.
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue, concurrent::FluentBundle};
+#[cfg(test)]
+use std::sync::atomic::AtomicUsize;
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -23,7 +25,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, OnceLock, RwLock,
-        atomic::{AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicU64, Ordering},
     },
 };
 use unic_langid::LanguageIdentifier;
@@ -578,6 +580,7 @@ struct ActiveCatalog {
 static ACTIVE: RwLock<Option<Arc<ActiveCatalog>>> = RwLock::new(None);
 static CATALOG_GEN: AtomicU64 = AtomicU64::new(0);
 static EMERGENCY_EN: OnceLock<ConcurrentBundle> = OnceLock::new();
+#[cfg(test)]
 static DISK_LOAD_COUNT: AtomicUsize = AtomicUsize::new(0);
 #[cfg(test)]
 static EMERGENCY_HIT_COUNT: AtomicUsize = AtomicUsize::new(0);
@@ -919,7 +922,7 @@ fn parse_message_id_line(line: &str) -> Option<&str> {
 }
 
 fn build_static_cache(bundle: &ConcurrentBundle, source: &str) -> HashMap<Box<str>, CachedMessage> {
-    let mut cache = HashMap::with_capacity(224);
+    let mut cache = HashMap::with_capacity(288);
     let mut errors = Vec::new();
     for line in source.lines() {
         let Some(key) = parse_message_id_line(line) else {
@@ -1091,28 +1094,6 @@ fn read_single_locale_source_from_dir(dir: &Path, tag: &str) -> Result<String, P
     fs::read_to_string(&path).map_err(|_| PreflightError::MissingPack)
 }
 
-fn read_single_locale_source(
-    pak: Option<&Path>,
-    dir: Option<&Path>,
-    tag: &str,
-) -> Result<String, PreflightError> {
-    if let Some(pak_path) = pak {
-        match read_single_locale_source_from_pak(pak_path, tag) {
-            Ok(src) => return Ok(src),
-            Err(err) => {
-                if let Some(locales) = dir {
-                    return read_single_locale_source_from_dir(locales, tag);
-                }
-                return Err(err);
-            }
-        }
-    }
-    if let Some(locales) = dir {
-        return read_single_locale_source_from_dir(locales, tag);
-    }
-    Err(PreflightError::MissingPack)
-}
-
 fn load_single_locale_from_pak(
     pak_path: &Path,
     locale: &'static LocaleInfo,
@@ -1208,11 +1189,13 @@ fn load_active_locale_from_sources(
 ) -> ActiveCatalog {
     match load_single_locale_from_sources(pak, dir, locale) {
         Ok(cat) => {
+            #[cfg(test)]
             DISK_LOAD_COUNT.fetch_add(1, Ordering::Relaxed);
             cat
         }
         Err(_) if locale.tag != "en" => {
             if let Ok(en_cat) = load_single_locale_from_sources(pak, dir, english_locale()) {
+                #[cfg(test)]
                 DISK_LOAD_COUNT.fetch_add(1, Ordering::Relaxed);
                 en_cat
             } else {
@@ -1226,15 +1209,19 @@ fn load_active_locale_from_sources(
 fn install_active_catalog(catalog: ActiveCatalog) -> &'static LocaleInfo {
     let resolved = catalog.locale;
     let arc = Arc::new(catalog);
-    if let Ok(mut guard) = ACTIVE.write() {
+    let next_gen = if let Ok(mut guard) = ACTIVE.write() {
         *guard = Some(Arc::clone(&arc));
+        Some(CATALOG_GEN.fetch_add(1, Ordering::AcqRel) + 1)
+    } else {
+        None
+    };
+    if let Some(generation) = next_gen {
+        TL_CATALOG.with(|cell| {
+            if let Ok(mut slot) = cell.try_borrow_mut() {
+                *slot = (generation, Some(arc));
+            }
+        });
     }
-    let next_gen = CATALOG_GEN.fetch_add(1, Ordering::AcqRel) + 1;
-    TL_CATALOG.with(|cell| {
-        if let Ok(mut slot) = cell.try_borrow_mut() {
-            *slot = (next_gen, Some(arc));
-        }
-    });
     resolved
 }
 
@@ -1282,17 +1269,28 @@ fn preflight_locale_in_sources(
     dir: Option<&Path>,
     target: &'static LocaleInfo,
 ) -> Result<(), PreflightError> {
-    if pak.is_none() && dir.is_none() {
-        return if target.tag == "en" {
-            Ok(())
-        } else {
-            Err(PreflightError::MissingPack)
-        };
+    let try_verify = |source: String| -> Result<(), PreflightError> {
+        let bundle = build_bundle(target.tag, source)?;
+        verify_critical_keys(&bundle)
+    };
+    let mut last_err = PreflightError::MissingPack;
+    if let Some(pak_path) = pak {
+        match read_single_locale_source_from_pak(pak_path, target.tag).and_then(try_verify) {
+            Ok(()) => return Ok(()),
+            Err(err) => last_err = err,
+        }
     }
-    // Validate ONLY the single target Fluent bundle without building the full UTF-8/UTF-16 static cache.
-    let source = read_single_locale_source(pak, dir, target.tag)?;
-    let bundle = build_bundle(target.tag, source)?;
-    verify_critical_keys(&bundle)
+    if let Some(locales) = dir {
+        match read_single_locale_source_from_dir(locales, target.tag).and_then(try_verify) {
+            Ok(()) => return Ok(()),
+            Err(err) => last_err = err,
+        }
+    }
+    if target.tag == "en" {
+        // Emergency compiled-in English catalog is always available for safe fallback to English.
+        return Ok(());
+    }
+    Err(last_err)
 }
 
 pub(crate) fn is_loaded(tag: &str) -> bool {

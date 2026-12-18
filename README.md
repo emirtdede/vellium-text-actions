@@ -94,7 +94,7 @@ The application is strictly local-first and offline by default. It contains no e
 - **Zero background network traffic:** No analytics, crash uploads, update pings, or background connections.
 - **Password field boundary:** Automatic selection suppresses the toolbar whenever UI Automation reports a password field. Explicit `Ctrl+Alt+Shift+Space` invocation exposes only Paste and Delete without reading password contents.
 - **Verified edit dispatch:** Cut, Paste, and Delete re-validate the focused element and selection bounds before dispatching keystrokes.
-- **Explicit browser handoff:** Search (Google, Bing, DuckDuckGo, or Ask every time) and Translate (Google Translate or DeepL to Turkish/English) open in your default browser only after an explicit click.
+- **Explicit browser handoff:** Search (11 built-in engines plus up to 5 custom HTTPS `{query}` engines) and Translate (Google Translate, DeepL, Bing Translator, or Yandex Translate across 73 languages) open in your default browser only after an explicit click.
 
 ---
 
@@ -340,7 +340,7 @@ Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü 
 - **Arka plan ağ trafiği yok:** Analitik, hata raporu gönderimi, güncelleme yoklaması veya gizli bağlantı yapılmaz.
 - **Parola alanı sınırı:** UI Automation parola alanı bildirdiğinde otomatik açılma engellenir; `Ctrl+Alt+Shift+Space` ile elle çağrıldığında parola okunmadan yalnızca Yapıştır ve Sil sunulur.
 - **Doğrulanmış düzenleme:** Kes, Yapıştır ve Sil komutları gönderilmeden önce odaklı öğe ve seçim sınırları yeniden doğrulanır.
-- **Açık tarayıcı aktarımı:** Ara ve Çevir işlemleri yalnızca kullanıcı tıkladığında seçili sağlayıcıyı varsayılan tarayıcıda açar.
+- **Açık tarayıcı aktarımı:** Ara (11 yerleşik arama motoru ve 5 adede kadar özel HTTPS `{query}` motoru) ile Çevir (73 dilde Google Çeviri, DeepL, Bing Translator veya Yandex Çeviri) yalnızca kullanıcı tıkladığında varsayılan tarayıcıda açılır.
 
 ---
 

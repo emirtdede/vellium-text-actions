@@ -4,14 +4,15 @@ mod i18n;
 mod ops;
 
 use crate::ui_common::{
-    DibBuffer, colorref_to_d2d, create_bgra_dc_target, create_round_stroke_style, draw_app_emblem,
-    high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
+    DibBuffer, animations_enabled, colorref_to_d2d, compute_clamped_dialog_scale,
+    create_bgra_dc_target, create_round_stroke_style, draw_app_emblem, high_contrast_enabled,
+    release_capture_if_owned, rgba_u8 as rgba,
 };
 use i18n::{LOCALES, Locale, Strings};
 use ops::{
-    APP_NAME, APP_VERSION, ExistingInstall, InstallConfig, ProgressStage, UninstallConfig,
-    default_install_dir, detect_existing_install, estimated_size_mb, launch_installed,
-    pick_folder_dialog, run_install, run_uninstall, schedule_self_cleanup,
+    APP_NAME, APP_VERSION, ExistingInstall, InstallConfig, MAX_INSTALL_DIR_UTF16, ProgressStage,
+    UninstallConfig, default_install_dir, detect_existing_install, estimated_size_mb,
+    launch_installed, pick_folder_dialog, run_install, run_uninstall, schedule_self_cleanup,
 };
 use std::{cell::RefCell, path::PathBuf, sync::Mutex, time::Instant};
 use windows::{
@@ -28,8 +29,8 @@ use windows::{
             HiDpi::*,
             Input::KeyboardAndMouse::{
                 GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT,
-                TrackMouseEvent, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_ESCAPE, VK_RETURN,
-                VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                TrackMouseEvent, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_ESCAPE, VK_MENU,
+                VK_RETURN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -45,8 +46,6 @@ const WIN_W: f32 = CARD_W + SHADOW_PAD * 2.0; // 664
 const WIN_H: f32 = CARD_H + SHADOW_PAD * 2.0; // 444
 const CARD_RADIUS: f32 = 22.0;
 const TITLEBAR_H: f32 = 42.0;
-
-const MAX_INSTALL_DIR_UTF16: usize = 240;
 
 const ANIM_TIMER: usize = 1;
 const COPIED_TIMER: usize = 2;
@@ -197,8 +196,12 @@ struct UiState {
     focused_hit: Option<Hit>,
     lang_focus_idx: usize,
     lang_scroll: usize,
+    wheel_accum: i32,
+    pending_high_surrogate: Option<u16>,
+    tracking_mouse: bool,
     locale_changed: bool,
     worker_busy: bool,
+    timer_active: bool,
     fast_timer: bool,
 }
 
@@ -282,8 +285,12 @@ impl UiState {
             focused_hit: None,
             lang_focus_idx,
             lang_scroll,
+            wheel_accum: 0,
+            pending_high_surrogate: None,
+            tracking_mouse: false,
             locale_changed: false,
             worker_busy: false,
+            timer_active: false,
             fast_timer: false,
         }
     }
@@ -304,7 +311,10 @@ impl UiState {
     }
 
     fn wants_fast_timer(&self) -> bool {
-        self.screen == Screen::Progress
+        if self.reduced_motion {
+            return false;
+        }
+        (self.screen == Screen::Progress && !self.high_contrast)
             || (self.options_open && self.current_options_anim() < 1.0)
             || (!self.options_open && self.current_options_anim() > 0.0)
             || self.screen_changed_at.elapsed().as_secs_f32() < 0.35
@@ -314,14 +324,17 @@ impl UiState {
         self.screen = next;
         self.screen_changed_at = Instant::now();
         self.lang_menu_open = false;
+        self.wheel_accum = 0;
         self.path_focused = false;
         self.path_all_selected = false;
+        self.pending_high_surrogate = None;
         self.hover = None;
         self.pressed = None;
         self.focused_hit = None;
         if next != Screen::Welcome {
             self.options_open = false;
             self.options_anim = 0.0;
+            self.options_anim_from = 0.0;
         }
     }
 
@@ -333,10 +346,12 @@ impl UiState {
         self.options_open = open;
         self.options_anim_at = Instant::now();
         self.lang_menu_open = false;
+        self.wheel_accum = 0;
         self.focused_hit = None;
         if !open {
             self.path_focused = false;
             self.path_all_selected = false;
+            self.pending_high_surrogate = None;
         }
     }
 
@@ -507,7 +522,7 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
         render_layered(hwnd);
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
         let _ = SetForegroundWindow(hwnd);
-        let _ = SetTimer(Some(hwnd), ANIM_TIMER, 80, None);
+        sync_anim_timer(hwnd);
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
@@ -530,30 +545,42 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
 }
 
 fn compute_installer_window_scale(work_w: i32, work_h: i32, dpi: u32) -> f32 {
-    let avail_w = (work_w - 16).max(320) as f32;
-    let avail_h = (work_h - 16).max(240) as f32;
-    (dpi.max(96) as f32 / 96.0)
-        .min(avail_w / WIN_W)
-        .min(avail_h / WIN_H)
-        .max(0.5)
+    compute_clamped_dialog_scale((work_w, work_h), (0, 0), (WIN_W, WIN_H), 240, dpi)
 }
 
-fn animations_enabled() -> bool {
-    let mut enabled = windows::core::BOOL(1);
-    // SAFETY: Standard read-only SPI_GETCLIENTAREAANIMATION query.
-    unsafe {
-        if SystemParametersInfoW(
-            SPI_GETCLIENTAREAANIMATION,
-            0,
-            Some((&mut enabled as *mut windows::core::BOOL).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-        .is_ok()
-        {
-            return enabled.as_bool();
+fn sync_anim_timer(hwnd: HWND) {
+    let action = STATE.with(|cell| {
+        let mut guard = cell.borrow_mut();
+        let st = guard.as_mut()?;
+        let (draw, wants_fast) = should_animate_frame(st);
+        if !draw && !wants_fast {
+            if st.timer_active {
+                st.timer_active = false;
+                st.fast_timer = false;
+                return Some(None);
+            }
+            return None;
+        }
+        if !st.timer_active || st.fast_timer != wants_fast {
+            st.timer_active = true;
+            st.fast_timer = wants_fast;
+            return Some(Some(if wants_fast { 33_u32 } else { 80_u32 }));
+        }
+        None
+    });
+    if let Some(interval) = action {
+        // SAFETY: Manages ANIM_TIMER strictly on our owned installer HWND on the UI thread.
+        unsafe {
+            match interval {
+                Some(ms) => {
+                    let _ = SetTimer(Some(hwnd), ANIM_TIMER, ms, None);
+                }
+                None => {
+                    let _ = KillTimer(Some(hwnd), ANIM_TIMER);
+                }
+            }
         }
     }
-    true
 }
 
 // Geometry helpers in card-local logical space [0..640, 0..420].
@@ -642,12 +669,16 @@ fn uninstalled_close_rect() -> RectF {
     RectF::new((CARD_W - 200.0) * 0.5, 342.0, 200.0, 46.0)
 }
 
+fn failed_back_rect(rtl: bool) -> RectF {
+    RectF::new(40.0, 342.0, 152.0, 46.0).mirror(rtl)
+}
+
 fn failed_copy_rect(rtl: bool) -> RectF {
-    RectF::new(146.0, 342.0, 174.0, 46.0).mirror(rtl)
+    RectF::new(204.0, 342.0, 224.0, 46.0).mirror(rtl)
 }
 
 fn failed_close_rect(rtl: bool) -> RectF {
-    RectF::new(330.0, 342.0, 164.0, 46.0).mirror(rtl)
+    RectF::new(440.0, 342.0, 160.0, 46.0).mirror(rtl)
 }
 
 fn lang_dropdown_anchor(st: &UiState) -> Option<RectF> {
@@ -687,6 +718,26 @@ fn lang_option_rect(anchor: RectF, visible_slot: usize) -> RectF {
     )
 }
 
+fn lang_option_hit_rect(anchor: RectF, visible_slot: usize, rtl: bool) -> RectF {
+    let r = lang_option_rect(anchor, visible_slot);
+    let sb_gutter = if LOCALES.len() > LANG_VISIBLE_ROWS {
+        12.0
+    } else {
+        0.0
+    };
+    if rtl {
+        RectF {
+            l: r.l + sb_gutter,
+            ..r
+        }
+    } else {
+        RectF {
+            r: r.r - sb_gutter,
+            ..r
+        }
+    }
+}
+
 fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
     let cx = win_x - SHADOW_PAD;
     let cy = win_y - SHADOW_PAD;
@@ -705,7 +756,7 @@ fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
             .min(LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS));
         let end = (start + LANG_VISIBLE_ROWS).min(LOCALES.len());
         for (slot, i) in (start..end).enumerate() {
-            if lang_option_rect(anchor, slot).contains(cx, cy) {
+            if lang_option_hit_rect(anchor, slot, rtl).contains(cx, cy) {
                 return Some(Hit::LangOption(i));
             }
         }
@@ -798,6 +849,9 @@ fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
             }
         }
         Screen::Failed => {
+            if failed_back_rect(rtl).contains(cx, cy) {
+                return Some(Hit::SecondaryCta);
+            }
             if failed_copy_rect(rtl).contains(cx, cy) {
                 return Some(Hit::CopyError);
             }
@@ -907,13 +961,9 @@ fn start_uninstall_worker(hwnd: HWND, st: &mut UiState) {
     });
 }
 
-fn update_window_title(hwnd: HWND, st: &UiState) {
-    let title = match st.mode {
-        Mode::Setup => st.strings.setup_window_title.as_str(),
-        Mode::Uninstall => st.strings.uninstall_window_title.as_str(),
-    };
+fn set_window_title_text(hwnd: HWND, title: &str) {
     let wide = crate::menu::wide(title);
-    // SAFETY: Updates window title on our owned HWND.
+    // SAFETY: Updates window title on our owned HWND outside any RefCell borrow.
     let _ = unsafe { SetWindowTextW(hwnd, PCWSTR(wide.as_ptr())) };
 }
 
@@ -923,6 +973,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
     let mut close_now = false;
     let mut minimize_now = false;
     let mut copy_err: Option<String> = None;
+    let mut new_title: Option<String> = None;
 
     STATE.with(|cell| {
         let mut guard = cell.borrow_mut();
@@ -931,10 +982,15 @@ fn handle_click(hwnd: HWND, hit: Hit) {
         };
         if st.lang_menu_open && !matches!(hit, Hit::LangDropdown | Hit::LangOption(_)) {
             st.lang_menu_open = false;
+            st.wheel_accum = 0;
         }
         if hit != Hit::PathInput {
             st.path_focused = false;
             st.path_all_selected = false;
+            st.pending_high_surrogate = None;
+            if st.focused_hit != Some(hit) {
+                st.focused_hit = None;
+            }
         }
         match hit {
             Hit::Minimize => minimize_now = true,
@@ -947,6 +1003,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             Hit::HideOptions => st.set_options_open(false),
             Hit::LangDropdown => {
                 st.lang_menu_open = !st.lang_menu_open;
+                st.wheel_accum = 0;
                 if st.lang_menu_open {
                     st.lang_focus_idx = LOCALES
                         .iter()
@@ -957,15 +1014,22 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             }
             Hit::LangOption(idx) => {
                 if let Some(info) = LOCALES.get(idx) {
-                    let loc = Locale(info);
-                    loc.activate();
-                    st.locale = loc;
+                    let resolved = Locale(info).activate();
+                    st.locale = resolved;
                     st.refresh_strings();
                     st.locale_changed = true;
-                    st.lang_focus_idx = idx;
-                    st.lang_scroll = clamp_lang_scroll(st.lang_scroll, idx);
+                    let resolved_idx = LOCALES
+                        .iter()
+                        .position(|l| l.tag == resolved.tag())
+                        .unwrap_or(idx);
+                    st.lang_focus_idx = resolved_idx;
+                    st.lang_scroll = clamp_lang_scroll(st.lang_scroll, resolved_idx);
                     st.lang_menu_open = false;
-                    update_window_title(hwnd, st);
+                    st.wheel_accum = 0;
+                    new_title = Some(match st.mode {
+                        Mode::Setup => st.strings.setup_window_title.clone(),
+                        Mode::Uninstall => st.strings.uninstall_window_title.clone(),
+                    });
                 }
             }
             Hit::PathInput => {
@@ -991,6 +1055,16 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             },
             Hit::SecondaryCta => match st.screen {
                 Screen::Done | Screen::Uninstall => close_now = true,
+                Screen::Failed => {
+                    if st.error_is_uninstall {
+                        st.set_screen(Screen::Uninstall);
+                    } else {
+                        st.set_screen(Screen::Welcome);
+                        st.options_open = true;
+                        st.options_anim = 1.0;
+                        st.options_anim_from = 1.0;
+                    }
+                }
                 _ => {}
             },
             Hit::CopyError => {
@@ -1004,6 +1078,9 @@ fn handle_click(hwnd: HWND, hit: Hit) {
         }
     });
 
+    if let Some(title) = new_title {
+        set_window_title_text(hwnd, &title);
+    }
     if let Some(current) = browse_current
         && let Some(selected) = pick_folder_dialog(hwnd, &current)
     {
@@ -1041,6 +1118,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
         return;
     }
     render_layered(hwnd);
+    sync_anim_timer(hwnd);
 }
 
 fn drain_worker_events(hwnd: HWND) {
@@ -1094,6 +1172,7 @@ fn drain_worker_events(hwnd: HWND) {
         }
     });
     render_layered(hwnd);
+    sync_anim_timer(hwnd);
 }
 
 extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -1106,26 +1185,14 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_TIMER if wp.0 == ANIM_TIMER => {
-                let (needs_frame, switch_timer) = STATE.with(|cell| {
-                    let mut guard = cell.borrow_mut();
-                    let Some(st) = guard.as_mut() else {
-                        return (false, None);
-                    };
-                    let (draw, wants_fast) = should_animate_frame(st);
-                    let next_ms = if wants_fast != st.fast_timer {
-                        st.fast_timer = wants_fast;
-                        Some(if wants_fast { 33_u32 } else { 80_u32 })
-                    } else {
-                        None
-                    };
-                    (draw, next_ms)
+                let needs_frame = STATE.with(|cell| {
+                    let guard = cell.borrow();
+                    guard.as_ref().is_some_and(|st| should_animate_frame(st).0)
                 });
-                if let Some(ms) = switch_timer {
-                    let _ = SetTimer(Some(hwnd), ANIM_TIMER, ms, None);
-                }
                 if needs_frame && IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
                     render_layered(hwnd);
                 }
+                sync_anim_timer(hwnd);
                 LRESULT(0)
             }
             WM_TIMER if wp.0 == COPIED_TIMER => {
@@ -1155,15 +1222,17 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_MOUSEMOVE => {
                 let px = (lp.0 as u16) as i16 as f32;
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
-                let changed = STATE.with(|cell| {
+                let (changed, need_track) = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
                     let Some(st) = guard.as_mut() else {
-                        return false;
+                        return (false, false);
                     };
+                    let need_track = !st.tracking_mouse;
+                    st.tracking_mouse = true;
                     let next = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
-                    sync_hover_state(st, next)
+                    (sync_hover_state(st, next), need_track)
                 });
-                if changed {
+                if need_track {
                     let mut track = TRACKMOUSEEVENT {
                         cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
                         dwFlags: TME_LEAVE,
@@ -1171,6 +1240,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         dwHoverTime: 0,
                     };
                     let _ = TrackMouseEvent(&mut track);
+                }
+                if changed {
                     render_layered(hwnd);
                 }
                 LRESULT(0)
@@ -1181,6 +1252,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let Some(st) = guard.as_mut() else {
                         return (false, false);
                     };
+                    st.tracking_mouse = false;
                     clear_leave_state(st)
                 });
                 if release_cap {
@@ -1194,25 +1266,35 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_LBUTTONDOWN => {
                 let px = (lp.0 as u16) as i16 as f32;
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
-                let hit = STATE.with(|cell| {
+                let (hit, cleared_overlay) = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
-                    let st = guard.as_mut()?;
+                    let Some(st) = guard.as_mut() else {
+                        return (None, false);
+                    };
                     let h = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
                     if h == Some(Hit::TitleDrag) {
+                        let dirty = st.lang_menu_open || st.path_focused || st.path_all_selected;
                         st.lang_menu_open = false;
+                        st.wheel_accum = 0;
                         st.path_focused = false;
                         st.path_all_selected = false;
-                        return h;
+                        st.pending_high_surrogate = None;
+                        return (h, dirty);
                     }
                     if h.is_none() {
                         st.lang_menu_open = false;
+                        st.wheel_accum = 0;
                         st.path_focused = false;
                         st.path_all_selected = false;
+                        st.pending_high_surrogate = None;
                     }
                     st.pressed = h;
-                    h
+                    (h, false)
                 });
                 if hit == Some(Hit::TitleDrag) {
+                    if cleared_overlay {
+                        render_layered(hwnd);
+                    }
                     let _ = ReleaseCapture();
                     SendMessageW(
                         hwnd,
@@ -1265,16 +1347,31 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_CHAR => {
-                let ch = char::from_u32(wp.0 as u32);
+                let code = (wp.0 & 0xffff) as u16;
                 let handled = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
                     let Some(st) = guard.as_mut() else {
                         return false;
                     };
                     if !st.path_focused {
+                        st.pending_high_surrogate = None;
                         return false;
                     }
-                    if let Some(c) = ch
+                    if (0xD800..=0xDBFF).contains(&code) {
+                        st.pending_high_surrogate = Some(code);
+                        return false;
+                    }
+                    let resolved = if (0xDC00..=0xDFFF).contains(&code) {
+                        st.pending_high_surrogate.take().and_then(|hi| {
+                            let cp = 0x10000
+                                + (((u32::from(hi) - 0xD800) << 10) | (u32::from(code) - 0xDC00));
+                            char::from_u32(cp)
+                        })
+                    } else {
+                        st.pending_high_surrogate = None;
+                        char::from_u32(u32::from(code))
+                    };
+                    if let Some(c) = resolved
                         && !c.is_control()
                     {
                         if st.path_all_selected {
@@ -1294,6 +1391,9 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_MOUSEWHEEL => {
                 let delta = ((wp.0 >> 16) as u16) as i16;
+                if delta == 0 {
+                    return LRESULT(0);
+                }
                 let moved = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
                     let Some(st) = guard.as_mut() else {
@@ -1302,11 +1402,18 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     if !st.lang_menu_open {
                         return false;
                     }
+                    st.wheel_accum = st.wheel_accum.saturating_add(i32::from(delta));
+                    let steps = st.wheel_accum / 120;
+                    if steps == 0 {
+                        return false;
+                    }
+                    st.wheel_accum -= steps * 120;
                     let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
-                    let next = if delta > 0 {
-                        st.lang_scroll.saturating_sub(2)
+                    let row_delta = steps.unsigned_abs() as usize * 2;
+                    let next = if steps > 0 {
+                        st.lang_scroll.saturating_sub(row_delta)
                     } else {
-                        (st.lang_scroll + 2).min(max_scroll)
+                        st.lang_scroll.saturating_add(row_delta).min(max_scroll)
                     };
                     let changed = next != st.lang_scroll;
                     st.lang_scroll = next;
@@ -1391,6 +1498,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     });
                     if consumed {
                         render_layered(hwnd);
+                        sync_anim_timer(hwnd);
                     } else {
                         let _ = DestroyWindow(hwnd);
                     }
@@ -1405,6 +1513,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         if !st.path_focused {
                             return false;
                         }
+                        st.pending_high_surrogate = None;
                         if st.path_all_selected {
                             st.path_all_selected = false;
                             let had = !st.install_dir.is_empty();
@@ -1422,7 +1531,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     return LRESULT(0);
                 }
                 let ctrl_down = (GetKeyState(i32::from(VK_CONTROL.0)) as u16 & 0x8000) != 0;
-                if ctrl_down && vk == b'A' as u16 {
+                let alt_down = (GetKeyState(i32::from(VK_MENU.0)) as u16 & 0x8000) != 0;
+                if ctrl_down && !alt_down && vk == b'A' as u16 {
                     let selected = STATE.with(|cell| {
                         let mut guard = cell.borrow_mut();
                         let Some(st) = guard.as_mut() else {
@@ -1440,7 +1550,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     }
                     return LRESULT(0);
                 }
-                if ctrl_down && vk == b'C' as u16 {
+                if ctrl_down && !alt_down && (vk == b'C' as u16 || vk == b'X' as u16) {
+                    let is_cut = vk == b'X' as u16;
                     let text = STATE.with(|cell| {
                         cell.borrow()
                             .as_ref()
@@ -1449,11 +1560,20 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     });
                     if let Some(text) = text {
                         let wide: Vec<u16> = text.encode_utf16().collect();
-                        let _ = crate::copy(hwnd, &wide);
+                        if crate::copy(hwnd, &wide) && is_cut {
+                            STATE.with(|cell| {
+                                if let Some(st) = cell.borrow_mut().as_mut() {
+                                    st.install_dir.clear();
+                                    st.path_all_selected = false;
+                                    st.pending_high_surrogate = None;
+                                }
+                            });
+                            render_layered(hwnd);
+                        }
                     }
                     return LRESULT(0);
                 }
-                if ctrl_down && vk == b'V' as u16 {
+                if ctrl_down && !alt_down && vk == b'V' as u16 {
                     let focused =
                         STATE.with(|cell| cell.borrow().as_ref().is_some_and(|st| st.path_focused));
                     if focused && let Some(raw_u16) = crate::read_clipboard_text(hwnd) {
@@ -1463,6 +1583,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 if let Some(st) = cell.borrow_mut().as_mut() {
                                     st.install_dir = pasted;
                                     st.path_all_selected = false;
+                                    st.pending_high_surrogate = None;
                                 }
                             });
                             render_layered(hwnd);
@@ -1517,7 +1638,41 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
-            WM_SETTINGCHANGE | WM_THEMECHANGED => {
+            WM_SIZE => {
+                if wp.0 != SIZE_MINIMIZED as usize {
+                    render_layered(hwnd);
+                    sync_anim_timer(hwnd);
+                }
+                LRESULT(0)
+            }
+            WM_ACTIVATE => {
+                if (wp.0 & 0xffff) as u32 == WA_INACTIVE {
+                    let changed = STATE.with(|cell| {
+                        let mut guard = cell.borrow_mut();
+                        let Some(st) = guard.as_mut() else {
+                            return false;
+                        };
+                        let dirty = st.lang_menu_open
+                            || st.path_focused
+                            || st.path_all_selected
+                            || st.hover.is_some()
+                            || st.pressed.is_some();
+                        st.lang_menu_open = false;
+                        st.wheel_accum = 0;
+                        st.path_focused = false;
+                        st.path_all_selected = false;
+                        st.pending_high_surrogate = None;
+                        st.hover = None;
+                        st.pressed = None;
+                        dirty
+                    });
+                    if changed {
+                        render_layered(hwnd);
+                    }
+                }
+                LRESULT(0)
+            }
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
                 STATE.with(|cell| {
                     if let Some(st) = cell.borrow_mut().as_mut() {
                         st.reduced_motion = !animations_enabled();
@@ -1525,6 +1680,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     }
                 });
                 render_layered(hwnd);
+                sync_anim_timer(hwnd);
                 LRESULT(0)
             }
             WM_QUERYENDSESSION => {
@@ -1543,7 +1699,10 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_DPICHANGED => {
-                let dpi = (wp.0 & 0xffff) as u32;
+                if lp.0 == 0 {
+                    return LRESULT(0);
+                }
+                let dpi = ((wp.0 & 0xffff) as u32).max(96);
                 let bounds = &*(lp.0 as *const RECT);
                 let monitor = MonitorFromRect(bounds, MONITOR_DEFAULTTONEAREST);
                 let mut mon_info = MONITORINFO {
@@ -1651,7 +1810,13 @@ fn focusable_hits(st: &UiState) -> Vec<Hit> {
             Hit::Close,
         ],
         Screen::Uninstalled => vec![Hit::PrimaryCta, Hit::Minimize, Hit::Close],
-        Screen::Failed => vec![Hit::CopyError, Hit::PrimaryCta, Hit::Minimize, Hit::Close],
+        Screen::Failed => vec![
+            Hit::SecondaryCta,
+            Hit::CopyError,
+            Hit::PrimaryCta,
+            Hit::Minimize,
+            Hit::Close,
+        ],
     }
 }
 
@@ -2038,23 +2203,7 @@ struct InstallerPainter {
     path_fit_cache: RefCell<Option<(String, u32, String)>>,
     wide_buf: RefCell<Vec<u16>>,
     text_locale_tag: &'static str,
-    titlebar_fmt: IDWriteTextFormat,
-    h1_fmt: IDWriteTextFormat,
-    h2_fmt: IDWriteTextFormat,
-    h3_fmt: IDWriteTextFormat,
-    sheet_title_fmt: IDWriteTextFormat,
-    desc_fmt: IDWriteTextFormat,
-    cta_primary_fmt: IDWriteTextFormat,
-    cta_compact_fmt: IDWriteTextFormat,
-    cta_soft_fmt: IDWriteTextFormat,
-    link_fmt: IDWriteTextFormat,
-    footer_fmt: IDWriteTextFormat,
-    label_bold_fmt: IDWriteTextFormat,
-    label_small_fmt: IDWriteTextFormat,
-    input_fmt: IDWriteTextFormat,
-    check_fmt: IDWriteTextFormat,
-    hint_fmt: IDWriteTextFormat,
-    error_bang_fmt: IDWriteTextFormat,
+    fmts: InstallerTextFormats,
     buffer: DibBuffer,
 }
 
@@ -2092,23 +2241,7 @@ impl InstallerPainter {
                 path_fit_cache: RefCell::new(None),
                 wide_buf: RefCell::new(Vec::with_capacity(128)),
                 text_locale_tag: initial_locale_tag,
-                titlebar_fmt: fmts.titlebar_fmt,
-                h1_fmt: fmts.h1_fmt,
-                h2_fmt: fmts.h2_fmt,
-                h3_fmt: fmts.h3_fmt,
-                sheet_title_fmt: fmts.sheet_title_fmt,
-                desc_fmt: fmts.desc_fmt,
-                cta_primary_fmt: fmts.cta_primary_fmt,
-                cta_compact_fmt: fmts.cta_compact_fmt,
-                cta_soft_fmt: fmts.cta_soft_fmt,
-                link_fmt: fmts.link_fmt,
-                footer_fmt: fmts.footer_fmt,
-                label_bold_fmt: fmts.label_bold_fmt,
-                label_small_fmt: fmts.label_small_fmt,
-                input_fmt: fmts.input_fmt,
-                check_fmt: fmts.check_fmt,
-                hint_fmt: fmts.hint_fmt,
-                error_bang_fmt: fmts.error_bang_fmt,
+                fmts,
                 buffer,
             })
         }
@@ -2119,23 +2252,7 @@ impl InstallerPainter {
             return;
         }
         if let Ok(fmts) = InstallerTextFormats::build(&self.write, locale_tag) {
-            self.titlebar_fmt = fmts.titlebar_fmt;
-            self.h1_fmt = fmts.h1_fmt;
-            self.h2_fmt = fmts.h2_fmt;
-            self.h3_fmt = fmts.h3_fmt;
-            self.sheet_title_fmt = fmts.sheet_title_fmt;
-            self.desc_fmt = fmts.desc_fmt;
-            self.cta_primary_fmt = fmts.cta_primary_fmt;
-            self.cta_compact_fmt = fmts.cta_compact_fmt;
-            self.cta_soft_fmt = fmts.cta_soft_fmt;
-            self.link_fmt = fmts.link_fmt;
-            self.footer_fmt = fmts.footer_fmt;
-            self.label_bold_fmt = fmts.label_bold_fmt;
-            self.label_small_fmt = fmts.label_small_fmt;
-            self.input_fmt = fmts.input_fmt;
-            self.check_fmt = fmts.check_fmt;
-            self.hint_fmt = fmts.hint_fmt;
-            self.error_bang_fmt = fmts.error_bang_fmt;
+            self.fmts = fmts;
             self.text_locale_tag = locale_tag;
             self.path_fit_cache.borrow_mut().take();
         }
@@ -2544,11 +2661,17 @@ impl InstallerPainter {
             self.draw_focus_ring(r, rad, pal);
         }
         let fmt = if compact {
-            &self.cta_compact_fmt
+            &self.fmts.cta_compact_fmt
         } else {
-            &self.cta_primary_fmt
+            &self.fmts.cta_primary_fmt
         };
-        self.draw_text_dir(label, fmt, r, with_alpha(fg, opacity), rtl, false);
+        let text_r = D2D_RECT_F {
+            left: r.left + 12.0,
+            top: r.top,
+            right: r.right - 12.0,
+            bottom: r.bottom,
+        };
+        self.draw_text_dir(label, fmt, text_r, with_alpha(fg, opacity), rtl, false);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2592,10 +2715,16 @@ impl InstallerPainter {
         if focused {
             self.draw_focus_ring(r, rad, pal);
         }
+        let text_r = D2D_RECT_F {
+            left: r.left + 12.0,
+            top: r.top,
+            right: r.right - 12.0,
+            bottom: r.bottom,
+        };
         self.draw_text_dir(
             label,
-            &self.cta_soft_fmt,
-            r,
+            &self.fmts.cta_soft_fmt,
+            text_r,
             with_alpha(
                 if hovered {
                     pal.soft_hover_fg
@@ -2656,7 +2785,15 @@ impl InstallerPainter {
         }
     }
 
-    fn draw_checkbox(&self, x: f32, y: f32, checked: bool, hovered: bool, pal: &InstallerPalette) {
+    fn draw_checkbox(
+        &self,
+        x: f32,
+        y: f32,
+        checked: bool,
+        hovered: bool,
+        on_highlight: bool,
+        pal: &InstallerPalette,
+    ) {
         let r = D2D_RECT_F {
             left: SHADOW_PAD + x,
             top: SHADOW_PAD + y,
@@ -2664,13 +2801,18 @@ impl InstallerPainter {
             bottom: SHADOW_PAD + y + 16.0,
         };
         if checked {
-            self.fill_rr(r, 4.0, pal.check_on_bg);
+            let (fill, border, check_ink) = if pal.hc && on_highlight {
+                (pal.card_bg, pal.text_on_hover, pal.text_primary)
+            } else {
+                (pal.check_on_bg, pal.border, pal.check_on_fg)
+            };
+            self.fill_rr(r, 4.0, fill);
             if pal.hc {
-                self.stroke_rr(r, 4.0, pal.border, 1.2);
+                self.stroke_rr(r, 4.0, border, 1.3);
             }
             // SAFETY: Active BeginDraw..EndDraw context on UI thread.
             unsafe {
-                self.brush.SetColor(&pal.check_on_fg);
+                self.brush.SetColor(&check_ink);
                 self.target.DrawLine(
                     Vector2 {
                         X: r.left + 3.6,
@@ -2699,17 +2841,15 @@ impl InstallerPainter {
                 );
             }
         } else {
+            let border = if pal.hc && on_highlight {
+                pal.text_on_hover
+            } else if hovered {
+                pal.check_hover_border
+            } else {
+                pal.check_border
+            };
             self.fill_rr(r, 4.0, pal.check_off_bg);
-            self.stroke_rr(
-                r,
-                4.0,
-                if hovered {
-                    pal.check_hover_border
-                } else {
-                    pal.check_border
-                },
-                1.3,
-            );
+            self.stroke_rr(r, 4.0, border, 1.3);
         }
     }
 
@@ -2769,7 +2909,7 @@ impl InstallerPainter {
                 bottom: r.bottom,
             }
         };
-        self.draw_text_dir(label, &self.input_fmt, text_r, fg, rtl, true);
+        self.draw_text_dir(label, &self.fmts.input_fmt, text_r, fg, rtl, true);
         let chev_x = if rtl { r.left + 14.0 } else { r.right - 14.0 };
         self.draw_chevron(chev_x, (r.top + r.bottom) * 0.5, open, chev_col);
     }
@@ -2842,7 +2982,7 @@ impl InstallerPainter {
             };
             self.draw_text_dir(
                 loc.autonym,
-                &self.input_fmt,
+                &self.fmts.input_fmt,
                 D2D_RECT_F {
                     left: tx_l,
                     top: row.top,
@@ -2996,7 +3136,7 @@ impl InstallerPainter {
                 let title_rect = RectF::new(20.0, 0.0, 360.0, TITLEBAR_H).mirror(rtl).d2d();
                 self.draw_text_dir(
                     title_text,
-                    &self.titlebar_fmt,
+                    &self.fmts.titlebar_fmt,
                     title_rect,
                     pal.text_muted,
                     rtl,
@@ -3101,7 +3241,7 @@ impl InstallerPainter {
                         // H1: strictly APP_NAME with ZERO version badge pill!
                         self.draw_text_dir(
                             APP_NAME,
-                            &self.h1_fmt,
+                            &self.fmts.h1_fmt,
                             RectF::new(40.0, 168.0 + fade_dy, CARD_W - 80.0, 34.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
@@ -3109,7 +3249,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             &st.welcome_desc,
-                            &self.desc_fmt,
+                            &self.fmts.desc_fmt,
                             RectF::new(85.0, 208.0 + fade_dy, 470.0, 44.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
                             rtl,
@@ -3147,25 +3287,24 @@ impl InstallerPainter {
                             },
                             fade_alpha,
                         );
-                        let text_off = if rtl { 8.0 } else { -8.0 };
+                        let opt_text_r = RectF::new(
+                            opt_r.l + if rtl { 28.0 } else { 8.0 },
+                            opt_r.t,
+                            (opt_r.r - opt_r.l - 36.0).max(20.0),
+                            opt_r.b - opt_r.t,
+                        );
                         self.draw_text_dir(
                             &s.options_btn,
-                            &self.link_fmt,
-                            RectF::new(
-                                opt_r.l + text_off,
-                                opt_r.t,
-                                opt_r.r - opt_r.l,
-                                opt_r.b - opt_r.t,
-                            )
-                            .d2d(),
+                            &self.fmts.link_fmt,
+                            opt_text_r.d2d(),
                             opt_color,
                             rtl,
                             false,
                         );
                         let chev_x = if rtl {
-                            SHADOW_PAD + opt_r.l + 24.0
+                            SHADOW_PAD + opt_r.l + 16.0
                         } else {
-                            SHADOW_PAD + opt_r.r - 22.0
+                            SHADOW_PAD + opt_r.r - 16.0
                         };
                         self.draw_chevron(
                             chev_x,
@@ -3176,7 +3315,7 @@ impl InstallerPainter {
 
                         self.draw_text_dir(
                             &s.footer_caption,
-                            &self.footer_fmt,
+                            &self.fmts.footer_fmt,
                             RectF::new(32.0, 384.0, CARD_W - 64.0, 20.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
                             rtl,
@@ -3199,7 +3338,7 @@ impl InstallerPainter {
                         };
                         self.draw_text_dir(
                             title,
-                            &self.h3_fmt,
+                            &self.fmts.h3_fmt,
                             RectF::new(40.0, 204.0 + fade_dy, CARD_W - 80.0, 28.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
@@ -3216,7 +3355,7 @@ impl InstallerPainter {
                         };
                         self.draw_text_dir(
                             stage_text,
-                            &self.check_fmt,
+                            &self.fmts.check_fmt,
                             RectF::new(36.0, 340.0, 480.0, 20.0).mirror(rtl).d2d(),
                             pal.text_muted,
                             rtl,
@@ -3225,7 +3364,7 @@ impl InstallerPainter {
                         let pct_str = format!("{}%", st.progress_pct.min(100));
                         self.draw_text_end(
                             &pct_str,
-                            &self.label_bold_fmt,
+                            &self.fmts.label_bold_fmt,
                             RectF::new(520.0, 340.0, 84.0, 20.0).mirror(rtl).d2d(),
                             pal.text_body,
                             rtl,
@@ -3290,7 +3429,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             &s.done_title,
-                            &self.h2_fmt,
+                            &self.fmts.h2_fmt,
                             RectF::new(40.0, 188.0 + fade_dy, CARD_W - 80.0, 32.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
@@ -3298,7 +3437,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             &s.done_desc,
-                            &self.desc_fmt,
+                            &self.fmts.desc_fmt,
                             RectF::new(85.0, 226.0 + fade_dy, 470.0, 48.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
                             rtl,
@@ -3328,7 +3467,7 @@ impl InstallerPainter {
                         self.draw_app_logo(CARD_W * 0.5, 92.0 + fade_dy, 72.0, fade_alpha, &pal);
                         self.draw_text_dir(
                             &s.uninstall_title,
-                            &self.h2_fmt,
+                            &self.fmts.h2_fmt,
                             RectF::new(40.0, 136.0 + fade_dy, CARD_W - 80.0, 30.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
@@ -3336,7 +3475,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             &st.uninstall_desc,
-                            &self.desc_fmt,
+                            &self.fmts.desc_fmt,
                             RectF::new(72.0, 170.0 + fade_dy, 496.0, 42.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
                             rtl,
@@ -3386,6 +3525,7 @@ impl InstallerPainter {
                             inner.t + 15.0,
                             st.delete_user_data,
                             inner_hover,
+                            inner_hover,
                             &pal,
                         );
                         let label_r = RectF::new(
@@ -3398,7 +3538,7 @@ impl InstallerPainter {
                         .d2d();
                         self.draw_text_dir(
                             &s.uninstall_data_label,
-                            &self.label_bold_fmt,
+                            &self.fmts.label_bold_fmt,
                             label_r,
                             with_alpha(
                                 if pal.hc && inner_hover {
@@ -3421,7 +3561,7 @@ impl InstallerPainter {
                         .d2d();
                         self.draw_text_dir(
                             &s.uninstall_data_hint,
-                            &self.hint_fmt,
+                            &self.fmts.hint_fmt,
                             hint_r,
                             with_alpha(
                                 if pal.hc && inner_hover {
@@ -3464,7 +3604,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             &s.uninstalled_title,
-                            &self.h2_fmt,
+                            &self.fmts.h2_fmt,
                             RectF::new(40.0, 190.0 + fade_dy, CARD_W - 80.0, 32.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
@@ -3477,7 +3617,7 @@ impl InstallerPainter {
                         };
                         self.draw_text_dir(
                             msg,
-                            &self.desc_fmt,
+                            &self.fmts.desc_fmt,
                             RectF::new(85.0, 228.0 + fade_dy, 470.0, 48.0).d2d(),
                             with_alpha(pal.text_muted, fade_alpha),
                             rtl,
@@ -3522,7 +3662,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             "!",
-                            &self.error_bang_fmt,
+                            &self.fmts.error_bang_fmt,
                             RectF::new(CARD_W * 0.5 - 30.0, 74.0 + fade_dy, 60.0, 60.0).d2d(),
                             with_alpha(pal.error_fg, fade_alpha),
                             rtl,
@@ -3535,7 +3675,7 @@ impl InstallerPainter {
                         };
                         self.draw_text_dir(
                             ftitle,
-                            &self.h2_fmt,
+                            &self.fmts.h2_fmt,
                             RectF::new(40.0, 148.0 + fade_dy, CARD_W - 80.0, 30.0).d2d(),
                             with_alpha(pal.text_primary, fade_alpha),
                             rtl,
@@ -3558,7 +3698,7 @@ impl InstallerPainter {
                         );
                         self.draw_text_dir(
                             &st.error_message,
-                            &self.hint_fmt,
+                            &self.fmts.hint_fmt,
                             D2D_RECT_F {
                                 left: err_box.left + 14.0,
                                 top: err_box.top + 12.0,
@@ -3568,6 +3708,15 @@ impl InstallerPainter {
                             with_alpha(pal.text_body, fade_alpha),
                             rtl,
                             true,
+                        );
+                        self.draw_soft_pill(
+                            failed_back_rect(rtl),
+                            &s.back_btn,
+                            st.hover == Some(Hit::SecondaryCta),
+                            st.focused_hit == Some(Hit::SecondaryCta),
+                            fade_alpha,
+                            rtl,
+                            &pal,
                         );
                         self.draw_soft_pill(
                             failed_copy_rect(rtl),
@@ -3667,6 +3816,7 @@ impl InstallerPainter {
         // SAFETY: `input_fmt` is owned by this UI-thread painter.
         unsafe {
             let _ = self
+                .fmts
                 .input_fmt
                 .SetReadingDirection(DWRITE_READING_DIRECTION_LEFT_TO_RIGHT);
         }
@@ -3676,7 +3826,7 @@ impl InstallerPainter {
             unsafe {
                 let Ok(layout) =
                     self.write
-                        .CreateTextLayout(&wide, &self.input_fmt, 10_000.0, 34.0)
+                        .CreateTextLayout(&wide, &self.fmts.input_fmt, 10_000.0, 34.0)
                 else {
                     return 0.0;
                 };
@@ -3747,7 +3897,7 @@ impl InstallerPainter {
         // Header row: "Seçenekler" (17px/700) + "Gizle v".
         self.draw_text_dir(
             &s.options_btn,
-            &self.sheet_title_fmt,
+            &self.fmts.sheet_title_fmt,
             RectF::new(24.0, sheet_y + 12.0, 260.0, 28.0)
                 .mirror(rtl)
                 .d2d(),
@@ -3777,7 +3927,7 @@ impl InstallerPainter {
         );
         self.draw_text_dir(
             &s.hide_btn,
-            &self.link_fmt,
+            &self.fmts.link_fmt,
             hide_text_r.d2d(),
             hide_col,
             rtl,
@@ -3798,7 +3948,7 @@ impl InstallerPainter {
         // Row 1: Language horizontal row.
         self.draw_text_dir(
             &s.language_label,
-            &self.label_bold_fmt,
+            &self.fmts.label_bold_fmt,
             RectF::new(24.0, sheet_y + 52.0, 260.0, 34.0)
                 .mirror(rtl)
                 .d2d(),
@@ -3819,7 +3969,7 @@ impl InstallerPainter {
         // Row 2: Install folder vertical group (label + path input + "Değiştir...").
         self.draw_text_dir(
             &s.install_dir_label,
-            &self.label_small_fmt,
+            &self.fmts.label_small_fmt,
             RectF::new(24.0, sheet_y + 94.0, CARD_W - 48.0, 18.0)
                 .mirror(rtl)
                 .d2d(),
@@ -3876,7 +4026,7 @@ impl InstallerPainter {
         // Paths stay LTR for readability even in RTL UI.
         self.draw_text_dir(
             &path_display,
-            &self.input_fmt,
+            &self.fmts.input_fmt,
             path_text_rect,
             if all_selected && pal.hc {
                 pal.primary_fg
@@ -3910,8 +4060,13 @@ impl InstallerPainter {
         }
         self.draw_text_dir(
             &s.browse_btn,
-            &self.label_small_fmt,
-            browse_r,
+            &self.fmts.label_small_fmt,
+            D2D_RECT_F {
+                left: browse_r.left + 6.0,
+                top: browse_r.top,
+                right: browse_r.right - 6.0,
+                bottom: browse_r.bottom,
+            },
             if pal.hc && browse_hover {
                 pal.soft_hover_fg
             } else {
@@ -3943,17 +4098,17 @@ impl InstallerPainter {
                 self.draw_focus_ring(row.d2d(), 6.0, pal);
             }
             let cb_x = if rtl { row.r - 16.0 } else { row.l };
-            self.draw_checkbox(cb_x, row.t + 4.0, checked, hovered, pal);
+            self.draw_checkbox(cb_x, row.t + 4.0, checked, hovered, false, pal);
             let lbl_r = RectF::new(24.0 + 26.0, row.t, CARD_W - 48.0 - 26.0, 24.0)
                 .mirror(rtl)
                 .d2d();
-            self.draw_text_dir(label, &self.check_fmt, lbl_r, pal.text_body, rtl, true);
+            self.draw_text_dir(label, &self.fmts.check_fmt, lbl_r, pal.text_body, rtl, true);
         }
 
         // Row 4: Hint line.
         self.draw_text_dir(
             &s.options_hint,
-            &self.hint_fmt,
+            &self.fmts.hint_fmt,
             RectF::new(24.0, sheet_y + 252.0, CARD_W - 48.0, 32.0)
                 .mirror(rtl)
                 .d2d(),
@@ -3983,8 +4138,8 @@ impl InstallerPainter {
         }
         self.draw_text_dir(
             &st.disk_space_note,
-            &self.check_fmt,
-            RectF::new(24.0, sheet_y + 320.0, CARD_W - 48.0 - 170.0, 40.0)
+            &self.fmts.hint_fmt,
+            RectF::new(24.0, sheet_y + 322.0, CARD_W - 48.0 - 170.0, 38.0)
                 .mirror(rtl)
                 .d2d(),
             pal.text_muted,
@@ -4154,6 +4309,15 @@ mod tests {
             Some(Hit::PrimaryCta)
         );
         st.set_screen(Screen::Failed);
+        let back_r = failed_back_rect(false);
+        assert_eq!(
+            hit_test(
+                &st,
+                SHADOW_PAD + back_r.l + 10.0,
+                SHADOW_PAD + back_r.t + 10.0
+            ),
+            Some(Hit::SecondaryCta)
+        );
         let copy_r = failed_copy_rect(false);
         assert_eq!(
             hit_test(
@@ -4201,6 +4365,24 @@ mod tests {
         );
         assert!(
             validate_install_dir(std::path::Path::new(r"C:\Users\Public\COM1\App"), en).is_err()
+        );
+        assert!(
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\CONIN$\App"), en).is_err()
+        );
+        assert!(
+            validate_install_dir(std::path::Path::new(r"C:\Users\Public\CLOCK$\App"), en).is_err()
+        );
+        assert!(
+            validate_install_dir(
+                std::path::Path::new("C:\\Users\\Public\\COM\u{00B9}\\App"),
+                en
+            )
+            .is_err()
+        );
+        let too_long = format!(r"C:\Users\Public\{}", "a".repeat(MAX_INSTALL_DIR_UTF16));
+        assert!(validate_install_dir(std::path::Path::new(&too_long), en).is_err());
+        assert!(
+            validate_install_dir(std::path::Path::new(r"C:\Users\Windows\VelliumApp"), en).is_ok()
         );
         assert!(
             validate_install_dir(std::path::Path::new(r"C:\Users\Public\App:ads"), en).is_err()
@@ -4318,7 +4500,7 @@ mod tests {
             r"C:\Users\Test\Apps\Vellium Text Actions"
         );
         assert_eq!(sanitize_pasted_path("\r\n\t  "), "");
-        // Typing and pasting enforce the exact same 240 UTF-16 code-unit cap on non-ASCII paths.
+        // Typing and pasting enforce the exact same MAX_INSTALL_DIR_UTF16 cap on non-ASCII paths.
         let non_ascii = format!("C:\\{}", "ş".repeat(300));
         let pasted = sanitize_pasted_path(&non_ascii);
         assert_eq!(pasted.encode_utf16().count(), MAX_INSTALL_DIR_UTF16);
@@ -4492,6 +4674,15 @@ mod tests {
         st.options_anim_at = Instant::now() - std::time::Duration::from_secs(2);
         let (draw_options_idle, fast_options_idle) = should_animate_frame(&st);
         assert!(!draw_options_idle && !fast_options_idle);
+
+        // Reduced motion / High Contrast never request fast timer wakeups during Progress.
+        st.set_screen(Screen::Progress);
+        st.reduced_motion = true;
+        assert_eq!(should_animate_frame(&st), (false, false));
+        st.reduced_motion = false;
+        st.high_contrast = true;
+        st.screen_changed_at = Instant::now() - std::time::Duration::from_secs(2);
+        assert_eq!(should_animate_frame(&st), (false, false));
     }
 
     #[test]
@@ -4501,17 +4692,15 @@ mod tests {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         for loc_info in LOCALES {
             let loc = Locale(loc_info);
-            let s = loc.strings();
-            let err = ops::OpError::system(
-                &s.err_shortcuts,
-                &s.err_details_prefix,
-                "IPersistFile failed: 0x80070005",
-            );
+            let shortcuts_msg = loc.val_msg("installer-err-shortcuts");
+            let prefix = loc.val_msg("installer-err-details-prefix");
+            let err =
+                ops::OpError::system(&shortcuts_msg, &prefix, "IPersistFile failed: 0x80070005");
             assert!(!err.user_message.contains("IPersistFile"));
             assert!(!err.user_message.contains("0x80070005"));
             assert!(err.technical_detail.contains("IPersistFile"));
             assert!(err.technical_detail.contains(&err.user_message));
-            assert!(err.technical_detail.contains(&s.err_details_prefix));
+            assert!(err.technical_detail.contains(&prefix));
         }
     }
 }

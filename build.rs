@@ -1,5 +1,37 @@
-//! Embeds `assets/app.ico` as the Windows executable resource icon (ID 1) without external crates.
+//! Embeds `assets/app.ico` (ID 1) and the Windows application manifest (ComCtl32 v6,
+//! PerMonitorV2 DPI awareness, and `longPathAware`) without external crates.
 use std::{env, fs, path::PathBuf};
+
+const APP_MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity version="1.0.0.0" processorArchitecture="*" name="Vellium.TextActions" type="win32"/>
+  <description>Vellium Text Actions</description>
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
+    </dependentAssembly>
+  </dependency>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+    </application>
+  </compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+    </windowsSettings>
+  </application>
+</assembly>
+"#;
 
 fn main() {
     println!("cargo:rerun-if-changed=assets/app.ico");
@@ -10,7 +42,7 @@ fn main() {
     }
 
     let ico = fs::read("assets/app.ico").expect("assets/app.ico must exist");
-    let res = build_icon_res(&ico).expect("assets/app.ico must be a valid ICO");
+    let res = build_app_res(&ico).expect("assets/app.ico must be a valid ICO");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR set by Cargo"));
     let res_path = out_dir.join("app_icon.res");
@@ -18,7 +50,7 @@ fn main() {
     println!("cargo:rustc-link-arg-bins={}", res_path.display());
 }
 
-fn build_icon_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
+fn build_app_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
     if ico.len() < 6 {
         return Err("ICO header truncated");
     }
@@ -29,7 +61,7 @@ fn build_icon_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
         return Err("invalid ICO directory");
     }
 
-    let mut out = Vec::with_capacity(ico.len() + 512);
+    let mut out = Vec::with_capacity(ico.len() + APP_MANIFEST.len() + 512);
     // Standard 32-byte empty Win32 .res file prefix record.
     write_res_record(&mut out, 0, 0, 0, 0, &[]);
 
@@ -57,6 +89,8 @@ fn build_icon_res(ico: &[u8]) -> Result<Vec<u8>, &'static str> {
 
     // RT_GROUP_ICON = 14, resource ID = 1 (default application icon in Windows Explorer/Shell).
     write_res_record(&mut out, 14, 1, 0x1030, 0, &group);
+    // RT_MANIFEST = 24, resource ID = 1 (CREATEPROCESS_MANIFEST_RESOURCE_ID).
+    write_res_record(&mut out, 24, 1, 0x0030, 0, APP_MANIFEST.as_bytes());
     Ok(out)
 }
 

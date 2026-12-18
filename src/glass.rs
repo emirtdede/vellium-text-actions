@@ -1,9 +1,10 @@
 //! Windows Composition host backdrop and a transparent Direct2D foreground.
-use super::{Action, PanelDivider, Surface, icon_paths};
+use super::{Action, PanelDivider, SlotLabel, Surface, icon_paths};
 use crate::ui_common::{
-    ThemeSurface, colorref_to_d2d, draw_app_emblem, on_circle, resolve_theme_surface, sector_angles,
+    ThemeSurface, colorref_to_d2d, create_outer_arc, create_wedge, draw_app_emblem,
+    resolve_theme_surface,
 };
-use std::cell::OnceCell;
+use std::cell::RefCell;
 use std::sync::{
     OnceLock,
     atomic::{AtomicU8, Ordering},
@@ -41,7 +42,17 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 thread_local! {
-    static QUEUE: OnceCell<DispatcherQueueController> = const { OnceCell::new() };
+    static QUEUE: RefCell<Option<DispatcherQueueController>> = const { RefCell::new(None) };
+}
+
+pub(super) fn shutdown_thread() {
+    let controller = QUEUE.with(|cell| cell.borrow_mut().take());
+    if let Some(controller) = controller {
+        let _ = controller.ShutdownQueueAsync();
+        drop(controller);
+        // SAFETY: Balanced with the single CoInitializeEx performed when creating QUEUE.
+        unsafe { CoUninitialize() };
+    }
 }
 
 struct WheelGeometryCache {
@@ -58,7 +69,7 @@ impl WheelGeometryCache {
         inner_r: f32,
         count: usize,
     ) -> Option<Self> {
-        if count < 2 {
+        if count == 0 {
             return None;
         }
         let center = Vector2 {
@@ -111,10 +122,20 @@ pub(super) struct Glass {
     subhub_sub_format: IDWriteTextFormat,
     menu_format: IDWriteTextFormat,
     pager_format: IDWriteTextFormat,
-    dimensions: (i32, i32, bool),
+    dimensions: (i32, i32, bool, i32),
     supports_host_backdrop: bool,
     host_backdrop_on: bool,
+    backdrop_visible: bool,
+    last_tint: Option<Color>,
     wheel_cache: Option<WheelGeometryCache>,
+}
+
+impl Drop for Glass {
+    fn drop(&mut self) {
+        let _ = self.target.SetRoot(None::<&Visual>);
+        let _ = self.target.Close();
+        let _ = self.compositor.Close();
+    }
 }
 
 impl Glass {
@@ -122,7 +143,8 @@ impl Glass {
         // SAFETY: Dispatcher and Composition objects are created and used on the owning UI thread.
         unsafe {
             QUEUE.with(|cell| {
-                if cell.get().is_none() {
+                let mut slot = cell.borrow_mut();
+                if slot.is_none() {
                     CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
                     let queue = CreateDispatcherQueueController(DispatcherQueueOptions {
                         dwSize: size_of::<DispatcherQueueOptions>() as u32,
@@ -132,7 +154,7 @@ impl Glass {
                     if queue.is_err() {
                         CoUninitialize();
                     }
-                    let _ = cell.set(queue?);
+                    *slot = Some(queue?);
                 }
                 Ok::<(), windows::core::Error>(())
             })?;
@@ -299,104 +321,84 @@ impl Glass {
                 let locale_w = crate::i18n::bcp47_wide();
                 let rtl = crate::i18n::is_rtl();
                 let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
-                let format = write.CreateTextFormat(
-                    w!("Segoe UI Variable"),
-                    None,
+                let make_format = |weight: DWRITE_FONT_WEIGHT,
+                                   size: f32,
+                                   align: Option<DWRITE_TEXT_ALIGNMENT>,
+                                   wrap: DWRITE_WORD_WRAPPING,
+                                   ellipsis: bool|
+                 -> Result<IDWriteTextFormat> {
+                    let fmt = write.CreateTextFormat(
+                        w!("Segoe UI Variable"),
+                        None,
+                        weight,
+                        DWRITE_FONT_STYLE_NORMAL,
+                        DWRITE_FONT_STRETCH_NORMAL,
+                        size,
+                        windows::core::PCWSTR(locale_w.as_ptr()),
+                    )?;
+                    if let Some(a) = align {
+                        fmt.SetTextAlignment(a)?;
+                    }
+                    fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                    fmt.SetWordWrapping(wrap)?;
+                    if rtl {
+                        let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                    }
+                    if ellipsis {
+                        let sign = write.CreateEllipsisTrimmingSign(&fmt)?;
+                        fmt.SetTrimming(
+                            &DWRITE_TRIMMING {
+                                granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                                delimiter: 0,
+                                delimiterCount: 0,
+                            },
+                            &sign,
+                        )?;
+                    }
+                    Ok(fmt)
+                };
+                let format = make_format(
                     DWRITE_FONT_WEIGHT_MEDIUM,
-                    DWRITE_FONT_STYLE_NORMAL,
-                    DWRITE_FONT_STRETCH_NORMAL,
                     12.0,
-                    windows::core::PCWSTR(locale_w.as_ptr()),
+                    Some(DWRITE_TEXT_ALIGNMENT_CENTER),
+                    DWRITE_WORD_WRAPPING_NO_WRAP,
+                    true,
                 )?;
-                format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-                format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-                format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-                if rtl {
-                    let _ = format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-                }
-                let label_ellipsis = write.CreateEllipsisTrimmingSign(&format)?;
-                format.SetTrimming(
-                    &DWRITE_TRIMMING {
-                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                        delimiter: 0,
-                        delimiterCount: 0,
-                    },
-                    &label_ellipsis,
-                )?;
-                let hub_format = write.CreateTextFormat(
-                    w!("Segoe UI Variable"),
-                    None,
+                let hub_format = make_format(
                     DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                    DWRITE_FONT_STYLE_NORMAL,
-                    DWRITE_FONT_STRETCH_NORMAL,
                     11.5,
-                    windows::core::PCWSTR(locale_w.as_ptr()),
+                    Some(DWRITE_TEXT_ALIGNMENT_CENTER),
+                    DWRITE_WORD_WRAPPING_NO_WRAP,
+                    true,
                 )?;
-                hub_format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-                hub_format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-                hub_format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-                if rtl {
-                    let _ = hub_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-                }
-                let hub_ellipsis = write.CreateEllipsisTrimmingSign(&hub_format)?;
-                hub_format.SetTrimming(
-                    &DWRITE_TRIMMING {
-                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                        delimiter: 0,
-                        delimiterCount: 0,
-                    },
-                    &hub_ellipsis,
-                )?;
-                let menu_format = write.CreateTextFormat(
-                    w!("Segoe UI Variable"),
-                    None,
+                let menu_format = make_format(
                     DWRITE_FONT_WEIGHT_MEDIUM,
-                    DWRITE_FONT_STYLE_NORMAL,
-                    DWRITE_FONT_STRETCH_NORMAL,
                     13.0,
-                    windows::core::PCWSTR(locale_w.as_ptr()),
-                )?;
-                menu_format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-                menu_format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-                if rtl {
-                    let _ = menu_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-                }
-                let menu_ellipsis = write.CreateEllipsisTrimmingSign(&menu_format)?;
-                menu_format.SetTrimming(
-                    &DWRITE_TRIMMING {
-                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                        delimiter: 0,
-                        delimiterCount: 0,
-                    },
-                    &menu_ellipsis,
-                )?;
-                let pager_format = write.CreateTextFormat(
-                    w!("Segoe UI Variable"),
                     None,
+                    DWRITE_WORD_WRAPPING_NO_WRAP,
+                    true,
+                )?;
+                let pager_format = make_format(
                     DWRITE_FONT_WEIGHT_MEDIUM,
-                    DWRITE_FONT_STYLE_NORMAL,
-                    DWRITE_FONT_STRETCH_NORMAL,
                     12.0,
-                    windows::core::PCWSTR(locale_w.as_ptr()),
+                    Some(DWRITE_TEXT_ALIGNMENT_CENTER),
+                    DWRITE_WORD_WRAPPING_NO_WRAP,
+                    true,
                 )?;
-                pager_format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-                pager_format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-                pager_format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-                if rtl {
-                    let _ =
-                        pager_format.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-                }
-                let pager_ellipsis = write.CreateEllipsisTrimmingSign(&pager_format)?;
-                pager_format.SetTrimming(
-                    &DWRITE_TRIMMING {
-                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                        delimiter: 0,
-                        delimiterCount: 0,
-                    },
-                    &pager_ellipsis,
+                let subwheel_format = make_format(
+                    DWRITE_FONT_WEIGHT_MEDIUM,
+                    11.0,
+                    Some(DWRITE_TEXT_ALIGNMENT_CENTER),
+                    DWRITE_WORD_WRAPPING_WRAP,
+                    true,
                 )?;
-                let subwheel_format = create_subwheel_format(&write, &locale_w, rtl)?;
-                let subhub_sub_format = create_subhub_sub_format(&write, &locale_w, rtl)?;
+                let subhub_sub_format = make_format(
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    9.5,
+                    Some(DWRITE_TEXT_ALIGNMENT_CENTER),
+                    DWRITE_WORD_WRAPPING_NO_WRAP,
+                    false,
+                )?;
                 Ok(TextFormats {
                     format,
                     hub_format,
@@ -441,9 +443,11 @@ impl Glass {
                 subhub_sub_format,
                 menu_format,
                 pager_format,
-                dimensions: (1, 1, false),
+                dimensions: (1, 1, false, 96),
                 supports_host_backdrop,
                 host_backdrop_on: supports_host_backdrop,
+                backdrop_visible: supports_host_backdrop,
+                last_tint: None,
                 wheel_cache: None,
             })
         }
@@ -461,9 +465,8 @@ impl Glass {
     }
 
     pub(super) fn detach(self) {
-        let _ = self.target.SetRoot(None::<&Visual>);
-        let _ = self.target.Close();
-        let _ = self.compositor.Close();
+        // Explicit ownership consumption; Drop releases target root, target, and compositor.
+        drop(self);
     }
 
     pub(super) fn draw(&mut self, toolbar: &Surface, width: i32, height: i32) -> Result<()> {
@@ -477,6 +480,7 @@ impl Glass {
             && !toolbar.high_contrast
             && toolbar.transparent
             && matches!(theme, 0 | 3 | 4);
+        let ts = resolve_theme_surface(theme, toolbar.light, use_backdrop);
         if self.supports_host_backdrop && self.host_backdrop_on != use_backdrop {
             let flag = i32::from(use_backdrop);
             // SAFETY: Toggles DWM host backdrop attribute solely on our owned popup HWND.
@@ -490,12 +494,18 @@ impl Glass {
             };
             self.host_backdrop_on = use_backdrop;
         }
-        let _ = self.backdrop_layer.SetIsVisible(use_backdrop);
-        if use_backdrop {
-            let tint_color = backdrop_tint(theme, toolbar.light, circular);
-            let _ = self.tint_brush.SetColor(tint_color);
+        if self.backdrop_visible != use_backdrop {
+            let _ = self.backdrop_layer.SetIsVisible(use_backdrop);
+            self.backdrop_visible = use_backdrop;
         }
-        if self.dimensions != (width, height, circular) {
+        if use_backdrop {
+            let tint_color = backdrop_tint_from_surface(&ts, circular);
+            if self.last_tint != Some(tint_color) {
+                let _ = self.tint_brush.SetColor(tint_color);
+                self.last_tint = Some(tint_color);
+            }
+        }
+        if self.dimensions != (width, height, circular, toolbar.dpi) {
             if self.dimensions.0 != width || self.dimensions.1 != height {
                 self.surface.Resize(SizeInt32 {
                     Width: width,
@@ -520,7 +530,7 @@ impl Glass {
                     14.0 * scale
                 },
             })?;
-            self.dimensions = (width, height, circular);
+            self.dimensions = (width, height, circular, toolbar.dpi);
         }
         let logical_w = width as f32 / scale;
         let logical_h = height as f32 / scale;
@@ -528,7 +538,7 @@ impl Glass {
             let count = toolbar.subwheel_slot_count();
             let outer_r = (logical_w.min(logical_h) * 0.5).max(1.0);
             let inner_r = (outer_r * 0.33).round();
-            (count >= 2).then_some((inner_r, count))
+            (count >= 1).then_some((inner_r, count))
         } else if toolbar.is_wheel() {
             let (inner_r, _) = toolbar.wheel_radii();
             let count = toolbar.actions.len();
@@ -547,6 +557,8 @@ impl Glass {
                 self.wheel_cache =
                     WheelGeometryCache::build(&self.factory, logical_w, logical_h, inner_r, count);
             }
+        } else {
+            self.wheel_cache = None;
         }
         let interop: ICompositionDrawingSurfaceInterop = self.surface.cast()?;
         let mut offset = POINT::default();
@@ -561,6 +573,7 @@ impl Glass {
                 logical_h,
                 offset,
                 use_backdrop,
+                &ts,
             );
             let finish = interop.EndDraw();
             result.and(finish)
@@ -577,11 +590,10 @@ impl Glass {
         logical_h: f32,
         offset: POINT,
         use_backdrop: bool,
+        ts: &ThemeSurface,
     ) -> Result<()> {
         let light = toolbar.light;
         let high_contrast = toolbar.high_contrast;
-        let theme = super::menu::Preference::Theme.get();
-        let ts = resolve_theme_surface(theme, light, use_backdrop);
         let hc_window = if high_contrast {
             // SAFETY: Reads standard Windows High Contrast system colors.
             colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOW) }), 1.0)
@@ -642,7 +654,7 @@ impl Glass {
                     toolbar,
                     logical_w,
                     logical_h,
-                    use_backdrop,
+                    ts,
                     high_contrast,
                 );
                 return Ok(());
@@ -716,15 +728,8 @@ impl Glass {
                 let wedge_outer = (outer_r - 1.5).max(inner_r + 4.0);
                 let wedge_inner = inner_r + 2.0;
                 let opened_action = toolbar.panel_action();
-                let wp = WheelPalette::resolve(
-                    theme,
-                    light,
-                    use_backdrop,
-                    high_contrast,
-                    hc_window,
-                    hover_fill,
-                    ink_enabled,
-                );
+                let wp =
+                    WheelPalette::resolve(ts, high_contrast, hc_window, hover_fill, ink_enabled);
                 for (index, action) in toolbar.actions.iter().copied().enumerate() {
                     let enabled = toolbar.enabled.contains(&action);
                     let confirmed = action == Action::Copy && toolbar.copied_until.is_some();
@@ -1044,14 +1049,13 @@ impl Glass {
                 } else {
                     ts.info_ink
                 });
-                let label: Vec<_> = label.encode_utf16().collect();
                 let (pad_l, pad_r) = if crate::i18n::is_rtl() {
                     (8.0, 9.0)
                 } else {
                     (9.0, 8.0)
                 };
                 dc.DrawText(
-                    &label,
+                    label,
                     &self.menu_format,
                     &rect(left + pad_l, top, right - pad_r, bottom),
                     &brush,
@@ -1068,7 +1072,7 @@ impl Glass {
                     &self.pager_format,
                     &pager,
                     hovered_hit,
-                    &ts,
+                    ts,
                     high_contrast,
                 );
             }
@@ -1124,6 +1128,30 @@ fn create_d3d11_device() -> Result<ID3D11Device> {
 
 static HOST_BACKDROP_RUNTIME: AtomicU8 = AtomicU8::new(0);
 static WINDOWS11_BUILD: OnceLock<bool> = OnceLock::new();
+static TRANSPARENCY_CACHE: AtomicU8 = AtomicU8::new(0);
+
+fn read_transparency_reg() -> bool {
+    let mut value = 1_u32;
+    let mut len = size_of::<u32>() as u32;
+    // SAFETY: RegGetValueW only reads one DWORD into a correctly sized local buffer.
+    unsafe {
+        let _ = RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            w!("EnableTransparency"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&mut value as *mut u32).cast()),
+            Some(&mut len),
+        );
+    }
+    value != 0
+}
+
+pub(crate) fn refresh_transparency_cache() {
+    let enabled = read_transparency_reg();
+    TRANSPARENCY_CACHE.store(if enabled { 2 } else { 1 }, Ordering::Relaxed);
+}
 
 pub(crate) fn host_backdrop_supported() -> bool {
     match HOST_BACKDROP_RUNTIME.load(Ordering::Relaxed) {
@@ -1157,112 +1185,18 @@ pub(crate) fn host_backdrop_supported() -> bool {
 }
 
 pub(crate) fn transparency_enabled() -> bool {
-    let mut value = 1_u32;
-    let mut len = size_of::<u32>() as u32;
-    // SAFETY: RegGetValueW only reads one DWORD into a correctly sized local buffer.
-    unsafe {
-        let _ = RegGetValueW(
-            HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-            w!("EnableTransparency"),
-            RRF_RT_REG_DWORD,
-            None,
-            Some((&mut value as *mut u32).cast()),
-            Some(&mut len),
-        );
-    }
-    value != 0
-}
-
-fn create_wedge(
-    factory: &ID2D1Factory1,
-    center: Vector2,
-    inner_r: f32,
-    outer_r: f32,
-    index: usize,
-    count: usize,
-    gap: f32,
-) -> Result<ID2D1PathGeometry> {
-    let (a0_out, a1_out) = sector_angles(index, count, outer_r, gap);
-    let (a0_in, a1_in) = sector_angles(index, count, inner_r, gap);
-    let large_out = if (a1_out - a0_out) > std::f64::consts::PI {
-        D2D1_ARC_SIZE_LARGE
-    } else {
-        D2D1_ARC_SIZE_SMALL
-    };
-    let large_in = if (a1_in - a0_in) > std::f64::consts::PI {
-        D2D1_ARC_SIZE_LARGE
-    } else {
-        D2D1_ARC_SIZE_SMALL
-    };
-    // SAFETY: PathGeometry and sink stay confined to this Direct2D factory on the UI thread.
-    unsafe {
-        let geometry = factory.CreatePathGeometry()?;
-        let sink = geometry.Open()?;
-        sink.BeginFigure(on_circle(center, outer_r, a0_out), D2D1_FIGURE_BEGIN_FILLED);
-        sink.AddArc(&D2D1_ARC_SEGMENT {
-            point: on_circle(center, outer_r, a1_out),
-            size: D2D_SIZE_F {
-                width: outer_r,
-                height: outer_r,
-            },
-            rotationAngle: 0.0,
-            sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
-            arcSize: large_out,
-        });
-        sink.AddLine(on_circle(center, inner_r, a1_in));
-        sink.AddArc(&D2D1_ARC_SEGMENT {
-            point: on_circle(center, inner_r, a0_in),
-            size: D2D_SIZE_F {
-                width: inner_r,
-                height: inner_r,
-            },
-            rotationAngle: 0.0,
-            sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
-            arcSize: large_in,
-        });
-        sink.EndFigure(D2D1_FIGURE_END_CLOSED);
-        sink.Close()?;
-        Ok(geometry.into())
+    match TRANSPARENCY_CACHE.load(Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => {
+            let enabled = read_transparency_reg();
+            TRANSPARENCY_CACHE.store(if enabled { 2 } else { 1 }, Ordering::Relaxed);
+            enabled
+        }
     }
 }
 
-fn create_outer_arc(
-    factory: &ID2D1Factory1,
-    center: Vector2,
-    radius: f32,
-    index: usize,
-    count: usize,
-    gap: f32,
-) -> Result<ID2D1PathGeometry> {
-    let (a0, a1) = sector_angles(index, count, radius, gap);
-    let large = if (a1 - a0) > std::f64::consts::PI {
-        D2D1_ARC_SIZE_LARGE
-    } else {
-        D2D1_ARC_SIZE_SMALL
-    };
-    // SAFETY: PathGeometry and sink stay confined to this Direct2D factory on the UI thread.
-    unsafe {
-        let geometry = factory.CreatePathGeometry()?;
-        let sink = geometry.Open()?;
-        sink.BeginFigure(on_circle(center, radius, a0), D2D1_FIGURE_BEGIN_HOLLOW);
-        sink.AddArc(&D2D1_ARC_SEGMENT {
-            point: on_circle(center, radius, a1),
-            size: D2D_SIZE_F {
-                width: radius,
-                height: radius,
-            },
-            rotationAngle: 0.0,
-            sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
-            arcSize: large,
-        });
-        sink.EndFigure(D2D1_FIGURE_END_OPEN);
-        sink.Close()?;
-        Ok(geometry.into())
-    }
-}
-
-fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
+fn backdrop_tint_from_surface(ts: &ThemeSurface, wheel_only: bool) -> Color {
     // Keep the full-disk backdrop tint clear on standalone wheels so gaps between wedges stay crisp;
     // each glass material's distinct frosted tint lives inside the individual wedges and center hub.
     if wheel_only {
@@ -1273,13 +1207,19 @@ fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
             B: 0,
         };
     }
-    let c = resolve_theme_surface(theme, light, true).surface;
+    let c = ts.surface;
     Color {
         A: (c.a.clamp(0.0, 1.0) * 255.0).round() as u8,
         R: (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
         G: (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
         B: (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
     }
+}
+
+#[cfg(test)]
+fn backdrop_tint(theme: usize, light: bool, wheel_only: bool) -> Color {
+    let ts = resolve_theme_surface(theme, light, true);
+    backdrop_tint_from_surface(&ts, wheel_only)
 }
 
 fn main_wheel_label_width(inner_r: f32, outer_r: f32, count: usize, content: usize) -> f32 {
@@ -1414,15 +1354,16 @@ unsafe fn draw_pagination(
                 None,
             );
             brush.SetColor(&text_color);
-            let label: Vec<u16> = button.label.encode_utf16().collect();
-            target.DrawText(
-                &label,
-                center_format,
-                &box_rect,
-                brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
+            crate::i18n::with_wide(button.label_key, |label| {
+                target.DrawText(
+                    label,
+                    center_format,
+                    &box_rect,
+                    brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                    DWRITE_MEASURING_MODE_NATURAL,
+                );
+            });
         }
     }
 }
@@ -1444,9 +1385,7 @@ struct WheelPalette {
 
 impl WheelPalette {
     fn resolve(
-        theme: usize,
-        light: bool,
-        use_backdrop: bool,
+        ts: &ThemeSurface,
         high_contrast: bool,
         hc_window: D2D1_COLOR_F,
         hc_highlight: D2D1_COLOR_F,
@@ -1468,7 +1407,6 @@ impl WheelPalette {
                 hub_rim_hover: ink_enabled,
             };
         }
-        let ts = resolve_theme_surface(theme, light, use_backdrop);
         Self {
             base_wedge: ts.surface,
             hover_wedge: ts.hover,
@@ -1486,67 +1424,6 @@ impl WheelPalette {
     }
 }
 
-unsafe fn create_subwheel_format(
-    write: &IDWriteFactory,
-    locale_w: &[u16],
-    rtl: bool,
-) -> Result<IDWriteTextFormat> {
-    // SAFETY: DirectWrite factory and static/owned wide strings stay valid across format setup.
-    unsafe {
-        let fmt = write.CreateTextFormat(
-            w!("Segoe UI Variable"),
-            None,
-            DWRITE_FONT_WEIGHT_MEDIUM,
-            DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL,
-            11.0,
-            windows::core::PCWSTR(locale_w.as_ptr()),
-        )?;
-        fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-        fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-        if rtl {
-            let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-        }
-        fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)?;
-        let ellipsis = write.CreateEllipsisTrimmingSign(&fmt)?;
-        fmt.SetTrimming(
-            &DWRITE_TRIMMING {
-                granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                delimiter: 0,
-                delimiterCount: 0,
-            },
-            &ellipsis,
-        )?;
-        Ok(fmt)
-    }
-}
-
-unsafe fn create_subhub_sub_format(
-    write: &IDWriteFactory,
-    locale_w: &[u16],
-    rtl: bool,
-) -> Result<IDWriteTextFormat> {
-    // SAFETY: DirectWrite factory and static/owned wide strings stay valid across format setup.
-    unsafe {
-        let fmt = write.CreateTextFormat(
-            w!("Segoe UI Variable"),
-            None,
-            DWRITE_FONT_WEIGHT_NORMAL,
-            DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL,
-            9.5,
-            windows::core::PCWSTR(locale_w.as_ptr()),
-        )?;
-        fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-        fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-        if rtl {
-            let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-        }
-        fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-        Ok(fmt)
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 unsafe fn draw_subwheel(
     target: &ID2D1RenderTarget,
@@ -1560,15 +1437,13 @@ unsafe fn draw_subwheel(
     toolbar: &Surface,
     logical_w: f32,
     logical_h: f32,
-    use_backdrop: bool,
+    ts: &ThemeSurface,
     high_contrast: bool,
 ) {
     let slots = toolbar.subwheel_slots();
     if slots.is_empty() {
         return;
     }
-    let light = toolbar.light;
-    let theme = super::menu::Preference::Theme.get();
     let hovered_hit = toolbar.panel.as_ref().and_then(|panel| panel.hover);
     let center = Vector2 {
         X: logical_w * 0.5,
@@ -1582,18 +1457,25 @@ unsafe fn draw_subwheel(
     let wedge_inner = inner_r + 2.0;
     let label_r = inner_r + (outer_r - inner_r) * 0.54;
     let (chord, box_h) = subwheel_label_box(inner_r, outer_r, count);
-    let ts = resolve_theme_surface(theme, light, use_backdrop);
-    let ink_enabled = if high_contrast {
-        // SAFETY: Reads standard Windows High Contrast text color.
-        colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_WINDOWTEXT) }), 1.0)
+    let (hc_window, hc_highlight, hc_highlight_text, ink_enabled, ink_disabled) = if high_contrast {
+        // SAFETY: Reads standard Windows High Contrast system colors only when HC is active.
+        unsafe {
+            (
+                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0),
+                colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0),
+                colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0),
+                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0),
+                colorref_to_d2d(COLORREF(GetSysColor(COLOR_GRAYTEXT)), 1.0),
+            )
+        }
     } else {
-        ts.ink
-    };
-    let ink_disabled = if high_contrast {
-        // SAFETY: Reads standard Windows High Contrast gray text color.
-        colorref_to_d2d(COLORREF(unsafe { GetSysColor(COLOR_GRAYTEXT) }), 1.0)
-    } else {
-        ts.disabled_ink
+        (
+            D2D1_COLOR_F::default(),
+            D2D1_COLOR_F::default(),
+            D2D1_COLOR_F::default(),
+            ts.ink,
+            ts.disabled_ink,
+        )
     };
     let ink_info = if high_contrast {
         ink_enabled
@@ -1602,17 +1484,7 @@ unsafe fn draw_subwheel(
     };
     // SAFETY: Called only inside BeginDraw..EndDraw on a live Direct2D render target.
     unsafe {
-        let hc_window = colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0);
-        let hc_highlight = colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0);
-        let wp = WheelPalette::resolve(
-            theme,
-            light,
-            use_backdrop,
-            high_contrast,
-            hc_window,
-            hc_highlight,
-            ink_enabled,
-        );
+        let wp = WheelPalette::resolve(ts, high_contrast, hc_window, hc_highlight, ink_enabled);
         for (index, slot) in slots.iter().enumerate() {
             let hovered = slot.enabled && hovered_hit == Some(slot.hit);
             let is_empty = slot.label.is_empty();
@@ -1655,7 +1527,7 @@ unsafe fn draw_subwheel(
                 let x = center.X + sin as f32 * label_r;
                 let y = center.Y - cos as f32 * label_r;
                 let text_color = if high_contrast && hovered {
-                    colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0)
+                    hc_highlight_text
                 } else if slot.enabled {
                     ink_enabled
                 } else if is_pager {
@@ -1664,20 +1536,37 @@ unsafe fn draw_subwheel(
                     ink_info
                 };
                 brush.SetColor(&text_color);
-                let wide: Vec<u16> = slot.label.encode_utf16().collect();
-                target.DrawText(
-                    &wide,
-                    slot_format,
-                    &rect(
-                        x - chord * 0.5,
-                        y - box_h * 0.5,
-                        x + chord * 0.5,
-                        y + box_h * 0.5,
-                    ),
-                    brush,
-                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                    DWRITE_MEASURING_MODE_NATURAL,
+                let text_box = rect(
+                    x - chord * 0.5,
+                    y - box_h * 0.5,
+                    x + chord * 0.5,
+                    y + box_h * 0.5,
                 );
+                match &slot.label {
+                    SlotLabel::Slice(wide) => {
+                        target.DrawText(
+                            wide,
+                            slot_format,
+                            &text_box,
+                            brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    }
+                    SlotLabel::Key(key) => {
+                        crate::i18n::with_wide(key, |wide| {
+                            target.DrawText(
+                                wide,
+                                slot_format,
+                                &text_box,
+                                brush,
+                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                DWRITE_MEASURING_MODE_NATURAL,
+                            );
+                        });
+                    }
+                    SlotLabel::Empty => {}
+                }
             }
         }
         // Center hub = clickable Back button (‹ Geri / ‹ Back) with optional page count below.
@@ -1704,7 +1593,7 @@ unsafe fn draw_subwheel(
         target.DrawEllipse(&hub, brush, if back_hovered { 1.6 } else { 1.0 }, None);
 
         let back_color = if high_contrast && back_hovered {
-            colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0)
+            hc_highlight_text
         } else {
             ink_enabled
         };
@@ -1781,6 +1670,7 @@ const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::toolbar::encode_panel_items;
     use windows::Win32::UI::WindowsAndMessaging::*;
 
     fn relative_luminance(c: D2D1_COLOR_F) -> f64 {
@@ -2026,7 +1916,7 @@ mod tests {
                 let first = surface.draw(&toolbar, 320, 64);
                 toolbar.panel = Some(super::super::Panel {
                     kind: 4,
-                    items: vec![(2, "Düz metin olarak kopyala".into())],
+                    items: encode_panel_items(vec![(2, "Düz metin olarak kopyala".into())]),
                     page: 0,
                     page_size: 7,
                     hover: None,
@@ -2047,7 +1937,7 @@ mod tests {
                 let vlist = surface.draw(&toolbar, 160, 148);
                 toolbar.panel = Some(super::super::Panel {
                     kind: 4,
-                    items: vec![(2, "Düz metin olarak kopyala".into())],
+                    items: encode_panel_items(vec![(2, "Düz metin olarak kopyala".into())]),
                     page: 0,
                     page_size: 7,
                     hover: None,
@@ -2074,7 +1964,7 @@ mod tests {
                 toolbar.high_contrast = false;
                 toolbar.panel = Some(super::super::Panel {
                     kind: 4,
-                    items: vec![(2, "Düz metin olarak kopyala".into())],
+                    items: encode_panel_items(vec![(2, "Düz metin olarak kopyala".into())]),
                     page: 0,
                     page_size: 7,
                     hover: None,

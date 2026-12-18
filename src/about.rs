@@ -4,7 +4,7 @@
 use super::{
     i18n, menu,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, create_bgra_dc_target,
+        AMOLED_BORDER_DARK, DibBuffer, apply_amoled_chrome, colorref_to_d2d, create_bgra_dc_target,
         create_round_stroke_style, draw_app_emblem, high_contrast_enabled,
         release_capture_if_owned, rgba_u8 as rgba,
     },
@@ -44,10 +44,15 @@ const CONTENT_RIGHT: f32 = 850.0;
 const SCROLLBAR_X: f32 = 860.0;
 const SCROLLBAR_W: f32 = 12.0;
 const COPIED_TIMER: usize = 1;
-const COPYRIGHT_YEAR: &str = "2026";
-const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const COMPANY_NAME: &str = "Vellium Teknoloji Anonim Şirketi";
+const SUB_VER_TEXT: &str = concat!(
+    "v",
+    env!("CARGO_PKG_VERSION"),
+    " · Vellium Teknoloji Anonim Şirketi"
+);
+const VER_YEAR_TEXT: &str = concat!(env!("CARGO_PKG_VERSION"), " · © 2026");
+const SIG_COPYRIGHT_TEXT: &str = "© 2026 Vellium Teknoloji Anonim Şirketi";
 const SITE_URL: &str = "https://vellium.dev";
 const GITHUB_ORG_URL: &str = "https://github.com/VelliumHQ";
 const SPONSORS_URL: &str = "https://github.com/sponsors/emirtdede";
@@ -674,6 +679,7 @@ struct State {
     dragging: bool,
     drag_offset_y: f32,
     copied_key: Option<u8>,
+    tracking_mouse: bool,
 }
 
 thread_local! {
@@ -787,6 +793,7 @@ pub(super) fn open(owner: HWND) {
             st.pressed = None;
             st.dragging = false;
             st.copied_key = None;
+            st.tracking_mouse = false;
         });
 
         let Ok(hwnd) = CreateWindowExW(
@@ -817,7 +824,7 @@ pub(super) fn open(owner: HWND) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+        apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
         let _ = SetForegroundWindow(hwnd);
@@ -1125,11 +1132,16 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let px = (lp.0 as u16) as i16 as f32;
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
                 let mut redraw = false;
+                let mut need_track = false;
                 STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let scale = st.scale.max(0.5);
                     let lx = px / scale;
                     let ly = py / scale;
+                    if !st.tracking_mouse {
+                        st.tracking_mouse = true;
+                        need_track = true;
+                    }
                     if st.dragging {
                         let layout = layout();
                         let max = (layout.content_height - st.viewport_h).max(0.0);
@@ -1149,7 +1161,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                     }
                 });
-                if redraw {
+                if need_track {
                     let mut track = TRACKMOUSEEVENT {
                         cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
                         dwFlags: TME_LEAVE,
@@ -1157,12 +1169,18 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         dwHoverTime: 0,
                     };
                     let _ = TrackMouseEvent(&mut track);
+                }
+                if redraw {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
-                let (changed, release_cap) = STATE.with(|s| clear_leave_state(&mut s.borrow_mut()));
+                let (changed, release_cap) = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    st.tracking_mouse = false;
+                    clear_leave_state(&mut st)
+                });
                 if release_cap {
                     release_capture_if_owned(hwnd);
                 }
@@ -1318,10 +1336,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                     }
                     VK_RETURN | VK_SPACE => {
-                        let active = STATE.with(|s| {
-                            let st = s.borrow();
-                            st.focus.or(st.hover)
-                        });
+                        let active = STATE.with(|s| s.borrow().focus);
                         if let Some(hit) = active
                             && is_pointer_hit(Some(hit))
                         {
@@ -1374,13 +1389,16 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
-            WM_SETTINGCHANGE | WM_THEMECHANGED => {
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
             WM_DPICHANGED => {
-                let dpi = (wp.0 & 0xffff) as u32;
+                if lp.0 == 0 {
+                    return LRESULT(0);
+                }
+                let dpi = ((wp.0 & 0xffff) as u32).max(96);
                 let suggested = &*(lp.0 as *const RECT);
                 let monitor = MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST);
                 let mut mon_info = MONITORINFO {
@@ -1389,13 +1407,8 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 };
                 let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
                 let mut chrome = RECT::default();
-                let _ = AdjustWindowRectExForDpi(
-                    &mut chrome,
-                    style,
-                    false,
-                    WINDOW_EX_STYLE(0),
-                    dpi.max(96),
-                );
+                let _ =
+                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
                 let chrome_w = (chrome.right - chrome.left).max(0);
                 let chrome_h = (chrome.bottom - chrome.top).max(0);
                 let (avail_w, avail_h, work_l, work_t, work_r, work_b) =
@@ -1419,9 +1432,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             suggested.bottom,
                         )
                     };
-                let scale = (dpi.max(96) as f32 / 96.0)
-                    .min(avail_w / LOGICAL_W)
-                    .max(0.5);
+                let scale = (dpi as f32 / 96.0).min(avail_w / LOGICAL_W).max(0.5);
                 let client_h = (avail_h / scale).clamp(360.0, LOGICAL_H);
                 let win_w = (LOGICAL_W * scale).round() as i32 + chrome_w;
                 let win_h = (client_h * scale).round() as i32 + chrome_h;
@@ -1444,7 +1455,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     st.viewport_h = ((client.bottom - client.top) as f32 / st.scale).max(320.0);
                     st.scroll = clamp_scroll(st.scroll, st.viewport_h);
                 });
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -1761,10 +1772,23 @@ impl AboutPainter {
         }
     }
 
-    fn text(&self, text: &str, fmt: &IDWriteTextFormat, bounds: D2D_RECT_F, color: D2D1_COLOR_F) {
+    fn ltr_text(
+        &self,
+        text: &str,
+        fmt: &IDWriteTextFormat,
+        bounds: D2D_RECT_F,
+        color: D2D1_COLOR_F,
+        rtl: bool,
+    ) {
         let mut wide = self.wide_buf.borrow_mut();
         wide.clear();
-        wide.extend(text.encode_utf16());
+        if rtl {
+            wide.push(0x2066); // LRI: isolates Latin/punctuation/parentheses inside RTL text format
+            wide.extend(text.encode_utf16());
+            wide.push(0x2069); // PDI
+        } else {
+            wide.extend(text.encode_utf16());
+        }
         self.draw_wide(&wide, fmt, bounds, color);
     }
 
@@ -2127,259 +2151,279 @@ impl AboutPainter {
             self.target.Clear(Some(&p.bg));
 
             // Header
-            self.text_key(
-                "about-heading",
-                &self.title_fmt,
-                d2d_rect(content_l, 16.0 - scroll, content_r, 44.0 - scroll),
-                p.text,
-            );
-            self.text_key(
-                "about-subtitle",
-                &self.small_fmt,
-                d2d_rect(content_l, 46.0 - scroll, content_r, 66.0 - scroll),
-                p.muted,
-            );
+            if 66.0 - scroll >= 0.0 && 16.0 - scroll <= viewport_h {
+                self.text_key(
+                    "about-heading",
+                    &self.title_fmt,
+                    d2d_rect(content_l, 16.0 - scroll, content_r, 44.0 - scroll),
+                    p.text,
+                );
+                self.text_key(
+                    "about-subtitle",
+                    &self.small_fmt,
+                    d2d_rect(content_l, 46.0 - scroll, content_r, 66.0 - scroll),
+                    p.muted,
+                );
+            }
 
             // Hero Left Card: Product + Corporate Identity + Official Vellium Signature
             let hl = l.hero_left.to_d2d(scroll);
-            self.round_box(hl, 12.0, p.card, p.border);
-            self.draw_app_badge(inline_start_x(hl, 18.0, 42.0, rtl), hl.top + 16.0, 42.0, &p);
-            self.text(
-                "Vellium Text Actions",
-                &self.card_title_fmt,
-                inline_rect(hl, 72.0, 18.0, hl.top + 16.0, hl.top + 38.0, rtl),
-                p.text,
-            );
-            let sub_ver = format!("v{APP_VERSION} · {COMPANY_NAME}");
-            self.text(
-                &sub_ver,
-                &self.small_fmt,
-                inline_rect(hl, 72.0, 18.0, hl.top + 39.0, hl.top + 56.0, rtl),
-                p.muted,
-            );
-
-            // Metadata grid (2x3, mirrored columns in RTL)
-            let col1_w = 242.0;
-            let col2_off = 272.0;
-            let col2_w = (hl.right - hl.left - col2_off - 18.0).max(160.0);
-            // Row A
-            self.text_key(
-                "about-entity",
-                &self.small_fmt,
-                inline_box(hl, 18.0, col1_w, hl.top + 72.0, hl.top + 88.0, rtl),
-                p.subtle,
-            );
-            self.text(
-                COMPANY_NAME,
-                &self.small_bold_fmt,
-                inline_box(hl, 18.0, col1_w, hl.top + 90.0, hl.top + 110.0, rtl),
-                p.text,
-            );
-            self.text_key(
-                "about-website",
-                &self.small_fmt,
-                inline_box(hl, col2_off, col2_w, hl.top + 72.0, hl.top + 88.0, rtl),
-                p.subtle,
-            );
-            let site_color = if hover == Some(Hit::SiteLink) {
-                p.text
-            } else {
-                p.accent
-            };
-            let site_txt = inline_box(hl, col2_off, 68.0, hl.top + 90.0, hl.top + 110.0, rtl);
-            self.text("vellium.dev", &self.small_bold_fmt, site_txt, site_color);
-            self.draw_external_icon(
-                if rtl {
-                    site_txt.left - 8.0
-                } else {
-                    site_txt.right + 8.0
-                },
-                hl.top + 100.0,
-                site_color,
-            );
-
-            // Row B
-            self.text_key(
-                "about-github",
-                &self.small_fmt,
-                inline_box(hl, 18.0, col1_w, hl.top + 118.0, hl.top + 134.0, rtl),
-                p.subtle,
-            );
-            let gh_color = if hover == Some(Hit::GitHubLink) {
-                p.text
-            } else {
-                p.accent
-            };
-            let gh_txt = inline_box(hl, 18.0, 140.0, hl.top + 136.0, hl.top + 156.0, rtl);
-            self.text(
-                "github.com/VelliumHQ",
-                &self.small_bold_fmt,
-                gh_txt,
-                gh_color,
-            );
-            self.draw_external_icon(
-                if rtl {
-                    gh_txt.left - 10.0
-                } else {
-                    gh_txt.right + 10.0
-                },
-                hl.top + 146.0,
-                gh_color,
-            );
-
-            if menu::is_msix_packaged() {
-                self.text_key(
-                    "about-channel",
-                    &self.small_fmt,
-                    inline_box(hl, col2_off, col2_w, hl.top + 118.0, hl.top + 134.0, rtl),
-                    p.subtle,
-                );
-                self.text(
-                    "Microsoft Store (MSIX)",
-                    &self.small_bold_fmt,
-                    inline_box(hl, col2_off, col2_w, hl.top + 136.0, hl.top + 156.0, rtl),
+            if hl.bottom >= 0.0 && hl.top <= viewport_h {
+                self.round_box(hl, 12.0, p.card, p.border);
+                self.draw_app_badge(inline_start_x(hl, 18.0, 42.0, rtl), hl.top + 16.0, 42.0, &p);
+                self.ltr_text(
+                    "Vellium Text Actions",
+                    &self.card_title_fmt,
+                    inline_rect(hl, 72.0, 18.0, hl.top + 16.0, hl.top + 38.0, rtl),
                     p.text,
+                    rtl,
                 );
-            } else {
-                self.text_key(
-                    "about-sponsor",
+                self.ltr_text(
+                    SUB_VER_TEXT,
                     &self.small_fmt,
-                    inline_box(hl, col2_off, col2_w, hl.top + 118.0, hl.top + 134.0, rtl),
+                    inline_rect(hl, 72.0, 18.0, hl.top + 39.0, hl.top + 56.0, rtl),
+                    p.muted,
+                    rtl,
+                );
+
+                // Metadata grid (2x3, mirrored columns in RTL)
+                let col1_w = 242.0;
+                let col2_off = 272.0;
+                let col2_w = (hl.right - hl.left - col2_off - 18.0).max(160.0);
+                // Row A
+                self.text_key(
+                    "about-entity",
+                    &self.small_fmt,
+                    inline_box(hl, 18.0, col1_w, hl.top + 72.0, hl.top + 88.0, rtl),
                     p.subtle,
                 );
-                let sp_color = if hover == Some(Hit::SponsorLink) {
+                self.ltr_text(
+                    COMPANY_NAME,
+                    &self.small_bold_fmt,
+                    inline_box(hl, 18.0, col1_w, hl.top + 90.0, hl.top + 110.0, rtl),
+                    p.text,
+                    rtl,
+                );
+                self.text_key(
+                    "about-website",
+                    &self.small_fmt,
+                    inline_box(hl, col2_off, col2_w, hl.top + 72.0, hl.top + 88.0, rtl),
+                    p.subtle,
+                );
+                let site_color = if hover == Some(Hit::SiteLink) {
                     p.text
                 } else {
                     p.accent
                 };
-                let sp_txt = inline_box(hl, col2_off, 168.0, hl.top + 136.0, hl.top + 156.0, rtl);
-                self.text(
-                    "GitHub Sponsors (emirtdede)",
+                let site_txt = inline_box(hl, col2_off, 68.0, hl.top + 90.0, hl.top + 110.0, rtl);
+                self.ltr_text(
+                    "vellium.dev",
                     &self.small_bold_fmt,
-                    sp_txt,
-                    sp_color,
+                    site_txt,
+                    site_color,
+                    rtl,
                 );
                 self.draw_external_icon(
                     if rtl {
-                        sp_txt.left - 10.0
+                        site_txt.left - 8.0
                     } else {
-                        sp_txt.right + 10.0
+                        site_txt.right + 8.0
+                    },
+                    hl.top + 100.0,
+                    site_color,
+                );
+
+                // Row B
+                self.text_key(
+                    "about-github",
+                    &self.small_fmt,
+                    inline_box(hl, 18.0, col1_w, hl.top + 118.0, hl.top + 134.0, rtl),
+                    p.subtle,
+                );
+                let gh_color = if hover == Some(Hit::GitHubLink) {
+                    p.text
+                } else {
+                    p.accent
+                };
+                let gh_txt = inline_box(hl, 18.0, 140.0, hl.top + 136.0, hl.top + 156.0, rtl);
+                self.ltr_text(
+                    "github.com/VelliumHQ",
+                    &self.small_bold_fmt,
+                    gh_txt,
+                    gh_color,
+                    rtl,
+                );
+                self.draw_external_icon(
+                    if rtl {
+                        gh_txt.left - 10.0
+                    } else {
+                        gh_txt.right + 10.0
                     },
                     hl.top + 146.0,
-                    sp_color,
+                    gh_color,
+                );
+
+                if menu::is_msix_packaged() {
+                    self.text_key(
+                        "about-channel",
+                        &self.small_fmt,
+                        inline_box(hl, col2_off, col2_w, hl.top + 118.0, hl.top + 134.0, rtl),
+                        p.subtle,
+                    );
+                    self.ltr_text(
+                        "Microsoft Store (MSIX)",
+                        &self.small_bold_fmt,
+                        inline_box(hl, col2_off, col2_w, hl.top + 136.0, hl.top + 156.0, rtl),
+                        p.text,
+                        rtl,
+                    );
+                } else {
+                    self.text_key(
+                        "about-sponsor",
+                        &self.small_fmt,
+                        inline_box(hl, col2_off, col2_w, hl.top + 118.0, hl.top + 134.0, rtl),
+                        p.subtle,
+                    );
+                    let sp_color = if hover == Some(Hit::SponsorLink) {
+                        p.text
+                    } else {
+                        p.accent
+                    };
+                    let sp_txt =
+                        inline_box(hl, col2_off, 168.0, hl.top + 136.0, hl.top + 156.0, rtl);
+                    self.ltr_text(
+                        "GitHub Sponsors (emirtdede)",
+                        &self.small_bold_fmt,
+                        sp_txt,
+                        sp_color,
+                        rtl,
+                    );
+                    self.draw_external_icon(
+                        if rtl {
+                            sp_txt.left - 10.0
+                        } else {
+                            sp_txt.right + 10.0
+                        },
+                        hl.top + 146.0,
+                        sp_color,
+                    );
+                }
+
+                // Row C
+                self.text_key(
+                    "about-msix-publisher",
+                    &self.small_fmt,
+                    inline_box(hl, 18.0, col1_w, hl.top + 164.0, hl.top + 180.0, rtl),
+                    p.subtle,
+                );
+                self.ltr_text(
+                    MSIX_DISPLAY_NAME,
+                    &self.small_bold_fmt,
+                    inline_box(hl, 18.0, col1_w, hl.top + 181.0, hl.top + 197.0, rtl),
+                    p.text,
+                    rtl,
+                );
+                self.ltr_text(
+                    MSIX_PUBLISHER_CN,
+                    &self.mono_fmt,
+                    inline_box(hl, 18.0, col1_w + 18.0, hl.top + 197.0, hl.top + 212.0, rtl),
+                    p.subtle,
+                    rtl,
+                );
+
+                self.text_key(
+                    "about-version",
+                    &self.small_fmt,
+                    inline_box(hl, col2_off, col2_w, hl.top + 164.0, hl.top + 180.0, rtl),
+                    p.subtle,
+                );
+                self.ltr_text(
+                    VER_YEAR_TEXT,
+                    &self.small_bold_fmt,
+                    inline_box(hl, col2_off, col2_w, hl.top + 181.0, hl.top + 201.0, rtl),
+                    p.text,
+                    rtl,
+                );
+
+                // Signature Divider & Official Vellium SVG Logo + Copyright
+                let div_y = hl.bottom - 47.0;
+                self.brush.SetColor(&p.divider);
+                self.target.DrawLine(
+                    Vector2 {
+                        X: hl.left + 16.0,
+                        Y: div_y,
+                    },
+                    Vector2 {
+                        X: hl.right - 16.0,
+                        Y: div_y,
+                    },
+                    &self.brush,
+                    1.0,
+                    None,
+                );
+                self.draw_vellium_logo(
+                    inline_start_x(hl, 18.0, 22.0, rtl),
+                    hl.bottom - 34.0,
+                    p.text,
+                );
+                self.ltr_text(
+                    SIG_COPYRIGHT_TEXT,
+                    &self.small_bold_fmt,
+                    inline_rect(hl, 48.0, 104.0, hl.bottom - 37.0, hl.bottom - 13.0, rtl),
+                    p.text,
+                    rtl,
+                );
+                self.draw_copy_pill(
+                    l.copy_sig.to_d2d(scroll),
+                    hover == Some(Hit::CopySignature),
+                    copied_key == Some(0),
+                    &p,
                 );
             }
 
-            // Row C
-            self.text_key(
-                "about-msix-publisher",
-                &self.small_fmt,
-                inline_box(hl, 18.0, col1_w, hl.top + 164.0, hl.top + 180.0, rtl),
-                p.subtle,
-            );
-            self.text(
-                MSIX_DISPLAY_NAME,
-                &self.small_bold_fmt,
-                inline_box(hl, 18.0, col1_w, hl.top + 181.0, hl.top + 197.0, rtl),
-                p.text,
-            );
-            self.text(
-                MSIX_PUBLISHER_CN,
-                &self.mono_fmt,
-                inline_box(hl, 18.0, col1_w + 18.0, hl.top + 197.0, hl.top + 212.0, rtl),
-                p.subtle,
-            );
-
-            self.text_key(
-                "about-version",
-                &self.small_fmt,
-                inline_box(hl, col2_off, col2_w, hl.top + 164.0, hl.top + 180.0, rtl),
-                p.subtle,
-            );
-            let ver_year = format!("{APP_VERSION} · © {COPYRIGHT_YEAR}");
-            self.text(
-                &ver_year,
-                &self.small_bold_fmt,
-                inline_box(hl, col2_off, col2_w, hl.top + 181.0, hl.top + 201.0, rtl),
-                p.text,
-            );
-
-            // Signature Divider & Official Vellium SVG Logo + Copyright
-            let div_y = hl.bottom - 47.0;
-            self.brush.SetColor(&p.divider);
-            self.target.DrawLine(
-                Vector2 {
-                    X: hl.left + 16.0,
-                    Y: div_y,
-                },
-                Vector2 {
-                    X: hl.right - 16.0,
-                    Y: div_y,
-                },
-                &self.brush,
-                1.0,
-                None,
-            );
-            self.draw_vellium_logo(
-                inline_start_x(hl, 18.0, 22.0, rtl),
-                hl.bottom - 34.0,
-                p.text,
-            );
-            let sig_text = format!("© {COPYRIGHT_YEAR} {COMPANY_NAME}");
-            self.text(
-                &sig_text,
-                &self.small_bold_fmt,
-                inline_rect(hl, 48.0, 104.0, hl.bottom - 37.0, hl.bottom - 13.0, rtl),
-                p.text,
-            );
-            self.draw_copy_pill(
-                l.copy_sig.to_d2d(scroll),
-                hover == Some(Hit::CopySignature),
-                copied_key == Some(0),
-                &p,
-            );
-
             // Hero Right Card: Privacy & Local Security Architecture
             let hr = l.hero_right.to_d2d(scroll);
-            self.round_box(hr, 12.0, p.card, p.border);
-            self.draw_shield_icon(inline_start_x(hr, 16.0, 12.0, rtl), hr.top + 18.0, p.accent);
-            self.text_key(
-                "about-privacy-title",
-                &self.small_bold_fmt,
-                inline_rect(hr, 35.0, 14.0, hr.top + 14.0, hr.top + 35.0, rtl),
-                p.text,
-            );
-            self.text_key(
-                "about-privacy-body",
-                &self.body_wrap_fmt,
-                inline_rect(hr, 16.0, 16.0, hr.top + 44.0, hr.bottom - 82.0, rtl),
-                p.muted,
-            );
-            let cb = l.company_box.to_d2d(scroll);
-            let cb_hover = hover == Some(Hit::CompanySourceLink);
-            self.round_box(
-                cb,
-                9.0,
-                if cb_hover { p.tile_hover } else { p.inset },
-                if cb_hover { p.border_hover } else { p.border },
-            );
-            self.draw_info_icon(
-                if rtl { cb.right - 18.0 } else { cb.left + 18.0 },
-                cb.top + 19.0,
-                if cb_hover { p.hover_icon } else { p.accent },
-            );
-            self.text_key(
-                "about-store-source-title",
-                &self.small_bold_fmt,
-                inline_rect(cb, 30.0, 10.0, cb.top + 9.0, cb.top + 28.0, rtl),
-                if cb_hover { p.hover_text } else { p.text },
-            );
-            self.text_key(
-                "about-store-source-link",
-                &self.small_fmt,
-                inline_rect(cb, 30.0, 10.0, cb.top + 31.0, cb.bottom - 8.0, rtl),
-                if cb_hover { p.hover_text } else { p.accent },
-            );
+            if hr.bottom >= 0.0 && hr.top <= viewport_h {
+                self.round_box(hr, 12.0, p.card, p.border);
+                self.draw_shield_icon(inline_start_x(hr, 16.0, 12.0, rtl), hr.top + 18.0, p.accent);
+                self.text_key(
+                    "about-privacy-title",
+                    &self.small_bold_fmt,
+                    inline_rect(hr, 35.0, 14.0, hr.top + 14.0, hr.top + 35.0, rtl),
+                    p.text,
+                );
+                self.text_key(
+                    "about-privacy-body",
+                    &self.body_wrap_fmt,
+                    inline_rect(hr, 16.0, 16.0, hr.top + 44.0, hr.bottom - 82.0, rtl),
+                    p.muted,
+                );
+                let cb = l.company_box.to_d2d(scroll);
+                let cb_hover = hover == Some(Hit::CompanySourceLink);
+                self.round_box(
+                    cb,
+                    9.0,
+                    if cb_hover { p.tile_hover } else { p.inset },
+                    if cb_hover { p.border_hover } else { p.border },
+                );
+                self.draw_info_icon(
+                    if rtl { cb.right - 18.0 } else { cb.left + 18.0 },
+                    cb.top + 19.0,
+                    if cb_hover { p.hover_icon } else { p.accent },
+                );
+                self.text_key(
+                    "about-store-source-title",
+                    &self.small_bold_fmt,
+                    inline_rect(cb, 30.0, 10.0, cb.top + 9.0, cb.top + 28.0, rtl),
+                    if cb_hover { p.hover_text } else { p.text },
+                );
+                self.text_key(
+                    "about-store-source-link",
+                    &self.small_fmt,
+                    inline_rect(cb, 30.0, 10.0, cb.top + 31.0, cb.bottom - 8.0, rtl),
+                    if cb_hover { p.hover_text } else { p.accent },
+                );
+            }
 
             // Section 2: Official Corporate Contact Addresses (6 @vellium.dev)
             self.text_key(
@@ -2420,11 +2464,12 @@ impl AboutPainter {
                     card.top + 14.0,
                     email_color,
                 );
-                self.text(
+                self.ltr_text(
                     item.email,
                     &self.small_bold_fmt,
                     inline_rect(card, 29.0, 82.0, card.top + 9.0, card.top + 29.0, rtl),
                     email_color,
+                    rtl,
                 );
                 self.draw_copy_pill(
                     l.contact_copies[i].to_d2d(scroll),
@@ -2510,11 +2555,12 @@ impl AboutPainter {
                     if hovered { p.tile_hover } else { p.tile },
                     if hovered { p.border_hover } else { p.border },
                 );
-                self.text(
+                self.ltr_text(
                     item.label,
                     &self.small_bold_fmt,
                     inline_rect(card, 10.0, 22.0, card.top, card.bottom, rtl),
                     if hovered { p.hover_text } else { p.text },
+                    rtl,
                 );
                 self.draw_external_icon(
                     inline_end_center_x(card, 13.0, rtl),
@@ -2618,7 +2664,7 @@ impl AboutPainter {
                 if let Some(key) = lic.name_key {
                     self.text_key(key, &self.small_bold_fmt, name_bounds, name_color);
                 } else {
-                    self.text(lic.name, &self.small_bold_fmt, name_bounds, name_color);
+                    self.ltr_text(lic.name, &self.small_bold_fmt, name_bounds, name_color, rtl);
                 }
                 // Version start + license badge pill end on row 2 (mirrored in RTL).
                 let badge_w = if lic.license.len() > 8 { 92.0 } else { 40.0 };
@@ -2651,7 +2697,7 @@ impl AboutPainter {
                         p.badge_border
                     },
                 );
-                self.text(
+                self.ltr_text(
                     lic.license,
                     &self.badge_fmt,
                     badge_rect,
@@ -2660,6 +2706,7 @@ impl AboutPainter {
                     } else {
                         p.badge_text
                     },
+                    rtl,
                 );
                 let ver_rect = if rtl {
                     d2d_rect(
@@ -2676,17 +2723,19 @@ impl AboutPainter {
                         card.top + 45.0,
                     )
                 };
-                self.text(
+                self.ltr_text(
                     lic.version,
                     &self.mono_fmt,
                     ver_rect,
                     if hovered { p.hover_muted } else { p.muted },
+                    rtl,
                 );
-                self.text(
+                self.ltr_text(
                     lic.author,
                     &self.small_fmt,
                     inline_rect(card, 11.0, 11.0, card.top + 49.0, card.bottom - 6.0, rtl),
                     if hovered { p.hover_muted } else { p.subtle },
+                    rtl,
                 );
             }
 

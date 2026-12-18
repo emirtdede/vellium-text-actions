@@ -178,10 +178,11 @@ fn capitalize(text: &str, tr: bool) -> String {
 }
 
 fn words(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
     let mut words = Vec::new();
     let mut word = String::new();
     let mut last = None::<char>;
-    for character in text.chars() {
+    for (idx, &character) in chars.iter().enumerate() {
         if !character.is_alphanumeric()
             && unicode_normalization::char::canonical_combining_class(character) == 0
         {
@@ -191,7 +192,11 @@ fn words(text: &str) -> Vec<String> {
             last = None;
             continue;
         }
-        if character.is_uppercase() && last.is_some_and(char::is_lowercase) {
+        let next_is_lower = chars.get(idx + 1).is_some_and(|c| c.is_lowercase());
+        if character.is_uppercase()
+            && (last.is_some_and(char::is_lowercase)
+                || (last.is_some_and(char::is_uppercase) && next_is_lower))
+        {
             words.push(std::mem::take(&mut word));
         }
         word.push(character);
@@ -498,6 +503,8 @@ pub(crate) enum CustomSearchError {
     MustBeHttps,
     MissingPlaceholder,
     InvalidUrl,
+    LimitReached,
+    SaveFailed,
 }
 
 impl CustomSearchError {
@@ -507,8 +514,44 @@ impl CustomSearchError {
             Self::MustBeHttps => "search-picker-err-https",
             Self::MissingPlaceholder => "search-picker-err-placeholder",
             Self::InvalidUrl => "search-picker-err-url",
+            Self::LimitReached => "search-picker-err-limit",
+            Self::SaveFailed => "toast-save-failed",
         }
     }
+}
+
+pub(crate) fn is_valid_http_authority(authority: &str) -> bool {
+    if authority.is_empty() || authority.contains('@') || authority.contains("{query}") {
+        return false;
+    }
+    let host = match authority.split_once(':') {
+        Some((h, port)) => {
+            if port.is_empty()
+                || port.len() > 5
+                || !port.bytes().all(|b| b.is_ascii_digit())
+                || port.parse::<u16>().ok().is_none_or(|p| p == 0)
+            {
+                return false;
+            }
+            h
+        }
+        None => authority,
+    };
+    if host.is_empty()
+        || host.len() > 253
+        || !host.contains('.')
+        || host.starts_with('.')
+        || host.ends_with('.')
+        || host.contains("..")
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+    {
+        return false;
+    }
+    !host
+        .split('.')
+        .any(|lbl| lbl.is_empty() || lbl.len() > 63 || lbl.starts_with('-') || lbl.ends_with('-'))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -544,30 +587,7 @@ pub(crate) fn validate_custom_search(
     }
     let after_scheme = &clean_tpl["https://".len()..];
     let authority = after_scheme.split(['/', '?', '#']).next().unwrap_or("");
-    if authority.is_empty() || authority.contains('@') || authority.contains("{query}") {
-        return Err(CustomSearchError::InvalidUrl);
-    }
-    let host = match authority.split_once(':') {
-        Some((h, port)) => {
-            if port.is_empty() || port.len() > 5 || !port.bytes().all(|b| b.is_ascii_digit()) {
-                return Err(CustomSearchError::InvalidUrl);
-            }
-            h
-        }
-        None => authority,
-    };
-    if host.is_empty()
-        || !host.contains('.')
-        || host.starts_with('.')
-        || host.ends_with('.')
-        || host.contains("..")
-        || !host
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
-        || host
-            .split('.')
-            .any(|lbl| lbl.is_empty() || lbl.starts_with('-') || lbl.ends_with('-'))
-    {
+    if !is_valid_http_authority(authority) {
         return Err(CustomSearchError::InvalidUrl);
     }
     Ok(CustomSearch {
@@ -890,12 +910,10 @@ impl TranslateProvider {
             }
             Self::DeepL => format!("https://www.deepl.com/translator#auto/{code}/{encoded}"),
             Self::Bing => {
-                format!("https://www.bing.com/translator/?from=auto&to={code}&text={encoded}")
+                format!("https://www.bing.com/translator?to={code}&text={encoded}")
             }
             Self::Yandex => {
-                format!(
-                    "https://translate.yandex.com/?source_lang=auto&target_lang={code}&text={encoded}"
-                )
+                format!("https://translate.yandex.com/?lang=auto-{code}&text={encoded}")
             }
         };
         (url.len() <= 2048).then_some(url)
@@ -1173,12 +1191,25 @@ impl CalcParser<'_> {
 
 fn format_calc_number(value: f64) -> String {
     let clean = if value.abs() < 1e-12 { 0.0 } else { value };
+    if clean.abs() >= 1e15 || (clean != 0.0 && clean.abs() < 1e-6) {
+        let raw = format!("{clean:.6e}");
+        if let Some((mantissa, exp)) = raw.split_once('e') {
+            let trimmed = mantissa.trim_end_matches('0').trim_end_matches('.');
+            return format!("{trimmed}e{exp}");
+        }
+        return raw;
+    }
     let rounded = clean.round();
-    if (clean - rounded).abs() < 1e-9 && rounded.abs() < 1e15 {
-        format!("{:.0}", rounded)
+    if (clean - rounded).abs() < 1e-9 {
+        let out = format!("{rounded:.0}");
+        return if out == "-0" { "0".to_owned() } else { out };
+    }
+    let s = format!("{clean:.6}");
+    let trimmed = s.trim_end_matches('0').trim_end_matches('.');
+    if trimmed == "-0" {
+        "0".to_owned()
     } else {
-        let s = format!("{clean:.6}");
-        s.trim_end_matches('0').trim_end_matches('.').to_owned()
+        trimmed.to_owned()
     }
 }
 
@@ -1206,11 +1237,9 @@ pub(super) fn safe_email(input: &str) -> Option<&str> {
     {
         return None;
     }
-    let labels: Vec<&str> = domain.split('.').collect();
-    if labels.len() < 2 {
-        return None;
-    }
-    for &label in &labels {
+    let mut label_count = 0_usize;
+    let mut last_label = "";
+    for label in domain.split('.') {
         if label.is_empty()
             || label.len() > 63
             || label.starts_with('-')
@@ -1221,9 +1250,13 @@ pub(super) fn safe_email(input: &str) -> Option<&str> {
         {
             return None;
         }
+        label_count += 1;
+        last_label = label;
     }
-    let tld = *labels.last()?;
-    if tld.len() < 2 || !tld.bytes().all(|b| b.is_ascii_alphabetic()) {
+    if label_count < 2
+        || last_label.len() < 2
+        || !last_label.bytes().all(|b| b.is_ascii_alphabetic())
+    {
         return None;
     }
     Some(value)
@@ -1235,7 +1268,17 @@ pub(super) fn wrap_in_quotes(text: &str) -> String {
 
 pub(super) fn wrap_in_code(text: &str) -> String {
     if text.contains('\n') || text.contains('\r') || text.contains('`') {
-        let fence = if text.contains("```") { "````" } else { "```" };
+        let mut max_run = 0_usize;
+        let mut cur_run = 0_usize;
+        for b in text.bytes() {
+            if b == b'`' {
+                cur_run += 1;
+                max_run = max_run.max(cur_run);
+            } else {
+                cur_run = 0;
+            }
+        }
+        let fence = "`".repeat(max_run.max(2) + 1);
         format!("{fence}\n{text}\n{fence}")
     } else {
         format!("`{text}`")
@@ -1298,6 +1341,12 @@ mod tests {
         assert_eq!(eval_quick_calc("12,5 + 2,5").as_deref(), Some("15"));
         assert_eq!(eval_quick_calc("10 × 4 ÷ 2 − 5").as_deref(), Some("15"));
         assert_eq!(eval_quick_calc("-3 + 8").as_deref(), Some("5"));
+        assert_eq!(eval_quick_calc("-1 / 10000000").as_deref(), Some("-1e-7"));
+        assert_eq!(eval_quick_calc("10 ^ 23").as_deref(), Some("1e23"));
+        assert_eq!(
+            transform(Transform::Snake, "HTTPServer", false).as_deref(),
+            Some("http_server")
+        );
         assert!(eval_quick_calc("2026").is_none());
         assert!(eval_quick_calc("2026-12-17").is_none());
         assert!(eval_quick_calc("17/12/2026").is_none());
@@ -1325,6 +1374,7 @@ mod tests {
         assert_eq!(wrap_in_code("let x = 1;"), "`let x = 1;`");
         assert_eq!(wrap_in_code("a\nb"), "```\na\nb\n```");
         assert_eq!(wrap_in_code("```rust```"), "````\n```rust```\n````");
+        assert_eq!(wrap_in_code("````md````"), "`````\n````md````\n`````");
     }
 
     #[test]
@@ -1363,6 +1413,20 @@ mod tests {
             validate_custom_search("Local", "https://localhost/?q={query}"),
             Err(CustomSearchError::InvalidUrl)
         );
+        assert_eq!(
+            validate_custom_search("ZeroPort", "https://example.com:0/?q={query}"),
+            Err(CustomSearchError::InvalidUrl)
+        );
+        assert_eq!(
+            validate_custom_search("HugePort", "https://example.com:99999/?q={query}"),
+            Err(CustomSearchError::InvalidUrl)
+        );
+        let long_label = format!("https://{}.com/?q={{query}}", "a".repeat(64));
+        assert_eq!(
+            validate_custom_search("LongLabel", &long_label),
+            Err(CustomSearchError::InvalidUrl)
+        );
+        assert!(validate_custom_search("PortOK", "https://example.com:8443/?q={query}").is_ok());
     }
 
     #[test]
@@ -1391,11 +1455,11 @@ mod tests {
         assert!(TranslateProvider::DeepL.url("am", "hello").is_none());
         assert_eq!(
             TranslateProvider::Bing.url("tr", "hello").as_deref(),
-            Some("https://www.bing.com/translator/?from=auto&to=tr&text=hello")
+            Some("https://www.bing.com/translator?to=tr&text=hello")
         );
         assert_eq!(
             TranslateProvider::Yandex.url("de", "hello").as_deref(),
-            Some("https://translate.yandex.com/?source_lang=auto&target_lang=de&text=hello")
+            Some("https://translate.yandex.com/?lang=auto-de&text=hello")
         );
     }
 }

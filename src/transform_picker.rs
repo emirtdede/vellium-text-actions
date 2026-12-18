@@ -2,9 +2,10 @@
 use super::{
     i18n, menu, text,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
-        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
+        rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -74,6 +75,7 @@ struct State {
     dragging: bool,
     drag_offset_y: f32,
     on_change_msg: u32,
+    tracking_mouse: bool,
 }
 
 thread_local! {
@@ -166,6 +168,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.last_row = 0;
             st.dragging = false;
             st.on_change_msg = notify_msg;
+            st.tracking_mouse = false;
         });
         let Ok(hwnd) = CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -195,7 +198,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+        apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
@@ -404,6 +407,11 @@ fn notify_owner() {
     });
 }
 
+fn notify_save_failed() {
+    let owner = STATE.with(|s| s.borrow().owner);
+    menu::notify_save_failed(owner);
+}
+
 extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     // SAFETY: Handles messages solely for our owned transform picker HWND.
     unsafe {
@@ -451,8 +459,10 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_MOUSEMOVE => {
                 let px = i32::from((lp.0 & 0xffff) as i16) as f32;
                 let py = i32::from(((lp.0 >> 16) & 0xffff) as i16) as f32;
-                let changed = STATE.with(|s| {
+                let (changed, need_track) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    let need_track = !st.tracking_mouse;
+                    st.tracking_mouse = true;
                     let scale = st.scale.max(0.5);
                     let lx = px / scale;
                     let ly = py / scale;
@@ -464,24 +474,26 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         let next_scroll = ((new_top - track_top) / range) * max_scroll();
                         if (next_scroll - st.scroll).abs() > 0.1 {
                             st.scroll = next_scroll;
-                            return true;
+                            return (true, need_track);
                         }
-                        return false;
+                        return (false, need_track);
                     }
                     let next_hover = hit_test(lx, ly, st.scroll);
                     if next_hover != st.hover {
                         st.hover = next_hover;
-                        let mut track = TRACKMOUSEEVENT {
-                            cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                            dwFlags: TME_LEAVE,
-                            hwndTrack: hwnd,
-                            dwHoverTime: 0,
-                        };
-                        let _ = TrackMouseEvent(&mut track);
-                        return true;
+                        return (true, need_track);
                     }
-                    false
+                    (false, need_track)
                 });
+                if need_track {
+                    let mut track = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    let _ = TrackMouseEvent(&mut track);
+                }
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
@@ -490,6 +502,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_MOUSELEAVE => {
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    st.tracking_mouse = false;
                     if st.hover.is_some() && !st.dragging {
                         st.hover = None;
                         return true;
@@ -584,19 +597,24 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 if let Some(hit) = activated {
                     match hit {
                         Hit::SelectAll => {
-                            let changed = if menu::all_transforms_selected() {
+                            let saved = if menu::all_transforms_selected() {
                                 menu::clear_all_transforms()
                             } else {
                                 menu::select_all_transforms()
                             };
-                            if changed {
+                            if saved {
                                 notify_owner();
+                            } else {
+                                notify_save_failed();
                             }
                         }
                         Hit::ResetOrder => {
-                            if !menu::is_default_transform_order() && menu::reset_transform_order()
-                            {
-                                notify_owner();
+                            if !menu::is_default_transform_order() {
+                                if menu::reset_transform_order() {
+                                    notify_owner();
+                                } else {
+                                    notify_save_failed();
+                                }
                             }
                         }
                         Hit::Done => {
@@ -605,20 +623,30 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         Hit::RowToggle(pos) => {
                             let order = menu::transform_order();
-                            if let Some(&idx) = order.get(pos)
-                                && menu::toggle_transform(usize::from(idx))
-                            {
-                                notify_owner();
+                            if let Some(&idx) = order.get(pos) {
+                                if menu::toggle_transform(usize::from(idx)) {
+                                    notify_owner();
+                                } else {
+                                    notify_save_failed();
+                                }
                             }
                         }
                         Hit::RowUp(pos) => {
-                            if menu::move_transform(pos, -1).is_some() {
-                                notify_owner();
+                            if pos > 0 && pos < menu::TRANSFORM_COUNT {
+                                if menu::move_transform(pos, -1).is_some() {
+                                    notify_owner();
+                                } else {
+                                    notify_save_failed();
+                                }
                             }
                         }
                         Hit::RowDown(pos) => {
-                            if menu::move_transform(pos, 1).is_some() {
-                                notify_owner();
+                            if pos + 1 < menu::TRANSFORM_COUNT {
+                                if menu::move_transform(pos, 1).is_some() {
+                                    notify_owner();
+                                } else {
+                                    notify_save_failed();
+                                }
                             }
                         }
                         Hit::Thumb | Hit::Track => {}
@@ -690,6 +718,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     }
                     VK_DOWN => {
                         let mut reordered = false;
+                        let mut save_failed = false;
                         STATE.with(|s| {
                             let mut st = s.borrow_mut();
                             let cur_row = match st.focus {
@@ -698,11 +727,15 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             };
                             let cur = cur_row.unwrap_or(st.last_row);
                             if alt_down {
-                                if let Some(next) = menu::move_transform(cur, 1) {
-                                    st.focus = Some(FocusTarget::List(next));
-                                    st.last_row = next;
-                                    st.scroll = ensure_row_visible(st.scroll, next);
-                                    reordered = true;
+                                if cur + 1 < menu::TRANSFORM_COUNT {
+                                    if let Some(next) = menu::move_transform(cur, 1) {
+                                        st.focus = Some(FocusTarget::List(next));
+                                        st.last_row = next;
+                                        st.scroll = ensure_row_visible(st.scroll, next);
+                                        reordered = true;
+                                    } else {
+                                        save_failed = true;
+                                    }
                                 }
                             } else {
                                 let next = if cur_row.is_none() {
@@ -717,11 +750,14 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         });
                         if reordered {
                             notify_owner();
+                        } else if save_failed {
+                            notify_save_failed();
                         }
                         let _ = InvalidateRect(Some(hwnd), None, false);
                     }
                     VK_UP => {
                         let mut reordered = false;
+                        let mut save_failed = false;
                         STATE.with(|s| {
                             let mut st = s.borrow_mut();
                             let cur = match st.focus {
@@ -729,11 +765,15 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 _ => st.last_row,
                             };
                             if alt_down {
-                                if let Some(next) = menu::move_transform(cur, -1) {
-                                    st.focus = Some(FocusTarget::List(next));
-                                    st.last_row = next;
-                                    st.scroll = ensure_row_visible(st.scroll, next);
-                                    reordered = true;
+                                if cur > 0 && cur < menu::TRANSFORM_COUNT {
+                                    if let Some(next) = menu::move_transform(cur, -1) {
+                                        st.focus = Some(FocusTarget::List(next));
+                                        st.last_row = next;
+                                        st.scroll = ensure_row_visible(st.scroll, next);
+                                        reordered = true;
+                                    } else {
+                                        save_failed = true;
+                                    }
                                 }
                             } else {
                                 let next = cur.saturating_sub(1);
@@ -744,6 +784,8 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         });
                         if reordered {
                             notify_owner();
+                        } else if save_failed {
+                            notify_save_failed();
                         }
                         let _ = InvalidateRect(Some(hwnd), None, false);
                     }
@@ -751,25 +793,29 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         let target = STATE.with(|s| s.borrow().focus);
                         match target {
                             Some(FocusTarget::SelectAll) => {
-                                let changed = if menu::all_transforms_selected() {
+                                let saved = if menu::all_transforms_selected() {
                                     menu::clear_all_transforms()
                                 } else {
                                     menu::select_all_transforms()
                                 };
-                                if changed {
+                                if saved {
                                     notify_owner();
                                     let _ = InvalidateRect(Some(hwnd), None, false);
+                                } else {
+                                    notify_save_failed();
                                 }
                             }
                             Some(FocusTarget::ResetOrder) => {
-                                if !menu::is_default_transform_order()
-                                    && menu::reset_transform_order()
-                                {
-                                    STATE.with(|s| {
-                                        s.borrow_mut().focus = Some(FocusTarget::SelectAll)
-                                    });
-                                    notify_owner();
-                                    let _ = InvalidateRect(Some(hwnd), None, false);
+                                if !menu::is_default_transform_order() {
+                                    if menu::reset_transform_order() {
+                                        STATE.with(|s| {
+                                            s.borrow_mut().focus = Some(FocusTarget::SelectAll)
+                                        });
+                                        notify_owner();
+                                        let _ = InvalidateRect(Some(hwnd), None, false);
+                                    } else {
+                                        notify_save_failed();
+                                    }
                                 }
                             }
                             Some(FocusTarget::Done) => {
@@ -777,11 +823,13 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             }
                             Some(FocusTarget::List(pos)) => {
                                 let order = menu::transform_order();
-                                if let Some(&idx) = order.get(pos)
-                                    && menu::toggle_transform(usize::from(idx))
-                                {
-                                    notify_owner();
-                                    let _ = InvalidateRect(Some(hwnd), None, false);
+                                if let Some(&idx) = order.get(pos) {
+                                    if menu::toggle_transform(usize::from(idx)) {
+                                        notify_owner();
+                                        let _ = InvalidateRect(Some(hwnd), None, false);
+                                    } else {
+                                        notify_save_failed();
+                                    }
                                 }
                             }
                             None if key == VK_RETURN => {
@@ -829,62 +877,24 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
-            WM_SETTINGCHANGE | WM_THEMECHANGED => {
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
             WM_DPICHANGED => {
-                let dpi = (wp.0 & 0xffff) as u32;
-                let suggested = &*(lp.0 as *const RECT);
-                let monitor = MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST);
-                let mut mon_info = MONITORINFO {
-                    cbSize: size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
-                let mut chrome = RECT::default();
-                let _ = AdjustWindowRectExForDpi(
-                    &mut chrome,
-                    style,
-                    false,
-                    WINDOW_EX_STYLE(0),
-                    dpi.max(96),
-                );
-                let chrome_w = (chrome.right - chrome.left).max(0);
-                let chrome_h = (chrome.bottom - chrome.top).max(0);
-                let work = if GetMonitorInfoW(monitor, &mut mon_info).as_bool() {
-                    mon_info.rcWork
-                } else {
-                    *suggested
-                };
-                let scale = compute_clamped_dialog_scale(
-                    (work.right - work.left, work.bottom - work.top),
-                    (chrome_w, chrome_h),
+                if let Some((_, scale)) = handle_dialog_dpi_changed(
+                    hwnd,
+                    wp,
+                    lp,
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     240,
-                    dpi,
-                );
-                let win_w = (LOGICAL_W as f32 * scale).round() as i32 + chrome_w;
-                let win_h = (LOGICAL_H as f32 * scale).round() as i32 + chrome_h;
-                let x = suggested
-                    .left
-                    .clamp(work.left, (work.right - win_w).max(work.left));
-                let y = suggested
-                    .top
-                    .clamp(work.top, (work.bottom - win_h).max(work.top));
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    x,
-                    y,
-                    win_w,
-                    win_h,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
-                STATE.with(|s| s.borrow_mut().scale = scale);
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                    WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
+                    WINDOW_EX_STYLE(0),
+                ) {
+                    STATE.with(|s| s.borrow_mut().scale = scale);
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_DESTROY => {
@@ -1041,35 +1051,9 @@ impl DialogPainter {
             .as_ref()
             .expect("heading_cache populated")
             .2;
+        let p = DialogPalette::current(hc);
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            let accent = from_colorref(if hc {
-                COLORREF(GetSysColor(COLOR_HIGHLIGHT))
-            } else {
-                menu::effective_accent_colorref()
-            });
-            let accent_text = from_colorref(if hc {
-                COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT))
-            } else {
-                menu::effective_accent_text_colorref()
-            });
-            let bg = if hc {
-                from_colorref(COLORREF(GetSysColor(COLOR_WINDOW)))
-            } else {
-                rgba(0, 0, 0, 1.0)
-            };
-            let card_bg = if hc { bg } else { rgba(10, 10, 13, 1.0) };
-            let text_main = if hc {
-                from_colorref(COLORREF(GetSysColor(COLOR_WINDOWTEXT)))
-            } else {
-                rgba(245, 245, 247, 1.0)
-            };
-            let text_muted = if hc {
-                text_main
-            } else {
-                rgba(138, 138, 152, 1.0)
-            };
-            let card_border = if hc { text_main } else { rgba(34, 34, 42, 1.0) };
             if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return false;
             }
@@ -1081,10 +1065,10 @@ impl DialogPainter {
             });
             self.target
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-            self.target.Clear(Some(&bg));
+            self.target.Clear(Some(&p.bg));
 
             // Header title + selected count (mirrored in RTL).
-            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), text_main);
+            self.draw_wide(heading_w, &self.title_fmt, heading_rect(rtl), p.text);
 
             // Top quick action pill buttons (widened to 156px for all 73 locales, mirrored in RTL).
             let all_selected = menu::all_transforms_selected();
@@ -1102,7 +1086,7 @@ impl DialogPainter {
                     pressed == Some(Hit::SelectAll),
                     focus == Some(FocusTarget::SelectAll),
                     true,
-                    hc,
+                    &p,
                 );
             });
             i18n::with_wide("picker-reset-order", |wide| {
@@ -1113,13 +1097,13 @@ impl DialogPainter {
                     pressed == Some(Hit::ResetOrder),
                     focus == Some(FocusTarget::ResetOrder),
                     can_reset,
-                    hc,
+                    &p,
                 );
             });
 
             // List card surface.
             let list_rc = rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM);
-            self.fill_round(list_rc, 10.0, card_bg, card_border);
+            self.fill_round(list_rc, 10.0, p.card_bg, p.card_border);
 
             // Clip rows inside the list card.
             let clip_rc = rect(
@@ -1144,19 +1128,23 @@ impl DialogPainter {
                 );
                 let row_focused = focused_row == Some(pos);
                 if row_hovered || row_focused {
-                    let row_fill = if hc {
-                        if row_hovered { accent } else { bg }
+                    let row_fill = if p.hc {
+                        if row_hovered { p.accent } else { p.bg }
                     } else {
                         rgba(22, 22, 28, 1.0)
                     };
                     let row_border = if row_focused {
-                        if hc && row_hovered { text_main } else { accent }
+                        if p.hc && row_hovered {
+                            p.text
+                        } else {
+                            p.accent
+                        }
                     } else {
                         rgba(0, 0, 0, 0.0)
                     };
                     self.fill_round(row_rc, 7.0, row_fill, row_border);
-                    if hc && row_focused && row_hovered {
-                        self.brush.SetColor(&accent_text);
+                    if p.hc && row_focused && row_hovered {
+                        self.brush.SetColor(&p.accent_text);
                         self.target.DrawRoundedRectangle(
                             &D2D1_ROUNDED_RECT {
                                 rect: rect(
@@ -1183,14 +1171,22 @@ impl DialogPainter {
                 };
                 let cb_top = row_rc.top + (ROW_H - cb_size) * 0.5;
                 let cb_rc = rect(cb_left, cb_top, cb_left + cb_size, cb_top + cb_size);
-                let (cb_fill, cb_border, check_ink) = if hc && row_hovered {
-                    (bg, accent_text, text_main)
+                let (cb_fill, cb_border, check_ink) = if p.hc && row_hovered {
+                    (p.bg, p.accent_text, p.text)
                 } else if is_selected {
-                    (accent, if hc { text_main } else { accent }, accent_text)
-                } else if hc {
-                    (bg, text_main, accent_text)
+                    (
+                        p.accent,
+                        if p.hc { p.text } else { p.accent },
+                        p.accent_text,
+                    )
+                } else if p.hc {
+                    (p.bg, p.text, p.accent_text)
                 } else {
-                    (rgba(20, 20, 25, 1.0), rgba(116, 116, 128, 1.0), accent_text)
+                    (
+                        rgba(20, 20, 25, 1.0),
+                        rgba(116, 116, 128, 1.0),
+                        p.accent_text,
+                    )
                 };
                 self.fill_round(cb_rc, 4.0, cb_fill, cb_border);
                 if is_selected {
@@ -1227,12 +1223,12 @@ impl DialogPainter {
                         row_rc.bottom,
                     )
                 };
-                let text_color = if hc && row_hovered {
-                    accent_text
+                let text_color = if p.hc && row_hovered {
+                    p.accent_text
                 } else if is_selected {
-                    text_main
+                    p.text
                 } else {
-                    text_muted
+                    p.muted
                 };
                 match text::transform_label_key(idx) {
                     Some((Some(key), _)) => {
@@ -1246,13 +1242,13 @@ impl DialogPainter {
                     None => {}
                 }
                 // Reorder up / down minimal buttons
-                self.draw_arrow_button(up_rc, true, pos > 0, hover == Some(Hit::RowUp(pos)), hc);
+                self.draw_arrow_button(up_rc, true, pos > 0, hover == Some(Hit::RowUp(pos)), &p);
                 self.draw_arrow_button(
                     down_rc,
                     false,
                     pos + 1 < menu::TRANSFORM_COUNT,
                     hover == Some(Hit::RowDown(pos)),
-                    hc,
+                    &p,
                 );
             }
             self.target.PopAxisAlignedClip();
@@ -1268,14 +1264,14 @@ impl DialogPainter {
             self.fill_round(
                 track_rc,
                 2.5,
-                if hc { bg } else { rgba(18, 18, 24, 1.0) },
+                if p.hc { p.bg } else { rgba(18, 18, 24, 1.0) },
                 rgba(0, 0, 0, 0.0),
             );
-            let thumb_color = if hc {
+            let thumb_color = if p.hc {
                 if dragging || hover == Some(Hit::Thumb) {
-                    accent
+                    p.accent
                 } else {
-                    text_main
+                    p.text
                 }
             } else if dragging {
                 rgba(118, 118, 138, 1.0)
@@ -1294,7 +1290,7 @@ impl DialogPainter {
                 "picker-hint-default"
             };
             i18n::with_wide(hint_key, |wide| {
-                self.draw_wide(wide, &self.muted_fmt, hint_rect(rtl), text_muted);
+                self.draw_wide(wide, &self.muted_fmt, hint_rect(rtl), p.muted);
             });
             i18n::with_wide("picker-done", |wide| {
                 self.draw_pill_button_wide(
@@ -1304,7 +1300,7 @@ impl DialogPainter {
                     pressed == Some(Hit::Done),
                     focus == Some(FocusTarget::Done),
                     true,
-                    hc,
+                    &p,
                 );
             });
 
@@ -1381,26 +1377,17 @@ impl DialogPainter {
         pressed: bool,
         focused: bool,
         enabled: bool,
-        hc: bool,
+        p: &DialogPalette,
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            let accent = from_colorref(if hc {
-                COLORREF(GetSysColor(COLOR_HIGHLIGHT))
-            } else {
-                menu::effective_accent_colorref()
-            });
-            let (fill, border, ink) = if hc {
-                let win = from_colorref(COLORREF(GetSysColor(COLOR_WINDOW)));
-                let txt = from_colorref(COLORREF(GetSysColor(COLOR_WINDOWTEXT)));
-                let dis = from_colorref(COLORREF(GetSysColor(COLOR_GRAYTEXT)));
-                let hitxt = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)));
+            let (fill, border, ink) = if p.hc {
                 if !enabled {
-                    (win, dis, dis)
+                    (p.bg, p.disabled, p.disabled)
                 } else if hovered || pressed || focused {
-                    (accent, txt, hitxt)
+                    (p.accent, p.text, p.accent_text)
                 } else {
-                    (win, txt, txt)
+                    (p.bg, p.text, p.text)
                 }
             } else {
                 let fill = if !enabled {
@@ -1415,7 +1402,7 @@ impl DialogPainter {
                 let border = if !enabled {
                     rgba(28, 28, 36, 1.0)
                 } else if focused {
-                    accent
+                    p.accent
                 } else if hovered || pressed {
                     rgba(66, 66, 80, 1.0)
                 } else {
@@ -1430,11 +1417,7 @@ impl DialogPainter {
             };
             self.fill_round(r, 8.0, fill, border);
             if focused && enabled {
-                self.brush.SetColor(&if hc {
-                    from_colorref(COLORREF(GetSysColor(COLOR_WINDOWTEXT)))
-                } else {
-                    accent
-                });
+                self.brush.SetColor(&if p.hc { p.text } else { p.accent });
                 self.target.DrawRoundedRectangle(
                     &D2D1_ROUNDED_RECT {
                         rect: rect(r.left + 1.0, r.top + 1.0, r.right - 1.0, r.bottom - 1.0),
@@ -1456,22 +1439,17 @@ impl DialogPainter {
         up: bool,
         enabled: bool,
         hovered: bool,
-        hc: bool,
+        p: &DialogPalette,
     ) {
         // SAFETY: Called only inside BeginDraw..EndDraw.
         unsafe {
-            let (fill, border, ink) = if hc {
-                let win = from_colorref(COLORREF(GetSysColor(COLOR_WINDOW)));
-                let txt = from_colorref(COLORREF(GetSysColor(COLOR_WINDOWTEXT)));
-                let dis = from_colorref(COLORREF(GetSysColor(COLOR_GRAYTEXT)));
-                let hi = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHT)));
-                let hitxt = from_colorref(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)));
+            let (fill, border, ink) = if p.hc {
                 if !enabled {
-                    (win, dis, dis)
+                    (p.bg, p.disabled, p.disabled)
                 } else if hovered {
-                    (hi, txt, hitxt)
+                    (p.accent, p.text, p.accent_text)
                 } else {
-                    (win, txt, txt)
+                    (p.bg, p.text, p.text)
                 }
             } else {
                 let fill = if enabled && hovered {
@@ -1559,10 +1537,6 @@ impl DialogPainter {
             self.draw_wide(&wide, format, bounds, color);
         }
     }
-}
-
-fn from_colorref(c: COLORREF) -> D2D1_COLOR_F {
-    colorref_to_d2d(c, 1.0)
 }
 
 const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {

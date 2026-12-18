@@ -3,7 +3,8 @@
 use super::i18n::Locale;
 use crate::menu;
 use std::{
-    fs,
+    fs::{self, OpenOptions},
+    io,
     os::windows::{
         ffi::{OsStrExt, OsStringExt},
         fs::MetadataExt,
@@ -25,6 +26,7 @@ use windows::{
 pub(super) const APP_NAME: &str = "Vellium Text Actions";
 pub(super) const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(super) const EXE_NAME: &str = "Vellium Text Actions.exe";
+pub(super) const MAX_INSTALL_DIR_UTF16: usize = 220;
 pub(super) const UNINSTALL_REG_KEY: PCWSTR =
     w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\VelliumTextActions");
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
@@ -32,8 +34,37 @@ const RUN_VALUE: PCWSTR = w!("Vellium Text Actions");
 const PREFS_KEY: PCWSTR = w!("Software\\Vellium\\Vellium Text Actions");
 const COMPANY_NAME: &str = "Vellium Teknoloji Anonim Şirketi";
 const SITE_URL: &str = "https://vellium.dev";
-const SUPPORT_URL: &str = "https://vellium.dev/en/legal/support";
+const SUPPORT_URL_EN: &str = "https://vellium.dev/en/legal/support";
+const SUPPORT_URL_TR: &str = "https://vellium.dev/tr/yasal/destek-politikasi";
 const SHORTCUT_NAME: &str = "Vellium Text Actions.lnk";
+const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+const TOOLBAR_CLASS_UTF16: [u16; 25] = [
+    b'V' as u16,
+    b'e' as u16,
+    b'l' as u16,
+    b'l' as u16,
+    b'i' as u16,
+    b'u' as u16,
+    b'm' as u16,
+    b'T' as u16,
+    b'e' as u16,
+    b'x' as u16,
+    b't' as u16,
+    b'A' as u16,
+    b'c' as u16,
+    b't' as u16,
+    b'i' as u16,
+    b'o' as u16,
+    b'n' as u16,
+    b's' as u16,
+    b'T' as u16,
+    b'o' as u16,
+    b'o' as u16,
+    b'l' as u16,
+    b'b' as u16,
+    b'a' as u16,
+    b'r' as u16,
+];
 const DOC_FILES: [&str; 5] = [
     "README.md",
     "LICENSE",
@@ -114,6 +145,14 @@ impl OpError {
     }
 }
 
+fn err_sys(locale: Locale, msg_key: &str, technical: impl Into<String>) -> OpError {
+    OpError::system(
+        &locale.val_msg(msg_key),
+        &locale.val_msg("installer-err-details-prefix"),
+        technical,
+    )
+}
+
 struct UninstallRegSnapshot {
     display_name: Option<String>,
     display_version: Option<String>,
@@ -123,6 +162,9 @@ struct UninstallRegSnapshot {
     uninstall_string: Option<String>,
     url_info_about: Option<String>,
     help_link: Option<String>,
+    estimated_size: Option<u32>,
+    no_modify: Option<u32>,
+    no_repair: Option<u32>,
 }
 
 fn snapshot_uninstall_entry() -> Option<UninstallRegSnapshot> {
@@ -136,6 +178,9 @@ fn snapshot_uninstall_entry() -> Option<UninstallRegSnapshot> {
         uninstall_string: read_reg_sz(UNINSTALL_REG_KEY, w!("UninstallString")),
         url_info_about: read_reg_sz(UNINSTALL_REG_KEY, w!("URLInfoAbout")),
         help_link: read_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink")),
+        estimated_size: read_reg_dword(UNINSTALL_REG_KEY, w!("EstimatedSize")),
+        no_modify: read_reg_dword(UNINSTALL_REG_KEY, w!("NoModify")),
+        no_repair: read_reg_dword(UNINSTALL_REG_KEY, w!("NoRepair")),
     })
 }
 
@@ -152,6 +197,19 @@ fn restore_uninstall_entry(snap: &UninstallRegSnapshot) {
     ] {
         if let Some(v) = val {
             let _ = set_reg_sz(UNINSTALL_REG_KEY, name, v);
+        } else {
+            delete_reg_value(UNINSTALL_REG_KEY, name);
+        }
+    }
+    for (name, val) in [
+        (w!("EstimatedSize"), snap.estimated_size),
+        (w!("NoModify"), snap.no_modify),
+        (w!("NoRepair"), snap.no_repair),
+    ] {
+        if let Some(v) = val {
+            let _ = set_reg_dword(UNINSTALL_REG_KEY, name, v);
+        } else {
+            delete_reg_value(UNINSTALL_REG_KEY, name);
         }
     }
 }
@@ -196,10 +254,21 @@ fn is_reserved_dos_name(segment: &str) -> bool {
         .next()
         .unwrap_or("")
         .trim_end_matches(' ');
-    let upper = stem.to_ascii_uppercase();
+    let normalized: String = stem
+        .chars()
+        .map(|c| match c {
+            '\u{00B9}' => '1',
+            '\u{00B2}' => '2',
+            '\u{00B3}' => '3',
+            other => other.to_ascii_uppercase(),
+        })
+        .collect();
     matches!(
-        upper.as_str(),
+        normalized.as_str(),
         "CON"
+            | "CONIN$"
+            | "CONOUT$"
+            | "CLOCK$"
             | "PRN"
             | "AUX"
             | "NUL"
@@ -224,20 +293,59 @@ fn is_reserved_dos_name(segment: &str) -> bool {
     )
 }
 
-pub(super) fn validate_install_dir(
-    raw: &Path,
-    locale: Locale,
-) -> std::result::Result<PathBuf, String> {
+fn is_reparse_point(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|meta| {
+        meta.file_type().is_symlink()
+            || (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+    })
+}
+
+fn reject_reparse_point(path: &Path) -> std::result::Result<(), String> {
+    if is_reparse_point(path) {
+        Err(format!(
+            "Refusing to traverse symbolic link or reparse point: {}",
+            path.display()
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+fn windows_root_dir() -> PathBuf {
+    system32_dir()
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from(r"C:\Windows"))
+}
+
+fn path_is_inside_dir_ci(path: &Path, dir: &Path) -> bool {
+    let p_str = path.to_string_lossy();
+    let d_str = dir.to_string_lossy();
+    let p_clean = p_str.trim_end_matches(['\\', '/']);
+    let d_clean = d_str.trim_end_matches(['\\', '/']);
+    if p_clean.len() < d_clean.len() {
+        return false;
+    }
+    let Some((head, tail)) = p_clean.split_at_checked(d_clean.len()) else {
+        return false;
+    };
+    head.eq_ignore_ascii_case(d_clean) && (tail.is_empty() || tail.starts_with(['\\', '/']))
+}
+
+fn validate_install_dir_key(raw: &Path) -> std::result::Result<PathBuf, &'static str> {
     let text = raw.to_string_lossy().trim().to_owned();
     if text.is_empty() {
-        return Err(locale.val_msg("installer-val-empty"));
+        return Err("installer-val-empty");
     }
     if text.chars().any(char::is_control) {
-        return Err(locale.val_msg("installer-val-control"));
+        return Err("installer-val-control");
+    }
+    if text.encode_utf16().count() > MAX_INSTALL_DIR_UTF16 {
+        return Err("installer-err-dir-access");
     }
     let path = PathBuf::from(&text);
     if !path.is_absolute() {
-        return Err(locale.val_msg("installer-val-absolute"));
+        return Err("installer-val-absolute");
     }
     // Validate raw segments BEFORE Path::components() normalizes away intermediate `.`
     // or trailing Win32 dots/spaces that silently map to system folders or invalid names.
@@ -247,26 +355,26 @@ pub(super) fn validate_install_dir(
         || bytes[1] != b':'
         || !matches!(bytes[2], b'\\' | b'/')
     {
-        return Err(locale.val_msg("installer-val-local-drive"));
+        return Err("installer-val-local-drive");
     }
     for raw_seg in text[3..].split(['\\', '/']) {
         if raw_seg.is_empty() {
             continue;
         }
         if raw_seg == "." || raw_seg == ".." {
-            return Err(locale.val_msg("installer-val-relative"));
+            return Err("installer-val-relative");
         }
         if raw_seg.ends_with('.') || raw_seg.ends_with(' ') {
-            return Err(locale.val_msg("installer-val-trailing"));
+            return Err("installer-val-trailing");
         }
         if raw_seg
             .chars()
             .any(|c| matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*'))
         {
-            return Err(locale.val_msg("installer-val-illegal-chars"));
+            return Err("installer-val-illegal-chars");
         }
         if is_reserved_dos_name(raw_seg) {
-            return Err(locale.val_msg("installer-val-reserved-device"));
+            return Err("installer-val-reserved-device");
         }
     }
     let mut normal_count = 0usize;
@@ -275,7 +383,7 @@ pub(super) fn validate_install_dir(
         match comp {
             Component::Prefix(prefix) => {
                 if !matches!(prefix.kind(), Prefix::Disk(_)) {
-                    return Err(locale.val_msg("installer-val-local-drive"));
+                    return Err("installer-val-local-drive");
                 }
                 has_disk_prefix = true;
             }
@@ -286,36 +394,44 @@ pub(super) fn validate_install_dir(
                     .to_string_lossy()
                     .trim_end_matches(['.', ' '])
                     .to_ascii_lowercase();
-                if matches!(seg_clean.as_str(), "windows" | "system32" | "syswow64") {
-                    return Err(locale.val_msg("installer-val-system-dir"));
+                if (normal_count == 1 && seg_clean == "windows")
+                    || (normal_count <= 2 && matches!(seg_clean.as_str(), "system32" | "syswow64"))
+                {
+                    return Err("installer-val-system-dir");
                 }
             }
             Component::CurDir | Component::ParentDir => {
-                return Err(locale.val_msg("installer-val-relative"));
+                return Err("installer-val-relative");
             }
         }
     }
     if !has_disk_prefix || normal_count < 2 {
-        return Err(locale.val_msg("installer-val-subfolder"));
+        return Err("installer-val-subfolder");
     }
     // Walk every ancestor component using symlink_metadata (does NOT follow symlinks/junctions)
     // to block ancestor NTFS junctions, symbolic links, and dangling reparse points, and rebuild
     // a backslash-normalized PathBuf so HKCU Uninstall/Run entries never store mixed separators.
-    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
     let mut normalized = PathBuf::new();
     for comp in path.components() {
         normalized.push(comp);
         if matches!(comp, Component::Prefix(_) | Component::RootDir) {
             continue;
         }
-        if let Ok(meta) = fs::symlink_metadata(&normalized)
-            && (meta.file_type().is_symlink()
-                || (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
-        {
-            return Err(locale.val_msg("installer-val-reparse"));
+        if is_reparse_point(&normalized) {
+            return Err("installer-val-reparse");
         }
     }
+    if path_is_inside_dir_ci(&normalized, &windows_root_dir()) {
+        return Err("installer-val-system-dir");
+    }
     Ok(normalized)
+}
+
+pub(super) fn validate_install_dir(
+    raw: &Path,
+    locale: Locale,
+) -> std::result::Result<PathBuf, String> {
+    validate_install_dir_key(raw).map_err(|key| locale.val_msg(key))
 }
 
 pub(super) fn pick_folder_dialog(owner: HWND, current: &Path) -> Option<PathBuf> {
@@ -353,26 +469,101 @@ pub(super) fn pick_folder_dialog(owner: HWND, current: &Path) -> Option<PathBuf>
     }
 }
 
+fn copy_to_fresh_file(src: &Path, dst: &Path) -> io::Result<u64> {
+    if is_reparse_point(dst) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "destination is a reparse point",
+        ));
+    }
+    if dst.exists() {
+        fs::remove_file(dst)?;
+    }
+    let mut reader = fs::File::open(src)?;
+    let mut writer = OpenOptions::new().write(true).create_new(true).open(dst)?;
+    io::copy(&mut reader, &mut writer)
+}
+
+fn stage_replace_file(
+    src: &Path,
+    dst: &Path,
+    tmp: &Path,
+    backup: &Path,
+    label: &str,
+) -> std::result::Result<(bool, bool), String> {
+    reject_reparse_point(dst)?;
+    reject_reparse_point(tmp)?;
+    reject_reparse_point(backup)?;
+    let copied = copy_to_fresh_file(src, tmp).map_err(|e| {
+        let _ = fs::remove_file(tmp);
+        format!("Failed to stage {label}: {e}")
+    })?;
+    let expected = fs::metadata(src)
+        .map_err(|e| {
+            let _ = fs::remove_file(tmp);
+            format!("Failed to read {label} metadata: {e}")
+        })?
+        .len();
+    if copied != expected {
+        let _ = fs::remove_file(tmp);
+        return Err(format!("Staged {label} size verification failed."));
+    }
+    let had_existing = dst.exists();
+    if had_existing {
+        let _ = fs::remove_file(backup);
+        fs::rename(dst, backup).map_err(|e| {
+            let _ = fs::remove_file(tmp);
+            format!("Existing {label} is locked and cannot be replaced: {e}")
+        })?;
+    }
+    if let Err(err) = fs::rename(tmp, dst) {
+        let _ = fs::remove_file(tmp);
+        if had_existing {
+            let _ = fs::rename(backup, dst);
+        }
+        return Err(format!("Atomic {label} replacement failed: {err}"));
+    }
+    Ok((had_existing, true))
+}
+
+fn remove_auxiliary_files(dir: &Path) {
+    for name in [
+        "Vellium Text Actions.exe.bak",
+        "Vellium Text Actions.exe.tmp",
+        crate::i18n::LOCALES_PAK_NAME,
+        "locales.pak.bak",
+        "locales.pak.tmp",
+    ] {
+        let _ = fs::remove_file(dir.join(name));
+    }
+    for doc in DOC_FILES {
+        let _ = fs::remove_file(dir.join(doc));
+    }
+    let locales_dir = dir.join("locales");
+    if locales_dir.exists() && !is_reparse_point(&locales_dir) {
+        let _ = fs::remove_dir_all(&locales_dir);
+    }
+}
+
 pub(super) fn run_install(
     cfg: &InstallConfig,
     mut report: impl FnMut(u8, ProgressStage),
 ) -> std::result::Result<PathBuf, OpError> {
-    let strings = cfg.locale.strings();
     report(8, ProgressStage::Validate);
     let target_dir =
         validate_install_dir(&cfg.install_dir, cfg.locale).map_err(OpError::validation)?;
     let source_exe = std::env::current_exe().map_err(|e| {
-        OpError::system(
-            &strings.err_generic_install,
-            &strings.err_details_prefix,
+        err_sys(
+            cfg.locale,
+            "installer-err-generic-install",
             format!("Could not resolve current executable: {e}"),
         )
     })?;
     let dir_existed = target_dir.exists();
     fs::create_dir_all(&target_dir).map_err(|e| {
-        OpError::system(
-            &strings.err_dir_access,
-            &strings.err_details_prefix,
+        err_sys(
+            cfg.locale,
+            "installer-err-dir-access",
             format!("Could not create destination folder: {e}"),
         )
     })?;
@@ -383,13 +574,27 @@ pub(super) fn run_install(
         }
     };
 
-    // Verify write permission cleanly before modifying existing binaries.
+    // Verify write permission cleanly without following symlinks or pre-planted reparse files.
     let probe = target_dir.join(".vellium-write-check.tmp");
-    if let Err(e) = fs::write(&probe, b"ok") {
+    if is_reparse_point(&probe) {
         cleanup_new_dir();
-        return Err(OpError::system(
-            &strings.err_dir_access,
-            &strings.err_details_prefix,
+        return Err(OpError::validation(
+            cfg.locale.val_msg("installer-val-reparse"),
+        ));
+    }
+    if probe.exists() {
+        let _ = fs::remove_file(&probe);
+    }
+    let probe_res = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .and_then(|mut f| io::Write::write_all(&mut f, b"ok"));
+    if let Err(e) = probe_res {
+        cleanup_new_dir();
+        return Err(err_sys(
+            cfg.locale,
+            "installer-err-dir-access",
             format!("Destination folder is not writable: {e}"),
         ));
     }
@@ -397,6 +602,9 @@ pub(super) fn run_install(
 
     report(26, ProgressStage::StopRunning);
     stop_running_toolbar();
+
+    // Re-validate destination and ancestors after the stop window closes (TOCTOU hardening).
+    validate_install_dir(&target_dir, cfg.locale).map_err(OpError::validation)?;
 
     report(48, ProgressStage::CopyFiles);
     let target_exe = target_dir.join(EXE_NAME);
@@ -406,65 +614,24 @@ pub(super) fn run_install(
     let mut replaced_binary = false;
     if !same_file {
         let tmp_exe = target_dir.join("Vellium Text Actions.exe.tmp");
-        let copied = match fs::copy(&source_exe, &tmp_exe) {
-            Ok(bytes) => bytes,
-            Err(e) => {
-                let _ = fs::remove_file(&tmp_exe);
-                cleanup_new_dir();
-                return Err(OpError::system(
-                    &strings.err_copy_files,
-                    &strings.err_details_prefix,
-                    format!("Failed to stage executable: {e}"),
-                ));
+        match stage_replace_file(
+            &source_exe,
+            &target_exe,
+            &tmp_exe,
+            &backup_exe,
+            "executable",
+        ) {
+            Ok((existed, replaced)) => {
+                had_existing = existed;
+                replaced_binary = replaced;
             }
-        };
-        let expected = match fs::metadata(&source_exe) {
-            Ok(meta) => meta.len(),
-            Err(e) => {
-                let _ = fs::remove_file(&tmp_exe);
-                cleanup_new_dir();
-                return Err(OpError::system(
-                    &strings.err_copy_files,
-                    &strings.err_details_prefix,
-                    format!("Failed to read source executable metadata: {e}"),
-                ));
-            }
-        };
-        if copied != expected {
-            let _ = fs::remove_file(&tmp_exe);
-            cleanup_new_dir();
-            return Err(OpError::system(
-                &strings.err_copy_files,
-                &strings.err_details_prefix,
-                "Staged executable size verification failed.",
-            ));
-        }
-        had_existing = target_exe.exists();
-        if had_existing {
-            let _ = fs::remove_file(&backup_exe);
-            if let Err(e) = fs::rename(&target_exe, &backup_exe) {
-                let _ = fs::remove_file(&tmp_exe);
-                return Err(OpError::system(
-                    &strings.err_copy_files,
-                    &strings.err_details_prefix,
-                    format!("Existing binary is locked and cannot be replaced: {e}"),
-                ));
+            Err(detail) => {
+                if !had_existing {
+                    cleanup_new_dir();
+                }
+                return Err(err_sys(cfg.locale, "installer-err-copy-files", detail));
             }
         }
-        if let Err(err) = fs::rename(&tmp_exe, &target_exe) {
-            let _ = fs::remove_file(&tmp_exe);
-            if had_existing {
-                let _ = fs::rename(&backup_exe, &target_exe);
-            } else {
-                cleanup_new_dir();
-            }
-            return Err(OpError::system(
-                &strings.err_copy_files,
-                &strings.err_details_prefix,
-                format!("Atomic binary replacement failed: {err}"),
-            ));
-        }
-        replaced_binary = true;
     }
 
     // Snapshot pre-existing shortcuts and registration state so any failure in post-steps rolls
@@ -500,8 +667,11 @@ pub(super) fn run_install(
                 let src_doc = src_dir.join(doc);
                 let dst_doc = target_dir.join(doc);
                 if src_doc.exists() && !same_path(&src_doc, &dst_doc) {
+                    if is_reparse_point(&dst_doc) {
+                        continue;
+                    }
                     let existed = dst_doc.exists();
-                    if fs::copy(&src_doc, &dst_doc).is_ok() && !existed {
+                    if copy_to_fresh_file(&src_doc, &dst_doc).is_ok() && !existed {
                         created_files.push(dst_doc);
                     }
                 }
@@ -513,42 +683,11 @@ pub(super) fn run_install(
         if let Some(src_pak) = crate::i18n::locales_pak_path() {
             if !same_path(&src_pak, &dst_pak) {
                 let tmp_pak = target_dir.join("locales.pak.tmp");
-                let copied_bytes = fs::copy(&src_pak, &tmp_pak).map_err(|e| {
-                    let _ = fs::remove_file(&tmp_pak);
-                    PostStepError::Copy(format!("Failed to stage locales.pak: {e}"))
-                })?;
-                let expected_bytes = fs::metadata(&src_pak)
-                    .map_err(|e| {
-                        let _ = fs::remove_file(&tmp_pak);
-                        PostStepError::Copy(format!("Failed to read locales.pak metadata: {e}"))
-                    })?
-                    .len();
-                if copied_bytes != expected_bytes {
-                    let _ = fs::remove_file(&tmp_pak);
-                    return Err(PostStepError::Copy(
-                        "Staged locales.pak size verification failed.".to_owned(),
-                    ));
-                }
-                had_existing_pak = dst_pak.exists();
-                if had_existing_pak {
-                    let _ = fs::remove_file(&backup_pak);
-                    fs::rename(&dst_pak, &backup_pak).map_err(|e| {
-                        let _ = fs::remove_file(&tmp_pak);
-                        PostStepError::Copy(format!(
-                            "Existing locales.pak is locked and cannot be replaced: {e}"
-                        ))
-                    })?;
-                }
-                if let Err(err) = fs::rename(&tmp_pak, &dst_pak) {
-                    let _ = fs::remove_file(&tmp_pak);
-                    if had_existing_pak {
-                        let _ = fs::rename(&backup_pak, &dst_pak);
-                    }
-                    return Err(PostStepError::Copy(format!(
-                        "Atomic locales.pak replacement failed: {err}"
-                    )));
-                }
-                replaced_pak = true;
+                let (existed, replaced) =
+                    stage_replace_file(&src_pak, &dst_pak, &tmp_pak, &backup_pak, "locales.pak")
+                        .map_err(PostStepError::Copy)?;
+                had_existing_pak = existed;
+                replaced_pak = replaced;
                 if !had_existing_pak {
                     created_files.push(dst_pak.clone());
                 }
@@ -557,16 +696,19 @@ pub(super) fn run_install(
         } else if let Some(src_locales) = crate::i18n::locales_dir() {
             let dst_locales = target_dir.join("locales");
             if !same_path(&src_locales, &dst_locales) {
+                reject_reparse_point(&dst_locales).map_err(PostStepError::Copy)?;
                 fs::create_dir_all(&dst_locales).map_err(|e| {
                     PostStepError::Copy(format!("Failed to create locales folder: {e}"))
                 })?;
+                reject_reparse_point(&dst_locales).map_err(PostStepError::Copy)?;
                 for loc in crate::i18n::SUPPORTED_LOCALES {
                     let file_name = format!("{}.ftl", loc.tag);
                     let src_ftl = src_locales.join(&file_name);
                     let dst_ftl = dst_locales.join(&file_name);
                     if src_ftl.is_file() {
+                        reject_reparse_point(&dst_ftl).map_err(PostStepError::Copy)?;
                         let existed = dst_ftl.exists();
-                        fs::copy(&src_ftl, &dst_ftl).map_err(|e| {
+                        copy_to_fresh_file(&src_ftl, &dst_ftl).map_err(|e| {
                             PostStepError::Copy(format!(
                                 "Failed to copy locale file {file_name}: {e}"
                             ))
@@ -584,19 +726,19 @@ pub(super) fn run_install(
             && let Some(ref lnk) = desktop_lnk
         {
             touched_desktop_lnk = true;
-            create_shortcut(lnk, &target_exe, &target_dir).map_err(PostStepError::Register)?;
             if !had_desktop_lnk {
                 created_files.push(lnk.clone());
             }
+            create_shortcut(lnk, &target_exe, &target_dir).map_err(PostStepError::Register)?;
         }
         if cfg.start_menu_shortcut
             && let Some(ref lnk) = start_menu_lnk
         {
             touched_start_menu_lnk = true;
-            create_shortcut(lnk, &target_exe, &target_dir).map_err(PostStepError::Register)?;
             if !had_start_menu_lnk {
                 created_files.push(lnk.clone());
             }
+            create_shortcut(lnk, &target_exe, &target_dir).map_err(PostStepError::Register)?;
         }
         touched_autostart = true;
         set_autostart_entry(&target_exe, cfg.autostart).map_err(PostStepError::Register)?;
@@ -606,7 +748,7 @@ pub(super) fn run_install(
         // redundant loose `locales/` directory once every install step has succeeded.
         if copied_pak {
             let legacy_locales = target_dir.join("locales");
-            if legacy_locales.is_dir() {
+            if legacy_locales.is_dir() && !is_reparse_point(&legacy_locales) {
                 let _ = fs::remove_dir_all(&legacy_locales);
             }
         }
@@ -656,19 +798,15 @@ pub(super) fn run_install(
         if touched_uninstall_reg {
             if let Some(ref prev_reg) = prev_uninstall {
                 restore_uninstall_entry(prev_reg);
-            } else if !had_existing {
+            } else {
                 delete_reg_tree(UNINSTALL_REG_KEY);
             }
         }
-        let (user_msg, detail) = match err {
-            PostStepError::Copy(msg) => (&strings.err_copy_files, msg),
-            PostStepError::Register(msg) => (&strings.err_shortcuts, msg),
+        let (msg_key, detail) = match err {
+            PostStepError::Copy(msg) => ("installer-err-copy-files", msg),
+            PostStepError::Register(msg) => ("installer-err-shortcuts", msg),
         };
-        return Err(OpError::system(
-            user_msg,
-            &strings.err_details_prefix,
-            detail,
-        ));
+        return Err(err_sys(cfg.locale, msg_key, detail));
     }
 
     if had_existing {
@@ -681,8 +819,7 @@ pub(super) fn run_install(
     let _ = set_reg_dword(PREFS_KEY, w!("StartupDefaultApplied"), 1);
 
     if cfg.write_language_pref {
-        menu::load_settings();
-        let _ = menu::save_language_preference(cfg.locale.tag());
+        let _ = menu::save_language_preference_preserving_dword(cfg.locale.tag());
     }
 
     report(94, ProgressStage::Finalize);
@@ -729,7 +866,6 @@ pub(super) fn run_uninstall(
     cfg: &UninstallConfig,
     mut report: impl FnMut(u8, ProgressStage),
 ) -> std::result::Result<Option<PathBuf>, OpError> {
-    let strings = cfg.locale.strings();
     report(12, ProgressStage::StopRunning);
     stop_running_toolbar();
 
@@ -745,42 +881,24 @@ pub(super) fn run_uninstall(
     {
         let validated_dir = validate_install_dir(&dir, cfg.locale).map_err(OpError::validation)?;
         let installed_exe = validated_dir.join(EXE_NAME);
-        let backup_exe = validated_dir.join("Vellium Text Actions.exe.bak");
-        let tmp_exe = validated_dir.join("Vellium Text Actions.exe.tmp");
         let self_exe = std::env::current_exe().ok();
         let is_self = self_exe
             .as_ref()
             .is_some_and(|cur| same_path(cur, &installed_exe));
         if is_self {
-            let _ = fs::remove_file(&backup_exe);
-            let _ = fs::remove_file(&tmp_exe);
-            for doc in DOC_FILES {
-                let _ = fs::remove_file(validated_dir.join(doc));
-            }
-            let _ = fs::remove_file(validated_dir.join(crate::i18n::LOCALES_PAK_NAME));
-            let _ = fs::remove_file(validated_dir.join("locales.pak.bak"));
-            let _ = fs::remove_file(validated_dir.join("locales.pak.tmp"));
-            let _ = fs::remove_dir_all(validated_dir.join("locales"));
+            remove_auxiliary_files(&validated_dir);
             deferred_self_dir = Some(validated_dir);
         } else {
             if installed_exe.exists() {
                 fs::remove_file(&installed_exe).map_err(|e| {
-                    OpError::system(
-                        &strings.err_remove_files,
-                        &strings.err_details_prefix,
+                    err_sys(
+                        cfg.locale,
+                        "installer-err-remove-files",
                         format!("Could not remove installed executable: {e}"),
                     )
                 })?;
             }
-            let _ = fs::remove_file(&backup_exe);
-            let _ = fs::remove_file(&tmp_exe);
-            for doc in DOC_FILES {
-                let _ = fs::remove_file(validated_dir.join(doc));
-            }
-            let _ = fs::remove_file(validated_dir.join(crate::i18n::LOCALES_PAK_NAME));
-            let _ = fs::remove_file(validated_dir.join("locales.pak.bak"));
-            let _ = fs::remove_file(validated_dir.join("locales.pak.tmp"));
-            let _ = fs::remove_dir_all(validated_dir.join("locales"));
+            remove_auxiliary_files(&validated_dir);
             let _ = fs::remove_dir(&validated_dir);
         }
     }
@@ -815,7 +933,7 @@ fn system32_dir() -> PathBuf {
 
 pub(super) fn schedule_self_cleanup(dir: &Path) {
     use std::os::windows::process::CommandExt;
-    if validate_install_dir(dir, Locale::by_tag("en")).is_err() {
+    if validate_install_dir_key(dir).is_err() {
         return;
     }
     let exe = dir.join(EXE_NAME);
@@ -823,18 +941,17 @@ pub(super) fn schedule_self_cleanup(dir: &Path) {
     let cmd_exe = sys32.join("cmd.exe");
     let ping_exe = sys32.join("ping.exe");
     // Launch cmd.exe and ping.exe strictly from System32 with System32 as working directory
-    // so cmd.exe never holds an open handle on `dir` (which would block rmdir with sharing
-    // violation). Pass /D (disable AutoRun) and /V:OFF (disable !var! delayed expansion) and
-    // supply paths via environment variables to avoid search-order or metacharacter issues.
+    // so cmd.exe never holds an open handle on `dir`. Bounded 15-iteration retry loop handles
+    // transient Windows Defender locks and exits immediately once the binary and folder are gone.
     let _ = Command::new(&cmd_exe)
         .current_dir(&sys32)
         .env("VELLIUM_CLEANUP_PING", &ping_exe)
         .env("VELLIUM_CLEANUP_EXE", &exe)
         .env("VELLIUM_CLEANUP_DIR", dir)
         .raw_arg(
-            "/D /V:OFF /S /C \"\"%VELLIUM_CLEANUP_PING%\" -n 3 127.0.0.1 >nul & del /f /q \"%VELLIUM_CLEANUP_EXE%\" >nul 2>&1 & rmdir \"%VELLIUM_CLEANUP_DIR%\" >nul 2>&1\"",
+            "/D /V:OFF /S /C \"@for /L %I in (1,1,15) do @(del /f /q \"%VELLIUM_CLEANUP_EXE%\" >nul 2>&1 & if not exist \"%VELLIUM_CLEANUP_EXE%\" (rmdir \"%VELLIUM_CLEANUP_DIR%\" >nul 2>&1 & exit /b 0) & \"%VELLIUM_CLEANUP_PING%\" -n 2 127.0.0.1 >nul)\"",
         )
-        .creation_flags_no_window()
+        .creation_flags(CREATE_NO_WINDOW.0)
         .spawn();
 }
 
@@ -842,19 +959,11 @@ pub(super) fn launch_installed(exe: &Path) {
     if !exe.exists() {
         return;
     }
-    let _ = Command::new(exe).spawn();
-}
-
-trait NoWindowExt {
-    fn creation_flags_no_window(&mut self) -> &mut Self;
-}
-
-impl NoWindowExt for Command {
-    fn creation_flags_no_window(&mut self) -> &mut Self {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        self.creation_flags(CREATE_NO_WINDOW)
+    let mut cmd = Command::new(exe);
+    if let Some(parent) = exe.parent() {
+        cmd.current_dir(parent);
     }
+    let _ = cmd.spawn();
 }
 
 fn collect_toolbar_windows() -> Vec<HWND> {
@@ -863,8 +972,8 @@ fn collect_toolbar_windows() -> Vec<HWND> {
         // SAFETY: Reads top-level class name into fixed buffer and appends matching HWND to Vec.
         unsafe {
             let len = GetClassNameW(hwnd, &mut cls);
-            if len > 0
-                && String::from_utf16_lossy(&cls[..len as usize]) == "VelliumTextActionsToolbar"
+            if len as usize == TOOLBAR_CLASS_UTF16.len()
+                && cls[..TOOLBAR_CLASS_UTF16.len()] == TOOLBAR_CLASS_UTF16
             {
                 let out = &mut *(lparam.0 as *mut Vec<HWND>);
                 out.push(hwnd);
@@ -975,8 +1084,13 @@ fn register_uninstall_entry(
     set_reg_sz(UNINSTALL_REG_KEY, w!("DisplayIcon"), &display_icon)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("InstallLocation"), &dir_str)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("UninstallString"), &uninstall_cmd)?;
+    let support_url = if crate::i18n::uses_turkish_legal_urls() {
+        SUPPORT_URL_TR
+    } else {
+        SUPPORT_URL_EN
+    };
     set_reg_sz(UNINSTALL_REG_KEY, w!("URLInfoAbout"), SITE_URL)?;
-    set_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink"), SUPPORT_URL)?;
+    set_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink"), support_url)?;
     set_reg_dword(UNINSTALL_REG_KEY, w!("EstimatedSize"), size_kb)?;
     set_reg_dword(UNINSTALL_REG_KEY, w!("NoModify"), 1)?;
     set_reg_dword(UNINSTALL_REG_KEY, w!("NoRepair"), 1)?;
@@ -1046,8 +1160,9 @@ fn set_reg_dword(subkey: PCWSTR, name: PCWSTR, value: u32) -> std::result::Resul
 }
 
 fn read_reg_sz(subkey: PCWSTR, name: PCWSTR) -> Option<String> {
+    const MAX_REG_SZ_BYTES: u32 = 4096;
     let mut bytes = 0u32;
-    // SAFETY: Two-step RegGetValueW size query and read into properly sized UTF-16 buffer.
+    // SAFETY: Two-step RegGetValueW size query and read into a bounded UTF-16 buffer.
     unsafe {
         if RegGetValueW(
             HKEY_CURRENT_USER,
@@ -1058,7 +1173,7 @@ fn read_reg_sz(subkey: PCWSTR, name: PCWSTR) -> Option<String> {
             None,
             Some(&mut bytes),
         ) != ERROR_SUCCESS
-            || bytes < 2
+            || !(2..=MAX_REG_SZ_BYTES).contains(&bytes)
         {
             return None;
         }
@@ -1077,6 +1192,31 @@ fn read_reg_sz(subkey: PCWSTR, name: PCWSTR) -> Option<String> {
         }
         let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
         Some(String::from_utf16_lossy(&buf[..len]))
+    }
+}
+
+fn read_reg_dword(subkey: PCWSTR, name: PCWSTR) -> Option<u32> {
+    let mut value = 0u32;
+    let mut bytes = size_of::<u32>() as u32;
+    // SAFETY: Reads a single 4-byte REG_DWORD strictly under HKCU.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            subkey,
+            name,
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&mut value as *mut u32).cast()),
+            Some(&mut bytes),
+        )
+    };
+    (status == ERROR_SUCCESS && bytes == size_of::<u32>() as u32).then_some(value)
+}
+
+fn delete_reg_value(subkey: PCWSTR, name: PCWSTR) {
+    // SAFETY: Deletes a single named value strictly under this app's HKCU key.
+    unsafe {
+        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, subkey, name);
     }
 }
 

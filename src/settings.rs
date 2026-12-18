@@ -3,16 +3,19 @@ use super::{
     accent_picker, i18n, language_picker,
     menu::{self, Preference, ToolbarLayout},
     more_picker, search_picker, text,
-    toolbar::{ACTIONS, Action, apply_backdrop, glass, icon_paths},
+    toolbar::{ACTIONS, Action, glass, icon_paths},
     transform_picker, translate_picker,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d as from_colorref, create_bgra_dc_target,
-        create_round_stroke_style, draw_app_emblem, on_circle, release_capture_if_owned,
-        resolve_theme_surface, rgba_u8 as rgba, sector_angles,
+        DibBuffer, apply_amoled_chrome, clear_system_backdrop, colorref_to_d2d as from_colorref,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_outer_arc,
+        create_round_stroke_style, create_wedge, draw_app_emblem, release_capture_if_owned,
+        resolve_theme_surface, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
+use std::sync::Once;
 use windows::{
     Win32::{
         Foundation::*,
@@ -25,16 +28,17 @@ use windows::{
         System::LibraryLoader::GetModuleHandleW,
         UI::{
             Controls::{
-                BST_CHECKED, COMBOBOXINFO, DRAWITEMSTRUCT, GetComboBoxInfo, MARGINS,
-                MEASUREITEMSTRUCT, ODS_COMBOBOXEDIT, ODS_FOCUS, ODS_SELECTED, SetWindowTheme,
-                TOOLTIPS_CLASSW, TTF_IDISHWND, TTF_SUBCLASS, TTM_ADDTOOLW, TTM_UPDATETIPTEXTW,
+                BST_CHECKED, COMBOBOXINFO, DRAWITEMSTRUCT, GetComboBoxInfo, ICC_WIN95_CLASSES,
+                INITCOMMONCONTROLSEX, InitCommonControlsEx, MEASUREITEMSTRUCT, ODS_COMBOBOXEDIT,
+                ODS_FOCUS, ODS_SELECTED, SetWindowTheme, TOOLTIP_FLAGS, TOOLTIPS_CLASSW,
+                TTF_IDISHWND, TTF_RTLREADING, TTF_SUBCLASS, TTM_ADDTOOLW, TTM_UPDATETIPTEXTW,
                 TTS_ALWAYSTIP, TTS_NOPREFIX, TTTOOLINFOW, WM_MOUSELEAVE,
             },
             HiDpi::*,
             Input::KeyboardAndMouse::{
-                EnableWindow, GetFocus, IsWindowEnabled, SetCapture, SetFocus, TME_LEAVE,
-                TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME,
-                VK_LEFT, VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
+                EnableWindow, GetCapture, GetFocus, IsWindowEnabled, SetCapture, SetFocus,
+                TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_DOWN, VK_END,
+                VK_ESCAPE, VK_HOME, VK_LEFT, VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
             },
             Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::*,
@@ -43,6 +47,9 @@ use windows::{
     core::{PCWSTR, PWSTR, Result, w},
 };
 use windows_numerics::{Matrix3x2, Vector2};
+
+const TTTOOLINFOW_V2_SIZE: u32 = std::mem::offset_of!(TTTOOLINFOW, lpReserved) as u32;
+static COMMON_CONTROLS_INIT: Once = Once::new();
 
 const TRANSFORM_CHANGED: u32 = WM_APP + 12;
 const REBUILD_UI: u32 = WM_APP + 13;
@@ -88,6 +95,8 @@ thread_local! {
     static SWATCH_TIP: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
     static CAPTION_HOVER: Cell<Option<CaptionBtn>> = const { Cell::new(None) };
     static CAPTION_PRESSED: Cell<Option<CaptionBtn>> = const { Cell::new(None) };
+    static CAPTION_TRACKING: Cell<bool> = const { Cell::new(false) };
+    static PENDING_REBUILD: Cell<bool> = const { Cell::new(false) };
 }
 
 // Logical window bounds (seamless custom AMOLED titlebar + 5 rounded section cards).
@@ -526,12 +535,13 @@ fn compute_settings_size(
     chrome_h: i32,
     dpi: u32,
 ) -> (i32, i32, f64) {
-    let avail_w = f64::from((work_w - chrome_w - 16).max(340));
-    let avail_h = f64::from((work_h - chrome_h - 16).max(360));
-    let scale = (f64::from(dpi.max(96)) / 96.0)
-        .min(avail_w / f64::from(WIDTH))
-        .min(avail_h / f64::from(HEIGHT))
-        .max(0.5);
+    let scale = f64::from(compute_clamped_dialog_scale(
+        (work_w, work_h),
+        (chrome_w, chrome_h),
+        (WIDTH as f32, HEIGHT as f32),
+        340,
+        dpi,
+    ));
     let client_w = (f64::from(WIDTH) * scale).round() as i32;
     let client_h = (f64::from(HEIGHT) * scale).round() as i32;
     (client_w + chrome_w, client_h + chrome_h, scale)
@@ -959,6 +969,14 @@ unsafe fn style_tooltip_window(tip: HWND, high_contrast: bool) {
     }
 }
 
+fn tooltip_flags() -> TOOLTIP_FLAGS {
+    let mut flags = TTF_IDISHWND | TTF_SUBCLASS;
+    if i18n::is_rtl() {
+        flags |= TTF_RTLREADING;
+    }
+    flags
+}
+
 unsafe fn ensure_settings_tooltip(parent: HWND) -> Option<HWND> {
     let existing = SWATCH_TIP.with(Cell::get);
     if !existing.is_invalid() {
@@ -966,6 +984,13 @@ unsafe fn ensure_settings_tooltip(parent: HWND) -> Option<HWND> {
     }
     // SAFETY: Creates one owned standard Win32 tooltip window for Settings controls.
     unsafe {
+        COMMON_CONTROLS_INIT.call_once(|| {
+            let icc = INITCOMMONCONTROLSEX {
+                dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
+                dwICC: ICC_WIN95_CLASSES,
+            };
+            let _ = InitCommonControlsEx(&icc);
+        });
         let module = GetModuleHandleW(None).ok()?;
         let tip = CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -996,8 +1021,8 @@ unsafe fn register_tooltip_tool(parent: HWND, target_hwnd: HWND, text: &str) {
         };
         let mut wide = menu::wide(text);
         let info = TTTOOLINFOW {
-            cbSize: size_of::<TTTOOLINFOW>() as u32,
-            uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+            cbSize: TTTOOLINFOW_V2_SIZE,
+            uFlags: tooltip_flags(),
             hwnd: parent,
             uId: target_hwnd.0 as usize,
             lpszText: PWSTR(wide.as_mut_ptr()),
@@ -1021,8 +1046,8 @@ unsafe fn update_tooltip_text(parent: HWND, target_hwnd: HWND, text: &str) {
     // SAFETY: Updates tooltip copy for an already registered owned child control.
     unsafe {
         let info = TTTOOLINFOW {
-            cbSize: size_of::<TTTOOLINFOW>() as u32,
-            uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+            cbSize: TTTOOLINFOW_V2_SIZE,
+            uFlags: tooltip_flags(),
             hwnd: parent,
             uId: target_hwnd.0 as usize,
             lpszText: PWSTR(wide.as_mut_ptr()),
@@ -1039,8 +1064,13 @@ unsafe fn update_tooltip_text(parent: HWND, target_hwnd: HWND, text: &str) {
 
 unsafe fn select_preview_backdrop(swatch_hwnd: HWND, chosen: usize) {
     let clamped = chosen.min(PREVIEW_BACKDROPS.len() - 1);
+    let prev = PREVIEW_BG.with(Cell::get);
+    if !menu::set_preview_backdrop(clamped) {
+        PREVIEW_BG.with(|slot| slot.set(prev));
+        OWNER.with(|owner| menu::notify_save_failed(owner.get()));
+        return;
+    }
     PREVIEW_BG.with(|slot| slot.set(clamped));
-    menu::set_preview_backdrop(clamped);
     let label = swatch_accessible_label(clamped);
     let wide = menu::wide(&label);
     // SAFETY: Updates accessible caption and tooltip on our owned swatch control.
@@ -1081,11 +1111,15 @@ fn rebuild(hwnd: HWND) {
         SWATCH_HOVER.with(|slot| slot.set(None));
         CAPTION_HOVER.with(|slot| slot.set(None));
         CAPTION_PRESSED.with(|slot| slot.set(None));
+        CAPTION_TRACKING.with(|slot| slot.set(false));
         let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
         release_font();
         let title = menu::wide(&i18n::t("settings-window-title"));
         let _ = SetWindowTextW(hwnd, PCWSTR(title.as_ptr()));
-        let _ = populate(hwnd);
+        if populate(hwnd).is_err() {
+            let _ = DestroyWindow(hwnd);
+            return;
+        }
         apply_theme(hwnd);
     }
 }
@@ -1327,7 +1361,7 @@ fn apply_theme(hwnd: HWND) {
     unsafe {
         // The settings popup is always pure AMOLED black (unless Windows High Contrast is enabled).
         // Selected themes apply exclusively to the preview and the floating toolbar.
-        let _ = apply_backdrop(hwnd, DWMSBT_NONE, MARGINS::default());
+        clear_system_backdrop(hwnd);
         let high_contrast = apply_amoled_chrome(hwnd, rgb(30, 30, 36));
         let corner = DWMWCP_ROUND;
         let _ = DwmSetWindowAttribute(
@@ -1363,6 +1397,7 @@ fn settings_scale(hwnd: HWND, bounds: RECT) -> f64 {
     (f64::from(dpi) / 96.0)
         .min(f64::from(bounds.right.max(1)) / f64::from(WIDTH))
         .min(f64::from(bounds.bottom.max(1)) / f64::from(HEIGHT))
+        .max(0.5)
 }
 
 fn window_scale() -> f32 {
@@ -1559,72 +1594,9 @@ impl PreviewWheelCache {
         let mut wedges = Vec::with_capacity(count);
         let mut arcs = Vec::with_capacity(count);
         let arc_r = (outer_r - arc_width * 0.45).max(inner_r + 1.0);
-        // SAFETY: PathGeometry and sink stay confined to this Direct2D factory on the UI thread.
-        unsafe {
-            for index in 0..count {
-                let (a0_out, a1_out) = sector_angles(index, count, outer_r, gap);
-                let (a0_in, a1_in) = sector_angles(index, count, inner_r, gap);
-                let large_out = if (a1_out - a0_out) > std::f64::consts::PI {
-                    D2D1_ARC_SIZE_LARGE
-                } else {
-                    D2D1_ARC_SIZE_SMALL
-                };
-                let large_in = if (a1_in - a0_in) > std::f64::consts::PI {
-                    D2D1_ARC_SIZE_LARGE
-                } else {
-                    D2D1_ARC_SIZE_SMALL
-                };
-                let geometry = factory.CreatePathGeometry().ok()?;
-                let sink = geometry.Open().ok()?;
-                sink.BeginFigure(on_circle(center, outer_r, a0_out), D2D1_FIGURE_BEGIN_FILLED);
-                sink.AddArc(&D2D1_ARC_SEGMENT {
-                    point: on_circle(center, outer_r, a1_out),
-                    size: D2D_SIZE_F {
-                        width: outer_r,
-                        height: outer_r,
-                    },
-                    rotationAngle: 0.0,
-                    sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
-                    arcSize: large_out,
-                });
-                sink.AddLine(on_circle(center, inner_r, a1_in));
-                sink.AddArc(&D2D1_ARC_SEGMENT {
-                    point: on_circle(center, inner_r, a0_in),
-                    size: D2D_SIZE_F {
-                        width: inner_r,
-                        height: inner_r,
-                    },
-                    rotationAngle: 0.0,
-                    sweepDirection: D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
-                    arcSize: large_in,
-                });
-                sink.EndFigure(D2D1_FIGURE_END_CLOSED);
-                sink.Close().ok()?;
-                wedges.push(geometry);
-
-                let (arc0, arc1) = sector_angles(index, count, arc_r, gap);
-                let large = if (arc1 - arc0) > std::f64::consts::PI {
-                    D2D1_ARC_SIZE_LARGE
-                } else {
-                    D2D1_ARC_SIZE_SMALL
-                };
-                let arc_geo = factory.CreatePathGeometry().ok()?;
-                let arc_sink = arc_geo.Open().ok()?;
-                arc_sink.BeginFigure(on_circle(center, arc_r, arc0), D2D1_FIGURE_BEGIN_HOLLOW);
-                arc_sink.AddArc(&D2D1_ARC_SEGMENT {
-                    point: on_circle(center, arc_r, arc1),
-                    size: D2D_SIZE_F {
-                        width: arc_r,
-                        height: arc_r,
-                    },
-                    rotationAngle: 0.0,
-                    sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
-                    arcSize: large,
-                });
-                arc_sink.EndFigure(D2D1_FIGURE_END_OPEN);
-                arc_sink.Close().ok()?;
-                arcs.push(arc_geo);
-            }
+        for index in 0..count {
+            wedges.push(create_wedge(factory, center, inner_r, outer_r, index, count, gap).ok()?);
+            arcs.push(create_outer_arc(factory, center, arc_r, index, count, gap).ok()?);
         }
         Some(Self {
             key: (
@@ -2113,7 +2085,7 @@ fn paint_sections(hwnd: HWND, dc: HDC, bounds: RECT) {
 
         // Minimize button
         let min_hover = cap_hover == Some(CaptionBtn::Minimize);
-        let min_press = cap_pressed == Some(CaptionBtn::Minimize);
+        let min_press = cap_pressed == Some(CaptionBtn::Minimize) && min_hover;
         let (min_fill, min_ink) = if colors.high_contrast {
             if min_hover || min_press {
                 (colors.accent, colors.accent_text)
@@ -2147,7 +2119,7 @@ fn paint_sections(hwnd: HWND, dc: HDC, bounds: RECT) {
 
         // Close button
         let close_hover = cap_hover == Some(CaptionBtn::Close);
-        let close_press = cap_pressed == Some(CaptionBtn::Close);
+        let close_press = cap_pressed == Some(CaptionBtn::Close) && close_hover;
         let (close_fill, close_ink) = if colors.high_contrast {
             if close_hover || close_press {
                 (colors.accent, colors.accent_text)
@@ -2306,10 +2278,12 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
     let has_searches = menu::enabled_search_count() > 0;
     let has_translates = menu::effective_translate_count() > 0;
     let has_transforms = menu::selected_transform_count() > 0;
+    let has_more = menu::selected_more_count() > 0;
     let action_enabled = |action: Action| match action {
         Action::Search => has_searches,
         Action::Translate => has_translates,
         Action::Transform => has_transforms,
+        Action::More => has_more,
         _ => true,
     };
     let actions: Vec<_> = ACTIONS
@@ -2402,7 +2376,7 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             }
             let hub_r = (layout.inner_radius - gap).max(10.0 * scale);
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
-            if size_preset == 4 {
+            if glass::should_draw_hub_emblem(size_preset, active_index.is_some()) {
                 let k = (hub_r * 0.92 / 12.0).clamp(0.42 * scale, 1.05 * scale);
                 // SAFETY: Called strictly inside active Direct2D BeginDraw..EndDraw.
                 unsafe {
@@ -3082,7 +3056,11 @@ unsafe extern "system" fn themed_control(
                     let _ = TrackMouseEvent(&mut track);
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
-                DefSubclassProc(hwnd, message, wp, lp)
+                let result = DefSubclassProc(hwnd, message, wp, lp);
+                if id == ControlFace::Check as usize && GetCapture() == hwnd {
+                    let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
+                }
+                result
             }
             WM_MOUSELEAVE if id != ControlFace::Label as usize => {
                 if HOVERED.with(Cell::get) == hwnd {
@@ -3132,12 +3110,14 @@ unsafe extern "system" fn themed_control(
                         | WM_KILLFOCUS
                         | WM_LBUTTONDOWN
                         | WM_LBUTTONUP
+                        | WM_LBUTTONDBLCLK
                         | WM_CAPTURECHANGED
                         | WM_ENABLE
                         | WM_KEYDOWN
                         | WM_KEYUP
                         | WM_CHAR
                         | WM_MOUSEWHEEL
+                        | WM_UPDATEUISTATE
                         | BM_SETCHECK
                         | BM_SETSTATE
                         | CB_SETCURSEL
@@ -3155,6 +3135,26 @@ unsafe extern "system" fn themed_control(
                 }
                 result
             }
+        }
+    }
+}
+
+unsafe fn read_control_text<'a>(hwnd: HWND, stack: &'a mut [u16; 160]) -> Cow<'a, [u16]> {
+    // SAFETY: Caller supplies a live child control HWND on the UI thread.
+    unsafe {
+        let needed = GetWindowTextLengthW(hwnd);
+        if needed <= 0 {
+            return Cow::Borrowed(&[]);
+        }
+        let needed = needed as usize;
+        if needed < stack.len() {
+            let len = GetWindowTextW(hwnd, stack).max(0) as usize;
+            Cow::Borrowed(&stack[..len])
+        } else {
+            let mut heap = vec![0_u16; needed + 1];
+            let len = GetWindowTextW(hwnd, &mut heap).max(0) as usize;
+            heap.truncate(len);
+            Cow::Owned(heap)
         }
     }
 }
@@ -3234,9 +3234,8 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
         }
         if id == ControlFace::Label as usize {
             let ctrl_id = GetDlgCtrlID(hwnd);
-            let mut text = [0_u16; 160];
-            let len = GetWindowTextW(hwnd, &mut text).max(0) as usize;
-            let label = &text[..len];
+            let mut stack = [0_u16; 160];
+            let label = read_control_text(hwnd, &mut stack);
             with_renderer(hwnd, dc, bounds, scale, |renderer, width, height| {
                 renderer.clear(colors.section);
                 let (format, color) = match ctrl_id {
@@ -3244,7 +3243,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     411 => (&renderer.formats.muted_right, colors.muted),
                     _ => (&renderer.formats.field, colors.muted),
                 };
-                renderer.draw_text(label, format, d2d_rect(0.0, 0.0, width, height), color);
+                renderer.draw_text(&label, format, d2d_rect(0.0, 0.0, width, height), color);
             });
             return;
         }
@@ -3261,16 +3260,15 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
         let hovered = HOVERED.with(Cell::get) == hwnd;
         let selected = state & BST_CHECKED.0 as isize != 0;
         let pressed = state & BST_PUSHED as isize != 0;
-        let label = if !is_combo {
-            let mut text = [0_u16; 160];
-            let len = GetWindowTextW(hwnd, &mut text).max(0) as usize;
-            text[..len].to_vec()
+        let mut stack = [0_u16; 160];
+        let label: Cow<'_, [u16]> = if !is_combo {
+            read_control_text(hwnd, &mut stack)
         } else {
             let item = SendMessageW(hwnd, CB_GETCURSEL, None, None).0;
             if item >= 0 {
-                option_label(hwnd, item as usize).unwrap_or_default()
+                Cow::Owned(option_label(hwnd, item as usize).unwrap_or_default())
             } else {
-                Vec::new()
+                Cow::Borrowed(&[])
             }
         };
         with_renderer(hwnd, dc, bounds, scale, |renderer, width, height| {
@@ -3747,7 +3745,6 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             OWNER.with(|owner| {
                                 menu::set_enabled(owner.get(), !menu::is_enabled());
                             });
-                            set_check(HWND(lp.0 as _), menu::is_enabled());
                         }
                         ID_STARTUP => {
                             OWNER.with(|owner| {
@@ -3944,6 +3941,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     update_tooltip_text(hwnd, picker, &summary_text);
                     let _ = InvalidateRect(Some(picker), None, false);
                 }
+                invalidate_preview(hwnd);
                 LRESULT(0)
             }
             WM_NCHITTEST => {
@@ -3975,13 +3973,17 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(HTCLIENT as isize)
             }
             WM_MOUSEMOVE => {
-                let mut tme = TRACKMOUSEEVENT {
-                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: TME_LEAVE,
-                    hwndTrack: hwnd,
-                    dwHoverTime: 0,
-                };
-                let _ = TrackMouseEvent(&mut tme);
+                if !CAPTION_TRACKING.with(Cell::get) {
+                    let mut tme = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    if TrackMouseEvent(&mut tme).is_ok() {
+                        CAPTION_TRACKING.with(|slot| slot.set(true));
+                    }
+                }
                 let mut bounds = RECT::default();
                 if GetClientRect(hwnd, &mut bounds).is_ok() {
                     let scale = settings_scale(hwnd, bounds) as f32;
@@ -4002,6 +4004,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_MOUSELEAVE => {
+                CAPTION_TRACKING.with(|slot| slot.set(false));
                 if CAPTION_HOVER.with(|c| c.replace(None)).is_some() {
                     let mut bounds = RECT::default();
                     let _ = GetClientRect(hwnd, &mut bounds);
@@ -4057,6 +4060,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     if hit == Some(btn) {
                         match btn {
                             CaptionBtn::Minimize => {
+                                CAPTION_HOVER.with(|c| c.set(None));
+                                CAPTION_TRACKING.with(|c| c.set(false));
                                 let _ = ShowWindow(hwnd, SW_MINIMIZE);
                             }
                             CaptionBtn::Close => {
@@ -4137,11 +4142,20 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(1)
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_DWMCOMPOSITIONCHANGED => {
+                menu::refresh_system_theme_cache();
+                glass::refresh_transparency_cache();
                 apply_theme(hwnd);
                 LRESULT(0)
             }
             WM_DPICHANGED => {
-                let dpi = (wp.0 & 0xffff) as u32;
+                if IsIconic(hwnd).as_bool() {
+                    PENDING_REBUILD.with(|flag| flag.set(true));
+                    return LRESULT(0);
+                }
+                if lp.0 == 0 {
+                    return LRESULT(0);
+                }
+                let dpi = ((wp.0 & 0xffff) as u32).max(96);
                 let suggested = &*(lp.0 as *const RECT);
                 let monitor = MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST);
                 let bounds = settings_window_rect(
@@ -4165,6 +4179,31 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 rebuild(hwnd);
                 LRESULT(0)
             }
+            WM_SIZE => {
+                if wp.0 != SIZE_MINIMIZED as usize
+                    && PENDING_REBUILD.with(|flag| flag.replace(false))
+                {
+                    let dpi = GetDpiForWindow(hwnd).max(96);
+                    let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                    let mut cur = RECT::default();
+                    let anchor = GetWindowRect(hwnd, &mut cur).is_ok().then_some(POINT {
+                        x: cur.left,
+                        y: cur.top,
+                    });
+                    let bounds = settings_window_rect(monitor, dpi, SETTINGS_STYLE, anchor);
+                    let _ = SetWindowPos(
+                        hwnd,
+                        None,
+                        bounds.left,
+                        bounds.top,
+                        bounds.right - bounds.left,
+                        bounds.bottom - bounds.top,
+                        SWP_NOZORDER | SWP_NOACTIVATE,
+                    );
+                    rebuild(hwnd);
+                }
+                LRESULT(0)
+            }
             WM_DESTROY => {
                 language_picker::close();
                 search_picker::close();
@@ -4178,6 +4217,8 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 SWATCH_HOVER.with(|slot| slot.set(None));
                 CAPTION_HOVER.with(|slot| slot.set(None));
                 CAPTION_PRESSED.with(|slot| slot.set(None));
+                CAPTION_TRACKING.with(|slot| slot.set(false));
+                PENDING_REBUILD.with(|slot| slot.set(false));
                 let _ = EnumChildWindows(Some(hwnd), Some(destroy_child), LPARAM(0));
                 release_font();
                 RENDERER.with(|slot| *slot.borrow_mut() = None);

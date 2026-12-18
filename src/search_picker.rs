@@ -3,9 +3,10 @@
 use super::{
     i18n, menu, text,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
-        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
+        rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -97,6 +98,14 @@ impl TextInput {
             .map_or(self.value.len(), |(b, _)| b)
     }
 
+    fn utf16_offset(&self, char_idx: usize) -> u32 {
+        self.value
+            .chars()
+            .take(char_idx)
+            .map(char::len_utf16)
+            .sum::<usize>() as u32
+    }
+
     fn insert_str(&mut self, s: &str, max_chars: usize) {
         if self.select_all {
             self.clear();
@@ -112,6 +121,33 @@ impl TextInput {
             }
             insert_buf.push(ch);
             current_len += 1;
+        }
+        if insert_buf.is_empty() {
+            return;
+        }
+        let clamped = self.caret.min(self.char_len());
+        let byte_pos = self.byte_index(clamped);
+        self.value.insert_str(byte_pos, &insert_buf);
+        self.caret = clamped + insert_buf.chars().count();
+        self.select_all = false;
+    }
+
+    fn insert_str_max_bytes(&mut self, s: &str, max_bytes: usize) {
+        if self.select_all {
+            self.clear();
+        }
+        let mut current_bytes = self.value.len();
+        let mut insert_buf = String::new();
+        for ch in s.chars() {
+            if ch.is_control() || ch == '\t' {
+                continue;
+            }
+            let ch_len = ch.len_utf8();
+            if current_bytes + ch_len > max_bytes {
+                break;
+            }
+            insert_buf.push(ch);
+            current_bytes += ch_len;
         }
         if insert_buf.is_empty() {
             return;
@@ -195,10 +231,28 @@ struct State {
     last_row: usize,
     dragging: bool,
     drag_offset_y: f32,
+    tracking_mouse: bool,
+    pending_surrogate: Option<u16>,
     name_input: TextInput,
     url_input: TextInput,
     error_key: Option<&'static str>,
     on_change_msg: u32,
+    entries: Vec<menu::SearchEntry>,
+    is_default: bool,
+    all_selected: bool,
+    enabled_count: usize,
+    custom_count: usize,
+}
+
+impl State {
+    fn refresh_entries(&mut self) {
+        self.entries = menu::search_entries();
+        self.is_default = menu::is_default_search_entries();
+        self.all_selected = menu::all_searches_enabled();
+        self.enabled_count = self.entries.iter().filter(|e| e.enabled).count();
+        self.custom_count = self.entries.iter().filter(|e| e.is_custom()).count();
+        self.scroll = self.scroll.clamp(0.0, max_scroll(self.entries.len()));
+    }
 }
 
 thread_local! {
@@ -290,10 +344,13 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.focus = None;
             st.last_row = 0;
             st.dragging = false;
+            st.tracking_mouse = false;
+            st.pending_surrogate = None;
             st.name_input.clear();
             st.url_input.clear();
             st.error_key = None;
             st.on_change_msg = notify_msg;
+            st.refresh_entries();
         });
         let Ok(hwnd) = CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -323,7 +380,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+        apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|slot| slot.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
@@ -341,6 +398,7 @@ pub(super) fn close() {
 }
 
 pub(super) fn invalidate() {
+    STATE.with(|s| s.borrow_mut().refresh_entries());
     let hwnd = DIALOG.with(Cell::get);
     if !hwnd.is_invalid() {
         // SAFETY: Requests repaint of our owned search picker HWND on the UI thread.
@@ -593,15 +651,18 @@ fn hit_test_dir(
     None
 }
 
-fn hit_is_enabled(hit: Hit, entries: &[menu::SearchEntry]) -> bool {
+fn hit_is_enabled(hit: Hit, st: &State) -> bool {
     match hit {
         Hit::SelectAll | Hit::Done | Hit::NameInput | Hit::UrlInput => true,
-        Hit::ResetOrder => !menu::is_default_search_entries(),
-        Hit::RowToggle(pos) => pos < entries.len(),
-        Hit::RowUp(pos) => pos > 0 && pos < entries.len(),
-        Hit::RowDown(pos) => pos + 1 < entries.len(),
-        Hit::RowDelete(pos) => entries.get(pos).is_some_and(menu::SearchEntry::is_custom),
-        Hit::AddCustom => menu::custom_search_count() < text::MAX_CUSTOM_SEARCHES,
+        Hit::ResetOrder => !st.is_default,
+        Hit::RowToggle(pos) => pos < st.entries.len(),
+        Hit::RowUp(pos) => pos > 0 && pos < st.entries.len(),
+        Hit::RowDown(pos) => pos + 1 < st.entries.len(),
+        Hit::RowDelete(pos) => st
+            .entries
+            .get(pos)
+            .is_some_and(menu::SearchEntry::is_custom),
+        Hit::AddCustom => st.custom_count < text::MAX_CUSTOM_SEARCHES,
         Hit::Thumb | Hit::Track => false,
     }
 }
@@ -618,6 +679,13 @@ fn notify_owner() {
     });
 }
 
+fn notify_save_failed_owner() {
+    let owner = STATE.with(|s| s.borrow().owner);
+    if !owner.is_invalid() {
+        menu::notify_save_failed(owner);
+    }
+}
+
 fn clear_capture_state(st: &mut State) -> bool {
     let was_d = st.dragging;
     let was_p = st.pressed.take().is_some();
@@ -626,12 +694,22 @@ fn clear_capture_state(st: &mut State) -> bool {
 }
 
 fn submit_custom_search(hwnd: HWND) {
-    let (name, template) = STATE.with(|s| {
+    let (name, template, can_add) = STATE.with(|s| {
         let st = s.borrow();
-        (st.name_input.value.clone(), st.url_input.value.clone())
+        (
+            st.name_input.value.clone(),
+            st.url_input.value.clone(),
+            st.custom_count < text::MAX_CUSTOM_SEARCHES,
+        )
     });
-    if menu::custom_search_count() >= text::MAX_CUSTOM_SEARCHES {
-        STATE.with(|s| s.borrow_mut().error_key = Some("search-picker-err-limit"));
+    if !can_add {
+        STATE.with(|s| {
+            let mut st = s.borrow_mut();
+            st.error_key = Some("search-picker-err-limit");
+            if st.focus == Some(FocusTarget::AddCustom) {
+                st.focus = Some(FocusTarget::Done);
+            }
+        });
         // SAFETY: Invalidates only our live dialog HWND.
         unsafe {
             let _ = InvalidateRect(Some(hwnd), None, false);
@@ -640,31 +718,39 @@ fn submit_custom_search(hwnd: HWND) {
     }
     match menu::add_custom_search(&name, &template) {
         Ok(new_pos) => {
-            let count = menu::search_entries().len();
             STATE.with(|s| {
                 let mut st = s.borrow_mut();
+                st.refresh_entries();
                 st.name_input.clear();
                 st.url_input.clear();
+                st.pending_surrogate = None;
                 st.error_key = None;
-                st.last_row = new_pos;
-                st.scroll = ensure_row_visible(st.scroll, new_pos, count);
+                st.last_row = new_pos.min(st.entries.len().saturating_sub(1));
+                st.scroll = ensure_row_visible(st.scroll, st.last_row, st.entries.len());
+                if st.custom_count >= text::MAX_CUSTOM_SEARCHES
+                    && st.focus == Some(FocusTarget::AddCustom)
+                {
+                    st.focus = Some(FocusTarget::List(st.last_row));
+                }
             });
             notify_owner();
         }
         Err(err) => {
+            if err == text::CustomSearchError::SaveFailed {
+                notify_save_failed_owner();
+            }
             STATE.with(|s| {
                 let mut st = s.borrow_mut();
+                st.refresh_entries();
                 st.error_key = Some(err.i18n_key());
-                st.focus = Some(
-                    if matches!(
-                        err,
-                        text::CustomSearchError::EmptyName | text::CustomSearchError::NameTooLong
-                    ) {
-                        FocusTarget::NameInput
-                    } else {
-                        FocusTarget::UrlInput
-                    },
-                );
+                st.focus = match err {
+                    text::CustomSearchError::EmptyName | text::CustomSearchError::NameTooLong => {
+                        Some(FocusTarget::NameInput)
+                    }
+                    text::CustomSearchError::LimitReached => Some(FocusTarget::Done),
+                    text::CustomSearchError::SaveFailed => st.focus,
+                    _ => Some(FocusTarget::UrlInput),
+                };
             });
         }
     }
@@ -709,17 +795,39 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
+            WM_SETCURSOR => {
+                if (lp.0 & 0xFFFF) as u32 == HTCLIENT {
+                    let cursor_id = STATE.with(|s| {
+                        let st = s.borrow();
+                        match st.hover {
+                            Some(Hit::NameInput | Hit::UrlInput) => IDC_IBEAM,
+                            Some(Hit::Thumb) => IDC_HAND,
+                            Some(h) if hit_is_enabled(h, &st) => IDC_HAND,
+                            _ => IDC_ARROW,
+                        }
+                    });
+                    if let Ok(cursor) = LoadCursorW(None, cursor_id) {
+                        SetCursor(Some(cursor));
+                    }
+                    return LRESULT(1);
+                }
+                DefWindowProcW(hwnd, message, wp, lp)
+            }
             WM_MOUSEMOVE => {
-                let mut tme = TRACKMOUSEEVENT {
-                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: TME_LEAVE,
-                    hwndTrack: hwnd,
-                    dwHoverTime: 0,
-                };
-                let _ = TrackMouseEvent(&mut tme);
+                let need_track = STATE.with(|s| !s.borrow().tracking_mouse);
+                if need_track {
+                    let mut tme = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: hwnd,
+                        dwHoverTime: 0,
+                    };
+                    if TrackMouseEvent(&mut tme).is_ok() {
+                        STATE.with(|s| s.borrow_mut().tracking_mouse = true);
+                    }
+                }
                 let px = (lp.0 & 0xFFFF) as i16 as f32;
                 let py = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
-                let entries = menu::search_entries();
                 let rtl = i18n::is_rtl();
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
@@ -727,14 +835,16 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let ly = py / st.scale.max(0.5);
                     if st.dragging {
                         let (track_top, track_bottom, _, thumb_h) =
-                            thumb_metrics(st.scroll, entries.len());
+                            thumb_metrics(st.scroll, st.entries.len());
                         let usable = (track_bottom - track_top - thumb_h).max(1.0);
                         let ratio = ((ly - st.drag_offset_y - track_top) / usable).clamp(0.0, 1.0);
-                        st.scroll = ratio * max_scroll(entries.len());
-                        return true;
+                        let next_scroll = ratio * max_scroll(st.entries.len());
+                        let diff = (next_scroll - st.scroll).abs() > 0.01;
+                        st.scroll = next_scroll;
+                        return diff;
                     }
-                    let next = hit_test_dir(lx, ly, st.scroll, &entries, rtl)
-                        .filter(|&h| h == Hit::Thumb || hit_is_enabled(h, &entries));
+                    let next = hit_test_dir(lx, ly, st.scroll, &st.entries, rtl)
+                        .filter(|&h| h == Hit::Thumb || hit_is_enabled(h, &st));
                     let diff = st.hover != next;
                     st.hover = next;
                     diff
@@ -747,12 +857,11 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_MOUSELEAVE => {
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    st.tracking_mouse = false;
                     if st.dragging {
                         return false;
                     }
-                    let had_hover = st.hover.take().is_some();
-                    let had_pressed = st.pressed.take().is_some();
-                    had_hover || had_pressed
+                    st.hover.take().is_some()
                 });
                 if changed {
                     let _ = InvalidateRect(Some(hwnd), None, false);
@@ -761,39 +870,46 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_MOUSEWHEEL => {
                 let delta = ((wp.0 >> 16) as u16 as i16) as f32;
-                let count = menu::search_entries().len();
-                let max_s = max_scroll(count);
-                STATE.with(|s| {
+                if delta == 0.0 {
+                    return LRESULT(0);
+                }
+                let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    st.scroll = (st.scroll - (delta / 120.0) * ROW_H * 2.0).clamp(0.0, max_s);
+                    let max_s = max_scroll(st.entries.len());
+                    let next = (st.scroll - (delta / 120.0) * ROW_H * 2.0).clamp(0.0, max_s);
+                    let diff = (next - st.scroll).abs() > 0.01;
+                    st.scroll = next;
+                    diff
                 });
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                if changed {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_LBUTTONDOWN => {
                 let px = (lp.0 & 0xFFFF) as i16 as f32;
                 let py = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
-                let entries = menu::search_entries();
                 let rtl = i18n::is_rtl();
                 let mut capture = false;
                 STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let lx = px / st.scale.max(0.5);
                     let ly = py / st.scale.max(0.5);
-                    let hit = hit_test_dir(lx, ly, st.scroll, &entries, rtl);
+                    let hit = hit_test_dir(lx, ly, st.scroll, &st.entries, rtl);
+                    st.pending_surrogate = None;
                     match hit {
                         Some(Hit::Thumb) => {
-                            let (_, _, thumb_top, _) = thumb_metrics(st.scroll, entries.len());
+                            let (_, _, thumb_top, _) = thumb_metrics(st.scroll, st.entries.len());
                             st.dragging = true;
                             st.drag_offset_y = ly - thumb_top;
                             capture = true;
                         }
                         Some(Hit::Track) => {
                             let (track_top, track_bottom, _, thumb_h) =
-                                thumb_metrics(st.scroll, entries.len());
+                                thumb_metrics(st.scroll, st.entries.len());
                             let usable = (track_bottom - track_top - thumb_h).max(1.0);
                             let ratio = ((ly - track_top - thumb_h * 0.5) / usable).clamp(0.0, 1.0);
-                            st.scroll = ratio * max_scroll(entries.len());
+                            st.scroll = ratio * max_scroll(st.entries.len());
                         }
                         Some(Hit::NameInput) => {
                             st.focus = Some(FocusTarget::NameInput);
@@ -809,7 +925,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             st.name_input.select_all = false;
                             st.pressed = None;
                         }
-                        Some(h) if hit_is_enabled(h, &entries) => {
+                        Some(h) if hit_is_enabled(h, &st) => {
                             st.name_input.select_all = false;
                             st.url_input.select_all = false;
                             st.pressed = Some(h);
@@ -845,39 +961,52 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_LBUTTONUP => {
                 let px = (lp.0 & 0xFFFF) as i16 as f32;
                 let py = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
-                let entries = menu::search_entries();
                 let rtl = i18n::is_rtl();
-                let (was_dragging, pressed, lx, ly, scroll) = STATE.with(|s| {
+                let (was_dragging, pressed, lx, ly, released) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let d = st.dragging;
                     st.dragging = false;
                     let p = st.pressed.take();
-                    (
-                        d,
-                        p,
-                        px / st.scale.max(0.5),
-                        py / st.scale.max(0.5),
-                        st.scroll,
-                    )
+                    let lx = px / st.scale.max(0.5);
+                    let ly = py / st.scale.max(0.5);
+                    let rel = hit_test_dir(lx, ly, st.scroll, &st.entries, rtl);
+                    if d {
+                        st.hover = rel.filter(|&h| h == Hit::Thumb || hit_is_enabled(h, &st));
+                    }
+                    (d, p, lx, ly, rel)
                 });
                 release_capture_if_owned(hwnd);
                 if was_dragging {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                     return LRESULT(0);
                 }
-                let released = hit_test_dir(lx, ly, scroll, &entries, rtl);
                 if let Some(hit) = pressed
                     && Some(hit) == released
                 {
+                    let mut save_failed = false;
                     match hit {
                         Hit::SelectAll => {
                             if menu::toggle_all_searches() {
+                                STATE.with(|s| s.borrow_mut().refresh_entries());
                                 notify_owner();
+                            } else {
+                                save_failed = true;
                             }
                         }
                         Hit::ResetOrder => {
-                            if !menu::is_default_search_entries() && menu::reset_search_entries() {
-                                notify_owner();
+                            if !menu::is_default_search_entries() {
+                                if menu::reset_search_entries() {
+                                    STATE.with(|s| {
+                                        let mut st = s.borrow_mut();
+                                        st.refresh_entries();
+                                        if st.focus == Some(FocusTarget::ResetOrder) {
+                                            st.focus = Some(FocusTarget::SelectAll);
+                                        }
+                                    });
+                                    notify_owner();
+                                } else {
+                                    save_failed = true;
+                                }
                             }
                         }
                         Hit::Done => {
@@ -886,40 +1015,49 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         Hit::RowToggle(pos) => {
                             if menu::toggle_search_entry(pos) {
+                                STATE.with(|s| s.borrow_mut().refresh_entries());
                                 notify_owner();
+                            } else {
+                                save_failed = true;
                             }
                         }
                         Hit::RowUp(pos) => {
                             if let Some(next_pos) = menu::move_search_entry(pos, -1) {
-                                let count = menu::search_entries().len();
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
+                                    st.refresh_entries();
                                     st.last_row = next_pos;
                                     st.focus = Some(FocusTarget::List(next_pos));
-                                    st.scroll = ensure_row_visible(st.scroll, next_pos, count);
+                                    st.scroll =
+                                        ensure_row_visible(st.scroll, next_pos, st.entries.len());
                                 });
                                 notify_owner();
+                            } else if pos > 0 {
+                                save_failed = true;
                             }
                         }
                         Hit::RowDown(pos) => {
                             if let Some(next_pos) = menu::move_search_entry(pos, 1) {
-                                let count = menu::search_entries().len();
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
+                                    st.refresh_entries();
                                     st.last_row = next_pos;
                                     st.focus = Some(FocusTarget::List(next_pos));
-                                    st.scroll = ensure_row_visible(st.scroll, next_pos, count);
+                                    st.scroll =
+                                        ensure_row_visible(st.scroll, next_pos, st.entries.len());
                                 });
                                 notify_owner();
+                            } else if STATE.with(|s| pos + 1 < s.borrow().entries.len()) {
+                                save_failed = true;
                             }
                         }
                         Hit::RowDelete(pos) => {
                             if menu::remove_custom_search(pos) {
-                                let count = menu::search_entries().len();
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
+                                    st.refresh_entries();
                                     st.error_key = None;
-                                    st.scroll = st.scroll.clamp(0.0, max_scroll(count));
+                                    let count = st.entries.len();
                                     if count > 0 {
                                         let clamped = pos.min(count - 1);
                                         st.last_row = clamped;
@@ -927,6 +1065,8 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     }
                                 });
                                 notify_owner();
+                            } else {
+                                save_failed = true;
                             }
                         }
                         Hit::AddCustom => {
@@ -935,11 +1075,13 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         Hit::NameInput | Hit::UrlInput | Hit::Thumb | Hit::Track => {}
                     }
-                    let refreshed = menu::search_entries();
+                    if save_failed {
+                        notify_save_failed_owner();
+                    }
                     STATE.with(|s| {
                         let mut st = s.borrow_mut();
-                        st.hover = hit_test_dir(lx, ly, st.scroll, &refreshed, rtl)
-                            .filter(|&h| h == Hit::Thumb || hit_is_enabled(h, &refreshed));
+                        st.hover = hit_test_dir(lx, ly, st.scroll, &st.entries, rtl)
+                            .filter(|&h| h == Hit::Thumb || hit_is_enabled(h, &st));
                     });
                 }
                 let _ = InvalidateRect(Some(hwnd), None, false);
@@ -958,6 +1100,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 if code == 0x08 {
                     STATE.with(|s| {
                         let mut st = s.borrow_mut();
+                        st.pending_surrogate = None;
                         st.error_key = None;
                         if which == 0 {
                             st.name_input.backspace();
@@ -966,6 +1109,26 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                     });
                     let _ = InvalidateRect(Some(hwnd), None, false);
+                } else if (0xD800..=0xDBFF).contains(&code) {
+                    STATE.with(|s| s.borrow_mut().pending_surrogate = Some(code as u16));
+                } else if (0xDC00..=0xDFFF).contains(&code) {
+                    let high = STATE.with(|s| s.borrow_mut().pending_surrogate.take());
+                    if let Some(hi) = high
+                        && let Some(Ok(ch)) = char::decode_utf16([hi, code as u16]).next()
+                    {
+                        let mut buf = [0_u8; 4];
+                        let slice = ch.encode_utf8(&mut buf);
+                        STATE.with(|s| {
+                            let mut st = s.borrow_mut();
+                            st.error_key = None;
+                            if which == 0 {
+                                st.name_input.insert_str(slice, 40);
+                            } else {
+                                st.url_input.insert_str_max_bytes(slice, 300);
+                            }
+                        });
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
                 } else if code >= 0x20
                     && let Some(ch) = char::from_u32(code)
                 {
@@ -973,22 +1136,27 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let slice = ch.encode_utf8(&mut buf);
                     STATE.with(|s| {
                         let mut st = s.borrow_mut();
+                        st.pending_surrogate = None;
                         st.error_key = None;
                         if which == 0 {
                             st.name_input.insert_str(slice, 40);
                         } else {
-                            st.url_input.insert_str(slice, 300);
+                            st.url_input.insert_str_max_bytes(slice, 300);
                         }
                     });
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
                 LRESULT(0)
             }
-            WM_KEYDOWN => {
+            WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let key = VIRTUAL_KEY(wp.0 as u16);
+                if message == WM_SYSKEYDOWN && !matches!(key, VK_UP | VK_DOWN) {
+                    return DefWindowProcW(hwnd, message, wp, lp);
+                }
                 let ctrl = GetKeyState(i32::from(VK_CONTROL.0)) < 0;
                 let shift = GetKeyState(i32::from(VK_SHIFT.0)) < 0;
-                let alt = GetKeyState(i32::from(VK_MENU.0)) < 0;
+                let alt =
+                    (message == WM_SYSKEYDOWN || GetKeyState(i32::from(VK_MENU.0)) < 0) && !ctrl;
                 if key == VK_ESCAPE {
                     let _ = DestroyWindow(hwnd);
                     return LRESULT(0);
@@ -998,9 +1166,10 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     focus_now,
                     Some(FocusTarget::NameInput | FocusTarget::UrlInput)
                 );
-                if in_text_input && key != VK_TAB {
+                if in_text_input && key != VK_TAB && message != WM_SYSKEYDOWN {
                     let is_name = focus_now == Some(FocusTarget::NameInput);
-                    if ctrl {
+                    let raw_alt = GetKeyState(i32::from(VK_MENU.0)) < 0;
+                    if ctrl && !raw_alt {
                         match wp.0 as u8 {
                             b'A' => {
                                 STATE.with(|s| {
@@ -1021,11 +1190,12 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     let pasted = String::from_utf16_lossy(&units);
                                     STATE.with(|s| {
                                         let mut st = s.borrow_mut();
+                                        st.pending_surrogate = None;
                                         st.error_key = None;
                                         if is_name {
                                             st.name_input.insert_str(&pasted, 40);
                                         } else {
-                                            st.url_input.insert_str(&pasted, 300);
+                                            st.url_input.insert_str_max_bytes(&pasted, 300);
                                         }
                                     });
                                     let _ = InvalidateRect(Some(hwnd), None, false);
@@ -1043,10 +1213,11 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 });
                                 if !text_val.is_empty() {
                                     let utf16: Vec<u16> = text_val.encode_utf16().collect();
-                                    let _ = crate::copy(hwnd, &utf16);
-                                    if wp.0 as u8 == b'X' {
+                                    let copied = crate::copy(hwnd, &utf16);
+                                    if wp.0 as u8 == b'X' && copied {
                                         STATE.with(|s| {
                                             let mut st = s.borrow_mut();
+                                            st.pending_surrogate = None;
                                             st.error_key = None;
                                             if is_name {
                                                 st.name_input.clear();
@@ -1062,25 +1233,37 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             _ => {}
                         }
                     }
+                    let rtl_name = is_name && i18n::is_rtl();
                     match key {
                         VK_LEFT => STATE.with(|s| {
                             let mut st = s.borrow_mut();
+                            st.pending_surrogate = None;
                             if is_name {
-                                st.name_input.move_left();
+                                if rtl_name {
+                                    st.name_input.move_right();
+                                } else {
+                                    st.name_input.move_left();
+                                }
                             } else {
                                 st.url_input.move_left();
                             }
                         }),
                         VK_RIGHT => STATE.with(|s| {
                             let mut st = s.borrow_mut();
+                            st.pending_surrogate = None;
                             if is_name {
-                                st.name_input.move_right();
+                                if rtl_name {
+                                    st.name_input.move_left();
+                                } else {
+                                    st.name_input.move_right();
+                                }
                             } else {
                                 st.url_input.move_right();
                             }
                         }),
                         VK_HOME => STATE.with(|s| {
                             let mut st = s.borrow_mut();
+                            st.pending_surrogate = None;
                             if is_name {
                                 st.name_input.move_home();
                             } else {
@@ -1089,6 +1272,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }),
                         VK_END => STATE.with(|s| {
                             let mut st = s.borrow_mut();
+                            st.pending_surrogate = None;
                             if is_name {
                                 st.name_input.move_end();
                             } else {
@@ -1097,6 +1281,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }),
                         VK_DELETE => STATE.with(|s| {
                             let mut st = s.borrow_mut();
+                            st.pending_surrogate = None;
                             st.error_key = None;
                             if is_name {
                                 st.name_input.delete();
@@ -1108,6 +1293,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             if is_name {
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
+                                    st.pending_surrogate = None;
                                     st.focus = Some(FocusTarget::UrlInput);
                                     st.name_input.select_all = false;
                                     st.url_input.caret = st.url_input.char_len();
@@ -1123,20 +1309,21 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     return LRESULT(0);
                 }
 
-                let entries = menu::search_entries();
-                let count = entries.len();
                 let mut changed = false;
+                let mut save_failed = false;
                 let mut close_now = false;
                 let mut do_add = false;
                 let mut repaint = false;
                 STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    let count = st.entries.len();
                     match key {
                         VK_TAB => {
+                            st.pending_surrogate = None;
                             st.name_input.select_all = false;
                             st.url_input.select_all = false;
                             let mut order = vec![FocusTarget::SelectAll];
-                            if !menu::is_default_search_entries() {
+                            if !st.is_default {
                                 order.push(FocusTarget::ResetOrder);
                             }
                             if count > 0 {
@@ -1144,7 +1331,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             }
                             order.push(FocusTarget::NameInput);
                             order.push(FocusTarget::UrlInput);
-                            if menu::custom_search_count() < text::MAX_CUSTOM_SEARCHES {
+                            if st.custom_count < text::MAX_CUSTOM_SEARCHES {
                                 order.push(FocusTarget::AddCustom);
                             }
                             order.push(FocusTarget::Done);
@@ -1180,12 +1367,18 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 _ => st.last_row.min(count - 1),
                             };
                             if alt {
+                                let can_move =
+                                    (delta < 0 && row > 0) || (delta > 0 && row + 1 < count);
                                 if let Some(moved) = menu::move_search_entry(row, delta) {
+                                    st.refresh_entries();
                                     st.last_row = moved;
                                     st.focus = Some(FocusTarget::List(moved));
-                                    st.scroll = ensure_row_visible(st.scroll, moved, count);
+                                    st.scroll =
+                                        ensure_row_visible(st.scroll, moved, st.entries.len());
                                     changed = true;
                                     repaint = true;
+                                } else if can_move {
+                                    save_failed = true;
                                 }
                             } else {
                                 let next = row
@@ -1221,42 +1414,61 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         VK_DELETE => {
                             if let Some(FocusTarget::List(row)) = st.focus
-                                && entries.get(row).is_some_and(menu::SearchEntry::is_custom)
-                                && menu::remove_custom_search(row)
+                                && st
+                                    .entries
+                                    .get(row)
+                                    .is_some_and(menu::SearchEntry::is_custom)
                             {
-                                let new_count = menu::search_entries().len();
-                                st.scroll = st.scroll.clamp(0.0, max_scroll(new_count));
-                                if new_count > 0 {
-                                    let clamped = row.min(new_count - 1);
-                                    st.last_row = clamped;
-                                    st.focus = Some(FocusTarget::List(clamped));
+                                if menu::remove_custom_search(row) {
+                                    st.refresh_entries();
+                                    st.error_key = None;
+                                    let new_count = st.entries.len();
+                                    if new_count > 0 {
+                                        let clamped = row.min(new_count - 1);
+                                        st.last_row = clamped;
+                                        st.focus = Some(FocusTarget::List(clamped));
+                                    }
+                                    changed = true;
+                                    repaint = true;
+                                } else {
+                                    save_failed = true;
                                 }
-                                changed = true;
-                                repaint = true;
                             }
                         }
                         VK_SPACE | VK_RETURN => match st.focus {
                             Some(FocusTarget::SelectAll) => {
                                 if menu::toggle_all_searches() {
+                                    st.refresh_entries();
                                     changed = true;
                                     repaint = true;
+                                } else {
+                                    save_failed = true;
                                 }
                             }
                             Some(FocusTarget::ResetOrder) => {
-                                if !menu::is_default_search_entries()
-                                    && menu::reset_search_entries()
-                                {
-                                    changed = true;
-                                    repaint = true;
+                                if !st.is_default {
+                                    if menu::reset_search_entries() {
+                                        st.refresh_entries();
+                                        st.focus = Some(FocusTarget::SelectAll);
+                                        changed = true;
+                                        repaint = true;
+                                    } else {
+                                        save_failed = true;
+                                    }
                                 }
                             }
                             Some(FocusTarget::List(row)) if row < count => {
                                 if menu::toggle_search_entry(row) {
+                                    st.refresh_entries();
                                     changed = true;
                                     repaint = true;
+                                } else {
+                                    save_failed = true;
                                 }
                             }
-                            Some(FocusTarget::AddCustom) => {
+                            Some(FocusTarget::AddCustom)
+                                if st.custom_count < text::MAX_CUSTOM_SEARCHES =>
+                            {
                                 do_add = true;
                             }
                             Some(FocusTarget::Done) => {
@@ -1270,6 +1482,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         _ => {}
                     }
                 });
+                if save_failed {
+                    notify_save_failed_owner();
+                }
                 if do_add {
                     submit_custom_search(hwnd);
                     return LRESULT(0);
@@ -1287,54 +1502,23 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_DPICHANGED => {
-                let dpi = (wp.0 & 0xFFFF) as u32;
-                let suggested = *(lp.0 as *const RECT);
                 let style = WINDOW_STYLE(GetWindowLongW(hwnd, GWL_STYLE) as u32);
-                let mut chrome = RECT::default();
-                let _ =
-                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
-                let monitor = MonitorFromRect(&suggested, MONITOR_DEFAULTTONEAREST);
-                let mut mon_info = MONITORINFO {
-                    cbSize: size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let work = if GetMonitorInfoW(monitor, &mut mon_info).as_bool() {
-                    mon_info.rcWork
-                } else {
-                    suggested
-                };
-                let scale = compute_clamped_dialog_scale(
-                    (work.right - work.left, work.bottom - work.top),
-                    (
-                        (chrome.right - chrome.left).max(0),
-                        (chrome.bottom - chrome.top).max(0),
-                    ),
+                if let Some((_, scale)) = handle_dialog_dpi_changed(
+                    hwnd,
+                    wp,
+                    lp,
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     240,
-                    dpi,
-                );
-                STATE.with(|s| s.borrow_mut().scale = scale);
-                let mut frame = RECT {
-                    left: 0,
-                    top: 0,
-                    right: (LOGICAL_W as f32 * scale).round() as i32,
-                    bottom: (LOGICAL_H as f32 * scale).round() as i32,
-                };
-                let _ = AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi);
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    suggested.left,
-                    suggested.top,
-                    frame.right - frame.left,
-                    frame.bottom - frame.top,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                    style,
+                    WINDOW_EX_STYLE(0),
+                ) {
+                    STATE.with(|s| s.borrow_mut().scale = scale);
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
             WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -1360,16 +1544,22 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
 }
 
 struct DialogPainter {
+    factory: ID2D1Factory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke_round: ID2D1StrokeStyle,
+    write: IDWriteFactory,
     heading_fmt: IDWriteTextFormat,
     pill_fmt: IDWriteTextFormat,
     row_fmt: IDWriteTextFormat,
+    row_edit_fmt: IDWriteTextFormat,
     hint_fmt: IDWriteTextFormat,
     hint_end_fmt: IDWriteTextFormat,
     url_fmt: IDWriteTextFormat,
+    url_edit_fmt: IDWriteTextFormat,
     buffer: DibBuffer,
+    recreate_streak: u8,
+    wide_buf: Vec<u16>,
 }
 
 impl DialogPainter {
@@ -1385,7 +1575,8 @@ impl DialogPainter {
             let make = |size: f32,
                         weight: DWRITE_FONT_WEIGHT,
                         align: DWRITE_TEXT_ALIGNMENT,
-                        force_ltr: bool| {
+                        force_ltr: bool,
+                        ellipsis: bool| {
                 let fmt = write.CreateTextFormat(
                     w!("Segoe UI Variable"),
                     None,
@@ -1401,18 +1592,21 @@ impl DialogPainter {
                 if rtl && !force_ltr {
                     let _ = fmt.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
                 }
-                let ellipsis = write.CreateEllipsisTrimmingSign(&fmt)?;
-                fmt.SetTrimming(
-                    &DWRITE_TRIMMING {
-                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                        delimiter: 0,
-                        delimiterCount: 0,
-                    },
-                    &ellipsis,
-                )?;
+                if ellipsis {
+                    let sign = write.CreateEllipsisTrimmingSign(&fmt)?;
+                    fmt.SetTrimming(
+                        &DWRITE_TRIMMING {
+                            granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                            delimiter: 0,
+                            delimiterCount: 0,
+                        },
+                        &sign,
+                    )?;
+                }
                 Ok::<IDWriteTextFormat, windows::core::Error>(fmt)
             };
             Ok(Self {
+                factory,
                 target,
                 brush,
                 stroke_round,
@@ -1421,17 +1615,27 @@ impl DialogPainter {
                     DWRITE_FONT_WEIGHT_SEMI_BOLD,
                     DWRITE_TEXT_ALIGNMENT_LEADING,
                     false,
+                    true,
                 )?,
                 pill_fmt: make(
                     12.0,
                     DWRITE_FONT_WEIGHT_MEDIUM,
                     DWRITE_TEXT_ALIGNMENT_CENTER,
                     false,
+                    true,
                 )?,
                 row_fmt: make(
                     13.0,
                     DWRITE_FONT_WEIGHT_NORMAL,
                     DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
+                    true,
+                )?,
+                row_edit_fmt: make(
+                    13.0,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    false,
                     false,
                 )?,
                 hint_fmt: make(
@@ -1439,23 +1643,52 @@ impl DialogPainter {
                     DWRITE_FONT_WEIGHT_NORMAL,
                     DWRITE_TEXT_ALIGNMENT_LEADING,
                     false,
+                    true,
                 )?,
                 hint_end_fmt: make(
                     11.5,
                     DWRITE_FONT_WEIGHT_NORMAL,
                     DWRITE_TEXT_ALIGNMENT_TRAILING,
                     false,
+                    true,
                 )?,
                 url_fmt: make(
                     12.0,
                     DWRITE_FONT_WEIGHT_NORMAL,
                     DWRITE_TEXT_ALIGNMENT_LEADING,
                     true,
+                    true,
                 )?,
+                url_edit_fmt: make(
+                    12.0,
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    DWRITE_TEXT_ALIGNMENT_LEADING,
+                    true,
+                    false,
+                )?,
+                write,
                 buffer: DibBuffer::new()?,
+                recreate_streak: 0,
+                wide_buf: Vec::with_capacity(256),
             })
         }
     }
+
+    fn recreate_target(&mut self) -> Result<()> {
+        // SAFETY: Rebuilds only device-dependent DC render target & brush on the UI thread.
+        unsafe {
+            let (target, brush) = create_bgra_dc_target(&self.factory)?;
+            self.target = target;
+            self.brush = brush;
+            Ok(())
+        }
+    }
+}
+
+fn fill_wide<'a>(buf: &'a mut Vec<u16>, text: &str) -> &'a [u16] {
+    buf.clear();
+    buf.extend(text.encode_utf16());
+    buf
 }
 
 fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
@@ -1465,703 +1698,892 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
         return false;
     }
     let hc = high_contrast_enabled();
-    let entries = menu::search_entries();
+    let pal = DialogPalette::current(hc);
     let rtl = i18n::is_rtl();
-    let (scroll, hover, pressed, focus, name_val, name_sel, url_val, url_sel, error_key) = STATE
-        .with(|s| {
-            let st = s.borrow();
-            (
-                st.scroll.clamp(0.0, max_scroll(entries.len())),
-                st.hover,
-                st.pressed,
-                st.focus,
-                st.name_input.value.clone(),
-                st.name_input.select_all,
-                st.url_input.value.clone(),
-                st.url_input.select_all,
-                st.error_key,
-            )
-        });
-    let all_selected = menu::all_searches_enabled();
-    let is_default = menu::is_default_search_entries();
-    let enabled_count = entries.iter().filter(|e| e.enabled).count();
-    let custom_count = entries.iter().filter(|e| e.is_custom()).count();
-    let can_add = custom_count < text::MAX_CUSTOM_SEARCHES;
 
-    PAINTER.with(|cell| {
-        let mut slot = cell.borrow_mut();
-        if slot.is_none() {
-            *slot = DialogPainter::new().ok();
-        }
-        let Some(p) = slot.as_mut() else {
-            return false;
-        };
-        if !p.buffer.ensure_at_least(width, height) {
-            return false;
-        }
-        // SAFETY: All Direct2D calls operate on our live DC render target bound to our DIB section.
-        unsafe {
-            let local = RECT {
-                left: 0,
-                top: 0,
-                right: width,
-                bottom: height,
+    STATE.with(|s| {
+        let st = s.borrow();
+        let scroll = st.scroll.clamp(0.0, max_scroll(st.entries.len()));
+        let hover = st.hover;
+        let pressed = st.pressed;
+        let focus = st.focus;
+        let dragging = st.dragging;
+        let all_selected = st.all_selected;
+        let is_default = st.is_default;
+        let enabled_count = st.enabled_count;
+        let custom_count = st.custom_count;
+        let can_add = custom_count < text::MAX_CUSTOM_SEARCHES;
+
+        PAINTER.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            if slot.is_none() {
+                *slot = DialogPainter::new().ok();
+            }
+            let Some(p) = slot.as_mut() else {
+                return false;
             };
-            if p.target.BindDC(p.buffer.dc(), &local).is_err() {
+            if !p.buffer.ensure_at_least(width, height) {
                 return false;
             }
-            let bg = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0)
-            } else {
-                rgba(0, 0, 0, 1.0)
-            };
-            let card = if hc { bg } else { rgba(11, 11, 15, 1.0) };
-            let input_bg = if hc { bg } else { rgba(18, 18, 24, 1.0) };
-            let card_border = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0)
-            } else {
-                rgba(36, 36, 44, 1.0)
-            };
-            let ink = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0)
-            } else {
-                rgba(244, 244, 246, 1.0)
-            };
-            let muted = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_GRAYTEXT)), 1.0)
-            } else {
-                rgba(154, 154, 166, 1.0)
-            };
-            let error_ink = if hc { ink } else { rgba(255, 128, 128, 1.0) };
-            let accent = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHT)), 1.0)
-            } else {
-                colorref_to_d2d(menu::effective_accent_colorref(), 1.0)
-            };
-            let accent_text = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT)), 1.0)
-            } else {
-                colorref_to_d2d(menu::effective_accent_text_colorref(), 1.0)
-            };
-            let focus_ring = if hc {
-                accent
-            } else {
-                let (r, g, b) = menu::effective_amoled_accent_rgb();
-                rgba(r, g, b, 0.92)
-            };
-            let row_hover_bg = if hc { accent } else { rgba(24, 24, 30, 1.0) };
-            let pill_bg = if hc { bg } else { rgba(20, 20, 26, 1.0) };
-            let pill_hover = if hc { accent } else { rgba(32, 32, 42, 1.0) };
-            let pill_press = if hc { accent } else { rgba(42, 42, 54, 1.0) };
-
-            p.target.BeginDraw();
-            p.target.SetTransform(&Matrix3x2 {
-                M11: scale,
-                M12: 0.0,
-                M21: 0.0,
-                M22: scale,
-                M31: 0.0,
-                M32: 0.0,
-            });
-            p.target.Clear(Some(&bg));
-
-            // Header
-            p.brush.SetColor(&ink);
-            let title_w = menu::wide(&i18n::t("search-picker-heading"));
-            p.target.DrawText(
-                &title_w[..title_w.len() - 1],
-                &p.heading_fmt,
-                &heading_rect(rtl),
-                &p.brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
-
-            let draw_pill = |r: D2D_RECT_F,
-                             label: &str,
-                             hit_id: Hit,
-                             enabled: bool,
-                             primary: bool,
-                             focused: bool| {
-                let is_hover = enabled && hover == Some(hit_id);
-                let is_press = enabled && pressed == Some(hit_id);
-                let fill = if !enabled {
-                    rgba(14, 14, 18, 1.0)
-                } else if primary {
-                    if is_press {
-                        rgba(
-                            (accent.r * 215.0) as u8,
-                            (accent.g * 215.0) as u8,
-                            (accent.b * 215.0) as u8,
-                            1.0,
-                        )
-                    } else if is_hover {
-                        rgba(
-                            (accent.r * 235.0) as u8,
-                            (accent.g * 235.0) as u8,
-                            (accent.b * 235.0) as u8,
-                            1.0,
-                        )
-                    } else {
-                        accent
-                    }
-                } else if is_press {
-                    pill_press
-                } else if is_hover {
-                    pill_hover
-                } else {
-                    pill_bg
+            // SAFETY: All Direct2D calls operate on our live DC render target bound to our DIB section.
+            unsafe {
+                let local = RECT {
+                    left: 0,
+                    top: 0,
+                    right: width,
+                    bottom: height,
                 };
-                let rr = D2D1_ROUNDED_RECT {
-                    rect: r,
-                    radiusX: 7.0,
-                    radiusY: 7.0,
-                };
-                p.brush.SetColor(&fill);
-                p.target.FillRoundedRectangle(&rr, &p.brush);
-                p.brush.SetColor(&if focused {
-                    focus_ring
-                } else if primary && enabled {
-                    accent
-                } else if is_hover {
-                    rgba(72, 72, 86, 1.0)
+                if p.target.BindDC(p.buffer.dc(), &local).is_err() {
+                    return false;
+                }
+                let focus_ring = if hc {
+                    pal.accent
                 } else {
-                    card_border
-                });
+                    let (r, g, b) = menu::effective_amoled_accent_rgb();
+                    rgba(r, g, b, 0.92)
+                };
+
+                p.target.BeginDraw();
                 p.target
-                    .DrawRoundedRectangle(&rr, &p.brush, if focused { 1.6 } else { 1.0 }, None);
-                p.brush.SetColor(&if !enabled {
-                    rgba(82, 82, 92, 1.0)
-                } else if primary || (hc && is_hover) {
-                    accent_text
-                } else {
-                    ink
+                    .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+                p.target.SetTransform(&Matrix3x2 {
+                    M11: scale,
+                    M12: 0.0,
+                    M21: 0.0,
+                    M22: scale,
+                    M31: 0.0,
+                    M32: 0.0,
                 });
-                let lw = menu::wide(label);
-                p.target.DrawText(
-                    &lw[..lw.len() - 1],
-                    &p.pill_fmt,
-                    &r,
-                    &p.brush,
-                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                    DWRITE_MEASURING_MODE_NATURAL,
-                );
-            };
+                p.target.Clear(Some(&pal.bg));
 
-            let sel_label = i18n::t(if all_selected {
-                "picker-deselect-all"
-            } else {
-                "picker-select-all"
-            });
-            draw_pill(
-                select_all_rect(rtl),
-                &sel_label,
-                Hit::SelectAll,
-                true,
-                false,
-                focus == Some(FocusTarget::SelectAll),
-            );
-            draw_pill(
-                reset_order_rect(rtl),
-                &i18n::t("picker-reset-order"),
-                Hit::ResetOrder,
-                !is_default,
-                false,
-                focus == Some(FocusTarget::ResetOrder),
-            );
-
-            // Engine list card
-            let list_rr = D2D1_ROUNDED_RECT {
-                rect: rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM),
-                radiusX: 10.0,
-                radiusY: 10.0,
-            };
-            p.brush.SetColor(&card);
-            p.target.FillRoundedRectangle(&list_rr, &p.brush);
-            p.brush.SetColor(&card_border);
-            p.target.DrawRoundedRectangle(&list_rr, &p.brush, 1.0, None);
-
-            p.target.PushAxisAlignedClip(
-                &rect(
-                    LIST_LEFT + 1.0,
-                    LIST_TOP + 1.0,
-                    LIST_RIGHT - 1.0,
-                    LIST_BOTTOM - 1.0,
-                ),
-                D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-            );
-            let total_rows = entries.len();
-            for (pos, entry) in entries.iter().enumerate() {
-                let geom = row_rects(pos, scroll, entry.is_custom(), rtl);
-                if geom.row.bottom < LIST_TOP || geom.row.top > LIST_BOTTOM {
-                    continue;
-                }
-                let row_hovered = matches!(
-                    hover,
-                    Some(Hit::RowToggle(i) | Hit::RowUp(i) | Hit::RowDown(i) | Hit::RowDelete(i))
-                        if i == pos
-                );
-                let row_focused = focus == Some(FocusTarget::List(pos));
-                if row_hovered {
-                    p.brush.SetColor(&row_hover_bg);
-                    p.target.FillRoundedRectangle(
-                        &D2D1_ROUNDED_RECT {
-                            rect: geom.row,
-                            radiusX: 7.0,
-                            radiusY: 7.0,
-                        },
+                // Header
+                p.brush.SetColor(&pal.text);
+                i18n::with_wide("search-picker-heading", |title_w| {
+                    p.target.DrawText(
+                        title_w,
+                        &p.heading_fmt,
+                        &heading_rect(rtl),
                         &p.brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
                     );
-                }
-                if row_focused {
-                    p.brush.SetColor(&focus_ring);
+                });
+
+                let draw_pill_key = |p: &mut DialogPainter,
+                                     r: D2D_RECT_F,
+                                     key: &str,
+                                     hit_id: Hit,
+                                     enabled: bool,
+                                     primary: bool,
+                                     focused: bool| {
+                    let is_hover = enabled && hover == Some(hit_id);
+                    let is_press = enabled && pressed == Some(hit_id) && is_hover;
+                    let fill = if !enabled {
+                        pal.ctrl_disabled
+                    } else if primary {
+                        if hc {
+                            pal.accent
+                        } else if is_press {
+                            rgba(
+                                (pal.accent.r * 215.0) as u8,
+                                (pal.accent.g * 215.0) as u8,
+                                (pal.accent.b * 215.0) as u8,
+                                1.0,
+                            )
+                        } else if is_hover {
+                            rgba(
+                                (pal.accent.r * 235.0) as u8,
+                                (pal.accent.g * 235.0) as u8,
+                                (pal.accent.b * 235.0) as u8,
+                                1.0,
+                            )
+                        } else {
+                            pal.accent
+                        }
+                    } else if is_press {
+                        pal.ctrl_pressed
+                    } else if is_hover {
+                        pal.ctrl_hover
+                    } else {
+                        pal.ctrl_bg
+                    };
+                    let rr = D2D1_ROUNDED_RECT {
+                        rect: r,
+                        radiusX: 7.0,
+                        radiusY: 7.0,
+                    };
+                    p.brush.SetColor(&fill);
+                    p.target.FillRoundedRectangle(&rr, &p.brush);
+                    let on_hl = primary || is_hover || is_press;
+                    p.brush.SetColor(&if focused {
+                        if hc && on_hl { pal.text } else { focus_ring }
+                    } else if !enabled {
+                        pal.border_muted
+                    } else if primary {
+                        if hc { pal.text } else { pal.accent }
+                    } else if is_hover {
+                        if hc { pal.text } else { rgba(72, 72, 86, 1.0) }
+                    } else {
+                        pal.card_border
+                    });
                     p.target.DrawRoundedRectangle(
-                        &D2D1_ROUNDED_RECT {
-                            rect: rect(
-                                geom.row.left + 0.8,
-                                geom.row.top + 0.8,
-                                geom.row.right - 0.8,
-                                geom.row.bottom - 0.8,
-                            ),
-                            radiusX: 7.0,
-                            radiusY: 7.0,
-                        },
+                        &rr,
                         &p.brush,
-                        1.5,
+                        if focused { 1.6 } else { 1.0 },
                         None,
                     );
-                }
-                let cb_size = 16.0;
-                let cb_top = geom.row.top + (ROW_H - cb_size) * 0.5;
-                let cb_left = if rtl {
-                    geom.row.right - 10.0 - cb_size
-                } else {
-                    geom.row.left + 10.0
-                };
-                let cb_rr = D2D1_ROUNDED_RECT {
-                    rect: rect(cb_left, cb_top, cb_left + cb_size, cb_top + cb_size),
-                    radiusX: 4.0,
-                    radiusY: 4.0,
-                };
-                if entry.enabled {
-                    p.brush.SetColor(&accent);
-                    p.target.FillRoundedRectangle(&cb_rr, &p.brush);
-                    p.brush.SetColor(&accent_text);
-                    p.target.DrawLine(
-                        Vector2 {
-                            X: cb_left + 3.5,
-                            Y: cb_top + 8.3,
-                        },
-                        Vector2 {
-                            X: cb_left + 6.8,
-                            Y: cb_top + 11.6,
-                        },
-                        &p.brush,
-                        1.8,
-                        Some(&p.stroke_round),
-                    );
-                    p.target.DrawLine(
-                        Vector2 {
-                            X: cb_left + 6.8,
-                            Y: cb_top + 11.6,
-                        },
-                        Vector2 {
-                            X: cb_left + 12.6,
-                            Y: cb_top + 4.8,
-                        },
-                        &p.brush,
-                        1.8,
-                        Some(&p.stroke_round),
-                    );
-                } else {
-                    p.brush.SetColor(&rgba(16, 16, 22, 1.0));
-                    p.target.FillRoundedRectangle(&cb_rr, &p.brush);
-                    p.brush.SetColor(&if row_hovered {
-                        rgba(116, 116, 130, 1.0)
-                    } else {
-                        rgba(64, 64, 76, 1.0)
-                    });
-                    p.target.DrawRoundedRectangle(&cb_rr, &p.brush, 1.1, None);
-                }
-
-                // Engine label (with domain suffix for custom entries)
-                let controls_edge = geom.delete.unwrap_or(geom.up);
-                let (lbl_left, lbl_right) = if rtl {
-                    (controls_edge.right + 8.0, cb_left - 10.0)
-                } else {
-                    (cb_left + cb_size + 10.0, controls_edge.left - 8.0)
-                };
-                let display = match &entry.kind {
-                    menu::SearchKind::Builtin(b) => b.label().to_owned(),
-                    menu::SearchKind::Custom { name, template } => {
-                        let host = domain_hint(template);
-                        if host.is_empty() {
-                            name.clone()
-                        } else {
-                            format!("{name} · {host}")
-                        }
-                    }
-                };
-                p.brush.SetColor(&if hc && row_hovered {
-                    accent_text
-                } else if entry.enabled {
-                    ink
-                } else {
-                    muted
-                });
-                let lbl_w = menu::wide(&display);
-                p.target.DrawText(
-                    &lbl_w[..lbl_w.len() - 1],
-                    &p.row_fmt,
-                    &rect(lbl_left, geom.row.top, lbl_right, geom.row.bottom),
-                    &p.brush,
-                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                    DWRITE_MEASURING_MODE_NATURAL,
-                );
-
-                // Optional Delete button for custom engines
-                if let Some(del_rc) = geom.delete {
-                    let del_hover = hover == Some(Hit::RowDelete(pos));
-                    let del_press = pressed == Some(Hit::RowDelete(pos));
-                    if del_hover || del_press {
-                        p.brush.SetColor(&if del_press {
-                            rgba(120, 32, 36, 1.0)
-                        } else {
-                            rgba(88, 26, 30, 1.0)
-                        });
-                        p.target.FillRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: del_rc,
-                                radiusX: 5.0,
-                                radiusY: 5.0,
-                            },
-                            &p.brush,
-                        );
-                    }
-                    p.brush.SetColor(&if del_hover {
-                        rgba(255, 165, 165, 1.0)
-                    } else {
-                        muted
-                    });
-                    let cx = (del_rc.left + del_rc.right) * 0.5;
-                    let cy = (del_rc.top + del_rc.bottom) * 0.5;
-                    p.target.DrawLine(
-                        Vector2 {
-                            X: cx - 3.6,
-                            Y: cy - 3.6,
-                        },
-                        Vector2 {
-                            X: cx + 3.6,
-                            Y: cy + 3.6,
-                        },
-                        &p.brush,
-                        1.45,
-                        Some(&p.stroke_round),
-                    );
-                    p.target.DrawLine(
-                        Vector2 {
-                            X: cx + 3.6,
-                            Y: cy - 3.6,
-                        },
-                        Vector2 {
-                            X: cx - 3.6,
-                            Y: cy + 3.6,
-                        },
-                        &p.brush,
-                        1.45,
-                        Some(&p.stroke_round),
-                    );
-                }
-
-                // Reorder up / down chevrons
-                for (btn_rect, is_up, enabled, hit_id) in [
-                    (geom.up, true, pos > 0, Hit::RowUp(pos)),
-                    (geom.down, false, pos + 1 < total_rows, Hit::RowDown(pos)),
-                ] {
-                    let is_h = enabled && hover == Some(hit_id);
-                    let is_p = enabled && pressed == Some(hit_id);
-                    if is_h || is_p {
-                        p.brush
-                            .SetColor(&if is_p { pill_press } else { pill_hover });
-                        p.target.FillRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: btn_rect,
-                                radiusX: 5.0,
-                                radiusY: 5.0,
-                            },
-                            &p.brush,
-                        );
+                    if hc && focused && on_hl {
+                        let inner = D2D1_ROUNDED_RECT {
+                            rect: rect(r.left + 2.0, r.top + 2.0, r.right - 2.0, r.bottom - 2.0),
+                            radiusX: 5.0,
+                            radiusY: 5.0,
+                        };
+                        p.brush.SetColor(&pal.accent_text);
+                        p.target.DrawRoundedRectangle(&inner, &p.brush, 1.3, None);
                     }
                     p.brush.SetColor(&if !enabled {
-                        rgba(56, 56, 66, 1.0)
-                    } else if is_h {
-                        if hc { accent_text } else { ink }
+                        pal.disabled
+                    } else if primary || (hc && (is_hover || is_press)) {
+                        pal.accent_text
                     } else {
-                        muted
+                        pal.btn_text
                     });
-                    let cx = (btn_rect.left + btn_rect.right) * 0.5;
-                    let cy = (btn_rect.top + btn_rect.bottom) * 0.5;
-                    let dy = if is_up { -2.2 } else { 2.2 };
-                    p.target.DrawLine(
-                        Vector2 {
-                            X: cx - 4.0,
-                            Y: cy - dy,
-                        },
-                        Vector2 { X: cx, Y: cy + dy },
-                        &p.brush,
-                        1.5,
-                        Some(&p.stroke_round),
-                    );
-                    p.target.DrawLine(
-                        Vector2 { X: cx, Y: cy + dy },
-                        Vector2 {
-                            X: cx + 4.0,
-                            Y: cy - dy,
-                        },
-                        &p.brush,
-                        1.5,
-                        Some(&p.stroke_round),
-                    );
-                }
-            }
-            p.target.PopAxisAlignedClip();
-
-            // Minimal Direct2D scrollbar
-            if max_scroll(total_rows) > 0.0 {
-                let (_, _, thumb_top, thumb_h) = thumb_metrics(scroll, total_rows);
-                let sb_x = if rtl {
-                    LIST_LEFT + 6.0
-                } else {
-                    LIST_RIGHT - 9.0
+                    i18n::with_wide(key, |lw| {
+                        p.target.DrawText(
+                            lw,
+                            &p.pill_fmt,
+                            &r,
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
                 };
-                let thumb_active = hover == Some(Hit::Thumb) || STATE.with(|s| s.borrow().dragging);
-                p.brush.SetColor(&if hc {
-                    ink
-                } else if thumb_active {
-                    rgba(148, 152, 166, 0.92)
-                } else {
-                    rgba(90, 92, 106, 0.65)
-                });
-                p.target.FillRoundedRectangle(
-                    &D2D1_ROUNDED_RECT {
-                        rect: rect(sb_x, thumb_top, sb_x + 3.5, thumb_top + thumb_h),
-                        radiusX: 1.75,
-                        radiusY: 1.75,
+
+                draw_pill_key(
+                    p,
+                    select_all_rect(rtl),
+                    if all_selected {
+                        "picker-deselect-all"
+                    } else {
+                        "picker-select-all"
                     },
-                    &p.brush,
+                    Hit::SelectAll,
+                    true,
+                    false,
+                    focus == Some(FocusTarget::SelectAll),
                 );
-            }
+                draw_pill_key(
+                    p,
+                    reset_order_rect(rtl),
+                    "picker-reset-order",
+                    Hit::ResetOrder,
+                    !is_default,
+                    false,
+                    focus == Some(FocusTarget::ResetOrder),
+                );
 
-            // Custom search engine card
-            let custom_rr = D2D1_ROUNDED_RECT {
-                rect: rect(LIST_LEFT, CUSTOM_TOP, LIST_RIGHT, CUSTOM_BOTTOM),
-                radiusX: 10.0,
-                radiusY: 10.0,
-            };
-            p.brush.SetColor(&card);
-            p.target.FillRoundedRectangle(&custom_rr, &p.brush);
-            p.brush.SetColor(&card_border);
-            p.target
-                .DrawRoundedRectangle(&custom_rr, &p.brush, 1.0, None);
-
-            p.brush.SetColor(&ink);
-            let ch_w = menu::wide(&i18n::t("search-picker-custom-heading"));
-            p.target.DrawText(
-                &ch_w[..ch_w.len() - 1],
-                &p.row_fmt,
-                &custom_heading_rect(rtl),
-                &p.brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
-            p.brush.SetColor(&muted);
-            let cnt_w = menu::wide(&format!(
-                "\u{200E}{custom_count} / {}\u{200E}",
-                text::MAX_CUSTOM_SEARCHES
-            ));
-            p.target.DrawText(
-                &cnt_w[..cnt_w.len() - 1],
-                &p.hint_end_fmt,
-                &custom_count_rect(rtl),
-                &p.brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
-
-            // Helper to render sleek AMOLED Direct2D text input boxes
-            let draw_input = |r: D2D_RECT_F,
-                              val: &str,
-                              placeholder: &str,
-                              focused: bool,
-                              selected_all: bool,
-                              hovered: bool,
-                              fmt: &IDWriteTextFormat| {
-                let rr = D2D1_ROUNDED_RECT {
-                    rect: r,
-                    radiusX: 6.0,
-                    radiusY: 6.0,
+                // Engine list card
+                let list_rr = D2D1_ROUNDED_RECT {
+                    rect: rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM),
+                    radiusX: 10.0,
+                    radiusY: 10.0,
                 };
-                p.brush.SetColor(&input_bg);
-                p.target.FillRoundedRectangle(&rr, &p.brush);
-                if selected_all && !val.is_empty() {
-                    p.brush.SetColor(&rgba(
-                        (accent.r * 255.0) as u8,
-                        (accent.g * 255.0) as u8,
-                        (accent.b * 255.0) as u8,
-                        0.28,
-                    ));
+                p.brush.SetColor(&pal.card_bg);
+                p.target.FillRoundedRectangle(&list_rr, &p.brush);
+                p.brush.SetColor(&pal.card_border);
+                p.target.DrawRoundedRectangle(&list_rr, &p.brush, 1.0, None);
+
+                p.target.PushAxisAlignedClip(
+                    &rect(
+                        LIST_LEFT + 1.0,
+                        LIST_TOP + 1.0,
+                        LIST_RIGHT - 1.0,
+                        LIST_BOTTOM - 1.0,
+                    ),
+                    D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+                );
+                let total_rows = st.entries.len();
+                for (pos, entry) in st.entries.iter().enumerate() {
+                    let geom = row_rects(pos, scroll, entry.is_custom(), rtl);
+                    if geom.row.bottom < LIST_TOP || geom.row.top > LIST_BOTTOM {
+                        continue;
+                    }
+                    let row_hovered = matches!(
+                        hover,
+                        Some(
+                            Hit::RowToggle(i)
+                                | Hit::RowUp(i)
+                                | Hit::RowDown(i)
+                                | Hit::RowDelete(i)
+                        ) if i == pos
+                    );
+                    let row_focused = focus == Some(FocusTarget::List(pos));
+                    if row_hovered {
+                        p.brush.SetColor(&pal.row_hover);
+                        p.target.FillRoundedRectangle(
+                            &D2D1_ROUNDED_RECT {
+                                rect: geom.row,
+                                radiusX: 7.0,
+                                radiusY: 7.0,
+                            },
+                            &p.brush,
+                        );
+                    }
+                    if row_focused {
+                        p.brush.SetColor(&if hc && row_hovered {
+                            pal.accent_text
+                        } else {
+                            focus_ring
+                        });
+                        p.target.DrawRoundedRectangle(
+                            &D2D1_ROUNDED_RECT {
+                                rect: rect(
+                                    geom.row.left + 0.8,
+                                    geom.row.top + 0.8,
+                                    geom.row.right - 0.8,
+                                    geom.row.bottom - 0.8,
+                                ),
+                                radiusX: 7.0,
+                                radiusY: 7.0,
+                            },
+                            &p.brush,
+                            1.5,
+                            None,
+                        );
+                    }
+                    let cb_size = 16.0;
+                    let cb_top = geom.row.top + (ROW_H - cb_size) * 0.5;
+                    let cb_left = if rtl {
+                        geom.row.right - 10.0 - cb_size
+                    } else {
+                        geom.row.left + 10.0
+                    };
+                    let cb_rr = D2D1_ROUNDED_RECT {
+                        rect: rect(cb_left, cb_top, cb_left + cb_size, cb_top + cb_size),
+                        radiusX: 4.0,
+                        radiusY: 4.0,
+                    };
+                    if entry.enabled {
+                        let cb_fill = if hc && row_hovered {
+                            pal.accent_text
+                        } else {
+                            pal.accent
+                        };
+                        let cb_mark = if hc && row_hovered {
+                            pal.accent
+                        } else {
+                            pal.accent_text
+                        };
+                        p.brush.SetColor(&cb_fill);
+                        p.target.FillRoundedRectangle(&cb_rr, &p.brush);
+                        if hc {
+                            p.brush.SetColor(&if row_hovered {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            });
+                            p.target.DrawRoundedRectangle(&cb_rr, &p.brush, 1.0, None);
+                        }
+                        p.brush.SetColor(&cb_mark);
+                        p.target.DrawLine(
+                            Vector2 {
+                                X: cb_left + 3.5,
+                                Y: cb_top + 8.3,
+                            },
+                            Vector2 {
+                                X: cb_left + 6.8,
+                                Y: cb_top + 11.6,
+                            },
+                            &p.brush,
+                            1.8,
+                            Some(&p.stroke_round),
+                        );
+                        p.target.DrawLine(
+                            Vector2 {
+                                X: cb_left + 6.8,
+                                Y: cb_top + 11.6,
+                            },
+                            Vector2 {
+                                X: cb_left + 12.6,
+                                Y: cb_top + 4.8,
+                            },
+                            &p.brush,
+                            1.8,
+                            Some(&p.stroke_round),
+                        );
+                    } else {
+                        p.brush
+                            .SetColor(&if hc { pal.bg } else { rgba(16, 16, 22, 1.0) });
+                        p.target.FillRoundedRectangle(&cb_rr, &p.brush);
+                        p.brush.SetColor(&if hc {
+                            if row_hovered {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            }
+                        } else if row_hovered {
+                            rgba(116, 116, 130, 1.0)
+                        } else {
+                            rgba(64, 64, 76, 1.0)
+                        });
+                        p.target.DrawRoundedRectangle(&cb_rr, &p.brush, 1.1, None);
+                    }
+
+                    // Engine label (with domain suffix for custom entries)
+                    let controls_edge = geom.delete.unwrap_or(geom.up);
+                    let (lbl_left, lbl_right) = if rtl {
+                        (controls_edge.right + 8.0, cb_left - 10.0)
+                    } else {
+                        (cb_left + cb_size + 10.0, controls_edge.left - 8.0)
+                    };
+                    p.brush.SetColor(&if hc && row_hovered {
+                        pal.accent_text
+                    } else if entry.enabled || hc {
+                        pal.text
+                    } else {
+                        pal.muted
+                    });
+                    p.wide_buf.clear();
+                    match &entry.kind {
+                        menu::SearchKind::Builtin(b) => {
+                            p.wide_buf.extend(b.label().encode_utf16());
+                        }
+                        menu::SearchKind::Custom { name, template } => {
+                            let host = domain_hint(template);
+                            p.wide_buf.extend(name.encode_utf16());
+                            if !host.is_empty() {
+                                p.wide_buf.extend(" · ".encode_utf16());
+                                p.wide_buf.extend(host.encode_utf16());
+                            }
+                        }
+                    }
+                    p.target.DrawText(
+                        &p.wide_buf,
+                        &p.row_fmt,
+                        &rect(lbl_left, geom.row.top, lbl_right, geom.row.bottom),
+                        &p.brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
+                    );
+
+                    // Optional Delete button for custom engines
+                    if let Some(del_rc) = geom.delete {
+                        let del_hover = hover == Some(Hit::RowDelete(pos));
+                        let del_press = pressed == Some(Hit::RowDelete(pos)) && del_hover;
+                        if del_hover || del_press {
+                            p.brush.SetColor(&if hc {
+                                pal.bg
+                            } else if del_press {
+                                rgba(120, 32, 36, 1.0)
+                            } else {
+                                rgba(88, 26, 30, 1.0)
+                            });
+                            p.target.FillRoundedRectangle(
+                                &D2D1_ROUNDED_RECT {
+                                    rect: del_rc,
+                                    radiusX: 5.0,
+                                    radiusY: 5.0,
+                                },
+                                &p.brush,
+                            );
+                            if hc {
+                                p.brush.SetColor(&pal.text);
+                                p.target.DrawRoundedRectangle(
+                                    &D2D1_ROUNDED_RECT {
+                                        rect: del_rc,
+                                        radiusX: 5.0,
+                                        radiusY: 5.0,
+                                    },
+                                    &p.brush,
+                                    1.0,
+                                    None,
+                                );
+                            }
+                        }
+                        p.brush.SetColor(&if hc {
+                            if del_hover {
+                                pal.text
+                            } else if row_hovered {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            }
+                        } else if del_hover {
+                            rgba(255, 165, 165, 1.0)
+                        } else {
+                            pal.muted
+                        });
+                        let cx = (del_rc.left + del_rc.right) * 0.5;
+                        let cy = (del_rc.top + del_rc.bottom) * 0.5;
+                        p.target.DrawLine(
+                            Vector2 {
+                                X: cx - 3.6,
+                                Y: cy - 3.6,
+                            },
+                            Vector2 {
+                                X: cx + 3.6,
+                                Y: cy + 3.6,
+                            },
+                            &p.brush,
+                            1.45,
+                            Some(&p.stroke_round),
+                        );
+                        p.target.DrawLine(
+                            Vector2 {
+                                X: cx + 3.6,
+                                Y: cy - 3.6,
+                            },
+                            Vector2 {
+                                X: cx - 3.6,
+                                Y: cy + 3.6,
+                            },
+                            &p.brush,
+                            1.45,
+                            Some(&p.stroke_round),
+                        );
+                    }
+
+                    // Reorder up / down chevrons
+                    for (btn_rect, is_up, enabled, hit_id) in [
+                        (geom.up, true, pos > 0, Hit::RowUp(pos)),
+                        (geom.down, false, pos + 1 < total_rows, Hit::RowDown(pos)),
+                    ] {
+                        let is_h = enabled && hover == Some(hit_id);
+                        let is_p = enabled && pressed == Some(hit_id) && is_h;
+                        if is_h || is_p {
+                            p.brush.SetColor(&if hc {
+                                pal.bg
+                            } else if is_p {
+                                pal.ctrl_pressed
+                            } else {
+                                pal.ctrl_hover
+                            });
+                            p.target.FillRoundedRectangle(
+                                &D2D1_ROUNDED_RECT {
+                                    rect: btn_rect,
+                                    radiusX: 5.0,
+                                    radiusY: 5.0,
+                                },
+                                &p.brush,
+                            );
+                            if hc {
+                                p.brush.SetColor(&pal.text);
+                                p.target.DrawRoundedRectangle(
+                                    &D2D1_ROUNDED_RECT {
+                                        rect: btn_rect,
+                                        radiusX: 5.0,
+                                        radiusY: 5.0,
+                                    },
+                                    &p.brush,
+                                    1.0,
+                                    None,
+                                );
+                            }
+                        }
+                        p.brush.SetColor(&if !enabled {
+                            if hc && row_hovered {
+                                pal.accent_text
+                            } else if hc {
+                                pal.disabled
+                            } else {
+                                rgba(56, 56, 66, 1.0)
+                            }
+                        } else if hc {
+                            if is_h {
+                                pal.text
+                            } else if row_hovered {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            }
+                        } else if is_h {
+                            pal.text
+                        } else {
+                            pal.muted
+                        });
+                        let cx = (btn_rect.left + btn_rect.right) * 0.5;
+                        let cy = (btn_rect.top + btn_rect.bottom) * 0.5;
+                        let dy = if is_up { -2.2 } else { 2.2 };
+                        p.target.DrawLine(
+                            Vector2 {
+                                X: cx - 4.0,
+                                Y: cy - dy,
+                            },
+                            Vector2 { X: cx, Y: cy + dy },
+                            &p.brush,
+                            1.5,
+                            Some(&p.stroke_round),
+                        );
+                        p.target.DrawLine(
+                            Vector2 { X: cx, Y: cy + dy },
+                            Vector2 {
+                                X: cx + 4.0,
+                                Y: cy - dy,
+                            },
+                            &p.brush,
+                            1.5,
+                            Some(&p.stroke_round),
+                        );
+                    }
+                }
+                p.target.PopAxisAlignedClip();
+
+                // Minimal Direct2D scrollbar
+                if max_scroll(total_rows) > 0.0 {
+                    let (_, _, thumb_top, thumb_h) = thumb_metrics(scroll, total_rows);
+                    let sb_x = if rtl {
+                        LIST_LEFT + 6.0
+                    } else {
+                        LIST_RIGHT - 9.0
+                    };
+                    let thumb_active = hover == Some(Hit::Thumb) || dragging;
+                    p.brush.SetColor(&if thumb_active {
+                        pal.scroll_thumb_hover
+                    } else {
+                        pal.scroll_thumb
+                    });
                     p.target.FillRoundedRectangle(
                         &D2D1_ROUNDED_RECT {
-                            rect: rect(r.left + 4.0, r.top + 4.0, r.right - 4.0, r.bottom - 4.0),
-                            radiusX: 4.0,
-                            radiusY: 4.0,
+                            rect: rect(sb_x, thumb_top, sb_x + 3.5, thumb_top + thumb_h),
+                            radiusX: 1.75,
+                            radiusY: 1.75,
                         },
                         &p.brush,
                     );
                 }
-                p.brush.SetColor(&if focused {
-                    focus_ring
-                } else if hovered {
-                    rgba(72, 72, 86, 1.0)
-                } else {
-                    card_border
-                });
+
+                // Custom search engine card
+                let custom_rr = D2D1_ROUNDED_RECT {
+                    rect: rect(LIST_LEFT, CUSTOM_TOP, LIST_RIGHT, CUSTOM_BOTTOM),
+                    radiusX: 10.0,
+                    radiusY: 10.0,
+                };
+                p.brush.SetColor(&pal.card_bg);
+                p.target.FillRoundedRectangle(&custom_rr, &p.brush);
+                p.brush.SetColor(&pal.card_border);
                 p.target
-                    .DrawRoundedRectangle(&rr, &p.brush, if focused { 1.5 } else { 1.0 }, None);
+                    .DrawRoundedRectangle(&custom_rr, &p.brush, 1.0, None);
 
-                let text_rc = rect(r.left + 8.0, r.top, r.right - 8.0, r.bottom);
-                if val.is_empty() {
-                    p.brush.SetColor(&muted);
-                    let ph_w = menu::wide(placeholder);
+                p.brush.SetColor(&pal.text);
+                i18n::with_wide("search-picker-custom-heading", |ch_w| {
                     p.target.DrawText(
-                        &ph_w[..ph_w.len() - 1],
-                        fmt,
-                        &text_rc,
+                        ch_w,
+                        &p.row_fmt,
+                        &custom_heading_rect(rtl),
+                        &p.brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
+                    );
+                });
+                p.brush.SetColor(&pal.muted);
+                let cnt_text = format!(
+                    "\u{200E}{custom_count} / {}\u{200E}",
+                    text::MAX_CUSTOM_SEARCHES
+                );
+                let cnt_w = fill_wide(&mut p.wide_buf, &cnt_text);
+                p.target.DrawText(
+                    cnt_w,
+                    &p.hint_end_fmt,
+                    &custom_count_rect(rtl),
+                    &p.brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                    DWRITE_MEASURING_MODE_NATURAL,
+                );
+
+                // DirectWrite-measured text inputs with proportional caret & horizontal scrolling
+                let draw_input = |p: &mut DialogPainter,
+                                  r: D2D_RECT_F,
+                                  input: &TextInput,
+                                  placeholder: &str,
+                                  focused: bool,
+                                  hovered: bool,
+                                  is_url: bool| {
+                    let rr = D2D1_ROUNDED_RECT {
+                        rect: r,
+                        radiusX: 6.0,
+                        radiusY: 6.0,
+                    };
+                    let input_bg = if hc { pal.bg } else { rgba(18, 18, 24, 1.0) };
+                    p.brush.SetColor(&input_bg);
+                    p.target.FillRoundedRectangle(&rr, &p.brush);
+                    if input.select_all && !input.value.is_empty() {
+                        let sel_bg = if hc {
+                            pal.accent
+                        } else {
+                            rgba(
+                                (pal.accent.r * 255.0) as u8,
+                                (pal.accent.g * 255.0) as u8,
+                                (pal.accent.b * 255.0) as u8,
+                                0.28,
+                            )
+                        };
+                        p.brush.SetColor(&sel_bg);
+                        p.target.FillRoundedRectangle(
+                            &D2D1_ROUNDED_RECT {
+                                rect: rect(
+                                    r.left + 4.0,
+                                    r.top + 4.0,
+                                    r.right - 4.0,
+                                    r.bottom - 4.0,
+                                ),
+                                radiusX: 4.0,
+                                radiusY: 4.0,
+                            },
+                            &p.brush,
+                        );
+                    }
+                    p.brush.SetColor(&if focused {
+                        focus_ring
+                    } else if hovered {
+                        if hc {
+                            pal.accent
+                        } else {
+                            rgba(72, 72, 86, 1.0)
+                        }
+                    } else {
+                        pal.card_border
+                    });
+                    p.target.DrawRoundedRectangle(
+                        &rr,
+                        &p.brush,
+                        if focused { 1.5 } else { 1.0 },
+                        None,
+                    );
+
+                    let text_rc = rect(r.left + 8.0, r.top, r.right - 8.0, r.bottom);
+                    let inner_w = (text_rc.right - text_rc.left).max(1.0);
+                    let inner_h = (text_rc.bottom - text_rc.top).max(1.0);
+                    let is_rtl_field = rtl && !is_url;
+                    if input.value.is_empty() {
+                        p.brush.SetColor(&if hc { pal.disabled } else { pal.muted });
+                        let ph_w = fill_wide(&mut p.wide_buf, placeholder);
+                        let ph_fmt = if is_url { &p.url_fmt } else { &p.row_fmt };
+                        p.target.DrawText(
+                            ph_w,
+                            ph_fmt,
+                            &text_rc,
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                        if focused {
+                            let cx = if is_rtl_field {
+                                text_rc.right - 1.0
+                            } else {
+                                text_rc.left + 1.0
+                            };
+                            p.brush.SetColor(&pal.text);
+                            p.target.DrawLine(
+                                Vector2 {
+                                    X: cx,
+                                    Y: r.top + 6.0,
+                                },
+                                Vector2 {
+                                    X: cx,
+                                    Y: r.bottom - 6.0,
+                                },
+                                &p.brush,
+                                1.5,
+                                None,
+                            );
+                        }
+                    } else if focused {
+                        let edit_fmt = if is_url {
+                            &p.url_edit_fmt
+                        } else {
+                            &p.row_edit_fmt
+                        };
+                        p.wide_buf.clear();
+                        p.wide_buf.extend(input.value.encode_utf16());
+                        let utf16_caret = input.utf16_offset(input.caret);
+                        if let Ok(layout) =
+                            p.write
+                                .CreateTextLayout(&p.wide_buf, edit_fmt, inner_w, inner_h)
+                        {
+                            let mut caret_x = if is_rtl_field { inner_w } else { 0.0 };
+                            let mut caret_y = 0.0_f32;
+                            let mut htm = DWRITE_HIT_TEST_METRICS::default();
+                            let _ = layout.HitTestTextPosition(
+                                utf16_caret,
+                                false,
+                                &mut caret_x,
+                                &mut caret_y,
+                                &mut htm,
+                            );
+                            let shift_x = if is_rtl_field {
+                                (2.0 - caret_x).max(0.0)
+                            } else {
+                                -((caret_x - (inner_w - 2.0)).max(0.0))
+                            };
+                            p.target
+                                .PushAxisAlignedClip(&text_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                            p.brush.SetColor(&if hc && input.select_all {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            });
+                            p.target.DrawTextLayout(
+                                Vector2 {
+                                    X: text_rc.left + shift_x,
+                                    Y: text_rc.top,
+                                },
+                                &layout,
+                                &p.brush,
+                                D2D1_DRAW_TEXT_OPTIONS_NONE,
+                            );
+                            let draw_cx = (text_rc.left + caret_x + shift_x)
+                                .clamp(text_rc.left + 0.75, text_rc.right - 0.75);
+                            p.brush.SetColor(&if hc && input.select_all {
+                                pal.accent_text
+                            } else {
+                                pal.text
+                            });
+                            p.target.DrawLine(
+                                Vector2 {
+                                    X: draw_cx,
+                                    Y: r.top + 6.0,
+                                },
+                                Vector2 {
+                                    X: draw_cx,
+                                    Y: r.bottom - 6.0,
+                                },
+                                &p.brush,
+                                1.5,
+                                None,
+                            );
+                            p.target.PopAxisAlignedClip();
+                        }
+                    } else {
+                        p.brush.SetColor(&pal.text);
+                        let fmt = if is_url { &p.url_fmt } else { &p.row_fmt };
+                        let vw = fill_wide(&mut p.wide_buf, &input.value);
+                        p.target.DrawText(
+                            vw,
+                            fmt,
+                            &text_rc,
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    }
+                };
+
+                let name_ph = i18n::t("search-picker-name-placeholder");
+                draw_input(
+                    p,
+                    name_input_rect(rtl),
+                    &st.name_input,
+                    &name_ph,
+                    focus == Some(FocusTarget::NameInput),
+                    hover == Some(Hit::NameInput),
+                    false,
+                );
+                p.brush.SetColor(&pal.muted);
+                let url_hint = isolate_ltr_tokens(&i18n::t("search-picker-url-hint"));
+                let tpl_hint = fill_wide(&mut p.wide_buf, &url_hint);
+                p.target.DrawText(
+                    tpl_hint,
+                    &p.hint_fmt,
+                    &url_hint_rect(rtl),
+                    &p.brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                    DWRITE_MEASURING_MODE_NATURAL,
+                );
+                draw_input(
+                    p,
+                    url_input_rect(rtl),
+                    &st.url_input,
+                    "https://example.com/search?q={query}",
+                    focus == Some(FocusTarget::UrlInput),
+                    hover == Some(Hit::UrlInput),
+                    true,
+                );
+                draw_pill_key(
+                    p,
+                    add_custom_rect(rtl),
+                    "search-picker-add",
+                    Hit::AddCustom,
+                    can_add,
+                    true,
+                    focus == Some(FocusTarget::AddCustom),
+                );
+
+                // Status / validation line inside custom card
+                if let Some(err_key) = st.error_key {
+                    p.brush.SetColor(&pal.error_text);
+                    let err_txt = isolate_ltr_tokens(&i18n::t(err_key));
+                    let ew = fill_wide(&mut p.wide_buf, &err_txt);
+                    p.target.DrawText(
+                        ew,
+                        &p.hint_fmt,
+                        &custom_status_rect(rtl),
                         &p.brush,
                         D2D1_DRAW_TEXT_OPTIONS_CLIP,
                         DWRITE_MEASURING_MODE_NATURAL,
                     );
                 } else {
-                    p.brush.SetColor(&ink);
-                    let display = if focused {
-                        format!("{val}|")
-                    } else {
-                        val.to_owned()
-                    };
-                    let vw = menu::wide(&display);
-                    p.target.DrawText(
-                        &vw[..vw.len() - 1],
-                        fmt,
-                        &text_rc,
-                        &p.brush,
-                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                        DWRITE_MEASURING_MODE_NATURAL,
-                    );
+                    p.brush.SetColor(&pal.muted);
+                    i18n::with_wide("search-picker-https-note", |info_w| {
+                        p.target.DrawText(
+                            info_w,
+                            &p.hint_fmt,
+                            &custom_status_rect(rtl),
+                            &p.brush,
+                            D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            DWRITE_MEASURING_MODE_NATURAL,
+                        );
+                    });
                 }
-            };
 
-            draw_input(
-                name_input_rect(rtl),
-                &name_val,
-                &i18n::t("search-picker-name-placeholder"),
-                focus == Some(FocusTarget::NameInput),
-                name_sel,
-                hover == Some(Hit::NameInput),
-                &p.row_fmt,
-            );
-            p.brush.SetColor(&muted);
-            let tpl_hint = menu::wide(&isolate_ltr_tokens(&i18n::t("search-picker-url-hint")));
-            p.target.DrawText(
-                &tpl_hint[..tpl_hint.len() - 1],
-                &p.hint_fmt,
-                &url_hint_rect(rtl),
-                &p.brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
-            draw_input(
-                url_input_rect(rtl),
-                &url_val,
-                "https://example.com/search?q={query}",
-                focus == Some(FocusTarget::UrlInput),
-                url_sel,
-                hover == Some(Hit::UrlInput),
-                &p.url_fmt,
-            );
-            draw_pill(
-                add_custom_rect(rtl),
-                &i18n::t("search-picker-add"),
-                Hit::AddCustom,
-                can_add,
-                true,
-                focus == Some(FocusTarget::AddCustom),
-            );
-
-            // Status / validation line inside custom card
-            if let Some(err_key) = error_key {
-                p.brush.SetColor(&error_ink);
-                let ew = menu::wide(&isolate_ltr_tokens(&i18n::t(err_key)));
+                // Footer hint + Done button
+                let footer_text = if enabled_count == 0 {
+                    i18n::t("search-picker-hint-none")
+                } else if enabled_count == 1 {
+                    i18n::t("search-picker-hint-direct")
+                } else {
+                    i18n::t_args(
+                        "search-picker-hint-menu",
+                        &[("count", FluentValue::from(enabled_count))],
+                    )
+                };
+                p.brush.SetColor(&pal.muted);
+                let fw = fill_wide(&mut p.wide_buf, &footer_text);
                 p.target.DrawText(
-                    &ew[..ew.len() - 1],
+                    fw,
                     &p.hint_fmt,
-                    &custom_status_rect(rtl),
+                    &hint_rect(rtl),
                     &p.brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
                 );
-            } else {
-                p.brush.SetColor(&muted);
-                let info_w = menu::wide(&i18n::t("search-picker-https-note"));
-                p.target.DrawText(
-                    &info_w[..info_w.len() - 1],
-                    &p.hint_fmt,
-                    &custom_status_rect(rtl),
-                    &p.brush,
-                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                    DWRITE_MEASURING_MODE_NATURAL,
+                draw_pill_key(
+                    p,
+                    done_rect(rtl),
+                    "picker-done",
+                    Hit::Done,
+                    true,
+                    false,
+                    focus == Some(FocusTarget::Done),
                 );
-            }
 
-            // Footer hint + Done button
-            let footer_text = if enabled_count == 0 {
-                i18n::t("search-picker-hint-none")
-            } else if enabled_count == 1 {
-                i18n::t("search-picker-hint-direct")
-            } else {
-                i18n::t_args(
-                    "search-picker-hint-menu",
-                    &[("count", FluentValue::from(enabled_count))],
-                )
-            };
-            p.brush.SetColor(&muted);
-            let fw = menu::wide(&footer_text);
-            p.target.DrawText(
-                &fw[..fw.len() - 1],
-                &p.hint_fmt,
-                &hint_rect(rtl),
-                &p.brush,
-                D2D1_DRAW_TEXT_OPTIONS_CLIP,
-                DWRITE_MEASURING_MODE_NATURAL,
-            );
-            draw_pill(
-                done_rect(rtl),
-                &i18n::t("picker-done"),
-                Hit::Done,
-                true,
-                false,
-                focus == Some(FocusTarget::Done),
-            );
-
-            let hr = p.target.EndDraw(None, None);
-            if hr == Err(windows::core::Error::from(D2DERR_RECREATE_TARGET)) {
-                *slot = None;
-                return true;
+                let hr = p.target.EndDraw(None, None);
+                if hr == Err(windows::core::Error::from(D2DERR_RECREATE_TARGET)) {
+                    if p.recreate_streak < 2 {
+                        p.recreate_streak += 1;
+                        if p.recreate_target().is_ok() {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+                if hr.is_ok() {
+                    p.recreate_streak = 0;
+                    let _ = BitBlt(dc, 0, 0, width, height, Some(p.buffer.dc()), 0, 0, SRCCOPY);
+                }
+                false
             }
-            if hr.is_ok() {
-                let _ = BitBlt(dc, 0, 0, width, height, Some(p.buffer.dc()), 0, 0, SRCCOPY);
-            }
-            false
-        }
+        })
     })
 }
 
@@ -2227,5 +2649,12 @@ mod tests {
         inp.move_left();
         inp.delete();
         assert_eq!(inp.value, "TürkçeSö");
+
+        // UTF-8 byte cap keeps URL input aligned with validate_custom_search's 300-byte limit.
+        let mut url_inp = TextInput::default();
+        url_inp.insert_str_max_bytes(&"ü".repeat(200), 300);
+        assert!(url_inp.value.len() <= 300);
+        assert_eq!(url_inp.value.len(), 300);
+        assert_eq!(url_inp.utf16_offset(url_inp.caret), 150);
     }
 }

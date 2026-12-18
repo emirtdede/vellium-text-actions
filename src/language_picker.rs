@@ -4,9 +4,10 @@ use super::{
     i18n::{self, Continent, LocaleInfo, SUPPORTED_LOCALES, SYSTEM_PREF},
     menu,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, colorref_to_d2d, compute_clamped_dialog_scale,
-        create_bgra_dc_target, create_round_stroke_style, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DibBuffer, apply_amoled_chrome, colorref_to_d2d,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
+        rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -120,6 +121,7 @@ struct State {
     dragging: bool,
     drag_offset_y: f32,
     on_select_msg: u32,
+    tracking_mouse: bool,
 }
 
 impl Default for State {
@@ -136,6 +138,7 @@ impl Default for State {
             dragging: false,
             drag_offset_y: 0.0,
             on_select_msg: 0,
+            tracking_mouse: false,
         }
     }
 }
@@ -294,6 +297,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             st.last_row = active_row;
             st.dragging = false;
             st.on_select_msg = notify_msg;
+            st.tracking_mouse = false;
         });
         let Ok(hwnd) = CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -323,7 +327,7 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
             Some(WPARAM(ICON_SMALL as usize)),
             Some(LPARAM(small_icon.0 as isize)),
         );
-        apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+        apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         DIALOG.with(|d| d.set(hwnd));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
@@ -685,6 +689,8 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let py = ((lp.0 >> 16) & 0xFFFF) as i16 as f32;
                 let (changed, need_track) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    let need_track = !st.tracking_mouse;
+                    st.tracking_mouse = true;
                     let lx = px / st.scale;
                     let ly = py / st.scale;
                     let rows_len = row_count_for(st.filter);
@@ -698,13 +704,13 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             let next = clamp_scroll(ratio * max_scroll(rows_len), rows_len);
                             let moved = (next - st.scroll).abs() > 0.25;
                             st.scroll = next;
-                            return (moved, false);
+                            return (moved, need_track);
                         }
-                        return (false, false);
+                        return (false, need_track);
                     }
                     let prev = st.hover;
                     st.hover = hit_test(lx, ly, st.scroll, st.filter);
-                    (st.hover != prev, st.hover != prev)
+                    (st.hover != prev, need_track)
                 });
                 if need_track {
                     let mut track = TRACKMOUSEEVENT {
@@ -723,6 +729,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_MOUSELEAVE => {
                 let (changed, release_cap) = STATE.with(|s| {
                     let mut st = s.borrow_mut();
+                    st.tracking_mouse = false;
                     if st.dragging {
                         return (false, false);
                     }
@@ -862,55 +869,22 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
             }
             WM_DPICHANGED => {
-                let dpi = ((wp.0 & 0xffff) as u32).max(96);
-                let suggested = &*(lp.0 as *const RECT);
-                let monitor = MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST);
-                let mut mon_info = MONITORINFO {
-                    cbSize: size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
-                let mut chrome = RECT::default();
-                let _ =
-                    AdjustWindowRectExForDpi(&mut chrome, style, false, WINDOW_EX_STYLE(0), dpi);
-                let chrome_w = (chrome.right - chrome.left).max(0);
-                let chrome_h = (chrome.bottom - chrome.top).max(0);
-                let work = if GetMonitorInfoW(monitor, &mut mon_info).as_bool() {
-                    mon_info.rcWork
-                } else {
-                    *suggested
-                };
-                let scale = compute_clamped_dialog_scale(
-                    (work.right - work.left, work.bottom - work.top),
-                    (chrome_w, chrome_h),
+                if let Some((_, scale)) = handle_dialog_dpi_changed(
+                    hwnd,
+                    wp,
+                    lp,
                     (LOGICAL_W as f32, LOGICAL_H as f32),
                     260,
-                    dpi,
-                );
-                let win_w = (LOGICAL_W as f32 * scale).round() as i32 + chrome_w;
-                let win_h = (LOGICAL_H as f32 * scale).round() as i32 + chrome_h;
-                let x = suggested
-                    .left
-                    .clamp(work.left, (work.right - win_w).max(work.left));
-                let y = suggested
-                    .top
-                    .clamp(work.top, (work.bottom - win_h).max(work.top));
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    x,
-                    y,
-                    win_w,
-                    win_h,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
-                STATE.with(|s| s.borrow_mut().scale = scale);
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
-                let _ = InvalidateRect(Some(hwnd), None, false);
+                    WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
+                    WINDOW_EX_STYLE(0),
+                ) {
+                    STATE.with(|s| s.borrow_mut().scale = scale);
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
                 LRESULT(0)
             }
-            WM_SETTINGCHANGE | WM_THEMECHANGED => {
-                apply_amoled_chrome(hwnd, COLORREF(0x0024_1E1E));
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
+                apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -957,10 +931,24 @@ impl CachedPickerView {
         let note_w = i18n::t("lang-picker-restart-note").encode_utf16().collect();
         let close_w = i18n::t("lang-picker-close").encode_utf16().collect();
         let rtl_badge = i18n::t("lang-picker-rtl-badge");
+        let rtl_ui = i18n::is_rtl();
         let sys_primary: Vec<u16> = i18n::t("lang-picker-system").encode_utf16().collect();
-        let sys_meta: Vec<u16> = format!("{} · {}", detected_system.autonym, detected_system.tag)
-            .encode_utf16()
-            .collect();
+        let sys_meta_str = if rtl_ui {
+            if detected_system.rtl {
+                format!(
+                    "{} · \u{2066}{}\u{2069}",
+                    detected_system.autonym, detected_system.tag
+                )
+            } else {
+                format!(
+                    "\u{2066}{}\u{2069} · \u{2066}{}\u{2069}",
+                    detected_system.autonym, detected_system.tag
+                )
+            }
+        } else {
+            format!("{} · {}", detected_system.autonym, detected_system.tag)
+        };
+        let sys_meta: Vec<u16> = sys_meta_str.encode_utf16().collect();
         let cont_labels = [
             i18n::continent_label(Continent::Europe),
             i18n::continent_label(Continent::Americas),
@@ -976,15 +964,27 @@ impl CachedPickerView {
                 RowChoice::Locale(idx) => {
                     let loc: &LocaleInfo = &SUPPORTED_LOCALES[idx];
                     let cont = &cont_labels[loc.continent as usize];
-                    let meta = if loc.rtl {
+                    let meta = if rtl_ui {
+                        if loc.rtl {
+                            format!("{cont} · \u{2066}{}\u{2069} · {rtl_badge}", loc.tag)
+                        } else {
+                            format!("{cont} · \u{2066}{}\u{2069}", loc.tag)
+                        }
+                    } else if loc.rtl {
                         format!("{cont} · {} · {rtl_badge}", loc.tag)
                     } else {
                         format!("{cont} · {}", loc.tag)
                     };
-                    (
-                        loc.autonym.encode_utf16().collect(),
-                        meta.encode_utf16().collect(),
-                    )
+                    let primary: Vec<u16> = if rtl_ui && !loc.rtl {
+                        let mut v = Vec::with_capacity(loc.autonym.len() + 2);
+                        v.push(0x2066);
+                        v.extend(loc.autonym.encode_utf16());
+                        v.push(0x2069);
+                        v
+                    } else {
+                        loc.autonym.encode_utf16().collect()
+                    };
+                    (primary, meta.encode_utf16().collect())
                 }
             })
             .collect();

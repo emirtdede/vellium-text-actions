@@ -7,12 +7,7 @@ use windows::Win32::{
     Foundation::*,
     Graphics::{Dwm::*, Gdi::*},
     System::{DataExchange::IsClipboardFormatAvailable, Variant::*},
-    UI::{
-        Controls::{MARGINS, WM_MOUSELEAVE},
-        HiDpi::*,
-        Input::KeyboardAndMouse::*,
-        WindowsAndMessaging::*,
-    },
+    UI::{Controls::WM_MOUSELEAVE, HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
 const CONFIRM: Duration = Duration::from_millis(1050);
@@ -50,15 +45,35 @@ struct PaginationGeometry {
     label_right: i32,
 }
 
-struct SubWheelSlot {
+pub(super) fn shutdown_graphics_thread() {
+    glass::shutdown_thread();
+}
+
+enum SlotLabel<'a> {
+    Slice(&'a [u16]),
+    Key(&'static str),
+    Empty,
+}
+
+impl SlotLabel<'_> {
+    fn is_empty(&self) -> bool {
+        match self {
+            Self::Slice(slice) => slice.is_empty(),
+            Self::Key(_) => false,
+            Self::Empty => true,
+        }
+    }
+}
+
+struct SubWheelSlot<'a> {
     hit: PanelHit,
-    label: String,
+    label: SlotLabel<'a>,
     enabled: bool,
 }
 
 struct PaginationButton {
     hit: PanelHit,
-    label: String,
+    label_key: &'static str,
     left: i32,
     top: i32,
     width: i32,
@@ -84,7 +99,7 @@ pub(super) enum PanelDivider {
 
 struct Panel {
     kind: usize,
-    items: Vec<(usize, String)>,
+    items: Vec<(usize, Vec<u16>)>,
     page: usize,
     page_size: usize,
     hover: Option<PanelHit>,
@@ -98,6 +113,13 @@ struct Panel {
     width: i32,
     radial_subwheel: bool,
     side_attached: bool,
+}
+
+fn encode_panel_items(items: Vec<(usize, String)>) -> Vec<(usize, Vec<u16>)> {
+    items
+        .into_iter()
+        .map(|(id, text)| (id, text.encode_utf16().collect()))
+        .collect()
 }
 
 pub(super) fn dismiss_panel_outside(point: POINT) {
@@ -205,7 +227,7 @@ impl Surface {
             return false;
         };
         let radial = self.is_wheel();
-        let items = menu::panel_items(kind, selection, radial);
+        let items = encode_panel_items(menu::panel_items(kind, selection, radial));
         if items.is_empty() {
             return false;
         }
@@ -309,10 +331,11 @@ impl Surface {
                     if pixel_width <= work.right - work.left
                         && pixel_height <= work.bottom - work.top
                     {
+                        let toolbar_w_px = self.px(w);
                         let (x, panel_on_right) = side_panel_anchor_x(
                             original,
-                            self.px(w),
-                            self.px(list_width),
+                            toolbar_w_px,
+                            pixel_width - toolbar_w_px,
                             work,
                             i18n::is_rtl(),
                         );
@@ -441,7 +464,7 @@ impl Surface {
         self.redraw(hwnd);
     }
 
-    fn panel_rows(&self) -> impl Iterator<Item = (PanelHit, &str, i32, i32, i32, bool)> + '_ {
+    fn panel_rows(&self) -> impl Iterator<Item = (PanelHit, &[u16], i32, i32, i32, bool)> + '_ {
         self.panel
             .iter()
             .filter(|panel| !panel.radial_subwheel)
@@ -456,7 +479,7 @@ impl Surface {
                     .map(move |(index, (id, name))| {
                         (
                             PanelHit::Item(index + start),
-                            name.as_str(),
+                            name.as_slice(),
                             panel.list_x + 8,
                             panel.list_y + 8 + index as i32 * ROW_HEIGHT,
                             panel.list_width - 16,
@@ -517,7 +540,7 @@ impl Surface {
             label_height: geom.btn_h,
             previous: PaginationButton {
                 hit: PanelHit::Previous,
-                label: i18n::t("panel-prev"),
+                label_key: "panel-prev",
                 left: geom.prev_left,
                 top: geom.top,
                 width: geom.btn_w,
@@ -526,7 +549,7 @@ impl Surface {
             },
             next: PaginationButton {
                 hit: PanelHit::Next,
-                label: i18n::t("panel-next"),
+                label_key: "panel-next",
                 left: geom.next_left,
                 top: geom.top,
                 width: geom.btn_w,
@@ -593,7 +616,7 @@ impl Surface {
         }
     }
 
-    fn subwheel_slots_dir(&self, rtl: bool) -> Vec<SubWheelSlot> {
+    fn subwheel_slots_dir(&self, rtl: bool) -> Vec<SubWheelSlot<'_>> {
         let Some(panel) = self.panel.as_ref().filter(|p| p.radial_subwheel) else {
             return Vec::new();
         };
@@ -604,7 +627,7 @@ impl Surface {
                 .enumerate()
                 .map(|(index, (id, label))| SubWheelSlot {
                     hit: PanelHit::Item(index),
-                    label: label.clone(),
+                    label: SlotLabel::Slice(label.as_slice()),
                     enabled: *id != 0,
                 })
                 .collect();
@@ -616,25 +639,25 @@ impl Surface {
             if let Some((id, label)) = panel.items.get(index) {
                 SubWheelSlot {
                     hit: PanelHit::Item(index),
-                    label: label.clone(),
+                    label: SlotLabel::Slice(label.as_slice()),
                     enabled: *id != 0,
                 }
             } else {
                 SubWheelSlot {
                     hit: PanelHit::Item(usize::MAX),
-                    label: String::new(),
+                    label: SlotLabel::Empty,
                     enabled: false,
                 }
             }
         };
         let next_slot = SubWheelSlot {
             hit: PanelHit::Next,
-            label: i18n::t("panel-next"),
+            label: SlotLabel::Key("panel-next"),
             enabled: next_enabled,
         };
         let prev_slot = SubWheelSlot {
             hit: PanelHit::Previous,
-            label: i18n::t("panel-prev"),
+            label: SlotLabel::Key("panel-prev"),
             enabled: panel.page > 0,
         };
         // 7-wedge symmetric paged sub-wheel: 5 items around top/sides;
@@ -655,7 +678,7 @@ impl Surface {
         ]
     }
 
-    fn subwheel_slots(&self) -> Vec<SubWheelSlot> {
+    fn subwheel_slots(&self) -> Vec<SubWheelSlot<'_>> {
         self.subwheel_slots_dir(i18n::is_rtl())
     }
 
@@ -802,6 +825,7 @@ impl Surface {
             let has_searches = menu::enabled_search_count() > 0;
             let has_translates = menu::effective_translate_count() > 0;
             let has_transforms = menu::selected_transform_count() > 0;
+            let has_more = has_text && !menu::panel_items(4, &selection, false).is_empty();
             let candidates = if has_text {
                 &ACTIONS[..]
             } else {
@@ -816,6 +840,7 @@ impl Surface {
                 if (action == Action::Search && !has_searches)
                     || (action == Action::Translate && !has_translates)
                     || (action == Action::Transform && !has_transforms)
+                    || (action == Action::More && !has_more)
                 {
                     if has_text {
                         self.actions.push(action);
@@ -836,6 +861,10 @@ impl Surface {
                 return;
             }
             let (width, height) = self.logical_size();
+            if width <= 0 || height <= 0 {
+                self.hide(hwnd);
+                return;
+            }
             let work = info.rcWork;
             self.dpi = self
                 .dpi
@@ -904,16 +933,8 @@ impl Surface {
                 return;
             }
             if opening {
-                let mut animation_enabled = windows::core::BOOL(0);
                 if let Some(glass) = self.glass.as_ref()
-                    && SystemParametersInfoW(
-                        SPI_GETCLIENTAREAANIMATION,
-                        0,
-                        Some((&mut animation_enabled as *mut windows::core::BOOL).cast()),
-                        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-                    )
-                    .is_ok()
-                    && animation_enabled.as_bool()
+                    && crate::ui_common::animations_enabled()
                 {
                     let _ = glass.animate_open();
                 }
@@ -1160,7 +1181,7 @@ impl Surface {
                     }
                 }
             }
-            let _ = apply_backdrop(hwnd, DWMSBT_NONE, MARGINS::default());
+            crate::ui_common::clear_system_backdrop(hwnd);
             if update_frame {
                 let mut rect = RECT::default();
                 if GetClientRect(hwnd, &mut rect).is_ok() {
@@ -1680,33 +1701,6 @@ fn action_available(action: Action, has_text: bool, editable: bool, clipboard_te
     }
 }
 
-pub(super) fn apply_backdrop(
-    hwnd: HWND,
-    material: DWM_SYSTEMBACKDROP_TYPE,
-    margins: MARGINS,
-) -> bool {
-    // SAFETY: Only the supplied app window is updated, with correctly sized DWM arguments.
-    unsafe {
-        let set = |value: DWM_SYSTEMBACKDROP_TYPE| {
-            DwmSetWindowAttribute(
-                hwnd,
-                DWMWA_SYSTEMBACKDROP_TYPE,
-                (&value.0 as *const i32).cast(),
-                size_of::<i32>() as u32,
-            )
-        };
-        if material != DWMSBT_NONE
-            && set(material).is_ok()
-            && DwmExtendFrameIntoClientArea(hwnd, &margins).is_ok()
-        {
-            return true;
-        }
-        let _ = DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default());
-        let _ = set(DWMSBT_NONE);
-        false
-    }
-}
-
 pub(super) fn icon_paths(action: Action, confirmed: bool) -> &'static [&'static [(i32, i32)]] {
     match (action, confirmed) {
         (_, true) => &[&[(3, 10), (8, 15), (17, 5)]],
@@ -1809,22 +1803,36 @@ pub(super) fn send_edit(action: Action, source: isize) -> bool {
 }
 
 pub(super) fn send_replacement(text: &[u16], source: isize) -> bool {
-    let mut inputs = Vec::with_capacity(text.len() * 2);
-    for &unit in text {
-        for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
-            inputs.push(INPUT {
-                r#type: INPUT_KEYBOARD,
-                Anonymous: INPUT_0 {
-                    ki: KEYBDINPUT {
-                        wScan: unit,
-                        dwFlags: flags,
-                        ..Default::default()
+    // Keep each SendInput batch well below Windows' 10,000 USERPostMessageLimit so long
+    // replacements (even when forced onto SendInput by ProtectedOrComplex clipboard fallback)
+    // never silently drop trailing UTF-16 code units.
+    const CHUNK_UNITS: usize = 128;
+    let mut inputs = Vec::with_capacity(text.len().min(CHUNK_UNITS) * 2);
+    let mut chunks = text.chunks(CHUNK_UNITS).peekable();
+    while let Some(chunk) = chunks.next() {
+        inputs.clear();
+        for &unit in chunk {
+            for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
+                inputs.push(INPUT {
+                    r#type: INPUT_KEYBOARD,
+                    Anonymous: INPUT_0 {
+                        ki: KEYBDINPUT {
+                            wScan: unit,
+                            dwFlags: flags,
+                            ..Default::default()
+                        },
                     },
-                },
-            });
+                });
+            }
+        }
+        if !dispatch_input(&inputs, source) {
+            return false;
+        }
+        if chunks.peek().is_some() {
+            std::thread::sleep(Duration::from_millis(8));
         }
     }
-    dispatch_input(&inputs, source)
+    true
 }
 
 fn dispatch_input(inputs: &[INPUT], source: isize) -> bool {
@@ -1857,7 +1865,7 @@ mod tests {
         surface.enabled = surface.actions.clone();
         surface.panel = Some(Panel {
             kind: 3,
-            items: (1..=10).map(|id| (id, id.to_string())).collect(),
+            items: encode_panel_items((1..=10).map(|id| (id, id.to_string())).collect()),
             page: 0,
             page_size: 7,
             hover: None,
@@ -1958,14 +1966,14 @@ mod tests {
         let (w, _) = surface.logical_size();
         surface.panel = Some(Panel {
             kind: 4,
-            items: vec![
+            items: encode_panel_items(vec![
                 (2, "Düz metin\nkopyala".into()),
                 (5, "Dönüştür ›".into()),
                 (3, "Çevir".into()),
                 (6, "Ara".into()),
                 (7, "Ayarlar".into()),
                 (0, "2 kelime\n13 krk · 1 str".into()),
-            ],
+            ]),
             page: 0,
             page_size: 6,
             hover: None,
@@ -2001,7 +2009,8 @@ mod tests {
         );
         // Paged 27-item Transform sub-wheel keeps 7 symmetric wedges with fixed Prev/Next.
         surface.panel.as_mut().unwrap().kind = 3;
-        surface.panel.as_mut().unwrap().items = (1..=27).map(|i| (i, format!("T{i}"))).collect();
+        surface.panel.as_mut().unwrap().items =
+            encode_panel_items((1..=27).map(|i| (i, format!("T{i}"))).collect());
         surface.panel.as_mut().unwrap().page_size = SUBWHEEL_PAGE_SIZE;
         let slots = surface.subwheel_slots();
         assert_eq!(slots.len(), 7);
@@ -2033,7 +2042,7 @@ mod tests {
         surface.dpi = 96;
         surface.panel = Some(Panel {
             kind: 3,
-            items: (1..=20).map(|i| (i, format!("T{i}"))).collect(),
+            items: encode_panel_items((1..=20).map(|i| (i, format!("T{i}"))).collect()),
             page: 1,
             page_size: 8,
             hover: None,
@@ -2133,7 +2142,7 @@ mod tests {
         surface.layout = menu::ToolbarLayout::Radial;
         surface.panel = Some(Panel {
             kind: 3,
-            items: (1..=20).map(|i| (i, format!("T{i}"))).collect(),
+            items: encode_panel_items((1..=20).map(|i| (i, format!("T{i}"))).collect()),
             page: 1,
             page_size: SUBWHEEL_PAGE_SIZE,
             hover: None,
@@ -2195,7 +2204,7 @@ mod tests {
         // Side-attached panel on the right preserves vertical toolbar hits and vertical divider.
         surface.panel = Some(Panel {
             kind: 3,
-            items: (1..=12).map(|id| (id, format!("Item {id}"))).collect(),
+            items: encode_panel_items((1..=12).map(|id| (id, format!("Item {id}"))).collect()),
             page: 0,
             page_size: 7,
             hover: None,

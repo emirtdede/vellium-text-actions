@@ -17,6 +17,7 @@ impl Locale {
         Self(resolved)
     }
 
+    #[cfg(test)]
     pub(super) fn by_tag(tag: &str) -> Self {
         let info = i18n::find_exact(tag).unwrap_or_else(i18n::english_locale);
         Self(info)
@@ -27,8 +28,8 @@ impl Locale {
         Self(i18n::from_primary_lang_id(primary))
     }
 
-    pub(super) fn activate(self) {
-        let _ = i18n::load_active_locale(self.0);
+    pub(super) fn activate(self) -> Self {
+        Self(i18n::load_active_locale(self.0))
     }
 
     pub(super) const fn is_rtl(self) -> bool {
@@ -49,7 +50,7 @@ impl Locale {
 
     pub(super) fn strings(self) -> Strings {
         if !i18n::is_loaded(self.0.tag) {
-            self.activate();
+            let _ = self.activate();
         }
         Strings {
             setup_window_title: i18n::t("installer-setup-title"),
@@ -79,6 +80,7 @@ impl Locale {
             done_title: i18n::t("installer-done-title"),
             done_desc: i18n::t("installer-done-desc"),
             close_btn: i18n::t("installer-close-btn"),
+            back_btn: i18n::t("panel-back"),
             launch_btn: i18n::t("installer-launch-btn"),
             uninstall_title: i18n::t("installer-uninstall-heading"),
             uninstall_data_label: i18n::t("installer-uninstall-data-label"),
@@ -92,18 +94,12 @@ impl Locale {
             failed_uninstall_title: i18n::t("installer-failed-uninstall-title"),
             copy_details_btn: i18n::t("installer-copy-details-btn"),
             copied_btn: i18n::t("installer-copied-btn"),
-            err_dir_access: i18n::t("installer-err-dir-access"),
-            err_copy_files: i18n::t("installer-err-copy-files"),
-            err_shortcuts: i18n::t("installer-err-shortcuts"),
-            err_remove_files: i18n::t("installer-err-remove-files"),
-            err_generic_install: i18n::t("installer-err-generic-install"),
-            err_details_prefix: i18n::t("installer-err-details-prefix"),
         }
     }
 
     pub(super) fn welcome_install_desc(self, ver: &str) -> String {
         if !i18n::is_loaded(self.0.tag) {
-            self.activate();
+            let _ = self.activate();
         }
         i18n::t_args(
             "installer-welcome-install",
@@ -113,7 +109,7 @@ impl Locale {
 
     pub(super) fn welcome_upgrade_desc(self, old: &str, ver: &str) -> String {
         if !i18n::is_loaded(self.0.tag) {
-            self.activate();
+            let _ = self.activate();
         }
         i18n::t_args(
             "installer-welcome-upgrade",
@@ -126,14 +122,14 @@ impl Locale {
 
     pub(super) fn disk_space_note(self, mb: u32) -> String {
         if !i18n::is_loaded(self.0.tag) {
-            self.activate();
+            let _ = self.activate();
         }
         i18n::t_args("installer-disk-space", &[("mb", FluentValue::from(mb))])
     }
 
     pub(super) fn uninstall_desc(self, ver: &str) -> String {
         if !i18n::is_loaded(self.0.tag) {
-            self.activate();
+            let _ = self.activate();
         }
         i18n::t_args(
             "installer-uninstall-desc",
@@ -143,7 +139,7 @@ impl Locale {
 
     pub(super) fn val_msg(self, key: &str) -> String {
         if !i18n::is_loaded(self.0.tag) {
-            self.activate();
+            let _ = self.activate();
         }
         i18n::t(key)
     }
@@ -177,6 +173,7 @@ pub(super) struct Strings {
     pub(super) done_title: String,
     pub(super) done_desc: String,
     pub(super) close_btn: String,
+    pub(super) back_btn: String,
     pub(super) launch_btn: String,
     pub(super) uninstall_title: String,
     pub(super) uninstall_data_label: String,
@@ -190,10 +187,4 @@ pub(super) struct Strings {
     pub(super) failed_uninstall_title: String,
     pub(super) copy_details_btn: String,
     pub(super) copied_btn: String,
-    pub(super) err_dir_access: String,
-    pub(super) err_copy_files: String,
-    pub(super) err_shortcuts: String,
-    pub(super) err_remove_files: String,
-    pub(super) err_generic_install: String,
-    pub(super) err_details_prefix: String,
 }
