@@ -13,7 +13,9 @@ use windows::Win32::{
 const CONFIRM: Duration = Duration::from_millis(1050);
 const VISIBLE: Duration = Duration::from_secs(5);
 const CLICK_GUARD: Duration = Duration::from_millis(180);
+const CLOSE_FADE_MS: u32 = 100;
 const IDLE_TIMER: usize = 1;
+const CLOSE_TIMER: usize = 2;
 const ROW_HEIGHT: i32 = 30;
 const ROWS_PER_PAGE: usize = 7;
 const SUBWHEEL_PAGE_SIZE: usize = 5;
@@ -186,6 +188,7 @@ pub(super) struct Surface {
     copied_until: Option<Instant>,
     opened_at: Option<Instant>,
     deadline: Option<Instant>,
+    closing_until: Option<Instant>,
     dpi: i32,
     glass: Option<glass::Glass>,
     glass_retry_after: Option<Instant>,
@@ -209,6 +212,7 @@ impl Surface {
             copied_until: None,
             opened_at: None,
             deadline: None,
+            closing_until: None,
             dpi: 96,
             glass: None,
             glass_retry_after: None,
@@ -237,7 +241,7 @@ impl Surface {
         }
         let saved_original = self.panel.as_ref().map(|panel| panel.original);
         if self.panel.is_some() && !radial {
-            self.close_panel(hwnd);
+            self.close_panel_inner(hwnd, false);
         }
         // SAFETY: All geometry queries and changes apply to the owned toolbar HWND.
         unsafe {
@@ -307,6 +311,11 @@ impl Surface {
                     SWP_NOACTIVATE,
                 );
                 self.redraw(hwnd);
+                if let Some(glass) = self.glass.as_ref()
+                    && crate::ui_common::animations_enabled()
+                {
+                    let _ = glass.animate_panel_transition(pixel_d, pixel_d, true);
+                }
                 return true;
             }
             let (w, h) = self.logical_size();
@@ -373,6 +382,12 @@ impl Surface {
                             SWP_NOACTIVATE,
                         );
                         self.redraw(hwnd);
+                        if let Some(glass) = self.glass.as_ref()
+                            && crate::ui_common::animations_enabled()
+                        {
+                            let _ =
+                                glass.animate_panel_transition(pixel_width, pixel_height, false);
+                        }
                         return true;
                     }
                 }
@@ -431,6 +446,11 @@ impl Surface {
                 SWP_NOACTIVATE,
             );
             self.redraw(hwnd);
+            if let Some(glass) = self.glass.as_ref()
+                && crate::ui_common::animations_enabled()
+            {
+                let _ = glass.animate_panel_transition(pixel_width, pixel_height, false);
+            }
         }
         true
     }
@@ -440,15 +460,19 @@ impl Surface {
     }
 
     fn close_panel(&mut self, hwnd: HWND) {
+        self.close_panel_inner(hwnd, true);
+    }
+
+    fn close_panel_inner(&mut self, hwnd: HWND, animate: bool) {
         let Some(panel) = self.panel.take() else {
             return;
         };
         PANEL_OWNER.with(|owner| owner.set(None));
         let bounds = panel.original;
+        let width = bounds.right - bounds.left;
+        let height = bounds.bottom - bounds.top;
         // SAFETY: Restore the owned toolbar's size and, where applicable, circular shape.
         unsafe {
-            let width = bounds.right - bounds.left;
-            let height = bounds.bottom - bounds.top;
             let _ = SetWindowPos(
                 hwnd,
                 Some(HWND_TOPMOST),
@@ -462,6 +486,12 @@ impl Surface {
         }
         self.deadline = Some(Instant::now() + VISIBLE);
         self.redraw(hwnd);
+        if animate
+            && let Some(glass) = self.glass.as_ref()
+            && crate::ui_common::animations_enabled()
+        {
+            let _ = glass.animate_panel_transition(width, height, self.is_circular());
+        }
     }
 
     fn panel_rows(&self) -> impl Iterator<Item = (PanelHit, &[u16], i32, i32, i32, bool)> + '_ {
@@ -747,6 +777,9 @@ impl Surface {
     }
 
     pub(super) fn nchit(&self, hwnd: HWND, lp: LPARAM) -> Option<LRESULT> {
+        if self.closing_until.is_some() {
+            return Some(LRESULT(HTTRANSPARENT as isize));
+        }
         if !self.is_circular() {
             return None;
         }
@@ -826,36 +859,21 @@ impl Surface {
             let has_translates = menu::effective_translate_count() > 0;
             let has_transforms = menu::selected_transform_count() > 0;
             let has_more = has_text && !menu::panel_items(4, &selection, false).is_empty();
-            let candidates = if has_text {
-                &ACTIONS[..]
-            } else {
-                &ACTIONS[..4]
-            };
-            for (index, action) in candidates.iter().copied().enumerate() {
-                if !menu::visible(index)
-                    || (selection.protected && !matches!(action, Action::Paste | Action::Delete))
-                {
-                    continue;
-                }
-                if (action == Action::Search && !has_searches)
-                    || (action == Action::Translate && !has_translates)
-                    || (action == Action::Transform && !has_transforms)
-                    || (action == Action::More && !has_more)
-                {
-                    if has_text {
-                        self.actions.push(action);
-                    }
-                    continue;
-                }
-                if action_available(action, has_text, selection.editable, has_clipboard_text)
-                    || (selection.protected && action == Action::Delete)
-                {
-                    self.enabled.push(action);
-                    self.actions.push(action);
-                } else if !has_text {
-                    self.actions.push(action);
-                }
-            }
+            let visible_mask: u8 = (0..ACTIONS.len())
+                .fold(0, |mask, idx| mask | (u8::from(menu::visible(idx)) << idx));
+            let (resolved_actions, resolved_enabled) = resolve_selection_actions(
+                visible_mask,
+                has_text,
+                selection.editable,
+                selection.protected,
+                has_clipboard_text,
+                has_searches,
+                has_translates,
+                has_transforms,
+                has_more,
+            );
+            self.actions = resolved_actions;
+            self.enabled = resolved_enabled;
             if self.actions.is_empty() {
                 self.hide(hwnd);
                 return;
@@ -905,11 +923,15 @@ impl Surface {
             if self.glass.is_none() {
                 // WS_EX_NOREDIRECTIONBITMAP discards GDI output; never show an invisible
                 // HWND_TOPMOST popup that would silently intercept pointer clicks.
-                self.hide(hwnd);
+                self.hide_immediate(hwnd);
                 return;
             }
             self.update_window_frame(hwnd, width, height);
-            let opening = !IsWindowVisible(hwnd).as_bool();
+            let was_closing = self.closing_until.take().is_some();
+            if was_closing {
+                let _ = KillTimer(Some(hwnd), CLOSE_TIMER);
+            }
+            let opening = !IsWindowVisible(hwnd).as_bool() || was_closing;
             let mut prev_rect = RECT::default();
             let repositioned = !opening
                 && GetWindowRect(hwnd, &mut prev_rect).is_ok()
@@ -933,10 +955,12 @@ impl Surface {
                 return;
             }
             if opening {
-                if let Some(glass) = self.glass.as_ref()
-                    && crate::ui_common::animations_enabled()
-                {
-                    let _ = glass.animate_open();
+                if let Some(glass) = self.glass.as_ref() {
+                    if crate::ui_common::animations_enabled() {
+                        let _ = glass.animate_open(width, height, self.is_vertical());
+                    } else {
+                        glass.reset_visual_transform();
+                    }
                 }
                 let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             }
@@ -944,10 +968,22 @@ impl Surface {
         }
     }
 
-    pub(super) fn tick(&mut self, hwnd: HWND) {
+    pub(super) fn tick(&mut self, hwnd: HWND, timer_id: usize) {
+        let now = Instant::now();
+        if timer_id == CLOSE_TIMER {
+            if self.closing_until.is_some() {
+                self.hide_immediate(hwnd);
+            }
+            return;
+        }
+        if let Some(until) = self.closing_until {
+            if now >= until {
+                self.hide_immediate(hwnd);
+            }
+            return;
+        }
         // SAFETY: GetForegroundWindow only reads the current foreground identity.
         let foreground = unsafe { GetForegroundWindow() }.0 as isize;
-        let now = Instant::now();
         if self
             .selection
             .as_ref()
@@ -962,6 +998,9 @@ impl Surface {
     }
 
     pub(super) fn pointer(&mut self, hwnd: HWND, message: u32, position: LPARAM) {
+        if self.closing_until.is_some() {
+            return;
+        }
         let x = (position.0 as u16) as i16 as i32;
         let y = ((position.0 >> 16) as u16) as i16 as i32;
         let hit = self.hit(x, y);
@@ -1144,7 +1183,7 @@ impl Surface {
     }
 
     pub(super) fn shutdown(&mut self, hwnd: HWND) {
-        self.hide(hwnd);
+        self.hide_immediate(hwnd);
         if let Some(surface) = self.glass.take() {
             surface.detach();
         }
@@ -1272,7 +1311,7 @@ impl Surface {
         if failed_comp {
             self.glass_retry_after = Some(Instant::now() + Duration::from_secs(2));
             // Never keep an invisible WS_EX_NOREDIRECTIONBITMAP popup shown when Composition failed.
-            self.hide(hwnd);
+            self.hide_immediate(hwnd);
         }
     }
 
@@ -1520,15 +1559,60 @@ impl Surface {
     fn hide(&mut self, hwnd: HWND) {
         self.selection = None;
         self.panel = None;
+        self.hover = None;
+        self.pressed = None;
         self.tracking_mouse = false;
         PANEL_OWNER.with(|owner| owner.set(None));
         self.opened_at = None;
         self.deadline = None;
         self.copied_until = None;
-        // SAFETY: The timer and window are owned by this UI thread.
+        // SAFETY: Timers and visibility belong strictly to our owned popup HWND.
         unsafe {
             let _ = KillTimer(Some(hwnd), IDLE_TIMER);
+            if IsWindowVisible(hwnd).as_bool() && crate::ui_common::animations_enabled() {
+                if self.closing_until.is_none() {
+                    if let Some(glass) = self.glass.as_ref() {
+                        let mut rc = RECT::default();
+                        let (w, h) = if GetClientRect(hwnd, &mut rc).is_ok() {
+                            (rc.right - rc.left, rc.bottom - rc.top)
+                        } else {
+                            (1, 1)
+                        };
+                        if glass.animate_close(w, h).is_ok() {
+                            self.closing_until = Some(
+                                Instant::now() + Duration::from_millis(u64::from(CLOSE_FADE_MS)),
+                            );
+                            let _ = SetTimer(Some(hwnd), CLOSE_TIMER, CLOSE_FADE_MS, None);
+                            return;
+                        }
+                    }
+                } else {
+                    return;
+                }
+            }
+        }
+        self.hide_immediate(hwnd);
+    }
+
+    fn hide_immediate(&mut self, hwnd: HWND) {
+        self.selection = None;
+        self.panel = None;
+        self.hover = None;
+        self.pressed = None;
+        self.tracking_mouse = false;
+        PANEL_OWNER.with(|owner| owner.set(None));
+        self.opened_at = None;
+        self.deadline = None;
+        self.copied_until = None;
+        self.closing_until = None;
+        // SAFETY: The timers and window are owned by this UI thread.
+        unsafe {
+            let _ = KillTimer(Some(hwnd), IDLE_TIMER);
+            let _ = KillTimer(Some(hwnd), CLOSE_TIMER);
             let _ = ShowWindow(hwnd, SW_HIDE);
+        }
+        if let Some(glass) = self.glass.as_ref() {
+            glass.reset_visual_transform();
         }
     }
 }
@@ -1689,6 +1773,51 @@ fn wheel_radii_for_content(count: usize, content: usize) -> (f32, f32) {
 
 fn wheel_radii_for(count: usize) -> (f32, f32) {
     wheel_radii_for_content(count, 0)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_selection_actions(
+    visible_mask: u8,
+    has_text: bool,
+    editable: bool,
+    protected: bool,
+    has_clipboard_text: bool,
+    has_searches: bool,
+    has_translates: bool,
+    has_transforms: bool,
+    has_more: bool,
+) -> (Vec<Action>, Vec<Action>) {
+    let candidates = if has_text {
+        &ACTIONS[..]
+    } else {
+        &ACTIONS[..4]
+    };
+    let mut actions = Vec::with_capacity(candidates.len());
+    let mut enabled = Vec::with_capacity(candidates.len());
+    for (index, action) in candidates.iter().copied().enumerate() {
+        if (visible_mask & (1_u8 << index)) == 0
+            || (protected && !matches!(action, Action::Paste | Action::Delete))
+        {
+            continue;
+        }
+        if (action == Action::Search && !has_searches)
+            || (action == Action::Translate && !has_translates)
+            || (action == Action::Transform && !has_transforms)
+            || (action == Action::More && !has_more)
+        {
+            if has_text {
+                actions.push(action);
+            }
+            continue;
+        }
+        if action_available(action, has_text, editable, has_clipboard_text)
+            || (protected && action == Action::Delete)
+        {
+            enabled.push(action);
+            actions.push(action);
+        }
+    }
+    (actions, enabled)
 }
 
 fn action_available(action: Action, has_text: bool, editable: bool, clipboard_text: bool) -> bool {
@@ -1958,6 +2087,45 @@ mod tests {
             assert!(!action_available(action, false, true, false));
             assert!(!action_available(action, false, false, true));
         }
+
+        // Default toolbar mask (Cut, Copy, Paste, Search, Translate, More): empty caret with
+        // clipboard text must show ONLY active Paste (never disabled Cut/Copy/Delete buttons).
+        let default_mask: u8 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7);
+        let (actions, enabled) = resolve_selection_actions(
+            default_mask,
+            false,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+        );
+        assert_eq!(actions, vec![Action::Paste]);
+        assert_eq!(enabled, vec![Action::Paste]);
+
+        // Empty caret with empty clipboard must suppress the popup completely.
+        let (empty_actions, empty_enabled) = resolve_selection_actions(
+            default_mask,
+            false,
+            true,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+        );
+        assert!(empty_actions.is_empty());
+        assert!(empty_enabled.is_empty());
+
+        // Password box (protected = true) still allows Paste and Delete (when visible).
+        let all_mask: u8 = 0xFF;
+        let (pw_actions, pw_enabled) =
+            resolve_selection_actions(all_mask, false, true, true, true, true, true, true, true);
+        assert_eq!(pw_actions, vec![Action::Paste, Action::Delete]);
+        assert_eq!(pw_enabled, vec![Action::Paste, Action::Delete]);
     }
 
     #[test]

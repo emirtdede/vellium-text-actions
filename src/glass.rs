@@ -39,7 +39,7 @@ use windows::{
     },
     core::{Interface, Result, w},
 };
-use windows_numerics::{Matrix3x2, Vector2};
+use windows_numerics::{Matrix3x2, Vector2, Vector3};
 
 thread_local! {
     static QUEUE: RefCell<Option<DispatcherQueueController>> = const { RefCell::new(None) };
@@ -465,15 +465,187 @@ impl Glass {
         }
     }
 
-    pub(super) fn animate_open(&self) -> Result<()> {
-        let animation = self.compositor.CreateScalarKeyFrameAnimation()?;
-        animation.InsertKeyFrame(0.0, 0.0)?;
-        animation.InsertKeyFrame(1.0, 1.0)?;
-        animation.SetDuration(TimeSpan {
-            Duration: 1_200_000,
+    fn ease_out_cubic(&self) -> Result<CubicBezierEasingFunction> {
+        self.compositor.CreateCubicBezierEasingFunction(
+            Vector2 { X: 0.16, Y: 1.0 },
+            Vector2 { X: 0.3, Y: 1.0 },
+        )
+    }
+
+    fn ease_in_cubic(&self) -> Result<CubicBezierEasingFunction> {
+        self.compositor
+            .CreateCubicBezierEasingFunction(Vector2 { X: 0.4, Y: 0.0 }, Vector2 { X: 1.0, Y: 1.0 })
+    }
+
+    pub(super) fn reset_visual_transform(&self) {
+        let _ = self.root.StopAnimation(windows::core::h!("Opacity"));
+        let _ = self.root.StopAnimation(windows::core::h!("Scale"));
+        let _ = self.root.StopAnimation(windows::core::h!("Offset"));
+        let _ = self.root.SetOpacity(1.0);
+        let _ = self.root.SetScale(Vector3 {
+            X: 1.0,
+            Y: 1.0,
+            Z: 1.0,
+        });
+        let _ = self.root.SetOffset(Vector3 {
+            X: 0.0,
+            Y: 0.0,
+            Z: 0.0,
+        });
+    }
+
+    pub(super) fn animate_open(&self, width: i32, height: i32, vertical: bool) -> Result<()> {
+        let ease = self.ease_out_cubic()?;
+        self.root.SetCenterPoint(Vector3 {
+            X: width.max(1) as f32 * 0.5,
+            Y: height.max(1) as f32 * 0.5,
+            Z: 0.0,
+        })?;
+        let opacity = self.compositor.CreateScalarKeyFrameAnimation()?;
+        opacity.InsertKeyFrame(0.0, 0.0)?;
+        opacity.InsertKeyFrameWithEasingFunction(1.0, 1.0, &ease)?;
+        opacity.SetDuration(TimeSpan {
+            Duration: 1_450_000,
+        })?;
+        let scale = self.compositor.CreateVector3KeyFrameAnimation()?;
+        scale.InsertKeyFrame(
+            0.0,
+            Vector3 {
+                X: 0.94,
+                Y: 0.94,
+                Z: 1.0,
+            },
+        )?;
+        scale.InsertKeyFrameWithEasingFunction(
+            1.0,
+            Vector3 {
+                X: 1.0,
+                Y: 1.0,
+                Z: 1.0,
+            },
+            &ease,
+        )?;
+        scale.SetDuration(TimeSpan {
+            Duration: 1_550_000,
+        })?;
+        let offset = self.compositor.CreateVector3KeyFrameAnimation()?;
+        offset.InsertKeyFrame(
+            0.0,
+            Vector3 {
+                X: 0.0,
+                Y: if vertical { 0.0 } else { 5.0 },
+                Z: 0.0,
+            },
+        )?;
+        offset.InsertKeyFrameWithEasingFunction(
+            1.0,
+            Vector3 {
+                X: 0.0,
+                Y: 0.0,
+                Z: 0.0,
+            },
+            &ease,
+        )?;
+        offset.SetDuration(TimeSpan {
+            Duration: 1_550_000,
         })?;
         self.root
-            .StartAnimation(windows::core::h!("Opacity"), &animation)
+            .StartAnimation(windows::core::h!("Opacity"), &opacity)?;
+        self.root
+            .StartAnimation(windows::core::h!("Scale"), &scale)?;
+        self.root
+            .StartAnimation(windows::core::h!("Offset"), &offset)
+    }
+
+    pub(super) fn animate_panel_transition(
+        &self,
+        width: i32,
+        height: i32,
+        circular: bool,
+    ) -> Result<()> {
+        let ease = self.ease_out_cubic()?;
+        let _ = self.root.StopAnimation(windows::core::h!("Offset"));
+        let _ = self.root.SetOffset(Vector3 {
+            X: 0.0,
+            Y: 0.0,
+            Z: 0.0,
+        });
+        self.root.SetCenterPoint(Vector3 {
+            X: width.max(1) as f32 * 0.5,
+            Y: height.max(1) as f32 * 0.5,
+            Z: 0.0,
+        })?;
+        let opacity = self.compositor.CreateScalarKeyFrameAnimation()?;
+        opacity.InsertKeyFrame(0.0, 0.78)?;
+        opacity.InsertKeyFrameWithEasingFunction(1.0, 1.0, &ease)?;
+        opacity.SetDuration(TimeSpan {
+            Duration: 1_250_000,
+        })?;
+        let scale = self.compositor.CreateVector3KeyFrameAnimation()?;
+        let start_scale = if circular {
+            Vector3 {
+                X: 0.93,
+                Y: 0.93,
+                Z: 1.0,
+            }
+        } else {
+            Vector3 {
+                X: 0.985,
+                Y: 0.965,
+                Z: 1.0,
+            }
+        };
+        scale.InsertKeyFrame(0.0, start_scale)?;
+        scale.InsertKeyFrameWithEasingFunction(
+            1.0,
+            Vector3 {
+                X: 1.0,
+                Y: 1.0,
+                Z: 1.0,
+            },
+            &ease,
+        )?;
+        scale.SetDuration(TimeSpan {
+            Duration: if circular { 1_400_000 } else { 1_300_000 },
+        })?;
+        self.root
+            .StartAnimation(windows::core::h!("Opacity"), &opacity)?;
+        self.root.StartAnimation(windows::core::h!("Scale"), &scale)
+    }
+
+    pub(super) fn animate_close(&self, width: i32, height: i32) -> Result<()> {
+        let ease = self.ease_in_cubic()?;
+        self.root.SetCenterPoint(Vector3 {
+            X: width.max(1) as f32 * 0.5,
+            Y: height.max(1) as f32 * 0.5,
+            Z: 0.0,
+        })?;
+        let opacity = self.compositor.CreateScalarKeyFrameAnimation()?;
+        opacity.InsertKeyFrame(0.0, 1.0)?;
+        opacity.InsertKeyFrameWithEasingFunction(1.0, 0.0, &ease)?;
+        opacity.SetDuration(TimeSpan { Duration: 950_000 })?;
+        let scale = self.compositor.CreateVector3KeyFrameAnimation()?;
+        scale.InsertKeyFrame(
+            0.0,
+            Vector3 {
+                X: 1.0,
+                Y: 1.0,
+                Z: 1.0,
+            },
+        )?;
+        scale.InsertKeyFrameWithEasingFunction(
+            1.0,
+            Vector3 {
+                X: 0.955,
+                Y: 0.955,
+                Z: 1.0,
+            },
+            &ease,
+        )?;
+        scale.SetDuration(TimeSpan { Duration: 950_000 })?;
+        self.root
+            .StartAnimation(windows::core::h!("Opacity"), &opacity)?;
+        self.root.StartAnimation(windows::core::h!("Scale"), &scale)
     }
 
     pub(super) fn detach(self) {

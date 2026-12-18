@@ -1639,7 +1639,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_TIMER => {
                 let ran = ACTIVE.with(|active| {
                     if let Ok(mut toolbar) = active.try_borrow_mut() {
-                        toolbar.tick(hwnd);
+                        toolbar.tick(hwnd, wp.0);
                         true
                     } else {
                         false

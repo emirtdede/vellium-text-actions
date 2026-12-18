@@ -73,7 +73,6 @@ const ID_ENABLED: usize = 310;
 const ID_STARTUP: usize = 311;
 const ID_RESTORE: usize = 312;
 const ID_ABOUT: usize = 313;
-const ID_EXIT: usize = 314;
 const SETTINGS_STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_POPUP.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0);
 
@@ -118,20 +117,18 @@ struct FooterControlRects {
     startup: (i32, i32, i32, i32),
     restore: (i32, i32, i32, i32),
     about: (i32, i32, i32, i32),
-    exit: (i32, i32, i32, i32),
 }
 
 const fn footer_control_rects() -> FooterControlRects {
     // Inside SECTIONS[4] = (16, 720, 664, 804) with 16 DIP side / 9 DIP vertical padding:
     // Row 1: 2 equal-width toggle buttons spanning 32..648 (303 + 10 + 303 = 616).
-    // Row 2: 3 equal-width action buttons spanning 32..648 (198 + 11 + 198 + 11 + 198 = 616).
+    // Row 2: 2 equal-width action buttons aligned directly beneath Row 1 (303 + 10 + 303 = 616).
     // Both rows share identical 29 DIP height with 8 DIP vertical gap (9 + 29 + 8 + 29 + 9 = 84).
     FooterControlRects {
         enabled: (32, 729, 303, 29),
         startup: (345, 729, 303, 29),
-        restore: (32, 766, 198, 29),
-        about: (241, 766, 198, 29),
-        exit: (450, 766, 198, 29),
+        restore: (32, 766, 303, 29),
+        about: (345, 766, 303, 29),
     }
 }
 
@@ -706,7 +703,7 @@ fn populate(hwnd: HWND) -> Result<()> {
                     Some(ControlFace::ToggleButton)
                 } else if (200..208).contains(&id) {
                     Some(ControlFace::Check)
-                } else if (ID_RESTORE..=ID_EXIT).contains(&id) {
+                } else if (ID_RESTORE..=ID_ABOUT).contains(&id) {
                     Some(ControlFace::Button)
                 } else if id != 300 {
                     Some(ControlFace::Label)
@@ -936,13 +933,6 @@ fn populate(hwnd: HWND) -> Result<()> {
             ID_ABOUT,
             push_style,
             footer.about,
-        )?;
-        control(
-            w!("BUTTON"),
-            &i18n::t("settings-exit"),
-            ID_EXIT,
-            push_style,
-            footer.exit,
         )?;
     }
     Ok(())
@@ -3905,9 +3895,6 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         ID_ABOUT => {
                             super::about::open(hwnd);
                         }
-                        ID_EXIT => OWNER.with(|owner| {
-                            let _ = PostMessageW(Some(owner.get()), WM_CLOSE, WPARAM(0), LPARAM(0));
-                        }),
                         101 => {
                             language_picker::open(hwnd, LANGUAGE_SELECTED);
                         }
@@ -4235,7 +4222,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 draw_option(&*(lp.0 as *const DRAWITEMSTRUCT));
                 LRESULT(1)
             }
-            WM_DRAWITEM if matches!(wp.0, ID_RESTORE..=ID_EXIT) || is_picker_id(wp.0) => {
+            WM_DRAWITEM if matches!(wp.0, ID_RESTORE..=ID_ABOUT) || is_picker_id(wp.0) => {
                 let item = &*(lp.0 as *const DRAWITEMSTRUCT);
                 let face = if is_picker_id(wp.0) {
                     ControlFace::Picker as usize
@@ -4790,7 +4777,7 @@ mod tests {
     }
 
     #[test]
-    fn footer_controls_span_full_card_in_equal_two_plus_three_rows() {
+    fn footer_controls_span_full_card_in_equal_two_by_two_grid() {
         let f = footer_control_rects();
         let (card_l, card_t, card_r, card_b) = SECTIONS[4];
         let inner_l = card_l + 16;
@@ -4802,31 +4789,28 @@ mod tests {
         assert_eq!(f.enabled.1, f.startup.1);
         assert_eq!(f.enabled.3, f.startup.3);
         assert!(f.startup.0 > f.enabled.0 + f.enabled.2);
-        // Row 2: 3 equal-width action buttons spanning inner_l..inner_r with identical gaps.
-        assert_eq!(f.restore.0, inner_l);
-        assert_eq!(f.restore.2, f.about.2);
-        assert_eq!(f.about.2, f.exit.2);
-        assert_eq!(f.exit.0 + f.exit.2, inner_r);
-        let gap1 = f.about.0 - (f.restore.0 + f.restore.2);
-        let gap2 = f.exit.0 - (f.about.0 + f.about.2);
-        assert_eq!(gap1, gap2);
-        assert!(gap1 >= 8);
+        // Row 2: 2 equal-width action buttons aligned directly beneath Row 1.
+        assert_eq!(f.restore.0, f.enabled.0);
+        assert_eq!(f.restore.2, f.enabled.2);
+        assert_eq!(f.about.0, f.startup.0);
+        assert_eq!(f.about.2, f.startup.2);
+        assert_eq!(f.about.0 + f.about.2, inner_r);
+        let gap = f.about.0 - (f.restore.0 + f.restore.2);
+        assert!(gap >= 8);
         // Both rows share identical button height and symmetric top/bottom padding inside card.
         assert_eq!(f.restore.1, f.about.1);
-        assert_eq!(f.about.1, f.exit.1);
         assert_eq!(f.restore.3, f.about.3);
-        assert_eq!(f.about.3, f.exit.3);
         assert_eq!(f.enabled.3, f.restore.3);
         let top_pad = f.enabled.1 - card_t;
         let bottom_pad = card_b - (f.restore.1 + f.restore.3);
         let row_gap = f.restore.1 - (f.enabled.1 + f.enabled.3);
         assert_eq!(top_pad, bottom_pad);
         assert!(row_gap >= 6);
-        // RTL mirroring preserves exact bounds and symmetry.
+        // RTL mirroring preserves exact 2x2 bounds and symmetry.
         let rtl_x = |r: (i32, i32, i32, i32)| WIDTH - r.0 - r.2;
         assert_eq!(rtl_x(f.startup), inner_l);
         assert_eq!(rtl_x(f.enabled) + f.enabled.2, inner_r);
-        assert_eq!(rtl_x(f.exit), inner_l);
+        assert_eq!(rtl_x(f.about), inner_l);
         assert_eq!(rtl_x(f.restore) + f.restore.2, inner_r);
     }
 

@@ -9,15 +9,16 @@ use super::{
     text::{self, CustomTranslator, TRANSLATE_PROVIDERS},
     ui_common::{
         AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_W, DialogPalette, DibBuffer,
-        TextInput, TextInputDrawCtx, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
-        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
-        dialog_ex_style, draw_dialog_scrollbar, draw_dialog_text_input, format_dialog_title,
-        handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
+        TextInput, TextInputDrawCtx, animations_enabled, apply_amoled_chrome, blit_dialog_buffer,
+        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
+        create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar, draw_dialog_text_input,
+        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
         release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
+use std::time::Instant;
 use windows::{
     Win32::{
         Foundation::*,
@@ -173,6 +174,11 @@ struct State {
     unsupported_selected: usize,
     is_default: bool,
     open_dropdown: Option<OpenDropdown>,
+    drop_visual: Option<OpenDropdown>,
+    drop_anim: f32,
+    drop_anim_from: f32,
+    drop_anim_at: Option<Instant>,
+    drop_timer_active: bool,
     drop_hover_idx: Option<usize>,
     source_scroll: f32,
     source_dragging: bool,
@@ -208,6 +214,11 @@ impl Default for State {
             unsupported_selected: 0,
             is_default: true,
             open_dropdown: None,
+            drop_visual: None,
+            drop_anim: 0.0,
+            drop_anim_from: 0.0,
+            drop_anim_at: None,
+            drop_timer_active: false,
             drop_hover_idx: None,
             source_scroll: 0.0,
             source_dragging: false,
@@ -1090,13 +1101,73 @@ fn active_source_index(tag: &str) -> usize {
     }
 }
 
-fn open_dropdown(st: &mut State, which: OpenDropdown) {
-    if st.open_dropdown == Some(which) {
-        st.open_dropdown = None;
-        st.drop_hover_idx = None;
+const DROP_ANIM_TIMER: usize = 1;
+const DROP_OPEN_MS: f32 = 125.0;
+const DROP_CLOSE_MS: f32 = 95.0;
+
+fn dropdown_anim_value(st: &State, now: Instant) -> f32 {
+    let target = if st.open_dropdown.is_some() { 1.0 } else { 0.0 };
+    let Some(started) = st.drop_anim_at else {
+        return target;
+    };
+    let dur = if target > 0.5 {
+        DROP_OPEN_MS
+    } else {
+        DROP_CLOSE_MS
+    };
+    let raw = (now.saturating_duration_since(started).as_secs_f32() * 1000.0 / dur).clamp(0.0, 1.0);
+    let eased = if target > 0.5 {
+        1.0 - (1.0 - raw).powi(3)
+    } else {
+        raw.powi(3)
+    };
+    (st.drop_anim_from + (target - st.drop_anim_from) * eased).clamp(0.0, 1.0)
+}
+
+fn close_dropdown(st: &mut State) {
+    if st.open_dropdown.is_none() {
         return;
     }
+    let now = Instant::now();
+    let cur = dropdown_anim_value(st, now);
+    let prev = st.open_dropdown.take();
+    st.drop_hover_idx = None;
+    if animations_enabled() && cur > 0.001 && prev.is_some() {
+        st.drop_visual = prev;
+        st.drop_anim_from = cur;
+        st.drop_anim = cur;
+        st.drop_anim_at = Some(now);
+    } else {
+        st.drop_visual = None;
+        st.drop_anim_from = 0.0;
+        st.drop_anim = 0.0;
+        st.drop_anim_at = None;
+    }
+}
+
+fn open_dropdown(st: &mut State, which: OpenDropdown) {
+    if st.open_dropdown == Some(which) {
+        close_dropdown(st);
+        return;
+    }
+    let now = Instant::now();
+    let switching = st.drop_visual != Some(which);
+    let cur = if switching {
+        0.0
+    } else {
+        dropdown_anim_value(st, now)
+    };
     st.open_dropdown = Some(which);
+    st.drop_visual = Some(which);
+    if animations_enabled() {
+        st.drop_anim_from = cur;
+        st.drop_anim = cur;
+        st.drop_anim_at = Some(now);
+    } else {
+        st.drop_anim_from = 1.0;
+        st.drop_anim = 1.0;
+        st.drop_anim_at = None;
+    }
     match which {
         OpenDropdown::Service => {
             st.drop_hover_idx = match st.active.service_id() {
@@ -1113,6 +1184,24 @@ fn open_dropdown(st: &mut State, which: OpenDropdown) {
         }
         OpenDropdown::Filter => {
             st.drop_hover_idx = FILTER_OPTIONS.iter().position(|&m| m == st.filter);
+        }
+    }
+}
+
+unsafe fn sync_dropdown_timer(hwnd: HWND) {
+    let (need, was_active) = STATE.with(|s| {
+        let mut st = s.borrow_mut();
+        let need = st.drop_anim_at.is_some();
+        let was = st.drop_timer_active;
+        st.drop_timer_active = need;
+        (need, was)
+    });
+    // SAFETY: Manages the dropdown animation timer solely on our owned dialog HWND.
+    unsafe {
+        if need && !was_active {
+            let _ = SetTimer(Some(hwnd), DROP_ANIM_TIMER, 16, None);
+        } else if !need && was_active {
+            let _ = KillTimer(Some(hwnd), DROP_ANIM_TIMER);
         }
     }
 }
@@ -1283,8 +1372,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     st.pending_surrogate = None;
                     // Clicking outside an open dropdown cleanly dismisses it.
                     if st.open_dropdown.is_some() && hit.is_none() {
-                        st.open_dropdown = None;
-                        st.drop_hover_idx = None;
+                        close_dropdown(&mut st);
                         st.pressed = None;
                         return;
                     }
@@ -1364,6 +1452,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 if capture {
                     SetCapture(hwnd);
                 }
+                sync_dropdown_timer(hwnd);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -1421,7 +1510,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 if menu::set_translate_service(TranslateService::Builtin(prov)) {
                                     STATE.with(|s| {
                                         let mut st = s.borrow_mut();
-                                        st.open_dropdown = None;
+                                        close_dropdown(&mut st);
                                         st.refresh_cache();
                                     });
                                     changed = true;
@@ -1434,7 +1523,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             if menu::set_translate_service(TranslateService::Custom(idx)) {
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
-                                    st.open_dropdown = None;
+                                    close_dropdown(&mut st);
                                     st.refresh_cache();
                                 });
                                 changed = true;
@@ -1453,7 +1542,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         Hit::DropServiceAddCustom => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
-                                st.open_dropdown = None;
+                                close_dropdown(&mut st);
                                 st.show_add_custom = true;
                                 st.error_key = None;
                                 st.name_input.clear();
@@ -1467,7 +1556,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             if menu::set_translate_source(tag) {
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
-                                    st.open_dropdown = None;
+                                    close_dropdown(&mut st);
                                     st.refresh_cache();
                                 });
                                 changed = true;
@@ -1479,7 +1568,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             if let Some(&mode) = FILTER_OPTIONS.get(idx) {
                                 STATE.with(|s| {
                                     let mut st = s.borrow_mut();
-                                    st.open_dropdown = None;
+                                    close_dropdown(&mut st);
                                     st.filter = mode;
                                     st.scroll = 0.0;
                                     st.last_row = 0;
@@ -1529,7 +1618,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
                                 if st.active.uses_target() && st.unsupported_selected > 0 {
-                                    st.open_dropdown = None;
+                                    close_dropdown(&mut st);
                                     st.filter = FilterMode::SelectedOnly;
                                     st.refresh_cache();
                                     let lt = list_top(st.show_add_custom);
@@ -1641,6 +1730,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         });
                     });
                 }
+                sync_dropdown_timer(hwnd);
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -1720,10 +1810,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 if let Some(dd) = open_dd {
                     if key == VK_ESCAPE || key == VK_TAB {
                         STATE.with(|s| {
-                            let mut st = s.borrow_mut();
-                            st.open_dropdown = None;
-                            st.drop_hover_idx = None;
+                            close_dropdown(&mut s.borrow_mut());
                         });
+                        sync_dropdown_timer(hwnd);
                         let _ = InvalidateRect(Some(hwnd), None, false);
                         return LRESULT(0);
                     }
@@ -1776,7 +1865,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                             if menu::set_translate_service(
                                                 TranslateService::Builtin(TRANSLATE_PROVIDERS[idx]),
                                             ) {
-                                                st.open_dropdown = None;
+                                                close_dropdown(&mut st);
                                                 st.refresh_cache();
                                                 changed = true;
                                             } else {
@@ -1787,14 +1876,14 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                             if menu::set_translate_service(
                                                 TranslateService::Custom(cidx),
                                             ) {
-                                                st.open_dropdown = None;
+                                                close_dropdown(&mut st);
                                                 st.refresh_cache();
                                                 changed = true;
                                             } else {
                                                 save_failed = true;
                                             }
                                         } else if st.customs.len() < text::MAX_CUSTOM_TRANSLATORS {
-                                            st.open_dropdown = None;
+                                            close_dropdown(&mut st);
                                             st.show_add_custom = true;
                                             st.error_key = None;
                                             st.name_input.clear();
@@ -1806,7 +1895,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     OpenDropdown::Source => {
                                         if source_item_supported(idx, &st.active) {
                                             if menu::set_translate_source(source_item_tag(idx)) {
-                                                st.open_dropdown = None;
+                                                close_dropdown(&mut st);
                                                 st.refresh_cache();
                                                 changed = true;
                                             } else {
@@ -1816,7 +1905,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     }
                                     OpenDropdown::Filter => {
                                         if let Some(&mode) = FILTER_OPTIONS.get(idx) {
-                                            st.open_dropdown = None;
+                                            close_dropdown(&mut st);
                                             st.filter = mode;
                                             st.scroll = 0.0;
                                             st.last_row = 0;
@@ -1834,6 +1923,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     if save_failed {
                         notify_save_failed_owner();
                     }
+                    sync_dropdown_timer(hwnd);
                     let _ = InvalidateRect(Some(hwnd), None, false);
                     return LRESULT(0);
                 }
@@ -2233,8 +2323,33 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     return LRESULT(0);
                 }
                 if repaint {
+                    sync_dropdown_timer(hwnd);
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
+                LRESULT(0)
+            }
+            WM_TIMER if wp.0 == DROP_ANIM_TIMER => {
+                let now = Instant::now();
+                STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    let val = dropdown_anim_value(&st, now);
+                    st.drop_anim = val;
+                    let settled = if st.open_dropdown.is_some() {
+                        val >= 0.999
+                    } else {
+                        val <= 0.001
+                    };
+                    if settled {
+                        st.drop_anim = if st.open_dropdown.is_some() { 1.0 } else { 0.0 };
+                        st.drop_anim_from = st.drop_anim;
+                        st.drop_anim_at = None;
+                        if st.open_dropdown.is_none() {
+                            st.drop_visual = None;
+                        }
+                    }
+                });
+                sync_dropdown_timer(hwnd);
+                let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
             WM_DPICHANGED => {
@@ -2266,6 +2381,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_DESTROY => {
+                let _ = KillTimer(Some(hwnd), DROP_ANIM_TIMER);
                 release_capture_if_owned(hwnd);
                 DIALOG.with(|slot| {
                     if slot.get() == hwnd {
@@ -2286,6 +2402,7 @@ struct DialogPainter {
     write: IDWriteFactory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
+    drop_layer: Option<ID2D1Layer>,
     stroke_round: ID2D1StrokeStyle,
     field_fmt: IDWriteTextFormat,
     pill_fmt: IDWriteTextFormat,
@@ -2309,6 +2426,7 @@ impl DialogPainter {
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
             let (target, brush) = create_bgra_dc_target(&factory)?;
+            let drop_layer = target.CreateLayer(None).ok();
             let stroke_round = create_round_stroke_style(&factory)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let locale_w = i18n::bcp47_wide();
@@ -2350,6 +2468,7 @@ impl DialogPainter {
                 factory,
                 target,
                 brush,
+                drop_layer,
                 stroke_round,
                 field_fmt: make(
                     12.0,
@@ -2444,6 +2563,7 @@ impl DialogPainter {
         // SAFETY: Rebuilds only device-dependent DC render target & brush on the UI thread.
         unsafe {
             let (target, brush) = create_bgra_dc_target(&self.factory)?;
+            self.drop_layer = target.CreateLayer(None).ok();
             self.target = target;
             self.brush = brush;
             Ok(())
@@ -3481,8 +3601,36 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     focus == Some(FocusTarget::Done),
                 );
 
-                // Floating dropdown overlay (rendered LAST so it sits cleanly above the list)
-                if let Some(open) = st.open_dropdown {
+                // Floating dropdown overlay (rendered LAST with smooth open/close fade + slide)
+                if let Some(open) = st.drop_visual {
+                    let anim_p = dropdown_anim_value(&st, Instant::now());
+                    let animating = anim_p < 0.999;
+                    let pushed_layer = if animating {
+                        let slide_y = -7.0 * (1.0 - anim_p);
+                        p.target.SetTransform(&Matrix3x2 {
+                            M11: scale,
+                            M22: scale,
+                            M32: slide_y * scale,
+                            ..Default::default()
+                        });
+                        if let Some(lay) = p.drop_layer.as_ref() {
+                            let params = D2D1_LAYER_PARAMETERS {
+                                contentBounds: rect(0.0, 0.0, LOGICAL_W as f32, LOGICAL_H as f32),
+                                geometricMask: std::mem::ManuallyDrop::new(None),
+                                maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+                                maskTransform: Matrix3x2::identity(),
+                                opacity: anim_p.clamp(0.0, 1.0),
+                                opacityBrush: std::mem::ManuallyDrop::new(None),
+                                layerOptions: D2D1_LAYER_OPTIONS_NONE,
+                            };
+                            p.target.PushLayer(&params, lay);
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    };
                     let draw_popup_frame = |p: &mut DialogPainter, popup: D2D_RECT_F| {
                         // Subtle outer shadow halo
                         if !hc {
@@ -3896,6 +4044,16 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                             }
                         }
                     }
+                    if pushed_layer {
+                        p.target.PopLayer();
+                    }
+                    if animating {
+                        p.target.SetTransform(&Matrix3x2 {
+                            M11: scale,
+                            M22: scale,
+                            ..Default::default()
+                        });
+                    }
                 }
 
                 let hr = p.target.EndDraw(None, None);
@@ -4013,5 +4171,26 @@ mod tests {
         assert!(isolated.contains("\u{2066}\u{200E}{from}\u{200E}\u{2069}"));
         assert!(isolated.contains("\u{2066}\u{200E}{to}\u{200E}\u{2069}"));
         assert!(isolated.contains("\u{2066}\u{200E}{text}\u{200E}\u{2069}"));
+
+        // Dropdown open/close animation eases smoothly from 0 -> 1 and 1 -> 0.
+        let t0 = Instant::now();
+        let mut st_anim = State {
+            open_dropdown: Some(OpenDropdown::Service),
+            drop_visual: Some(OpenDropdown::Service),
+            drop_anim_from: 0.0,
+            drop_anim_at: Some(t0),
+            ..Default::default()
+        };
+        let mid_open = dropdown_anim_value(&st_anim, t0 + std::time::Duration::from_millis(60));
+        assert!(mid_open > 0.5 && mid_open < 1.0);
+        let end_open = dropdown_anim_value(&st_anim, t0 + std::time::Duration::from_millis(200));
+        assert!((end_open - 1.0).abs() < 0.001);
+        st_anim.open_dropdown = None;
+        st_anim.drop_anim_from = 1.0;
+        st_anim.drop_anim_at = Some(t0);
+        let mid_close = dropdown_anim_value(&st_anim, t0 + std::time::Duration::from_millis(50));
+        assert!(mid_close > 0.0 && mid_close < 1.0);
+        let end_close = dropdown_anim_value(&st_anim, t0 + std::time::Duration::from_millis(150));
+        assert!(end_close <= 0.001);
     }
 }
