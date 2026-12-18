@@ -78,7 +78,9 @@ enum Hit {
     ToggleEnabled,
     Ttl(usize),
     TtlCustom,
+    TtlDec,
     TtlInput,
+    TtlInc,
     TtlUnit(usize),
     Limit(usize),
     LimitCustom,
@@ -423,20 +425,28 @@ fn ttl_pill_rect(idx: usize, rtl: bool) -> D2D_RECT_F {
     mirror_rect(rect(left, 202.0, left + w, 232.0), rtl)
 }
 
+fn ttl_dec_rect(y: f32, rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(PAD, y, PAD + 32.0, y + 30.0), rtl)
+}
+
 fn ttl_input_rect(y: f32, rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(PAD, y, PAD + 84.0, y + 30.0), rtl)
+    mirror_rect(rect(PAD + 38.0, y, PAD + 114.0, y + 30.0), rtl)
+}
+
+fn ttl_inc_rect(y: f32, rtl: bool) -> D2D_RECT_F {
+    mirror_rect(rect(PAD + 120.0, y, PAD + 152.0, y + 30.0), rtl)
 }
 
 fn ttl_unit_rect(y: f32, unit_idx: usize, rtl: bool) -> D2D_RECT_F {
-    let start = PAD + 92.0;
-    let w = 48.0;
+    let start = PAD + 162.0;
+    let w = 46.0;
     let gap = 5.0;
     let left = start + unit_idx as f32 * (w + gap);
     mirror_rect(rect(left, y, left + w, y + 30.0), rtl)
 }
 
 fn ttl_hint_rect(y: f32, rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(PAD + 252.0, y, PAD + INNER_W, y + 30.0), rtl)
+    mirror_rect(rect(PAD + 318.0, y, PAD + INNER_W, y + 30.0), rtl)
 }
 
 fn limit_pill_rect(y: f32, idx: usize, rtl: bool) -> D2D_RECT_F {
@@ -558,7 +568,7 @@ fn sanitize_interactive_state(
     can_reset: bool,
 ) {
     let valid_custom = |h: Hit| match h {
-        Hit::TtlInput | Hit::TtlUnit(_) => cfg.is_custom_ttl(),
+        Hit::TtlDec | Hit::TtlInput | Hit::TtlInc | Hit::TtlUnit(_) => cfg.is_custom_ttl(),
         Hit::LimitDec | Hit::LimitInput | Hit::LimitInc => cfg.is_custom_limit(),
         _ => true,
     };
@@ -602,8 +612,14 @@ fn hit_test(
         return Some(Hit::TtlCustom);
     }
     if let Some(y) = layout.ttl_custom_y {
+        if contains(ttl_dec_rect(y, rtl), lx, ly) {
+            return Some(Hit::TtlDec);
+        }
         if contains(ttl_input_rect(y, rtl), lx, ly) {
             return Some(Hit::TtlInput);
+        }
+        if contains(ttl_inc_rect(y, rtl), lx, ly) {
+            return Some(Hit::TtlInc);
         }
         for unit_idx in 0..TtlUnit::ALL.len() {
             if contains(ttl_unit_rect(y, unit_idx, rtl), lx, ly) {
@@ -665,7 +681,9 @@ fn focus_order(custom_ttl: bool, custom_limit: bool, can_clear: bool, can_reset:
     }
     order.push(Hit::TtlCustom);
     if custom_ttl {
+        order.push(Hit::TtlDec);
         order.push(Hit::TtlInput);
+        order.push(Hit::TtlInc);
         for unit_idx in 0..TtlUnit::ALL.len() {
             order.push(Hit::TtlUnit(unit_idx));
         }
@@ -898,7 +916,16 @@ fn format_limit_range_hint(limit: usize) -> String {
 }
 
 fn activate_hit(hwnd: HWND, hit: Hit) {
-    if !matches!(hit, Hit::TtlInput | Hit::TtlUnit(_) | Hit::LimitInput) {
+    if !matches!(
+        hit,
+        Hit::TtlDec
+            | Hit::TtlInput
+            | Hit::TtlInc
+            | Hit::TtlUnit(_)
+            | Hit::LimitDec
+            | Hit::LimitInput
+            | Hit::LimitInc
+    ) {
         commit_custom_inputs(hwnd);
     }
     let mut cfg = clipboard_history::config();
@@ -930,6 +957,22 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
                 let _ = InvalidateRect(Some(hwnd), None, false);
             }
         }
+        Hit::TtlDec => {
+            let unit = cfg.custom_ttl_unit;
+            let raw = STATE.with(|s| s.borrow().ttl_input.value.clone());
+            let current = raw
+                .trim()
+                .parse::<u64>()
+                .ok()
+                .filter(|&v| v > 0)
+                .unwrap_or_else(|| unit.display_value(cfg.custom_ttl_secs));
+            let next_val = current
+                .saturating_sub(1)
+                .clamp(unit.min_value(), unit.max_value());
+            cfg.ttl_index = CUSTOM_TTL_INDEX;
+            cfg.custom_ttl_secs = unit.to_clamped_secs(next_val);
+            apply_config_update(hwnd, cfg, true);
+        }
         Hit::TtlInput => {
             STATE.with(|s| {
                 let mut st = s.borrow_mut();
@@ -940,6 +983,22 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
             unsafe {
                 let _ = InvalidateRect(Some(hwnd), None, false);
             }
+        }
+        Hit::TtlInc => {
+            let unit = cfg.custom_ttl_unit;
+            let raw = STATE.with(|s| s.borrow().ttl_input.value.clone());
+            let current = raw
+                .trim()
+                .parse::<u64>()
+                .ok()
+                .filter(|&v| v > 0)
+                .unwrap_or_else(|| unit.display_value(cfg.custom_ttl_secs));
+            let next_val = current
+                .saturating_add(1)
+                .clamp(unit.min_value(), unit.max_value());
+            cfg.ttl_index = CUSTOM_TTL_INDEX;
+            cfg.custom_ttl_secs = unit.to_clamped_secs(next_val);
+            apply_config_update(hwnd, cfg, true);
         }
         Hit::TtlUnit(unit_idx) => {
             if let Some(&unit) = TtlUnit::ALL.get(unit_idx) {
@@ -977,8 +1036,17 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
             }
         }
         Hit::LimitDec => {
+            let raw = STATE.with(|s| s.borrow().limit_input.value.clone());
+            let current = raw
+                .trim()
+                .parse::<usize>()
+                .ok()
+                .filter(|&v| v > 0)
+                .unwrap_or(cfg.custom_limit);
             cfg.limit_index = CUSTOM_LIMIT_INDEX;
-            cfg.custom_limit = cfg.custom_limit.saturating_sub(1).max(MIN_CUSTOM_LIMIT);
+            cfg.custom_limit = current
+                .saturating_sub(1)
+                .clamp(MIN_CUSTOM_LIMIT, MAX_CUSTOM_LIMIT);
             apply_config_update(hwnd, cfg, true);
         }
         Hit::LimitInput => {
@@ -993,8 +1061,17 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
             }
         }
         Hit::LimitInc => {
+            let raw = STATE.with(|s| s.borrow().limit_input.value.clone());
+            let current = raw
+                .trim()
+                .parse::<usize>()
+                .ok()
+                .filter(|&v| v > 0)
+                .unwrap_or(cfg.custom_limit);
             cfg.limit_index = CUSTOM_LIMIT_INDEX;
-            cfg.custom_limit = (cfg.custom_limit + 1).min(MAX_CUSTOM_LIMIT);
+            cfg.custom_limit = current
+                .saturating_add(1)
+                .clamp(MIN_CUSTOM_LIMIT, MAX_CUSTOM_LIMIT);
             apply_config_update(hwnd, cfg, true);
         }
         Hit::ContentType(idx) => {
@@ -1644,6 +1721,16 @@ impl DialogPainter {
                     &pal,
                 );
                 if let Some(cy) = layout.ttl_custom_y {
+                    self.draw_choice_pill(
+                        ttl_dec_rect(cy, rtl),
+                        "-",
+                        false,
+                        st.hover == Some(Hit::TtlDec),
+                        st.pressed == Some(Hit::TtlDec),
+                        st.focus == Some(Hit::TtlDec),
+                        cfg.enabled,
+                        &pal,
+                    );
                     let focus_ring = pal.focus_ring(false);
                     {
                         let mut wide = self.wide_buf.borrow_mut();
@@ -1668,6 +1755,16 @@ impl DialogPainter {
                             true,
                         );
                     }
+                    self.draw_choice_pill(
+                        ttl_inc_rect(cy, rtl),
+                        "+",
+                        false,
+                        st.hover == Some(Hit::TtlInc),
+                        st.pressed == Some(Hit::TtlInc),
+                        st.focus == Some(Hit::TtlInc),
+                        cfg.enabled,
+                        &pal,
+                    );
                     for (u_idx, &unit) in TtlUnit::ALL.iter().enumerate() {
                         self.draw_choice_pill(
                             ttl_unit_rect(cy, u_idx, rtl),
@@ -2484,8 +2581,13 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 });
                 let same_custom_group = matches!(
                     (prev_focus, hit),
-                    (Some(Hit::TtlInput), Some(Hit::TtlInput | Hit::TtlUnit(_)))
-                        | (Some(Hit::LimitInput), Some(Hit::LimitInput))
+                    (
+                        Some(Hit::TtlInput),
+                        Some(Hit::TtlDec | Hit::TtlInput | Hit::TtlInc | Hit::TtlUnit(_))
+                    ) | (
+                        Some(Hit::LimitInput),
+                        Some(Hit::LimitDec | Hit::LimitInput | Hit::LimitInc)
+                    )
                 );
                 if is_text_input_hit(prev_focus) && !same_custom_group {
                     commit_custom_inputs(hwnd);
@@ -2698,8 +2800,12 @@ mod tests {
                     assert!(r.right > r.left && r.bottom < h);
                 }
                 if let Some(y) = layout.ttl_custom_y {
+                    let dec = ttl_dec_rect(y, rtl);
                     let inp = ttl_input_rect(y, rtl);
+                    let inc = ttl_inc_rect(y, rtl);
+                    assert!(dec.left >= PAD - 0.5 && dec.right <= w - PAD + 0.5);
                     assert!(inp.left >= PAD - 0.5 && inp.right <= w - PAD + 0.5);
+                    assert!(inc.left >= PAD - 0.5 && inc.right <= w - PAD + 0.5);
                     for u in 0..TtlUnit::ALL.len() {
                         let ur = ttl_unit_rect(y, u, rtl);
                         assert!(ur.left >= PAD - 0.5 && ur.right <= w - PAD + 0.5);
@@ -2780,7 +2886,9 @@ mod tests {
         assert!(disabled_order.contains(&Hit::Done));
 
         let custom_order = focus_order(true, true, true, true);
+        assert!(custom_order.contains(&Hit::TtlDec));
         assert!(custom_order.contains(&Hit::TtlInput));
+        assert!(custom_order.contains(&Hit::TtlInc));
         assert!(custom_order.contains(&Hit::LimitInput));
         assert!(custom_order.contains(&Hit::ClearNow));
         assert!(custom_order.contains(&Hit::Reset));
