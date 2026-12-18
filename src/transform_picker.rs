@@ -2,9 +2,10 @@
 use super::{
     i18n, menu, text,
     ui_common::{
-        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer,
-        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
-        create_round_stroke_style, dialog_ex_style, format_dialog_title, handle_dialog_dpi_changed,
+        AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
+        DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        dialog_ex_style, draw_dialog_scrollbar, format_dialog_title, handle_dialog_dpi_changed,
         high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
@@ -34,11 +35,11 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 548;
-const LOGICAL_H: i32 = 540;
+const LOGICAL_H: i32 = 524;
 const LIST_LEFT: f32 = 16.0;
 const LIST_TOP: f32 = 46.0;
 const LIST_RIGHT: f32 = 532.0;
-const LIST_BOTTOM: f32 = 482.0;
+const LIST_BOTTOM: f32 = 466.0;
 const ROW_H: f32 = 34.0;
 const SCROLLBAR_W: f32 = 14.0;
 
@@ -213,9 +214,9 @@ fn clear_capture_state(st: &mut State) -> bool {
 }
 
 fn ensure_row_visible(scroll: f32, pos: usize) -> f32 {
-    let row_top = 6.0 + pos as f32 * ROW_H;
+    let row_top = pos as f32 * ROW_H;
     let row_bottom = row_top + ROW_H;
-    let view_h = LIST_BOTTOM - LIST_TOP;
+    let view_h = (LIST_BOTTOM - LIST_TOP - 12.0).max(1.0);
     if row_top < scroll {
         row_top.clamp(0.0, max_scroll())
     } else if row_bottom > scroll + view_h {
@@ -278,23 +279,35 @@ fn mirror_rect(r: D2D_RECT_F, rtl: bool) -> D2D_RECT_F {
 }
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 12.0, 204.0, 38.0), rtl)
+    mirror_rect(rect(18.0, 12.0, LIST_RIGHT - 246.0, 38.0), rtl)
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(212.0, 12.0, 368.0, 38.0), rtl)
+    mirror_rect(
+        rect(LIST_RIGHT - 238.0, 12.0, LIST_RIGHT - 122.0, 38.0),
+        rtl,
+    )
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(376.0, 12.0, 532.0, 38.0), rtl)
+    mirror_rect(rect(LIST_RIGHT - 116.0, 12.0, LIST_RIGHT, 38.0), rtl)
 }
 
 fn done_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(434.0, 496.0, 532.0, 526.0), rtl)
+    mirror_rect(
+        rect(
+            LIST_RIGHT - DIALOG_PRIMARY_BTN_W,
+            478.0,
+            LIST_RIGHT,
+            478.0 + DIALOG_PRIMARY_BTN_H,
+        ),
+        rtl,
+    )
 }
 
 fn hint_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 496.0, 424.0, 526.0), rtl)
+    let right = LIST_RIGHT - DIALOG_PRIMARY_BTN_W - 10.0;
+    mirror_rect(rect(18.0, 478.0, right, 478.0 + DIALOG_PRIMARY_BTN_H), rtl)
 }
 
 fn row_rects(pos: usize, scroll: f32, rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
@@ -1036,9 +1049,10 @@ impl DialogPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&p.bg));
 
-            // Subtle muted selection counter (no duplicate in-page heading)
+            // Semantic muted selection counter (no duplicate in-page heading)
             let count_str = format!(
-                "\u{200E}{selected_count} / {}\u{200E}",
+                "{} \u{200E}({selected_count} / {})\u{200E}",
+                i18n::t("translate-picker-selected-tab"),
                 menu::TRANSFORM_COUNT
             );
             self.draw_text(&count_str, &self.muted_fmt, heading_rect(rtl), p.muted);
@@ -1073,17 +1087,32 @@ impl DialogPainter {
                     &p,
                 );
             });
+            if !p.hc {
+                let div_x = if rtl {
+                    (LOGICAL_W as f32) - (LIST_RIGHT - 119.0)
+                } else {
+                    LIST_RIGHT - 119.0
+                };
+                self.brush.SetColor(&p.card_border);
+                self.target.DrawLine(
+                    Vector2 { X: div_x, Y: 19.0 },
+                    Vector2 { X: div_x, Y: 31.0 },
+                    &self.brush,
+                    1.0,
+                    None,
+                );
+            }
 
             // List card surface.
             let list_rc = rect(LIST_LEFT, LIST_TOP, LIST_RIGHT, LIST_BOTTOM);
             self.fill_round(list_rc, 10.0, p.card_bg, p.card_border);
 
-            // Clip rows inside the list card.
+            // Clip rows strictly inside the card's 6px inner vertical padding.
             let clip_rc = rect(
                 LIST_LEFT + 2.0,
-                LIST_TOP + 2.0,
+                LIST_TOP + 6.0,
                 LIST_RIGHT - 2.0,
-                LIST_BOTTOM - 2.0,
+                LIST_BOTTOM - 6.0,
             );
             self.target
                 .PushAxisAlignedClip(&clip_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
@@ -1226,35 +1255,22 @@ impl DialogPainter {
             }
             self.target.PopAxisAlignedClip();
 
-            // Custom minimal AMOLED thin rounded vertical scrollbar (right in LTR, left in RTL).
-            let (track_top, track_bottom, thumb_top, thumb_h) = thumb_metrics(scroll);
+            // Custom minimal AMOLED vertical scrollbar (shared across all dialogs).
+            let (_, _, thumb_top, thumb_h) = thumb_metrics(scroll);
             let sb_x = if rtl {
-                LIST_LEFT + 4.0
+                LIST_LEFT + 5.0
             } else {
                 LIST_RIGHT - 9.0
             };
-            let track_rc = rect(sb_x, track_top, sb_x + 5.0, track_bottom);
-            self.fill_round(
-                track_rc,
-                2.5,
-                if p.hc { p.bg } else { rgba(18, 18, 24, 1.0) },
-                rgba(0, 0, 0, 0.0),
+            draw_dialog_scrollbar(
+                &self.target,
+                &self.brush,
+                sb_x,
+                thumb_top,
+                thumb_h,
+                dragging || hover == Some(Hit::Thumb),
+                &p,
             );
-            let thumb_color = if p.hc {
-                if dragging || hover == Some(Hit::Thumb) {
-                    p.accent
-                } else {
-                    p.text
-                }
-            } else if dragging {
-                rgba(118, 118, 138, 1.0)
-            } else if hover == Some(Hit::Thumb) {
-                rgba(88, 88, 106, 1.0)
-            } else {
-                rgba(54, 54, 66, 1.0)
-            };
-            let thumb_rc = rect(sb_x, thumb_top, sb_x + 5.0, thumb_top + thumb_h);
-            self.fill_round(thumb_rc, 2.5, thumb_color, rgba(0, 0, 0, 0.0));
 
             // Footer hint + Done button (mirrored in RTL).
             let hint_key = if selected_count == 0 {
@@ -1354,38 +1370,34 @@ impl DialogPainter {
                 }
             } else {
                 let fill = if !enabled {
-                    rgba(12, 12, 16, 1.0)
+                    p.ctrl_disabled
                 } else if pressed {
-                    rgba(14, 14, 18, 1.0)
+                    p.ctrl_pressed
                 } else if hovered {
-                    rgba(30, 30, 38, 1.0)
+                    p.ctrl_hover
                 } else {
-                    rgba(18, 18, 23, 1.0)
+                    p.ctrl_bg
                 };
                 let border = if !enabled {
-                    rgba(28, 28, 36, 1.0)
+                    p.border_muted
                 } else if focused {
                     p.accent
                 } else if hovered || pressed {
-                    rgba(66, 66, 80, 1.0)
+                    rgba(72, 72, 86, 1.0)
                 } else {
-                    rgba(40, 40, 50, 1.0)
+                    p.border
                 };
-                let ink = if enabled {
-                    rgba(242, 242, 246, 1.0)
-                } else {
-                    rgba(92, 92, 106, 1.0)
-                };
+                let ink = if enabled { p.btn_text } else { p.disabled };
                 (fill, border, ink)
             };
-            self.fill_round(r, 8.0, fill, border);
+            self.fill_round(r, DIALOG_PRIMARY_BTN_RADIUS, fill, border);
             if focused && enabled {
                 self.brush.SetColor(&if p.hc { p.text } else { p.accent });
                 self.target.DrawRoundedRectangle(
                     &D2D1_ROUNDED_RECT {
                         rect: rect(r.left + 1.0, r.top + 1.0, r.right - 1.0, r.bottom - 1.0),
-                        radiusX: 7.0,
-                        radiusY: 7.0,
+                        radiusX: (DIALOG_PRIMARY_BTN_RADIUS - 1.0).max(1.0),
+                        radiusY: (DIALOG_PRIMARY_BTN_RADIUS - 1.0).max(1.0),
                     },
                     &self.brush,
                     1.8,
@@ -1433,9 +1445,9 @@ impl DialogPainter {
                     rgba(0, 0, 0, 0.0)
                 };
                 let ink = if !enabled {
-                    rgba(82, 82, 96, 1.0)
+                    p.disabled
                 } else if hovered || pressed {
-                    rgba(244, 244, 248, 1.0)
+                    p.text
                 } else {
                     p.muted
                 };
@@ -1609,5 +1621,10 @@ mod tests {
             ) == Some(Hit::Done)
         );
         assert!(hit_test_dir(LIST_LEFT + 5.0, LIST_TOP + 20.0, 0.0, true) == Some(Hit::Thumb));
+        let inner_h = LIST_BOTTOM - LIST_TOP - 12.0;
+        assert!(
+            (inner_h % ROW_H).abs() < 0.01,
+            "list inner height {inner_h} must be an exact multiple of ROW_H {ROW_H}"
+        );
     }
 }

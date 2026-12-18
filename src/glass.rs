@@ -121,6 +121,7 @@ pub(super) struct Glass {
     subwheel_format: IDWriteTextFormat,
     subhub_sub_format: IDWriteTextFormat,
     menu_format: IDWriteTextFormat,
+    menu_info_format: IDWriteTextFormat,
     pager_format: IDWriteTextFormat,
     dimensions: (i32, i32, bool, i32),
     supports_host_backdrop: bool,
@@ -197,6 +198,7 @@ impl Glass {
                 subwheel_format: IDWriteTextFormat,
                 subhub_sub_format: IDWriteTextFormat,
                 menu_format: IDWriteTextFormat,
+                menu_info_format: IDWriteTextFormat,
                 pager_format: IDWriteTextFormat,
             }
             let compositor = Compositor::new()?;
@@ -378,6 +380,13 @@ impl Glass {
                     DWRITE_WORD_WRAPPING_NO_WRAP,
                     true,
                 )?;
+                let menu_info_format = make_format(
+                    DWRITE_FONT_WEIGHT_NORMAL,
+                    11.5,
+                    None,
+                    DWRITE_WORD_WRAPPING_NO_WRAP,
+                    true,
+                )?;
                 let pager_format = make_format(
                     DWRITE_FONT_WEIGHT_MEDIUM,
                     12.0,
@@ -405,6 +414,7 @@ impl Glass {
                     subwheel_format,
                     subhub_sub_format,
                     menu_format,
+                    menu_info_format,
                     pager_format,
                 })
             })();
@@ -414,6 +424,7 @@ impl Glass {
                 subwheel_format,
                 subhub_sub_format,
                 menu_format,
+                menu_info_format,
                 pager_format,
             } = match write_init {
                 Ok(formats) => formats,
@@ -442,6 +453,7 @@ impl Glass {
                 subwheel_format,
                 subhub_sub_format,
                 menu_format,
+                menu_info_format,
                 pager_format,
                 dimensions: (1, 1, false, 96),
                 supports_host_backdrop,
@@ -1056,7 +1068,11 @@ impl Glass {
                 };
                 dc.DrawText(
                     label,
-                    &self.menu_format,
+                    if enabled {
+                        &self.menu_format
+                    } else {
+                        &self.menu_info_format
+                    },
                     &rect(left + pad_l, top, right - pad_r, bottom),
                     &brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,

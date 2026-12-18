@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Non (egz. Kagi)
 translate-custom-url-hint = Sèvi ak {"{text}"} (opsyonèl {"{from}"}, {"{to}"})
 translate-err-missing-text = URL la dwe genyen makè {"{text}"} la.
 translate-err-host-placeholder = Makè yo pa ka parèt nan domèn nan.
+translate-err-limit = Ou ka ajoute jiska 5 sèvis tradiksyon pèsonalize.
 translate-custom-no-target-hint = Sèvis pèsonalize ak sib fiks: Tradwi ouvri dirèkteman.

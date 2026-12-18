@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Suti (hina Kagi)
 translate-custom-url-hint = {"{text}"} llamk'achiy (munaptiyki {"{from}"}, {"{to}"})
 translate-err-missing-text = URL nisqapi {"{text}"} churanayki tiyan.
 translate-err-host-placeholder = Churana sananchakunaqa manam dominio ukupi kanchu.
+translate-err-limit = 5 sapaq tikrana yanapakuykunakamalla yapay atikun.
 translate-custom-no-target-hint = Takyasqa chayanayuq yanapakuy: Tikrayqa chiqallam kicharikun.

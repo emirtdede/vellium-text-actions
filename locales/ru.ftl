@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Название (напр. Kagi)
 translate-custom-url-hint = Используйте {"{text}"} (необязательно {"{from}"}, {"{to}"})
 translate-err-missing-text = URL должен содержать параметр {"{text}"}.
 translate-err-host-placeholder = Параметры не могут находиться в домене.
+translate-err-limit = Можно добавить до 5 своих сервисов перевода.
 translate-custom-no-target-hint = Сервис с фиксированным языком: Перевести открывается сразу.

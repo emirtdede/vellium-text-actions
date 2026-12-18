@@ -329,4 +329,5 @@ translate-custom-name-placeholder = பெயர் (எ.கா. Kagi)
 translate-custom-url-hint = {"{text}"} பயன்படுத்தவும் (விருப்பம் {"{from}"}, {"{to}"})
 translate-err-missing-text = URL இல் {"{text}"} இடம்பிடிப்பு இருக்க வேண்டும்.
 translate-err-host-placeholder = டொமைனில் இடம்பிடிப்புகள் இருக்கக் கூடாது.
+translate-err-limit = அதிகபட்சம் 5 தனிப்பயன் மொழிபெயர்ப்பு சேவைகளைச் சேர்க்கலாம்.
 translate-custom-no-target-hint = நிலையான இலக்கு சேவை: மொழிபெயர் நேரடியாகத் திறக்கும்.

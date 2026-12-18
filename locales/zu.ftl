@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Igama (isb. Kagi)
 translate-custom-url-hint = Sebenzisa {"{text}"} (okuzikhethela {"{from}"}, {"{to}"})
 translate-err-missing-text = I-URL kufanele ibe nesibambi sendawo {"{text}"}.
 translate-err-host-placeholder = Izibambi zendawo azikwazi ukuvela esizindeni.
+translate-err-limit = Kungengezwa izinsiza zokuhumusha zangokwezifiso ezingafika ku-5.
 translate-custom-no-target-hint = Isevisi eqondiswe ngokuqinile: Ukuhumusha kuvula ngokuqondile.

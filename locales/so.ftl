@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Magac (tusaale Kagi)
 translate-custom-url-hint = Adeegso {"{text}"} (ikhtiyaari {"{from}"}, {"{to}"})
 translate-err-missing-text = URL-ku waa inuu ka kooban yahay calaamadda {"{text}"}.
 translate-err-host-placeholder = Calaamaduhu kuma jiri karaan magaca mareegta.
+translate-err-limit = Waxaa lagu dari karaa ilaa 5 adeeg tarjumaad gaar ah.
 translate-custom-no-target-hint = Adeeg gaar ah oo bartilmaameed go'an leh: Tarjun si toos ah ayuu u furmaa.

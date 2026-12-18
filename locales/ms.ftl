@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Nama (cth. Kagi)
 translate-custom-url-hint = Gunakan {"{text}"} (pilihan {"{from}"}, {"{to}"})
 translate-err-missing-text = URL mesti mengandungi pemegang tempat {"{text}"}.
 translate-err-host-placeholder = Pemegang tempat tidak boleh berada dalam domain.
+translate-err-limit = Sehingga 5 perkhidmatan terjemahan tersuai boleh ditambah.
 translate-custom-no-target-hint = Perkhidmatan tersuai sasaran tetap: Terjemah dibuka terus.

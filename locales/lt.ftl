@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Pavadinimas (pvz. Kagi)
 translate-custom-url-hint = Naudokite {"{text}"} (nebūtina {"{from}"}, {"{to}"})
 translate-err-missing-text = URL adrese turi būti {"{text}"} žymeklis.
 translate-err-host-placeholder = Žymekliai negali būti domeno varde.
+translate-err-limit = Galima pridėti iki 5 pasirinktinių vertimo paslaugų.
 translate-custom-no-target-hint = Fiksuotos krypties paslauga: Versti atveria tiesiogiai.

@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Nazwa (np. Kagi)
 translate-custom-url-hint = Użyj {"{text}"} (opcjonalnie {"{from}"}, {"{to}"})
 translate-err-missing-text = Adres URL musi zawierać symbol {"{text}"}.
 translate-err-host-placeholder = Symbole zastępcze nie mogą występować w domenie.
+translate-err-limit = Można dodać maksymalnie 5 własnych usług tłumaczenia.
 translate-custom-no-target-hint = Własna usługa ze stałym celem: Tłumacz otwiera się bezpośrednio.

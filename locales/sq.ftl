@@ -332,4 +332,5 @@ translate-custom-name-placeholder = Emri (p.sh. Kagi)
 translate-custom-url-hint = Përdor {"{text}"} (opsionale {"{from}"}, {"{to}"})
 translate-err-missing-text = URL duhet të përfshijë mbajtësin {"{text}"}.
 translate-err-host-placeholder = Mbajtësit e vendit nuk mund të jenë në domen.
+translate-err-limit = Mund të shtohen deri në 5 shërbime përkthimi të personalizuara.
 translate-custom-no-target-hint = Shërbim me destinacion fiks: Përkthe hapet drejtpërdrejt.

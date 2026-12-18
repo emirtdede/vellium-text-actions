@@ -329,4 +329,5 @@ translate-custom-name-placeholder = სახელი (მაგ. Kagi)
 translate-custom-url-hint = გამოიყენეთ {"{text}"} (არასავალდებულო {"{from}"}, {"{to}"})
 translate-err-missing-text = URL უნდა შეიცავდეს {"{text}"} ჩანაცვლებას.
 translate-err-host-placeholder = ჩანაცვლებები დომენში ვერ გამოიყენება.
+translate-err-limit = შეიძლება მაქსიმუმ 5 მორგებული თარგმანის სერვისის დამატება.
 translate-custom-no-target-hint = ფიქსირებული სამიზნე სერვისი: თარგმნა პირდაპირ იხსნება.

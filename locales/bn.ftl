@@ -329,4 +329,5 @@ translate-custom-name-placeholder = নাম (যেমন Kagi)
 translate-custom-url-hint = {"{text}"} ব্যবহার করুন (ঐচ্ছিক {"{from}"}, {"{to}"})
 translate-err-missing-text = URL-এ {"{text}"} প্লেসহোল্ডার থাকতে হবে।
 translate-err-host-placeholder = ডোমেইনের ভেতরে প্লেসহোল্ডার ব্যবহার করা যাবে না।
+translate-err-limit = সর্বোচ্চ ৫টি কাস্টম অনুবাদ পরিষেবা যোগ করা যাবে।
 translate-custom-no-target-hint = নির্দিষ্ট লক্ষ্যযুক্ত কাস্টম পরিষেবা: অনুবাদ সরাসরি খুলবে।

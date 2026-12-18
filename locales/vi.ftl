@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Tên (vd. Kagi)
 translate-custom-url-hint = Dùng {"{text}"} (tùy chọn {"{from}"}, {"{to}"})
 translate-err-missing-text = URL phải chứa trình giữ chỗ {"{text}"}.
 translate-err-host-placeholder = Không được đặt trình giữ chỗ trong tên miền.
+translate-err-limit = Có thể thêm tối đa 5 dịch vụ dịch tùy chỉnh.
 translate-custom-no-target-hint = Dịch vụ đích cố định: Nút Dịch mở trực tiếp.

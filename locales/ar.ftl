@@ -329,4 +329,5 @@ translate-custom-name-placeholder = الاسم (مثل Kagi)
 translate-custom-url-hint = استخدم {"{text}"} (اختياريًا {"{from}"} و{"{to}"})
 translate-err-missing-text = يجب أن يحتوي الرابط على العنصر النائب {"{text}"}.
 translate-err-host-placeholder = لا يمكن استخدام العناصر النائبة داخل اسم النطاق.
+translate-err-limit = يمكن إضافة ما يصل إلى 5 خدمات ترجمة مخصصة.
 translate-custom-no-target-hint = خدمة مخصصة بهدف ثابت: يفتح زر الترجمة مباشرة.

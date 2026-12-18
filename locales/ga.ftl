@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Ainm (m.sh. Kagi)
 translate-custom-url-hint = Úsáid {"{text}"} (roghnach {"{from}"}, {"{to}"})
 translate-err-missing-text = Caithfidh {"{text}"} a bheith sa URL.
 translate-err-host-placeholder = Ní féidir ionadchoinneálaithe a chur san fhearann.
+translate-err-limit = Is féidir suas le 5 seirbhís aistriúcháin saincheaptha a chur leis.
 translate-custom-no-target-hint = Seirbhís saincheaptha sprioc sheasta: Osclaíonn Aistrigh go díreach.

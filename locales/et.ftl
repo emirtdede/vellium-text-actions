@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Nimi (nt Kagi)
 translate-custom-url-hint = Kasuta {"{text}"} (valikuline {"{from}"}, {"{to}"})
 translate-err-missing-text = URL peab sisaldama kohatäidet {"{text}"}.
 translate-err-host-placeholder = Kohatäited ei tohi olla domeeninimes.
+translate-err-limit = Lisada saab kuni 5 kohandatud tõlketeenust.
 translate-custom-no-target-hint = Kindla sihtkeelega teenus: Tõlgi avaneb otse.

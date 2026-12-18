@@ -329,4 +329,5 @@ translate-custom-name-placeholder = 名稱（例如 Kagi）
 translate-custom-url-hint = 使用 {"{text}"}（選填 {"{from}"}、{"{to}"}）
 translate-err-missing-text = URL 必須包含 {"{text}"} 預留位置。
 translate-err-host-placeholder = 預留位置不可出現在網域中。
+translate-err-limit = 最多可新增 5 個自訂翻譯服務。
 translate-custom-no-target-hint = 固定目標自訂服務：點擊翻譯將直接開啟。

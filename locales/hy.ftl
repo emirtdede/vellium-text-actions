@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Անուն (օր. Kagi)
 translate-custom-url-hint = Օգտագործեք {"{text}"} (ըստ ցանկության {"{from}"}, {"{to}"})
 translate-err-missing-text = URL-ը պետք է ներառի {"{text}"} տեղապահը:
 translate-err-host-placeholder = Տեղապահները չեն կարող լինել տիրույթում:
+translate-err-limit = Կարելի է ավելացնել մինչև 5 հատուկ թարգմանչական ծառայություն։
 translate-custom-no-target-hint = Ֆիքսված թիրախով ծառայություն. Թարգմանելը բացվում է անմիջապես:

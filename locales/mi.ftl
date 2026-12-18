@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Ingoa (hei tauira Kagi)
 translate-custom-url-hint = Whakamahia {"{text}"} (kōwhiri {"{from}"}, {"{to}"})
 translate-err-missing-text = Me whakauru te URL i te tohu {"{text}"}.
 translate-err-host-placeholder = Kāore e taea ngā tohu te whakauru ki te rohe.
+translate-err-limit = Tae atu ki te 5 ngā ratonga whakamāori ritenga ka taea te tāpiri.
 translate-custom-no-target-hint = Ratonga whāinga pūmau: Ka huaki tōtika te Whakamāori.

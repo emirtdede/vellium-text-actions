@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Yaca (me vaka Kagi)
 translate-custom-url-hint = Vakayagataka {"{text}"} (kevaka e gadrevi {"{from}"}, {"{to}"})
 translate-err-missing-text = Me tiko ena URL na ivakatakilakila {"{text}"}.
 translate-err-host-placeholder = E sega ni rawa ni tiko na ivakatakilakila ena yaca ni domeini.
+translate-err-limit = Yaco ga ki na 5 na veiqaravi ni vakadewa vakarautaki.
 translate-custom-no-target-hint = Veiqaravi e tudei na kena vosa: E dola sara ga na Vakadewa.

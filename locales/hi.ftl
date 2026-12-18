@@ -329,4 +329,5 @@ translate-custom-name-placeholder = नाम (जैसे Kagi)
 translate-custom-url-hint = {"{text}"} का उपयोग करें (वैकल्पिक {"{from}"}, {"{to}"})
 translate-err-missing-text = URL में {"{text}"} प्लेसहोल्डर होना आवश्यक है।
 translate-err-host-placeholder = डोमेन के भीतर प्लेसहोल्डर नहीं हो सकते।
+translate-err-limit = अधिकतम 5 कस्टम अनुवाद सेवाएं जोड़ी जा सकती हैं।
 translate-custom-no-target-hint = निश्चित लक्ष्य वाली कस्टम सेवा: अनुवाद सीधे खुलता है।

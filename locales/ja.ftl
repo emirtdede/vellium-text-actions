@@ -329,4 +329,5 @@ translate-custom-name-placeholder = 名前 (例: Kagi)
 translate-custom-url-hint = {"{text}"} を使用 (任意 {"{from}"}, {"{to}"})
 translate-err-missing-text = URL には {"{text}"} プレースホルダーが必要です。
 translate-err-host-placeholder = ドメイン内にプレースホルダーは使用できません。
+translate-err-limit = カスタム翻訳サービスは最大5件まで追加できます。
 translate-custom-no-target-hint = 固定言語のカスタムサービス: 翻訳ボタンで直接開きます。

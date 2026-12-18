@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Ad (məs. Kagi)
 translate-custom-url-hint = {"{text}"} istifadə edin (istəyə bağlı {"{from}"}, {"{to}"})
 translate-err-missing-text = URL-də {"{text}"} yer tutucusu olmalıdır.
 translate-err-host-placeholder = Yer tutucular domen adında istifadə edilə bilməz.
+translate-err-limit = Ən çox 5 fərdi tərcümə xidməti əlavə edilə bilər.
 translate-custom-no-target-hint = Sabit hədəfli fərdi xidmət: Tərcümə birbaşa açılır.

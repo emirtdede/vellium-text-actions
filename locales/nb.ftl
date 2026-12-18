@@ -332,4 +332,5 @@ translate-custom-name-placeholder = Navn (f.eks. Kagi)
 translate-custom-url-hint = Bruk {"{text}"} (valgfritt {"{from}"}, {"{to}"})
 translate-err-missing-text = URL-en må inneholde plassholderen {"{text}"}.
 translate-err-host-placeholder = Plassholdere kan ikke brukes i domenet.
+translate-err-limit = Du kan legge til opptil 5 egendefinerte oversettelsestjenester.
 translate-custom-no-target-hint = Egendefinert tjeneste med fast mål: Oversett åpnes direkte.

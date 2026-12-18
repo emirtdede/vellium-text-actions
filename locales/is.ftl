@@ -335,4 +335,5 @@ translate-custom-name-placeholder = Heiti (t.d. Kagi)
 translate-custom-url-hint = Notaðu {"{text}"} (valfrjálst {"{from}"}, {"{to}"})
 translate-err-missing-text = Vefslóð verður að innihalda {"{text}"} frátökumerkið.
 translate-err-host-placeholder = Frátökumerki mega ekki vera í léninu.
+translate-err-limit = Hægt er að bæta við allt að 5 sérsniðnum þýðingarþjónustum.
 translate-custom-no-target-hint = Sérsniðin þjónusta með föstu marki: Þýða opnast beint.

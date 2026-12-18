@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Név (pl. Kagi)
 translate-custom-url-hint = Használd a {"{text}"} elemet (opcionális {"{from}"}, {"{to}"})
 translate-err-missing-text = Az URL-nek tartalmaznia kell a {"{text}"} helyőrzőt.
 translate-err-host-placeholder = Helyőrzők nem szerepelhetnek a tartománynévben.
+translate-err-limit = Legfeljebb 5 egyéni fordítási szolgáltatás adható hozzá.
 translate-custom-no-target-hint = Rögzített célú egyéni szolgáltatás: a Fordítás közvetlenül nyílik.

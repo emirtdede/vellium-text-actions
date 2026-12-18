@@ -329,4 +329,5 @@ translate-custom-name-placeholder = نام (مثلاً Kagi)
 translate-custom-url-hint = {"{text}"} استعمال کریں (اختیاری {"{from}"}، {"{to}"})
 translate-err-missing-text = URL میں {"{text}"} پلیس ہولڈر شامل ہونا چاہیے۔
 translate-err-host-placeholder = ڈومین نام کے اندر پلیس ہولڈرز استعمال نہیں ہو سکتے۔
+translate-err-limit = زیادہ سے زیادہ 5 کسٹم ترجمہ سروسز شامل کی جا سکتی ہیں۔
 translate-custom-no-target-hint = مقررہ ہدف والی کسٹم سروس: ترجمہ براہ راست کھلتا ہے۔

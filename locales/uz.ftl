@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Nomi (masalan, Kagi)
 translate-custom-url-hint = {"{text}"} ishlating (ixtiyoriy {"{from}"}, {"{to}"})
 translate-err-missing-text = URL da {"{text}"} joy egallovchisi bo'lishi kerak.
 translate-err-host-placeholder = Joy egallovchilar domen nomida bo'lishi mumkin emas.
+translate-err-limit = Koʻpi bilan 5 ta maxsus tarjima xizmati qoʻshish mumkin.
 translate-custom-no-target-hint = Doimiy maqsadli maxsus xizmat: Tarjima to'g'ridan-to'g'ri ochiladi.

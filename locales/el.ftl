@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Όνομα (π.χ. Kagi)
 translate-custom-url-hint = Χρησιμοποιήστε {"{text}"} (προαιρετικά {"{from}"}, {"{to}"})
 translate-err-missing-text = Το URL πρέπει να περιέχει το {"{text}"}.
 translate-err-host-placeholder = Τα σύμβολα κράτησης θέσης δεν επιτρέπονται στον τομέα.
+translate-err-limit = Μπορούν να προστεθούν έως 5 προσαρμοσμένες υπηρεσίες μετάφρασης.
 translate-custom-no-target-hint = Προσαρμοσμένη υπηρεσία σταθερού προορισμού: Η Μετάφραση ανοίγει απευθείας.

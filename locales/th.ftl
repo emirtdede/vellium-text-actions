@@ -329,4 +329,5 @@ translate-custom-name-placeholder = ชื่อ (เช่น Kagi)
 translate-custom-url-hint = ใช้ {"{text}"} (ไม่บังคับ {"{from}"}, {"{to}"})
 translate-err-missing-text = URL ต้องมีตัวแทน {"{text}"}
 translate-err-host-placeholder = ไม่สามารถใช้ตัวแทนภายในชื่อโดเมนได้
+translate-err-limit = เพิ่มบริการแปลภาษาแบบกำหนดเองได้สูงสุด 5 รายการ
 translate-custom-no-target-hint = บริการกำหนดเองแบบปลายทางคงที่: ปุ่มแปลจะเปิดทันที

@@ -3,9 +3,10 @@
 use super::{
     i18n, menu,
     ui_common::{
-        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer,
-        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target, dialog_ex_style,
-        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
+        DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
+        compute_clamped_dialog_scale, create_bgra_dc_target, dialog_ex_style, format_dialog_title,
+        handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
         release_capture_if_owned, rgba_u8 as rgba,
     },
 };
@@ -36,7 +37,7 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 468;
-const LOGICAL_H: i32 = 402;
+const LOGICAL_H: i32 = 400;
 const MARGIN: f32 = 16.0;
 const SV_LEFT: f32 = MARGIN;
 const SV_TOP: f32 = 16.0;
@@ -48,7 +49,7 @@ const HEX_CARD_TOP: f32 = 252.0;
 const HEX_CARD_BOTTOM: f32 = 316.0;
 const HINT_TOP: f32 = 322.0;
 const FOOTER_TOP: f32 = 352.0;
-const FOOTER_BOTTOM: f32 = 386.0;
+const FOOTER_BOTTOM: f32 = FOOTER_TOP + DIALOG_PRIMARY_BTN_H;
 
 const SV_BMP_W: u32 = 180;
 const SV_BMP_H: u32 = 90;
@@ -375,8 +376,8 @@ fn hex_row_rects(rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
 }
 
 fn footer_rects(rtl: bool) -> (D2D_RECT_F, D2D_RECT_F, D2D_RECT_F) {
-    let done_w = 96.0;
-    let sys_w = 128.0;
+    let done_w = DIALOG_PRIMARY_BTN_W;
+    let sys_w = 124.0;
     let gap = 8.0;
     if rtl {
         let done = rect(SV_LEFT, FOOTER_TOP, SV_LEFT + done_w, FOOTER_BOTTOM);
@@ -1582,7 +1583,7 @@ impl DialogPainter {
                 );
             });
 
-            // Hint or invalid notice
+            // Hint or invalid notice (isolate #RRGGBB / #0078D4 so BiDi never flips `#` in RTL)
             let hint_key = if hex_invalid {
                 "accent-picker-invalid"
             } else {
@@ -1593,14 +1594,14 @@ impl DialogPainter {
             } else {
                 pal.muted
             };
-            i18n::with_wide(hint_key, |w| {
-                self.draw_wide(
-                    w,
-                    &self.muted_fmt,
-                    rect(SV_LEFT + 2.0, HINT_TOP, SV_RIGHT - 2.0, HINT_TOP + 22.0),
-                    hint_ink,
-                );
-            });
+            let hint_isolated = isolate_ltr_tokens(&i18n::t(hint_key), &["#RRGGBB", "#0078D4"]);
+            let hint_w: Vec<u16> = hint_isolated.encode_utf16().collect();
+            self.draw_wide(
+                &hint_w,
+                &self.muted_fmt,
+                rect(SV_LEFT + 2.0, HINT_TOP, SV_RIGHT - 2.0, HINT_TOP + 22.0),
+                hint_ink,
+            );
 
             // Footer: active summary + subtle System Default toggle + Done button
             let (status_rc, sys_rc, done_rc) = footer_rects(rtl);
@@ -1748,7 +1749,28 @@ impl DialogPainter {
                 )
             };
             if fill.a > 0.0 || border.a > 0.0 {
-                self.fill_round(r, 8.0, fill, border);
+                self.fill_round(r, DIALOG_PRIMARY_BTN_RADIUS, fill, border);
+            }
+            if focused {
+                let on_hl = pal.hc && (active || hovered || pressed);
+                let ring_c = if on_hl { pal.accent_text } else { pal.accent };
+                let inset = if on_hl { 2.0 } else { 1.0 };
+                self.brush.SetColor(&ring_c);
+                self.target.DrawRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: rect(
+                            r.left + inset,
+                            r.top + inset,
+                            r.right - inset,
+                            r.bottom - inset,
+                        ),
+                        radiusX: (DIALOG_PRIMARY_BTN_RADIUS - inset).max(1.0),
+                        radiusY: (DIALOG_PRIMARY_BTN_RADIUS - inset).max(1.0),
+                    },
+                    &self.brush,
+                    1.8,
+                    None,
+                );
             }
             self.draw_wide(wide, &self.center_fmt, r, ink);
         }
@@ -1795,7 +1817,28 @@ impl DialogPainter {
                     pal.text,
                 )
             };
-            self.fill_round(r, 8.0, fill, border);
+            self.fill_round(r, DIALOG_PRIMARY_BTN_RADIUS, fill, border);
+            if focused && enabled {
+                let on_hl = pal.hc && (active || hovered || pressed);
+                let ring_c = if on_hl { pal.accent_text } else { pal.accent };
+                let inset = if on_hl { 2.0 } else { 1.0 };
+                self.brush.SetColor(&ring_c);
+                self.target.DrawRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: rect(
+                            r.left + inset,
+                            r.top + inset,
+                            r.right - inset,
+                            r.bottom - inset,
+                        ),
+                        radiusX: (DIALOG_PRIMARY_BTN_RADIUS - inset).max(1.0),
+                        radiusY: (DIALOG_PRIMARY_BTN_RADIUS - inset).max(1.0),
+                    },
+                    &self.brush,
+                    1.8,
+                    None,
+                );
+            }
             self.draw_wide(wide, &self.center_fmt, r, ink);
         }
     }

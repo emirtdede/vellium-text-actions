@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Nome (ex. Kagi)
 translate-custom-url-hint = Use {"{text}"} (opcional {"{from}"}, {"{to}"})
 translate-err-missing-text = O URL deve incluir o marcador {"{text}"}.
 translate-err-host-placeholder = Os marcadores não podem aparecer no domínio.
+translate-err-limit = Podem ser adicionados até 5 serviços de tradução personalizados.
 translate-custom-no-target-hint = Serviço de destino fixo: Traduzir abre diretamente.

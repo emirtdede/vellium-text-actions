@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Orukọ (fun apẹẹrẹ Kagi)
 translate-custom-url-hint = Lo {"{text}"} (aṣayan {"{from}"}, {"{to}"})
 translate-err-missing-text = URL gbọdọ ni aami {"{text}"}.
 translate-err-host-placeholder = Awọn aami ko le wa ninu orukọ agbegbe.
+translate-err-limit = A lè fi iṣẹ́ ìtumọ̀ àdáni tó 5 kún un.
 translate-custom-no-target-hint = Iṣẹ ibi-afẹde ti o duro: Itumọ n ṣi taara.

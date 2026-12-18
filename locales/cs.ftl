@@ -345,4 +345,5 @@ translate-custom-name-placeholder = Název (např. Kagi)
 translate-custom-url-hint = Použijte {"{text}"} (volitelně {"{from}"}, {"{to}"})
 translate-err-missing-text = Adresa URL musí obsahovat zástupný znak {"{text}"}.
 translate-err-host-placeholder = Zástupné znaky nesmí být v doméně.
+translate-err-limit = Lze přidat nejvýše 5 vlastních překladových služeb.
 translate-custom-no-target-hint = Vlastní služba s pevným cílem: Překlad se otevře přímo.

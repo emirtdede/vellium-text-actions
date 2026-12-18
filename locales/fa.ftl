@@ -329,4 +329,5 @@ translate-custom-name-placeholder = نام (مثلاً Kagi)
 translate-custom-url-hint = از {"{text}"} استفاده کنید (اختیاری {"{from}"}، {"{to}"})
 translate-err-missing-text = نشانی باید شامل نگهدارنده {"{text}"} باشد.
 translate-err-host-placeholder = نگهدارنده‌ها نباید در نام دامنه قرار بگیرند.
+translate-err-limit = حداکثر ۵ سرویس ترجمه سفارشی می‌توان افزود.
 translate-custom-no-target-hint = سرویس سفارشی با مقصد ثابت: دکمه ترجمه مستقیم باز می‌شود.

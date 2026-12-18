@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Name (e.g. Kagi)
 translate-custom-url-hint = Use {"{text}"} (optional {"{from}"}, {"{to}"})
 translate-err-missing-text = URL must include the {"{text}"} placeholder.
 translate-err-host-placeholder = Placeholders cannot appear in the domain.
+translate-err-limit = Up to 5 custom translation services can be added.
 translate-custom-no-target-hint = Fixed-target custom service: Translate opens directly.

@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Aha (dịka Kagi)
 translate-custom-url-hint = Jiri {"{text}"} (nhọrọ {"{from}"}, {"{to}"})
 translate-err-missing-text = URL ga-enwerịrị ihe nnọchi {"{text}"}.
 translate-err-host-placeholder = Ihe nnọchi enweghị ike ịpụta n'ime ngalaba.
+translate-err-limit = Enwere ike itinye ọrụ ntụgharị asụsụ ahaziri ruo 5.
 translate-custom-no-target-hint = Ọrụ ebumnuche kwụ chịm: Ntụgharị na-emepe ozugbo.

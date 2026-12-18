@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Nimi (esim. Kagi)
 translate-custom-url-hint = Käytä {"{text}"} (valinnainen {"{from}"}, {"{to}"})
 translate-err-missing-text = URL-osoitteen on sisällettävä {"{text}"}-paikkamerkki.
 translate-err-host-placeholder = Paikkamerkit eivät voi olla verkkotunnuksessa.
+translate-err-limit = Enintään 5 mukautettua käännöspalvelua voidaan lisätä.
 translate-custom-no-target-hint = Kiinteän kohteen palvelu: Käännä avautuu suoraan.

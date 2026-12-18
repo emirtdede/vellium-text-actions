@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Naam (bijv. Kagi)
 translate-custom-url-hint = Gebruik {"{text}"} (optioneel {"{from}"}, {"{to}"})
 translate-err-missing-text = URL moet de plaatshouder {"{text}"} bevatten.
 translate-err-host-placeholder = Plaatshouders mogen niet in het domein staan.
+translate-err-limit = Er kunnen maximaal 5 aangepaste vertaalservices worden toegevoegd.
 translate-custom-no-target-hint = Aangepaste service met vast doel: Vertalen opent direct.

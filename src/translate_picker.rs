@@ -9,10 +9,11 @@ use super::{
     search_picker::TextInput,
     text::{self, CustomTranslator, TRANSLATE_PROVIDERS},
     ui_common::{
-        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer,
-        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
-        create_round_stroke_style, dialog_ex_style, format_dialog_title, handle_dialog_dpi_changed,
-        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_W, DialogPalette, DibBuffer,
+        apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy, compute_clamped_dialog_scale,
+        create_bgra_dc_target, create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar,
+        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -45,7 +46,7 @@ const LOGICAL_W: i32 = 584;
 const LOGICAL_H: i32 = 592;
 const LIST_LEFT: f32 = 16.0;
 const LIST_RIGHT: f32 = 568.0;
-const LIST_BOTTOM: f32 = 532.0;
+const LIST_BOTTOM: f32 = 530.0;
 const ROW_H: f32 = 34.0;
 const POPUP_ROW_H: f32 = 32.0;
 const SOURCE_POPUP_H: f32 = 9.0 * POPUP_ROW_H + 12.0;
@@ -123,6 +124,7 @@ enum Hit {
     RowDown(usize),
     Thumb,
     Track,
+    FooterHint,
     Done,
     // Floating dropdown popover targets
     DropServiceBuiltin(usize),
@@ -494,7 +496,7 @@ fn custom_status_rect(rtl: bool) -> D2D_RECT_F {
 }
 
 fn targets_bar_y(show_add_custom: bool) -> f32 {
-    if show_add_custom { 218.0 } else { 76.0 }
+    if show_add_custom { 212.0 } else { 76.0 }
 }
 
 fn list_top(show_add_custom: bool) -> f32 {
@@ -517,11 +519,20 @@ fn reset_rect(show_add_custom: bool, rtl: bool) -> D2D_RECT_F {
 }
 
 fn hint_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 544.0, 460.0, 574.0), rtl)
+    let right = LIST_RIGHT - DIALOG_PRIMARY_BTN_W - 10.0;
+    mirror_rect(rect(18.0, 544.0, right, 544.0 + DIALOG_PRIMARY_BTN_H), rtl)
 }
 
 fn done_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(470.0, 544.0, 568.0, 574.0), rtl)
+    mirror_rect(
+        rect(
+            LIST_RIGHT - DIALOG_PRIMARY_BTN_W,
+            544.0,
+            LIST_RIGHT,
+            544.0 + DIALOG_PRIMARY_BTN_H,
+        ),
+        rtl,
+    )
 }
 
 fn service_popup_rect(custom_count: usize, rtl: bool) -> D2D_RECT_F {
@@ -611,9 +622,9 @@ fn max_scroll(count: usize, lt: f32) -> f32 {
 
 fn ensure_row_visible(scroll: f32, pos: usize, count: usize, lt: f32) -> f32 {
     let max_s = max_scroll(count, lt);
-    let row_top = 6.0 + pos as f32 * ROW_H;
+    let row_top = pos as f32 * ROW_H;
     let row_bottom = row_top + ROW_H;
-    let view_h = (LIST_BOTTOM - lt).max(1.0);
+    let view_h = (LIST_BOTTOM - lt - 12.0).max(1.0);
     if row_top < scroll {
         row_top.clamp(0.0, max_s)
     } else if row_bottom > scroll + view_h {
@@ -839,6 +850,13 @@ fn hit_test_state(lx: f32, ly: f32, st: &State, rtl: bool) -> Option<Hit> {
     if contains(done_rect(rtl), lx, ly) {
         return Some(Hit::Done);
     }
+    if st.active.uses_target()
+        && st.unsupported_selected > 0
+        && st.filter != FilterMode::SelectedOnly
+        && contains(hint_rect(rtl), lx, ly)
+    {
+        return Some(Hit::FooterHint);
+    }
     let lt = list_top(st.show_add_custom);
     if !st.active.uses_target() || !contains(rect(LIST_LEFT, lt, LIST_RIGHT, LIST_BOTTOM), lx, ly) {
         return None;
@@ -951,6 +969,11 @@ fn hit_is_enabled(hit: Hit, st: &State) -> bool {
                 .is_some_and(|rank| rank + 1 < st.targets.len())
         }),
         Hit::Thumb | Hit::Track => max_scroll(st.rows.len(), list_top(st.show_add_custom)) > 0.0,
+        Hit::FooterHint => {
+            st.active.uses_target()
+                && st.unsupported_selected > 0
+                && st.filter != FilterMode::SelectedOnly
+        }
     }
 }
 
@@ -1008,7 +1031,7 @@ fn submit_custom_translator(hwnd: HWND) {
     if !can_add {
         STATE.with(|s| {
             let mut st = s.borrow_mut();
-            st.error_key = Some("search-picker-err-limit");
+            st.error_key = Some("translate-err-limit");
         });
         // SAFETY: Invalidates only our live dialog HWND.
         unsafe {
@@ -1499,6 +1522,25 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         Hit::Done => {
                             let _ = DestroyWindow(hwnd);
                             return LRESULT(0);
+                        }
+                        Hit::FooterHint => {
+                            STATE.with(|s| {
+                                let mut st = s.borrow_mut();
+                                if st.active.uses_target() && st.unsupported_selected > 0 {
+                                    st.open_dropdown = None;
+                                    st.filter = FilterMode::SelectedOnly;
+                                    st.refresh_cache();
+                                    let lt = list_top(st.show_add_custom);
+                                    let first_bad = st
+                                        .rows
+                                        .iter()
+                                        .position(|r| !st.active.supports(r.resolved_bcp47()))
+                                        .unwrap_or(0);
+                                    st.scroll =
+                                        ensure_row_visible(0.0, first_bad, st.rows.len(), lt);
+                                    st.last_row = first_bad;
+                                }
+                            });
                         }
                         Hit::RowToggle(_) => {
                             if let Some(tag) = row_hit {
@@ -2359,13 +2401,17 @@ impl DialogPainter {
                     false,
                     true,
                 )?,
-                center_muted_fmt: make(
-                    12.5,
-                    DWRITE_FONT_WEIGHT_NORMAL,
-                    DWRITE_TEXT_ALIGNMENT_CENTER,
-                    false,
-                    true,
-                )?,
+                center_muted_fmt: {
+                    let fmt = make(
+                        12.5,
+                        DWRITE_FONT_WEIGHT_NORMAL,
+                        DWRITE_TEXT_ALIGNMENT_CENTER,
+                        false,
+                        false,
+                    )?;
+                    fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)?;
+                    fmt
+                },
                 write,
                 buffer: DibBuffer::new()?,
                 recreate_streak: 0,
@@ -3064,7 +3110,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     });
                 } else {
                     p.target.PushAxisAlignedClip(
-                        &rect(LIST_LEFT + 1.0, lt + 1.0, LIST_RIGHT - 1.0, LIST_BOTTOM - 1.0),
+                        &rect(LIST_LEFT + 2.0, lt + 6.0, LIST_RIGHT - 2.0, LIST_BOTTOM - 6.0),
                         D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
                     );
                     let multi_selected = st.targets.len() > 1;
@@ -3418,34 +3464,48 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     // Minimal Direct2D scrollbar
                     if max_scroll(st.rows.len(), lt) > 0.0 {
                         let (_, _, thumb_top, thumb_h) = thumb_metrics(scroll, st.rows.len(), lt);
-                        let sb_x = if rtl { LIST_LEFT + 6.0 } else { LIST_RIGHT - 9.0 };
+                        let sb_x = if rtl { LIST_LEFT + 5.0 } else { LIST_RIGHT - 9.0 };
                         let thumb_active = hover == Some(Hit::Thumb) || dragging;
-                        p.brush.SetColor(&if thumb_active {
-                            pal.scroll_thumb_hover
-                        } else {
-                            pal.scroll_thumb
-                        });
-                        p.target.FillRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: rect(sb_x, thumb_top, sb_x + 3.5, thumb_top + thumb_h),
-                                radiusX: 1.75,
-                                radiusY: 1.75,
-                            },
+                        draw_dialog_scrollbar(
+                            &p.target,
                             &p.brush,
+                            sb_x,
+                            thumb_top,
+                            thumb_h,
+                            thumb_active,
+                            &pal,
                         );
                     }
                 }
 
                 // Footer hint + Done button
+                let hint_clickable = st.active.uses_target()
+                    && st.unsupported_selected > 0
+                    && st.filter != FilterMode::SelectedOnly;
                 let (hint_text, hint_color) = if !st.active.uses_target() {
-                    (i18n::t("translate-custom-no-target-hint"), pal.muted)
+                    let summary = match &st.active {
+                        ActiveTranslator::Custom { custom, .. } => {
+                            let host = domain_hint(&custom.template);
+                            if host.is_empty() {
+                                custom.name.clone()
+                            } else {
+                                format!("{} · \u{2066}{host}\u{2069}", custom.name)
+                            }
+                        }
+                        ActiveTranslator::Builtin(bp) => bp.label().to_owned(),
+                    };
+                    (summary, pal.muted)
                 } else if st.unsupported_selected > 0 {
                     (
                         i18n::t_args(
                             "translate-picker-hint-unsupported",
                             &[("count", FluentValue::from(st.unsupported_selected))],
                         ),
-                        warn_ink,
+                        if hover == Some(Hit::FooterHint) && !hc {
+                            rgba(255, 212, 128, 1.0)
+                        } else {
+                            warn_ink
+                        },
                     )
                 } else if st.effective_count == 0 {
                     (i18n::t("translate-picker-hint-none"), pal.muted)
@@ -3460,12 +3520,28 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         pal.muted,
                     )
                 };
-                p.brush.SetColor(&hint_color);
+                let hr = hint_rect(rtl);
+                if hint_clickable && hover == Some(Hit::FooterHint) {
+                    p.brush.SetColor(&if hc { pal.accent } else { pal.row_hover });
+                    p.target.FillRoundedRectangle(
+                        &D2D1_ROUNDED_RECT {
+                            rect: rect(hr.left - 4.0, hr.top + 2.0, hr.right, hr.bottom - 2.0),
+                            radiusX: 6.0,
+                            radiusY: 6.0,
+                        },
+                        &p.brush,
+                    );
+                }
+                p.brush.SetColor(&if hint_clickable && hc && hover == Some(Hit::FooterHint) {
+                    pal.accent_text
+                } else {
+                    hint_color
+                });
                 let hw = fill_wide(&mut p.wide_buf, &hint_text);
                 p.target.DrawText(
                     hw,
                     &p.hint_fmt,
-                    &hint_rect(rtl),
+                    &hr,
                     &p.brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
@@ -3835,20 +3911,16 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                             if source_max_scroll() > 0.0 {
                                 let (_, _, thumb_top, thumb_h) =
                                     source_thumb_metrics(st.source_scroll, popup);
-                                let sb_x = if rtl { popup.left + 5.0 } else { popup.right - 8.5 };
+                                let sb_x = if rtl { popup.left + 5.0 } else { popup.right - 9.0 };
                                 let active_sb = hover == Some(Hit::DropSourceThumb) || st.source_dragging;
-                                p.brush.SetColor(&if active_sb {
-                                    pal.scroll_thumb_hover
-                                } else {
-                                    pal.scroll_thumb
-                                });
-                                p.target.FillRoundedRectangle(
-                                    &D2D1_ROUNDED_RECT {
-                                        rect: rect(sb_x, thumb_top, sb_x + 3.5, thumb_top + thumb_h),
-                                        radiusX: 1.75,
-                                        radiusY: 1.75,
-                                    },
+                                draw_dialog_scrollbar(
+                                    &p.target,
                                     &p.brush,
+                                    sb_x,
+                                    thumb_top,
+                                    thumb_h,
+                                    active_sb,
+                                    &pal,
                                 );
                             }
                         }
@@ -3989,5 +4061,23 @@ mod tests {
         };
         assert!(hit_is_enabled(Hit::RowToggle(0), &st));
         assert!(source_item_supported(am_idx + 1, &st.active));
+        // Both normal and custom-form list viewports snap to exact integer ROW_H multiples.
+        for show_custom in [false, true] {
+            let inner_h = LIST_BOTTOM - list_top(show_custom) - 12.0;
+            assert!(
+                (inner_h % ROW_H).abs() < 0.01,
+                "translate list inner height {inner_h} must be exact multiple of ROW_H (custom={show_custom})"
+            );
+        }
+        // Unsupported footer hint jumps to Selected filter when active in non-Selected views.
+        let mut st_bad = State {
+            active: ActiveTranslator::Builtin(text::TranslateProvider::DeepL),
+            unsupported_selected: 1,
+            filter: FilterMode::All,
+            ..Default::default()
+        };
+        assert!(hit_is_enabled(Hit::FooterHint, &st_bad));
+        st_bad.filter = FilterMode::SelectedOnly;
+        assert!(!hit_is_enabled(Hit::FooterHint, &st_bad));
     }
 }

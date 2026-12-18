@@ -347,4 +347,5 @@ translate-custom-name-placeholder = Ime (npr. Kagi)
 translate-custom-url-hint = Uporabite {"{text}"} (izbirno {"{from}"}, {"{to}"})
 translate-err-missing-text = URL mora vsebovati označbo {"{text}"}.
 translate-err-host-placeholder = Označbe ne smejo biti v domeni.
+translate-err-limit = Dodate lahko največ 5 storitev prevajanja po meri.
 translate-custom-no-target-hint = Storitev s stalnim ciljem: Prevedi se odpre neposredno.

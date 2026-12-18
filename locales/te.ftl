@@ -329,4 +329,5 @@ translate-custom-name-placeholder = పేరు (ఉదా. Kagi)
 translate-custom-url-hint = {"{text}"} ఉపయోగించండి (ఐచ్ఛికం {"{from}"}, {"{to}"})
 translate-err-missing-text = URL లో {"{text}"} ప్లేస్‌హోల్డర్ తప్పనిసరిగా ఉండాలి.
 translate-err-host-placeholder = డొమైన్‌లో ప్లేస్‌హోల్డర్లు ఉండకూడదు.
+translate-err-limit = గరిష్టంగా 5 అనుకూల అనువాద సేవలను జోడించవచ్చు.
 translate-custom-no-target-hint = స్థిర లక్ష్య అనుకూల సేవ: అనువదించు నేరుగా తెరుచుకుంటుంది.

@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Suna (misali Kagi)
 translate-custom-url-hint = Yi amfani da {"{text}"} (na zaɓi {"{from}"}, {"{to}"})
 translate-err-missing-text = URL dole ne ya ƙunshi alamar {"{text}"}.
 translate-err-host-placeholder = Ba za a iya sanya alamomi cikin sunan yanki ba.
+translate-err-limit = Ana iya ƙara sabis na fassara na musamman har guda 5.
 translate-custom-no-target-hint = Sabis mai ƙayyadadden manufa: Fassara tana buɗewa kai tsaye.

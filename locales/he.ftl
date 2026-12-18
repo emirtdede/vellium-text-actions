@@ -329,4 +329,5 @@ translate-custom-name-placeholder = שם (למשל Kagi)
 translate-custom-url-hint = השתמש ב-{"{text}"} (אופציונלי {"{from}"}, {"{to}"})
 translate-err-missing-text = הכתובת חייבת לכלול את ממלא המקום {"{text}"}.
 translate-err-host-placeholder = לא ניתן להשתמש בממלאי מקום בשם הדומיין.
+translate-err-limit = ניתן להוסיף עד 5 שירותי תרגום מותאמים אישית.
 translate-custom-no-target-hint = שירות מותאם עם יעד קבוע: כפתור התרגום נפתח ישירות.

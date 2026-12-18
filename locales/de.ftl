@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Name (z. B. Kagi)
 translate-custom-url-hint = {"{text}"} verwenden (optional {"{from}"}, {"{to}"})
 translate-err-missing-text = Die URL muss den Platzhalter {"{text}"} enthalten.
 translate-err-host-placeholder = Platzhalter dürfen nicht in der Domain stehen.
+translate-err-limit = Es können bis zu 5 eigene Übersetzungsdienste hinzugefügt werden.
 translate-custom-no-target-hint = Eigener Dienst mit festem Ziel: Übersetzen öffnet direkt.

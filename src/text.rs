@@ -984,7 +984,7 @@ impl CustomTranslateError {
             Self::MissingText => "translate-err-missing-text",
             Self::PlaceholderInHost => "translate-err-host-placeholder",
             Self::InvalidUrl => "search-picker-err-url",
-            Self::LimitReached => "search-picker-err-limit",
+            Self::LimitReached => "translate-err-limit",
             Self::SaveFailed => "toast-save-failed",
         }
     }
@@ -1723,6 +1723,14 @@ mod tests {
         assert_eq!(
             validate_custom_translate("UserInfo", "https://user@example.com/?t={text}"),
             Err(CustomTranslateError::InvalidUrl)
+        );
+        assert_eq!(
+            CustomTranslateError::LimitReached.i18n_key(),
+            "translate-err-limit"
+        );
+        assert_eq!(
+            CustomSearchError::LimitReached.i18n_key(),
+            "search-picker-err-limit"
         );
     }
 }

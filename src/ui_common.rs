@@ -433,7 +433,13 @@ pub(crate) fn resolve_theme_surface_with_accent(
             rgba_u8(12, 16, 24, 1.0),
             rgba_u8(20, 26, 36, 0.44),
             LIGHT_CONFIRMED_INK,
-            rgba_u8(26, 34, 48, 1.0),
+            if glass_active && theme == 0 {
+                rgba_u8(26, 34, 48, 1.0)
+            } else if glass_active {
+                rgba_u8(54, 64, 80, 1.0)
+            } else {
+                rgba_u8(82, 92, 108, 1.0)
+            },
             rgba_u8(16, 20, 28, 0.68),
         )
     } else {
@@ -442,7 +448,15 @@ pub(crate) fn resolve_theme_surface_with_accent(
             rgba_u8(255, 255, 255, 1.0),
             rgba_u8(250, 252, 255, 0.46),
             DARK_CONFIRMED_INK,
-            rgba_u8(240, 244, 252, 1.0),
+            if glass_active && theme == 0 {
+                rgba_u8(240, 244, 252, 1.0)
+            } else if glass_active && theme == 4 {
+                rgba_u8(220, 226, 238, 1.0)
+            } else if glass_active {
+                rgba_u8(204, 212, 226, 1.0)
+            } else {
+                rgba_u8(168, 176, 192, 1.0)
+            },
             rgba_u8(255, 255, 255, 0.76),
         )
     };
@@ -722,8 +736,8 @@ impl DialogPalette {
             border_muted: rgba_u8(30, 30, 38, 1.0),
             text: rgba_u8(245, 245, 247, 1.0),
             btn_text: rgba_u8(245, 245, 247, 1.0),
-            muted: rgba_u8(154, 154, 168, 1.0),
-            disabled: rgba_u8(116, 116, 130, 1.0),
+            muted: rgba_u8(164, 164, 178, 1.0),
+            disabled: rgba_u8(88, 88, 102, 1.0),
             accent,
             accent_text,
             error_text: rgba_u8(255, 128, 128, 1.0),
@@ -741,6 +755,66 @@ impl DialogPalette {
             self.accent
         }
     }
+}
+
+/// Shared primary footer button geometry across all secondary AMOLED dialogs.
+pub(crate) const DIALOG_PRIMARY_BTN_W: f32 = 104.0;
+pub(crate) const DIALOG_PRIMARY_BTN_H: f32 = 32.0;
+pub(crate) const DIALOG_PRIMARY_BTN_RADIUS: f32 = 7.0;
+
+/// Shared minimal vertical scrollbar thumb geometry across all scrollable AMOLED dialogs.
+pub(crate) const DIALOG_SCROLLBAR_THUMB_W: f32 = 4.0;
+pub(crate) const DIALOG_SCROLLBAR_THUMB_R: f32 = 2.0;
+
+/// Draws the canonical minimal floating vertical scrollbar thumb used across AMOLED dialogs.
+///
+/// # Safety
+/// Must be called only inside an active `BeginDraw`..`EndDraw` block on a live D2D target.
+pub(crate) unsafe fn draw_dialog_scrollbar(
+    target: &ID2D1DCRenderTarget,
+    brush: &ID2D1SolidColorBrush,
+    x: f32,
+    thumb_top: f32,
+    thumb_h: f32,
+    active: bool,
+    pal: &DialogPalette,
+) {
+    let color = if active {
+        pal.scroll_thumb_hover
+    } else {
+        pal.scroll_thumb
+    };
+    // SAFETY: Caller guarantees active BeginDraw..EndDraw on a live target & brush.
+    unsafe {
+        brush.SetColor(&color);
+        target.FillRoundedRectangle(
+            &D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: x,
+                    top: thumb_top,
+                    right: x + DIALOG_SCROLLBAR_THUMB_W,
+                    bottom: thumb_top + thumb_h,
+                },
+                radiusX: DIALOG_SCROLLBAR_THUMB_R,
+                radiusY: DIALOG_SCROLLBAR_THUMB_R,
+            },
+            brush,
+        );
+    }
+}
+
+/// Wraps each literal LTR token (such as `#RRGGBB`, `#0078D4`, `https://`, `{query}`) in Unicode
+/// Left-to-Right Isolate + Left-to-Right Mark (`U+2066 U+200E`..`U+200E U+2069`) so leading/trailing
+/// weak punctuation like `#` resolves strictly LTR in DirectWrite RTL paragraphs.
+pub(crate) fn isolate_ltr_tokens(text: &str, tokens: &[&str]) -> String {
+    let mut out = text.to_owned();
+    for &tok in tokens {
+        if out.contains(tok) {
+            let isolated = format!("\u{2066}\u{200E}{tok}\u{200E}\u{2069}");
+            out = out.replace(tok, &isolated);
+        }
+    }
+    out
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1290,6 +1364,19 @@ mod tests {
         assert_eq!(
             format_dialog_title("Vellium Text Actions · Çeviri"),
             "Vellium Text Actions · Çeviri"
+        );
+    }
+
+    #[test]
+    fn isolate_ltr_tokens_wraps_hex_codes_for_rtl_and_palette_separates_muted_from_disabled() {
+        let ar = "أدخل رمز #RRGGBB أو اختر #0078D4";
+        let iso = isolate_ltr_tokens(ar, &["#RRGGBB", "#0078D4"]);
+        assert!(iso.contains("\u{2066}\u{200E}#RRGGBB\u{200E}\u{2069}"));
+        assert!(iso.contains("\u{2066}\u{200E}#0078D4\u{200E}\u{2069}"));
+        let pal = DialogPalette::current(false);
+        assert!(
+            pal.muted.r - pal.disabled.r >= 0.25,
+            "enabled muted ghost ink must stay clearly brighter than disabled ink"
         );
     }
 

@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Naam (bv. Kagi)
 translate-custom-url-hint = Gebruik {"{text}"} (opsioneel {"{from}"}, {"{to}"})
 translate-err-missing-text = URL moet die {"{text}"}-plekhouer insluit.
 translate-err-host-placeholder = Plekhouers mag nie in die domein voorkom nie.
+translate-err-limit = Tot 5 pasgemaakte vertaaldienste kan bygevoeg word.
 translate-custom-no-target-hint = Pasgemaakte diens met vaste teiken: Vertaal open direk.

@@ -329,4 +329,5 @@ translate-custom-name-placeholder = 이름 (예: Kagi)
 translate-custom-url-hint = {"{text}"} 사용 (선택 {"{from}"}, {"{to}"})
 translate-err-missing-text = URL에 {"{text}"} 자리 표시자가 포함되어야 합니다.
 translate-err-host-placeholder = 도메인 안에는 자리 표시자를 넣을 수 없습니다.
+translate-err-limit = 사용자 지정 번역 서비스는 최대 5개까지 추가할 수 있습니다.
 translate-custom-no-target-hint = 고정 대상 사용자 지정 서비스: 번역 버튼이 바로 열립니다.

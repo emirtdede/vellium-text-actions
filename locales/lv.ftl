@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Nosaukums (piem. Kagi)
 translate-custom-url-hint = Izmantojiet {"{text}"} (neobligāti {"{from}"}, {"{to}"})
 translate-err-missing-text = URL ir jāietver vietturis {"{text}"}.
 translate-err-host-placeholder = Vietturi nedrīkst atrasties domēnā.
+translate-err-limit = Var pievienot līdz 5 pielāgotiem tulkošanas pakalpojumiem.
 translate-custom-no-target-hint = Fiksēta mērķa pakalpojums: Tulkot atveras tieši.

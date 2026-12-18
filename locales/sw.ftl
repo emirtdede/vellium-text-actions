@@ -338,4 +338,5 @@ translate-custom-name-placeholder = Jina (mf. Kagi)
 translate-custom-url-hint = Tumia {"{text}"} (hiari {"{from}"}, {"{to}"})
 translate-err-missing-text = URL lazima ijumuishe kiwakilishi {"{text}"}.
 translate-err-host-placeholder = Viwakilishi haviwezi kuwekwa ndani ya kikoa.
+translate-err-limit = Unaweza kuongeza hadi huduma 5 za tafsiri maalum.
 translate-custom-no-target-hint = Huduma maalum ya lengo thabiti: Tafsiri hufunguka moja kwa moja.

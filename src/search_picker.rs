@@ -3,9 +3,10 @@
 use super::{
     i18n, menu, text,
     ui_common::{
-        AMOLED_BORDER_DARK, DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer,
-        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
-        create_round_stroke_style, dialog_ex_style, format_dialog_title, handle_dialog_dpi_changed,
+        AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
+        DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        dialog_ex_style, draw_dialog_scrollbar, format_dialog_title, handle_dialog_dpi_changed,
         high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
@@ -36,15 +37,15 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 568;
-const LOGICAL_H: i32 = 592;
+const LOGICAL_H: i32 = 594;
 const LIST_LEFT: f32 = 16.0;
 const LIST_TOP: f32 = 46.0;
 const LIST_RIGHT: f32 = 552.0;
-const LIST_BOTTOM: f32 = 396.0;
+const LIST_BOTTOM: f32 = 398.0;
 const ROW_H: f32 = 34.0;
 const SCROLLBAR_W: f32 = 14.0;
-const CUSTOM_TOP: f32 = 406.0;
-const CUSTOM_BOTTOM: f32 = 532.0;
+const CUSTOM_TOP: f32 = 408.0;
+const CUSTOM_BOTTOM: f32 = 534.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Hit {
@@ -439,9 +440,9 @@ fn max_scroll(count: usize) -> f32 {
 
 fn ensure_row_visible(scroll: f32, pos: usize, count: usize) -> f32 {
     let max_s = max_scroll(count);
-    let row_top = 6.0 + pos as f32 * ROW_H;
+    let row_top = pos as f32 * ROW_H;
     let row_bottom = row_top + ROW_H;
-    let view_h = LIST_BOTTOM - LIST_TOP;
+    let view_h = (LIST_BOTTOM - LIST_TOP - 12.0).max(1.0);
     if row_top < scroll {
         row_top.clamp(0.0, max_s)
     } else if row_bottom > scroll + view_h {
@@ -469,15 +470,18 @@ fn thumb_metrics(scroll: f32, count: usize) -> (f32, f32, f32, f32) {
 }
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 12.0, 224.0, 38.0), rtl)
+    mirror_rect(rect(18.0, 12.0, LIST_RIGHT - 246.0, 38.0), rtl)
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(232.0, 12.0, 388.0, 38.0), rtl)
+    mirror_rect(
+        rect(LIST_RIGHT - 238.0, 12.0, LIST_RIGHT - 122.0, 38.0),
+        rtl,
+    )
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(396.0, 12.0, 552.0, 38.0), rtl)
+    mirror_rect(rect(LIST_RIGHT - 116.0, 12.0, LIST_RIGHT, 38.0), rtl)
 }
 
 fn custom_heading_rect(rtl: bool) -> D2D_RECT_F {
@@ -518,11 +522,20 @@ fn custom_status_rect(rtl: bool) -> D2D_RECT_F {
 }
 
 fn hint_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 544.0, 444.0, 574.0), rtl)
+    let right = LIST_RIGHT - DIALOG_PRIMARY_BTN_W - 10.0;
+    mirror_rect(rect(18.0, 546.0, right, 546.0 + DIALOG_PRIMARY_BTN_H), rtl)
 }
 
 fn done_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(454.0, 544.0, 552.0, 574.0), rtl)
+    mirror_rect(
+        rect(
+            LIST_RIGHT - DIALOG_PRIMARY_BTN_W,
+            546.0,
+            LIST_RIGHT,
+            546.0 + DIALOG_PRIMARY_BTN_H,
+        ),
+        rtl,
+    )
 }
 
 struct RowGeometry {
@@ -1750,10 +1763,13 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 });
                 p.target.Clear(Some(&pal.bg));
 
-                // Subtle muted count in top utility bar (no duplicate in-page heading)
+                // Semantic muted selection count in top utility bar (no duplicate in-page heading)
                 let total_rows = st.entries.len();
                 p.brush.SetColor(&pal.muted);
-                let count_text = format!("\u{200E}{enabled_count} / {total_rows}\u{200E}");
+                let count_text = format!(
+                    "{} \u{200E}({enabled_count} / {total_rows})\u{200E}",
+                    i18n::t("translate-picker-selected-tab")
+                );
                 let count_w = fill_wide(&mut p.wide_buf, &count_text);
                 p.target.DrawText(
                     count_w,
@@ -1869,8 +1885,8 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     };
                     let rr = D2D1_ROUNDED_RECT {
                         rect: r,
-                        radiusX: 7.0,
-                        radiusY: 7.0,
+                        radiusX: DIALOG_PRIMARY_BTN_RADIUS,
+                        radiusY: DIALOG_PRIMARY_BTN_RADIUS,
                     };
                     p.brush.SetColor(&fill);
                     p.target.FillRoundedRectangle(&rr, &p.brush);
@@ -1940,6 +1956,21 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     !is_default,
                     focus == Some(FocusTarget::ResetOrder),
                 );
+                if !hc {
+                    let div_x = if rtl {
+                        (LOGICAL_W as f32) - (LIST_RIGHT - 119.0)
+                    } else {
+                        LIST_RIGHT - 119.0
+                    };
+                    p.brush.SetColor(&pal.card_border);
+                    p.target.DrawLine(
+                        Vector2 { X: div_x, Y: 19.0 },
+                        Vector2 { X: div_x, Y: 31.0 },
+                        &p.brush,
+                        1.0,
+                        None,
+                    );
+                }
 
                 // Engine list card
                 let list_rr = D2D1_ROUNDED_RECT {
@@ -1954,10 +1985,10 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
 
                 p.target.PushAxisAlignedClip(
                     &rect(
-                        LIST_LEFT + 1.0,
-                        LIST_TOP + 1.0,
-                        LIST_RIGHT - 1.0,
-                        LIST_BOTTOM - 1.0,
+                        LIST_LEFT + 2.0,
+                        LIST_TOP + 6.0,
+                        LIST_RIGHT - 2.0,
+                        LIST_BOTTOM - 6.0,
                     ),
                     D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
                 );
@@ -2286,23 +2317,19 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 if max_scroll(total_rows) > 0.0 {
                     let (_, _, thumb_top, thumb_h) = thumb_metrics(scroll, total_rows);
                     let sb_x = if rtl {
-                        LIST_LEFT + 6.0
+                        LIST_LEFT + 5.0
                     } else {
                         LIST_RIGHT - 9.0
                     };
                     let thumb_active = hover == Some(Hit::Thumb) || dragging;
-                    p.brush.SetColor(&if thumb_active {
-                        pal.scroll_thumb_hover
-                    } else {
-                        pal.scroll_thumb
-                    });
-                    p.target.FillRoundedRectangle(
-                        &D2D1_ROUNDED_RECT {
-                            rect: rect(sb_x, thumb_top, sb_x + 3.5, thumb_top + thumb_h),
-                            radiusX: 1.75,
-                            radiusY: 1.75,
-                        },
+                    draw_dialog_scrollbar(
+                        &p.target,
                         &p.brush,
+                        sb_x,
+                        thumb_top,
+                        thumb_h,
+                        thumb_active,
+                        &pal,
                     );
                 }
 
@@ -2732,5 +2759,10 @@ mod tests {
         assert!(url_inp.value.len() <= 300);
         assert_eq!(url_inp.value.len(), 300);
         assert_eq!(url_inp.utf16_offset(url_inp.caret), 150);
+        let inner_h = LIST_BOTTOM - LIST_TOP - 12.0;
+        assert!(
+            (inner_h % ROW_H).abs() < 0.01,
+            "search list inner height {inner_h} must be an exact multiple of ROW_H {ROW_H}"
+        );
     }
 }

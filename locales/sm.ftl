@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Igoa (fa'ata'ita'iga Kagi)
 translate-custom-url-hint = Fa'aaoga {"{text}"} (filifiliga {"{from}"}, {"{to}"})
 translate-err-missing-text = E tatau ona aofia i le URL le fa'ailoga {"{text}"}.
 translate-err-host-placeholder = E le mafai ona tu'u fa'ailoga i totonu o le igoa o le upega.
+translate-err-limit = E o'o i le 5 auaunaga fa'aliliu fa'apitoa e mafai ona fa'aopoopo.
 translate-custom-no-target-hint = Auaunaga fa'apitoa e tumau le gagana: E tatala sa'o le Faaliliu.

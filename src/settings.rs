@@ -1450,7 +1450,7 @@ fn combo_item_heights(scale: f32, edge_px: i32) -> (i32, i32) {
     let max_closed_item = (row_pitch - combo_top - min_gap - border_overhead).max(12);
     let desired_closed = (22.0 * scale).round().max(12.0) as i32;
     let closed_h = desired_closed.min(max_closed_item);
-    let dropdown_h = (24.0 * scale).round().max(20.0) as i32;
+    let dropdown_h = (28.0 * scale).round().max(22.0) as i32;
     (closed_h, dropdown_h)
 }
 
@@ -2269,7 +2269,7 @@ fn style_combobox_dropdown(combo: HWND, high_contrast: bool) {
             let _ = SetWindowTheme(list, w!("DarkMode_Explorer"), None);
             let dark = 1_i32;
             let border = rgb(36, 36, 44);
-            let corner = DWMWCP_ROUNDSMALL;
+            let corner = DWMWCP_ROUND;
             let _ = DwmSetWindowAttribute(
                 list,
                 DWMWA_USE_IMMERSIVE_DARK_MODE,
@@ -3445,6 +3445,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     );
                 }
                 if is_combo {
+                    let dropped = SendMessageW(hwnd, CB_GETDROPPEDSTATE, None, None).0 != 0;
                     let cx = if rtl {
                         13.0 * scale
                     } else {
@@ -3452,7 +3453,7 @@ fn paint_control(hwnd: HWND, dc: HDC, id: usize) {
                     };
                     let cy = height * 0.5;
                     let arm = 3.5 * scale;
-                    let drop = 2.0 * scale;
+                    let drop = if dropped { -2.0 * scale } else { 2.0 * scale };
                     let pen_w = (1.35 * scale).max(1.0);
                     renderer.draw_line(
                         Vector2 {
@@ -3652,6 +3653,15 @@ fn option_label(hwnd: HWND, index: usize) -> Option<Vec<u16>> {
     }
 }
 
+fn committed_combo_index(ctrl_id: usize) -> Option<usize> {
+    let &(pref, _, _) = ctrl_id.checked_sub(100).and_then(|i| FIELDS.get(i))?;
+    Some(match pref {
+        Preference::Size => size_pref_to_combo(pref.get()),
+        Preference::Layout => layout_pref_to_combo(pref.get()),
+        _ => pref.get(),
+    })
+}
+
 fn draw_option(item: &DRAWITEMSTRUCT) {
     // Closed ComboBox face (ODS_COMBOBOXEDIT) is painted by themed_control's WM_PAINT with
     // rounded borders and dropdown chevron; defer to full repaint so wheel/type-ahead never
@@ -3664,12 +3674,9 @@ fn draw_option(item: &DRAWITEMSTRUCT) {
     let colors = palette();
     let selected = item.itemState.0 & ODS_SELECTED.0 != 0;
     let focused = item.itemState.0 & ODS_FOCUS.0 != 0;
-    let background = if selected {
-        colors.accent
-    } else {
-        colors.popup_bg
-    };
-    let color = if selected {
+    let is_current =
+        committed_combo_index(item.CtlID as usize).is_some_and(|idx| item.itemID == idx as u32);
+    let color = if colors.high_contrast && selected {
         colors.accent_text
     } else {
         colors.popup_text
@@ -3698,22 +3705,81 @@ fn draw_option(item: &DRAWITEMSTRUCT) {
         item.rcItem,
         scale,
         |renderer, width, height| {
-            renderer.clear(background);
-            if focused && !selected {
+            let row_bg = if colors.high_contrast && selected {
+                colors.accent
+            } else {
+                colors.popup_bg
+            };
+            renderer.clear(row_bg);
+            if selected && !colors.high_contrast {
+                let inset_x = 4.0 * scale;
+                let inset_y = 1.5 * scale;
                 renderer.fill_round_rect(
-                    d2d_rect(0.0, 0.0, width, height),
+                    d2d_rect(inset_x, inset_y, width - inset_x, height - inset_y),
+                    6.0 * scale,
+                    colors.control_hover,
+                    rgba(0, 0, 0, 0.0),
                     0.0,
-                    background,
+                );
+            } else if focused && !selected {
+                let inset_x = 4.0 * scale;
+                let inset_y = 1.5 * scale;
+                renderer.fill_round_rect(
+                    d2d_rect(inset_x, inset_y, width - inset_x, height - inset_y),
+                    if colors.high_contrast {
+                        0.0
+                    } else {
+                        6.0 * scale
+                    },
+                    rgba(0, 0, 0, 0.0),
                     colors.accent,
                     1.0,
                 );
             }
-            if let Some(ref text) = label {
-                let rtl = i18n::is_rtl();
-                let text_bounds = if rtl {
-                    d2d_rect(6.0 * scale, 0.0, width - 10.0 * scale, height)
+            let rtl = i18n::is_rtl();
+            if is_current {
+                let cx = if rtl {
+                    15.0 * scale
                 } else {
-                    d2d_rect(10.0 * scale, 0.0, width - 6.0 * scale, height)
+                    width - 15.0 * scale
+                };
+                let cy = height * 0.5;
+                let check_c = if colors.high_contrast && selected {
+                    colors.accent_text
+                } else {
+                    colors.accent
+                };
+                let pen_w = (1.6 * scale).max(1.2);
+                renderer.draw_line(
+                    Vector2 {
+                        X: cx - 4.0 * scale,
+                        Y: cy + 0.3 * scale,
+                    },
+                    Vector2 {
+                        X: cx - 1.1 * scale,
+                        Y: cy + 3.2 * scale,
+                    },
+                    check_c,
+                    pen_w,
+                );
+                renderer.draw_line(
+                    Vector2 {
+                        X: cx - 1.1 * scale,
+                        Y: cy + 3.2 * scale,
+                    },
+                    Vector2 {
+                        X: cx + 4.2 * scale,
+                        Y: cy - 3.0 * scale,
+                    },
+                    check_c,
+                    pen_w,
+                );
+            }
+            if let Some(ref text) = label {
+                let text_bounds = if rtl {
+                    d2d_rect(26.0 * scale, 0.0, width - 10.0 * scale, height)
+                } else {
+                    d2d_rect(10.0 * scale, 0.0, width - 26.0 * scale, height)
                 };
                 renderer.draw_text(text, &renderer.formats.body, text_bounds, color);
             }
@@ -3740,7 +3806,17 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             _ => selected as usize,
                         };
                         if pref.set(stored) {
-                            let _ = InvalidateRect(Some(HWND(lp.0 as _)), None, false);
+                            let combo_hwnd = HWND(lp.0 as _);
+                            let _ = InvalidateRect(Some(combo_hwnd), None, false);
+                            let mut cinfo = COMBOBOXINFO {
+                                cbSize: size_of::<COMBOBOXINFO>() as u32,
+                                ..Default::default()
+                            };
+                            if GetComboBoxInfo(combo_hwnd, &mut cinfo).is_ok()
+                                && !cinfo.hwndList.is_invalid()
+                            {
+                                let _ = InvalidateRect(Some(cinfo.hwndList), None, false);
+                            }
                             invalidate_preview(hwnd);
                             if matches!(
                                 pref,

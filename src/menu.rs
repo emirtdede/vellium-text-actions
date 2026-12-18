@@ -1308,7 +1308,7 @@ unsafe fn create_tray_menu_font(scale: f32, bold: bool) -> HFONT {
             DEFAULT_CHARSET,
             OUT_DEFAULT_PRECIS,
             CLIP_DEFAULT_PRECIS,
-            CLEARTYPE_QUALITY,
+            ANTIALIASED_QUALITY,
             (DEFAULT_PITCH.0 | FF_DONTCARE.0) as u32,
             w!("Segoe UI Variable"),
         )
@@ -1356,8 +1356,8 @@ pub(super) unsafe fn measure_tray_item(hwnd: HWND, measure: &mut MEASUREITEMSTRU
                 let _ = ReleaseDC(Some(hwnd), dc);
             }
             measure.itemWidth =
-                (text_w + (52.0 * scale).round() as i32).max((156.0 * scale) as i32) as u32;
-            measure.itemHeight = (30.0 * scale).round().max(22.0) as u32;
+                (text_w + (56.0 * scale).round() as i32).max((164.0 * scale) as i32) as u32;
+            measure.itemHeight = (32.0 * scale).round().max(24.0) as u32;
         }
         true
     })
@@ -1424,20 +1424,41 @@ pub(super) unsafe fn draw_tray_item(item: &DRAWITEMSTRUCT) -> bool {
             let layout = tray_item_layout(
                 rc.left,
                 rc.right,
-                (28.0 * scale).round() as i32,
-                (14.0 * scale).round() as i32,
+                (30.0 * scale).round() as i32,
+                (16.0 * scale).round() as i32,
                 rtl,
                 dc_rtl,
             );
-            let bg_color = if selected && !entry.separator {
-                tray_hover_colorref()
-            } else {
-                COLORREF(0x000E_0A0A) // RGB(10, 10, 14) AMOLED surface
-            };
-            let bg_brush = CreateSolidBrush(bg_color);
-            if !bg_brush.is_invalid() {
-                FillRect(dc, &rc, bg_brush);
-                let _ = DeleteObject(bg_brush.into());
+            let surface_brush = CreateSolidBrush(COLORREF(0x000E_0A0A)); // RGB(10, 10, 14) AMOLED surface
+            if !surface_brush.is_invalid() {
+                FillRect(dc, &rc, surface_brush);
+                let _ = DeleteObject(surface_brush.into());
+            }
+            if selected && !entry.separator {
+                let pill_brush = CreateSolidBrush(tray_hover_colorref());
+                if !pill_brush.is_invalid() {
+                    let old_brush = SelectObject(dc, pill_brush.into());
+                    let old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+                    let pad_x = (4.0 * scale).round().max(2.0) as i32;
+                    let pad_y = (2.0 * scale).round().max(1.0) as i32;
+                    let diam = (12.0 * scale).round().max(6.0) as i32;
+                    let _ = RoundRect(
+                        dc,
+                        rc.left + pad_x,
+                        rc.top + pad_y,
+                        (rc.right - pad_x + 1).max(rc.left + pad_x + 2),
+                        (rc.bottom - pad_y + 1).max(rc.top + pad_y + 2),
+                        diam,
+                        diam,
+                    );
+                    if !old_pen.is_invalid() {
+                        let _ = SelectObject(dc, old_pen);
+                    }
+                    if !old_brush.is_invalid() {
+                        let _ = SelectObject(dc, old_brush);
+                    }
+                    let _ = DeleteObject(pill_brush.into());
+                }
             }
             if entry.separator {
                 let y = (rc.top + rc.bottom) / 2;

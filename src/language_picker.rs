@@ -4,9 +4,10 @@ use super::{
     i18n::{self, Continent, LocaleInfo, SUPPORTED_LOCALES, SYSTEM_PREF},
     menu,
     ui_common::{
-        AMOLED_BORDER_DARK, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
-        colorref_to_d2d, compute_clamped_dialog_scale, create_bgra_dc_target,
-        create_round_stroke_style, dialog_ex_style, format_dialog_title, handle_dialog_dpi_changed,
+        AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
+        DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
+        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
+        dialog_ex_style, draw_dialog_scrollbar, format_dialog_title, handle_dialog_dpi_changed,
         high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
@@ -36,13 +37,13 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 576;
-const LOGICAL_H: i32 = 568;
+const LOGICAL_H: i32 = 548;
 const PILL_Y: f32 = 12.0;
 const PILL_H: f32 = 30.0;
 const LIST_LEFT: f32 = 16.0;
 const LIST_TOP: f32 = 50.0;
 const LIST_RIGHT: f32 = 560.0;
-const LIST_BOTTOM: f32 = 486.0;
+const LIST_BOTTOM: f32 = 480.0;
 const ROW_H: f32 = 38.0;
 const SCROLLBAR_W: f32 = 14.0;
 
@@ -380,17 +381,28 @@ fn tab_rect(index: usize, rtl: bool) -> D2D_RECT_F {
 
 fn close_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(LIST_LEFT, 514.0, LIST_LEFT + 94.0, 546.0)
+        rect(
+            LIST_LEFT,
+            498.0,
+            LIST_LEFT + DIALOG_PRIMARY_BTN_W,
+            498.0 + DIALOG_PRIMARY_BTN_H,
+        )
     } else {
-        rect(LIST_RIGHT - 94.0, 514.0, LIST_RIGHT, 546.0)
+        rect(
+            LIST_RIGHT - DIALOG_PRIMARY_BTN_W,
+            498.0,
+            LIST_RIGHT,
+            498.0 + DIALOG_PRIMARY_BTN_H,
+        )
     }
 }
 
 fn footer_note_rect(rtl: bool) -> D2D_RECT_F {
+    let pad = DIALOG_PRIMARY_BTN_W + 12.0;
     if rtl {
-        rect(LIST_LEFT + 106.0, 496.0, LIST_RIGHT - 2.0, 554.0)
+        rect(LIST_LEFT + pad, 490.0, LIST_RIGHT - 2.0, 538.0)
     } else {
-        rect(LIST_LEFT + 2.0, 496.0, LIST_RIGHT - 106.0, 554.0)
+        rect(LIST_LEFT + 2.0, 490.0, LIST_RIGHT - pad, 538.0)
     }
 }
 
@@ -409,14 +421,14 @@ fn scrollbar_hit_rect(track_top: f32, track_bottom: f32, rtl: bool) -> D2D_RECT_
 
 fn scrollbar_bar_x(rtl: bool) -> f32 {
     if rtl {
-        LIST_LEFT + 4.0
+        LIST_LEFT + 5.0
     } else {
         LIST_RIGHT - 9.0
     }
 }
 
 fn viewport_h() -> f32 {
-    LIST_BOTTOM - LIST_TOP - 8.0
+    LIST_BOTTOM - LIST_TOP - 12.0
 }
 
 fn max_scroll(row_count: usize) -> f32 {
@@ -442,7 +454,7 @@ fn ensure_row_visible(scroll: f32, pos: usize, row_count: usize) -> f32 {
 }
 
 fn row_rect(pos: usize, scroll: f32, has_scrollbar: bool, rtl: bool) -> D2D_RECT_F {
-    let y = LIST_TOP + 4.0 + pos as f32 * ROW_H - scroll;
+    let y = LIST_TOP + 6.0 + pos as f32 * ROW_H - scroll;
     let (left, right) = if rtl {
         let l = if has_scrollbar {
             LIST_LEFT + SCROLLBAR_W + 4.0
@@ -466,8 +478,8 @@ fn thumb_metrics(scroll: f32, row_count: usize) -> Option<(f32, f32, f32, f32)> 
     if max_s <= 0.5 {
         return None;
     }
-    let track_top = LIST_TOP + 8.0;
-    let track_bottom = LIST_BOTTOM - 8.0;
+    let track_top = LIST_TOP + 6.0;
+    let track_bottom = LIST_BOTTOM - 6.0;
     let track_h = (track_bottom - track_top).max(1.0);
     let content_h = (row_count as f32 * ROW_H).max(1.0);
     let thumb_h = ((viewport_h() / content_h) * track_h).clamp(28.0, track_h);
@@ -507,10 +519,10 @@ fn hit_test_dir(x: f32, y: f32, scroll: f32, filter: ContinentFilter, rtl: bool)
             LIST_RIGHT - if sb.is_some() { SCROLLBAR_W } else { 0.0 },
         )
     };
-    if (list_l..=list_r).contains(&x) && (LIST_TOP..=LIST_BOTTOM).contains(&y) {
+    if (list_l..=list_r).contains(&x) && (LIST_TOP + 6.0..=LIST_BOTTOM - 6.0).contains(&y) {
         for pos in 0..count {
             let r = row_rect(pos, scroll, sb.is_some(), rtl);
-            if r.bottom < LIST_TOP || r.top > LIST_BOTTOM {
+            if r.bottom <= LIST_TOP + 6.0 || r.top >= LIST_BOTTOM - 6.0 {
                 continue;
             }
             if contains(r, x, y) {
@@ -1178,39 +1190,14 @@ impl DialogPainter {
         };
         // SAFETY: buffer.dc() holds a live 32-bit DIBSection of at least width x height pixels.
         unsafe {
-            let accent = colorref_to_d2d(
-                if hc {
-                    COLORREF(GetSysColor(COLOR_HIGHLIGHT))
-                } else {
-                    menu::effective_accent_colorref()
-                },
-                1.0,
-            );
-            let accent_text = colorref_to_d2d(
-                if hc {
-                    COLORREF(GetSysColor(COLOR_HIGHLIGHTTEXT))
-                } else {
-                    menu::effective_accent_text_colorref()
-                },
-                1.0,
-            );
-            let bg = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOW)), 1.0)
-            } else {
-                rgba(0, 0, 0, 1.0)
-            };
-            let card_bg = if hc { bg } else { rgba(10, 10, 13, 1.0) };
-            let text_main = if hc {
-                colorref_to_d2d(COLORREF(GetSysColor(COLOR_WINDOWTEXT)), 1.0)
-            } else {
-                rgba(245, 245, 247, 1.0)
-            };
-            let text_muted = if hc {
-                text_main
-            } else {
-                rgba(138, 138, 152, 1.0)
-            };
-            let card_border = if hc { text_main } else { rgba(34, 34, 42, 1.0) };
+            let pal = DialogPalette::current(hc);
+            let accent = pal.accent;
+            let accent_text = pal.accent_text;
+            let bg = pal.bg;
+            let card_bg = pal.card_bg;
+            let text_main = pal.text;
+            let text_muted = pal.muted;
+            let card_border = pal.card_border;
 
             if self.target.BindDC(self.buffer.dc(), &local).is_err() {
                 return false;
@@ -1225,21 +1212,23 @@ impl DialogPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&bg));
 
-            // Clean borderless underline continent tab strip (no duplicate heading, no pill boxes)
-            self.brush.SetColor(&card_border);
-            self.target.DrawLine(
-                Vector2 {
-                    X: LIST_LEFT,
-                    Y: PILL_Y + PILL_H,
-                },
-                Vector2 {
-                    X: LIST_RIGHT,
-                    Y: PILL_Y + PILL_H,
-                },
-                &self.brush,
-                1.0,
-                None,
-            );
+            // Clean borderless underline continent tab strip (skip hairline in HC where boxed tabs carry borders)
+            if !hc {
+                self.brush.SetColor(&card_border);
+                self.target.DrawLine(
+                    Vector2 {
+                        X: LIST_LEFT,
+                        Y: PILL_Y + PILL_H,
+                    },
+                    Vector2 {
+                        X: LIST_RIGHT,
+                        Y: PILL_Y + PILL_H,
+                    },
+                    &self.brush,
+                    1.0,
+                    None,
+                );
+            }
             for (idx, &tab) in ContinentFilter::ALL_TABS.iter().enumerate() {
                 let r = tab_rect(idx, rtl);
                 let active = tab == filter;
@@ -1253,13 +1242,31 @@ impl DialogPainter {
                         (bg, if focused { accent } else { text_main }, text_main)
                     };
                     self.fill_round(r, 6.0, fill, border);
+                    if focused && (active || hovered) {
+                        self.brush.SetColor(&accent_text);
+                        self.target.DrawRoundedRectangle(
+                            &D2D1_ROUNDED_RECT {
+                                rect: rect(
+                                    r.left + 2.0,
+                                    r.top + 2.0,
+                                    r.right - 2.0,
+                                    r.bottom - 2.0,
+                                ),
+                                radiusX: 4.0,
+                                radiusY: 4.0,
+                            },
+                            &self.brush,
+                            1.5,
+                            None,
+                        );
+                    }
                     self.draw_wide(&view.tabs_w[idx], &self.pill_fmt, r, ink);
                 } else {
                     if is_pressed || hovered {
                         let fill = if is_pressed {
-                            rgba(16, 16, 22, 1.0)
+                            pal.ctrl_pressed
                         } else {
-                            rgba(22, 22, 28, 1.0)
+                            pal.ctrl_hover
                         };
                         self.fill_round(
                             rect(r.left, r.top, r.right, r.bottom - 2.0),
@@ -1306,9 +1313,9 @@ impl DialogPainter {
             let sb = thumb_metrics(scroll, view.rows.len());
             let clip_rc = rect(
                 LIST_LEFT + 2.0,
-                LIST_TOP + 2.0,
+                LIST_TOP + 6.0,
                 LIST_RIGHT - 2.0,
-                LIST_BOTTOM - 2.0,
+                LIST_BOTTOM - 6.0,
             );
             self.target
                 .PushAxisAlignedClip(&clip_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
@@ -1419,31 +1426,18 @@ impl DialogPainter {
             }
             self.target.PopAxisAlignedClip();
 
-            // Minimal AMOLED vertical scrollbar (right in LTR, left in RTL)
-            if let Some((track_top, track_bottom, thumb_top, thumb_h)) = sb {
+            // Minimal AMOLED vertical scrollbar (shared across all dialogs)
+            if let Some((_, _, thumb_top, thumb_h)) = sb {
                 let sb_x = scrollbar_bar_x(rtl);
-                let track_rc = rect(sb_x, track_top, sb_x + 5.0, track_bottom);
-                self.fill_round(
-                    track_rc,
-                    2.5,
-                    if hc { bg } else { rgba(18, 18, 24, 1.0) },
-                    rgba(0, 0, 0, 0.0),
+                draw_dialog_scrollbar(
+                    &self.target,
+                    &self.brush,
+                    sb_x,
+                    thumb_top,
+                    thumb_h,
+                    dragging || hover == Some(Hit::Thumb),
+                    &pal,
                 );
-                let thumb_color = if hc {
-                    if dragging || hover == Some(Hit::Thumb) {
-                        accent
-                    } else {
-                        text_main
-                    }
-                } else if dragging {
-                    rgba(118, 118, 138, 1.0)
-                } else if hover == Some(Hit::Thumb) {
-                    rgba(88, 88, 106, 1.0)
-                } else {
-                    rgba(54, 54, 66, 1.0)
-                };
-                let thumb_rc = rect(sb_x, thumb_top, sb_x + 5.0, thumb_top + thumb_h);
-                self.fill_round(thumb_rc, 2.5, thumb_color, rgba(0, 0, 0, 0.0));
             }
 
             // Footer automatic restart note + Close pill (mirrored in RTL)
@@ -1464,21 +1458,40 @@ impl DialogPainter {
                     (bg, if close_focus { accent } else { text_main }, text_main)
                 }
             } else if close_pressed {
-                (rgba(16, 16, 20, 1.0), rgba(66, 66, 78, 1.0), text_main)
+                (pal.ctrl_pressed, rgba(66, 66, 78, 1.0), pal.btn_text)
             } else if close_hover {
-                (rgba(30, 30, 36, 1.0), rgba(74, 74, 88, 1.0), text_main)
+                (pal.ctrl_hover, rgba(74, 74, 88, 1.0), pal.btn_text)
             } else {
                 (
-                    rgba(20, 20, 25, 1.0),
-                    if close_focus {
-                        accent
-                    } else {
-                        rgba(48, 48, 58, 1.0)
-                    },
-                    text_main,
+                    pal.ctrl_bg,
+                    if close_focus { accent } else { pal.border },
+                    pal.btn_text,
                 )
             };
-            self.fill_round(close_rc, 7.0, c_fill, c_border);
+            self.fill_round(close_rc, DIALOG_PRIMARY_BTN_RADIUS, c_fill, c_border);
+            if close_focus {
+                let ring_c = if hc && (close_hover || close_pressed) {
+                    accent_text
+                } else {
+                    accent
+                };
+                self.brush.SetColor(&ring_c);
+                self.target.DrawRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: rect(
+                            close_rc.left + 1.0,
+                            close_rc.top + 1.0,
+                            close_rc.right - 1.0,
+                            close_rc.bottom - 1.0,
+                        ),
+                        radiusX: (DIALOG_PRIMARY_BTN_RADIUS - 1.0).max(1.0),
+                        radiusY: (DIALOG_PRIMARY_BTN_RADIUS - 1.0).max(1.0),
+                    },
+                    &self.brush,
+                    1.8,
+                    None,
+                );
+            }
             self.draw_wide(&view.close_w, &self.pill_fmt, close_rc, c_ink);
 
             let finish = self.target.EndDraw(None, None);
@@ -1583,5 +1596,10 @@ mod tests {
         let win_h = (LOGICAL_H as f32 * scale).round() as i32 + 39;
         assert!(win_w <= 1366, "picker overflowed width: {win_w}");
         assert!(win_h <= 728, "picker overflowed height: {win_h}");
+        assert!(
+            (viewport_h() % ROW_H).abs() < 0.01,
+            "language list inner height {} must be an exact multiple of ROW_H {ROW_H}",
+            viewport_h()
+        );
     }
 }

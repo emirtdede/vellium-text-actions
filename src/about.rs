@@ -4,10 +4,10 @@
 use super::{
     i18n, menu,
     ui_common::{
-        AMOLED_BORDER_DARK, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
-        colorref_to_d2d, create_bgra_dc_target, create_round_stroke_style, dialog_ex_style,
-        draw_app_emblem, format_dialog_title, high_contrast_enabled, release_capture_if_owned,
-        rgba_u8 as rgba,
+        AMOLED_BORDER_DARK, DIALOG_SCROLLBAR_THUMB_R, DIALOG_SCROLLBAR_THUMB_W, DibBuffer,
+        apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy, colorref_to_d2d,
+        create_bgra_dc_target, create_round_stroke_style, dialog_ex_style, draw_app_emblem,
+        format_dialog_title, high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use std::{
@@ -1496,7 +1496,6 @@ struct Palette {
     copied_bg: D2D1_COLOR_F,
     copied_border: D2D1_COLOR_F,
     copied_text: D2D1_COLOR_F,
-    scroll_track: D2D1_COLOR_F,
     scroll_thumb: D2D1_COLOR_F,
     scroll_thumb_hover: D2D1_COLOR_F,
     scroll_thumb_active: D2D1_COLOR_F,
@@ -1538,7 +1537,6 @@ fn current_palette() -> Palette {
                 copied_bg: hi,
                 copied_border: txt,
                 copied_text: hitxt,
-                scroll_track: win,
                 scroll_thumb: txt,
                 scroll_thumb_hover: hi,
                 scroll_thumb_active: hi,
@@ -1573,10 +1571,9 @@ fn current_palette() -> Palette {
         copied_bg: rgba(20, 74, 48, 0.55),
         copied_border: rgba(72, 212, 142, 0.72),
         copied_text: rgba(122, 245, 180, 1.0),
-        scroll_track: rgba(255, 255, 255, 0.04),
-        scroll_thumb: rgba(255, 255, 255, 0.22),
-        scroll_thumb_hover: rgba(255, 255, 255, 0.38),
-        scroll_thumb_active: rgba(255, 255, 255, 0.54),
+        scroll_thumb: rgba(255, 255, 255, 0.28),
+        scroll_thumb_hover: rgba(255, 255, 255, 0.44),
+        scroll_thumb_active: rgba(255, 255, 255, 0.56),
     }
 }
 
@@ -2754,17 +2751,9 @@ impl AboutPainter {
                 self.draw_focus_ring(fr, radius, ring_color);
             }
 
-            // Minimal thin rounded AMOLED vertical scrollbar (right in LTR, left in RTL)
+            // Minimal thin rounded AMOLED vertical scrollbar (shared 4px trackless style)
             if let Some(thumb) = scrollbar_thumb_rect_dir(scroll, viewport_h, rtl) {
-                let sb_x = scrollbar_x(rtl);
-                let track_rect = D2D1_ROUNDED_RECT {
-                    rect: d2d_rect(sb_x + 3.0, 12.0, sb_x + 9.0, (viewport_h - 12.0).max(24.0)),
-                    radiusX: 3.0,
-                    radiusY: 3.0,
-                };
-                self.brush.SetColor(&p.scroll_track);
-                self.target.FillRoundedRectangle(&track_rect, &self.brush);
-
+                let sb_x = scrollbar_x(rtl) + (SCROLLBAR_W - DIALOG_SCROLLBAR_THUMB_W) * 0.5;
                 let thumb_color = if dragging {
                     p.scroll_thumb_active
                 } else if hover == Some(Hit::ScrollThumb) {
@@ -2773,9 +2762,14 @@ impl AboutPainter {
                     p.scroll_thumb
                 };
                 let thumb_rect = D2D1_ROUNDED_RECT {
-                    rect: d2d_rect(sb_x + 3.0, thumb.top, sb_x + 9.0, thumb.bottom),
-                    radiusX: 3.0,
-                    radiusY: 3.0,
+                    rect: d2d_rect(
+                        sb_x,
+                        thumb.top,
+                        sb_x + DIALOG_SCROLLBAR_THUMB_W,
+                        thumb.bottom,
+                    ),
+                    radiusX: DIALOG_SCROLLBAR_THUMB_R,
+                    radiusY: DIALOG_SCROLLBAR_THUMB_R,
                 };
                 self.brush.SetColor(&thumb_color);
                 self.target.FillRoundedRectangle(&thumb_rect, &self.brush);

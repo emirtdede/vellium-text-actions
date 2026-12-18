@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Nome (es. Kagi)
 translate-custom-url-hint = Usa {"{text}"} (opzionali {"{from}"}, {"{to}"})
 translate-err-missing-text = L'URL deve includere il segnaposto {"{text}"}.
 translate-err-host-placeholder = I segnaposto non possono comparire nel dominio.
+translate-err-limit = Puoi aggiungere fino a 5 servizi di traduzione personalizzati.
 translate-custom-no-target-hint = Servizio a destinazione fissa: Traduci si apre direttamente.

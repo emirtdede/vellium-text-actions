@@ -344,4 +344,5 @@ translate-custom-name-placeholder = Назив (нпр. Kagi)
 translate-custom-url-hint = Користите {"{text}"} (опционо {"{from}"}, {"{to}"})
 translate-err-missing-text = URL мора да садржи ознаку {"{text}"}.
 translate-err-host-placeholder = Ознаке не могу бити у домену.
+translate-err-limit = Може се додати највише 5 прилагођених услуга превођења.
 translate-custom-no-target-hint = Прилагођена услуга са фиксним циљем: Преведи се отвара директно.

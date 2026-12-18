@@ -329,4 +329,5 @@ translate-custom-name-placeholder = ስም (ለምሳሌ Kagi)
 translate-custom-url-hint = {"{text}"} ይጠቀሙ (አማራጭ {"{from}"}, {"{to}"})
 translate-err-missing-text = ዩአርኤሉ {"{text}"} ቦታ ያዥ መያዝ አለበት።
 translate-err-host-placeholder = ቦታ ያዦች በጎራው ስም ውስጥ መግባት አይችሉም።
+translate-err-limit = እስከ 5 ብጁ የትርጉም አገልግሎቶች መጨመር ይቻላል።
 translate-custom-no-target-hint = ቋሚ ዒላማ ብጁ አገልግሎት: ትርጉም በቀጥታ ይከፈታል።

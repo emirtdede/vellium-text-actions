@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Атауы (мыс. Kagi)
 translate-custom-url-hint = {"{text}"} қолданыңыз (міндетті емес {"{from}"}, {"{to}"})
 translate-err-missing-text = URL мекенжайында {"{text}"} белгісі болуы тиіс.
 translate-err-host-placeholder = Толтырғыштар домен ішінде қолданылмайды.
+translate-err-limit = Ең көбі 5 арнаулы аударма қызметін қосуға болады.
 translate-custom-no-target-hint = Тұрақты мақсатты қызмет: Аударма тікелей ашылады.

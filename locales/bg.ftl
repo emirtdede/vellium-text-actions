@@ -341,4 +341,5 @@ translate-custom-name-placeholder = Име (напр. Kagi)
 translate-custom-url-hint = Използвайте {"{text}"} (по избор {"{from}"}, {"{to}"})
 translate-err-missing-text = URL адресът трябва да съдържа {"{text}"}.
 translate-err-host-placeholder = Контейнерите не могат да бъдат в домейна.
+translate-err-limit = Могат да се добавят до 5 персонализирани услуги за превод.
 translate-custom-no-target-hint = Персонализирана услуга с фиксирана цел: Превод отваря директно.

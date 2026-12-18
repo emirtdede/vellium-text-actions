@@ -329,4 +329,5 @@ translate-custom-name-placeholder = 名称（如 Kagi）
 translate-custom-url-hint = 使用 {"{text}"}（可选 {"{from}"}、{"{to}"}）
 translate-err-missing-text = URL 必须包含 {"{text}"} 占位符。
 translate-err-host-placeholder = 占位符不能出现在域名中。
+translate-err-limit = 最多可添加 5 个自定义翻译服务。
 translate-custom-no-target-hint = 固定目标自定义服务：点击翻译将直接打开。

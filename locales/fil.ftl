@@ -329,4 +329,5 @@ translate-custom-name-placeholder = Pangalan (hal. Kagi)
 translate-custom-url-hint = Gamitin ang {"{text}"} (opsyonal {"{from}"}, {"{to}"})
 translate-err-missing-text = Dapat maglaman ang URL ng placeholder na {"{text}"}.
 translate-err-host-placeholder = Hindi maaaring ilagay ang mga placeholder sa domain.
+translate-err-limit = Hanggang 5 pasadyang serbisyo sa pagsasalin ang maaaring idagdag.
 translate-custom-no-target-hint = Pasadyang serbisyong may nakapirming target: Direktang bumubukas ang Isalin.
