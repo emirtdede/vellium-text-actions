@@ -21,9 +21,11 @@ application processes Cut or Paste. In supported browsers, for long text replace
 (over 256 UTF-16 code units), or when pasting a chosen clipboard history entry, a
 requested action temporarily stages its text on the clipboard (tagged to exclude it
 from Windows clipboard history, cloud sync, and monitor processing) to paste into the
-verified selection, and then restores the previous plain-text clipboard entry;
-protected or non-text clipboard items (such as password-manager entries, images, or
-files) are never overwritten.
+verified selection, and then restores the previous plain-text clipboard entry (and, when
+pasting from clipboard history, preserves accompanying `HTML Format` or `Rich Text Format`
+text payloads up to 1 MiB per format in volatile RAM before volatile-zeroing the temporary
+snapshot). Protected or non-text clipboard items (such as password-manager entries,
+blocked password-manager owners, images, or files) are never overwritten or read.
 
 Search and translation open an external website in the default browser after you
 choose a provider. The selected text is part of that request. The chosen website and

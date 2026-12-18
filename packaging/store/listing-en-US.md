@@ -15,22 +15,24 @@ Vellium Text Actions brings fast, distraction-free text tools directly to your c
 Choose how you work:
 - Four Native Layouts: Switch between a Horizontal bar, Vertical (list), Vertical (stacked), and a segmented circular Radial Action Wheel with a pure circular second menu.
 - 27 Local Text Transforms: Convert casing (UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, and more), clean whitespace, sort or deduplicate lines, and encode or decode URL, HTML, and Base64 locally on your device.
-- Multi-Select and Custom Ordering: Customize and reorder your Transform, More (Quick Calculator, quote/code wrap, link/email actions, word count), Search (11 built-in plus up to 5 custom HTTPS engines), and Translate (Google, DeepL, Bing, or Yandex across 73 languages) menus, or select one favorite for single-click execution.
+- Multi-Select and Custom Ordering: Customize and reorder your Transform, More (Quick Calculator, quote/code wrap, link/email actions, word count), Search (11 built-in plus up to 5 custom HTTPS engines), and Translate (Google, DeepL, Bing, Yandex, plus up to 5 custom HTTPS services with configurable source and target languages across 73 languages) menus, or select one favorite for single-click execution.
 - Six Themes, Custom Accent Color, and Five Sizes: Match your desktop with Windows Glass, Soft Glass (Mica), Frosted Glass (Acrylic), AMOLED Black, Pure White, or Dark Gray, custom accent colors, and five sizes from Extra small to Extra large, plus High Contrast support.
-- Built for Privacy: Vellium Text Actions runs 100% locally with zero telemetry, no background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields.
+- Built for Privacy: Vellium Text Actions runs 100% locally with zero telemetry, no background network requests, no keystroke logging, automatic protection on password fields, and optional RAM-only clipboard history (disabled by default, never written to disk, with password-manager exclusion, heuristic secret filtering, and lock/sleep auto-clear).
 - 73 Global Languages: Automatically detects your Windows language or lets you switch across 73 languages worldwide (including Arabic, Hebrew, Persian, and Urdu RTL layouts), loading only your active language into memory.
 
 ## What's New in 1.0.0
-- Initial Windows 11 release of Vellium Text Actions by Vellium Teknoloji Anonim Sirketi.
+- Initial Windows 11 release of Vellium Text Actions by Vellium Teknoloji Anonim Şirketi.
 - Four live Windows Composition glass layouts: Horizontal bar, Vertical (list), Vertical (stacked), and segmented Radial Action Wheel with circular second-layer menus.
-- 27 local text transforms plus customizable More, Search (11 built-in + up to 5 custom HTTPS), and Translate (4 providers / 73 languages) pickers with multi-select and custom ordering.
+- 27 local text transforms plus customizable More, Search (11 built-in + up to 5 custom HTTPS), and Translate (4 built-in + up to 5 custom HTTPS services, source language, and 73 target languages) pickers with multi-select and custom ordering.
+- Optional RAM-only clipboard history (off by default) with custom retention/item limits, real-time occupancy and RAM visibility, password-manager exclusion, secret filtering, and lock/sleep auto-clear.
 - AMOLED Black settings window with custom accent color picker and live preview across six themes, five sizes, and five backdrops.
 - 73 localized languages with on-demand loading, RTL layout support, and Windows High Contrast compatibility.
 
 ## Product Features (Highlights)
 - Four floating glass layouts: Horizontal, Vertical (list), Vertical (stacked), and Radial wheel
 - 27 local text casing, whitespace, line, and encoding transforms
-- Customizable Search (11 built-in + 5 custom HTTPS) and Translate (4 providers, 73 languages) pickers
+- Customizable Search (11 built-in + 5 custom HTTPS) and Translate (4 built-in + 5 custom HTTPS, source language, 73 targets) pickers
+- Optional RAM-only clipboard history (off by default) with password-manager exclusion and lock/sleep clearing
 - Customizable More menu with Quick Calculator, wrappers, link/email openers, and text stats
 - Six themes (Windows Glass, Mica, Acrylic, AMOLED Black, Pure White, Dark Gray) and custom accent colors
 - Five size presets (Extra small to Extra large) and icon-only mode
@@ -49,12 +51,12 @@ Choose how you work:
 ## Category & Support Metadata
 - **Primary Category:** Utilities & tools
 - **Secondary Category:** Productivity
-- **Publisher:** Vellium Teknoloji Anonim Sirketi (Partner Center Display Name: Vellium)
+- **Publisher:** Vellium Teknoloji Anonim Şirketi (Partner Center Display Name: Vellium)
 - **Website:** https://vellium.dev
 - **Privacy Policy URL:** https://vellium.dev/en/legal/privacy
 - **Support Contact:** support@vellium.dev
 - **Support URL:** https://vellium.dev/en/legal/support
 - **Terms of Service URL:** https://vellium.dev/en/legal/terms
 - **Company Information URL:** https://vellium.dev/en/legal/company-information
-- **Copyright:** © 2026 Vellium Teknoloji Anonim Sirketi
+- **Copyright:** © 2026 Vellium Teknoloji Anonim Şirketi
 - **AI Disclosure:** This application does not include or use artificial intelligence or generative AI features.

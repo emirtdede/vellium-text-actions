@@ -15,22 +15,24 @@ Vellium Text Actions, Windows 11'de seçtiğiniz metinler için hızlı ve odak 
 Çalışma biçiminize göre uyarlayın:
 - Dört Yerel Düzen: Yatay araç çubuğu, Dikey (liste), Dikey (yığın) ve saf dairesel ikinci alt çarklı Yuvarlak Çark arasında dilediğiniz zaman geçiş yapın.
 - 27 Yerel Metin Dönüştürücü: Harf düzeni (BÜYÜK HARF, küçük harf, Başlık Biçimi, Cümle biçimi, camelCase, PascalCase, snake_case, kebab-case ve daha fazlası), boşluk temizleme, satır sıralama/tekilleştirme ile URL, HTML ve Base64 kodlama/çözme işlemlerini cihazınızda anında çalıştırın.
-- Çoklu Seçim ve Sıralama: Dönüştür, Diğer (Hızlı hesaplayıcı, tırnak/kod içine alma, bağlantı/e-posta açma, kelime sayısı), Ara (11 yerleşik + 5 adede kadar özel HTTPS motoru) ve Çevir (73 dilde Google, DeepL, Bing veya Yandex) menülerini dilediğiniz sırada özelleştirin veya tek tıkla çalışacak favori hedef seçin.
+- Çoklu Seçim ve Sıralama: Dönüştür, Diğer (Hızlı hesaplayıcı, tırnak/kod içine alma, bağlantı/e-posta açma, kelime sayısı), Ara (11 yerleşik + 5 adede kadar özel HTTPS motoru) ve Çevir (Google, DeepL, Bing, Yandex + 5 adede kadar özel HTTPS servisi, kaynak dil ve 73 hedef dil) menülerini dilediğiniz sırada özelleştirin veya tek tıkla çalışacak favori hedef seçin.
 - Altı Tema, Özel Vurgu Rengi ve Beş Boyut: Windows Cam, Mat Cam (Mika), Buzlu Cam (Akrilik), AMOLED Siyah, Saf Beyaz ve Koyu Gri temalarını özel vurgu renkleri, Çok küçükten Çok büyüğe beş boyut ve Yüksek Karşıtlık desteğiyle kullanın.
-- Gizlilik Öncelikli Mimari: %100 yerel çalışır; arka planda ağ isteği, telemetri, tuş kaydı veya pano geçmişi yoktur ve parola alanlarında araç çubuğu otomatik gizlenir.
+- Gizlilik Öncelikli Mimari: %100 yerel çalışır; arka planda ağ isteği, telemetri veya tuş kaydı yoktur ve parola alanlarında araç çubuğu otomatik gizlenir. İsteğe bağlı RAM içi pano geçmişi varsayılan kapalıdır, diske asla yazılmaz; parola yöneticisi engelleme, sezgisel parola filtresi ve ekran kilidi/uykuda otomatik temizleme sunar.
 - 73 Küresel Dil Desteği: Windows sistem dilini otomatik algılar veya Arapça, İbranice, Farsça ve Urduca sağdan sola (RTL) düzenler dahil 73 dil arasında yalnızca seçili dili belleğe yükleyerek çalışır.
 
 ## 1.0.0 Sürümündeki Yenilikler
 - Vellium Teknoloji Anonim Şirketi tarafından geliştirilen Vellium Text Actions ilk Windows 11 sürümü.
 - Canlı Windows Composition cam yüzeyli dört düzen: Yatay çubuk, Dikey (liste), Dikey (yığın) ve dairesel alt çarklı Yuvarlak Çark.
-- Çoklu seçim ve özel sıralama destekli 27 yerel metin dönüştürücü ile özelleştirilebilir Diğer, Ara (11 yerleşik + 5 özel HTTPS) ve Çevir (4 servis / 73 dil) yöneticileri.
+- Çoklu seçim ve özel sıralama destekli 27 yerel metin dönüştürücü ile özelleştirilebilir Diğer, Ara (11 yerleşik + 5 özel HTTPS) ve Çevir (4 yerleşik + 5 özel HTTPS servisi, kaynak dil ve 73 hedef dil) yöneticileri.
+- Varsayılan kapalı isteğe bağlı RAM içi pano geçmişi: özel saklanma süresi ve öğe limiti, canlı doluluk ve gerçek RAM görünümü, parola yöneticisi engelleme ve kilit/uyku temizliği.
 - Altı tema, özel vurgu rengi seçici, beş boyut ve beş önizleme arka planı sunan AMOLED Siyah ayarlar penceresi.
 - İsteğe bağlı yüklenen 73 küresel dil, RTL düzen ve Windows Yüksek Karşıtlık uyumu.
 
 ## Öne Çıkan Özellikler
 - Dört canlı cam düzen: Yatay, Dikey (liste), Dikey (yığın) ve Yuvarlak çark
 - 27 yerel harf düzeni, boşluk, satır ve kodlama dönüştürücüsü
-- Özelleştirilebilir Ara (11 yerleşik + 5 özel HTTPS) ve Çevir (4 servis, 73 dil) yöneticileri
+- Özelleştirilebilir Ara (11 yerleşik + 5 özel HTTPS) ve Çevir (4 yerleşik + 5 özel HTTPS servisi, kaynak dil, 73 hedef dil) yöneticileri
+- Varsayılan kapalı, isteğe bağlı RAM içi pano geçmişi (parola yöneticisi engelleme ve kilit/uyku temizliği)
 - Hızlı hesaplayıcı, sarmalayıcılar, bağlantı/e-posta açıcı ve metin istatistikli Diğer menüsü
 - Altı tema (Windows Cam, Mika, Akrilik, AMOLED Siyah, Saf Beyaz, Koyu Gri) ve özel vurgu rengi
 - Beş boyut seçeneği (Çok küçük - Çok büyük) ve yalnızca ikon modu

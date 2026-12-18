@@ -77,7 +77,7 @@
       "image": "../../dist/store-raw/08-horizontal-acrylic-bar.png",
       "kicker": "BUILT FOR PRIVACY",
       "headline": "100% local processing with zero telemetry.",
-      "subtitle": "No background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields."
+      "subtitle": "No background network requests, no keystroke logging, automatic password-field protection, and optional RAM-only clipboard history."
     }
   ]
 }

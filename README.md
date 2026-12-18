@@ -67,7 +67,7 @@
 
 Unlike web-wrapped desktop utilities, Vellium Text Actions renders directly through Direct3D 11, Direct2D, DirectWrite, and `Windows.UI.Composition` with zero Electron or WebView runtime overhead. When Windows transparency is disabled, High Contrast mode is active, or hardware acceleration is unavailable, it degrades cleanly to crisp anti-aliased solid surfaces and WARP software rendering.
 
-The application is strictly local-first and offline by default. It contains no embedded HTTP client, logs zero keystrokes, collects zero telemetry, writes zero clipboard history to disk, and automatically suppresses itself on password fields. Optional RAM-only clipboard history is disabled by default and offers configurable retention duration, item limits, content-type filters, live memory budget visibility, password-manager exclusion, and lock/sleep auto-clear.
+The application is strictly local-first and offline by default. It contains no embedded HTTP client, logs zero keystrokes, collects zero telemetry, writes zero clipboard history to disk, and automatically suppresses itself on password fields. Optional RAM-only clipboard history is disabled by default and offers preset or custom retention duration (`10s` to `24h` or session), preset or custom item limits (`1` to `100`), content-type filters, live occupancy and real Windows RAM telemetry, password-manager exclusion, heuristic secret filtering, and lock/sleep auto-clear.
 
 ---
 
@@ -87,15 +87,15 @@ The application is strictly local-first and offline by default. It contains no e
 
 ### <img src="assets/icons/cpu.svg" width="20" height="20" align="absmiddle" alt="" /> 27 Local Text Transforms, Customizable Pickers & Pure-Rust Setup Wizard
 - **27 offline Unicode transforms:** `UPPERCASE`, `lowercase`, `Title Case`, `Sentence case`, `Invert letter case`, `camelCase`, `PascalCase`, `snake_case`, `SCREAMING_SNAKE_CASE`, `kebab-case`, `Train-Case`, `dot.case`, trim whitespace, collapse repeated whitespace, remove blank lines, remove line breaks, join lines, remove duplicate lines, sort lines, reverse line order, normalize Unicode (NFC), URL encode/decode, HTML escape/unescape, and Base64 encode/decode.
-- **Customizable Action Pickers:** Multi-select and reorder **Transform**, **More** (Quick Calculator, Wrap in quotes/code, Open link/email, Word & character count, Search, Translate, Transform, Settings), **Search** (11 built-in engines plus up to 5 custom HTTPS `{query}` engines), and **Translate** (Google Translate, DeepL, Bing Translator, or Yandex Translate across 73 languages). Selecting a single target runs it directly on click; selecting two or more opens its menu.
+- **Customizable Action Pickers:** Multi-select and reorder **Transform**, **More** (Quick Calculator, Wrap in quotes/code, Open link/email, Word & character count, Search, Translate, Transform, Settings), **Search** (11 built-in engines plus up to 5 custom HTTPS `{query}` engines), and **Translate** (Google Translate, DeepL, Bing Translator, Yandex Translate, plus up to 5 custom HTTPS `{query}` / `{from}` / `{to}` services with configurable source language and 73 target languages). Selecting a single target runs it directly on click; selecting two or more opens its menu.
 - **Built-in 640x420 monochrome Setup & Uninstall:** Run `Vellium Text Actions.exe --setup` or `--uninstall` for a 100% pure-Rust frameless installer supporting all 73 locales (including RTL), atomic upgrade rollback, folder selection, Start Menu/Desktop shortcuts, and Windows Apps & Features registration.
 
 ### <img src="assets/icons/shield.svg" width="20" height="20" align="absmiddle" alt="" /> Local-First Privacy & Password Protection
 - **Zero background network traffic:** No analytics, crash uploads, update pings, or background connections.
 - **Password field boundary:** Automatic selection suppresses the toolbar whenever UI Automation reports a password field. Explicit `Ctrl+Alt+Shift+Space` invocation exposes only Paste and Delete without reading password contents.
 - **Verified edit dispatch:** Cut, Paste, and Delete re-validate the focused element and selection bounds before dispatching keystrokes.
-- **Opt-in RAM-only clipboard history:** Disabled by default. When enabled in Settings, keeps bounded plain-text entries strictly in volatile RAM with configurable TTL (`30s` to session), item cap (`3` to `25`), content-type filters (plain text, URLs, paths, emails, code/slugs), live memory budget gauge, mandatory password-manager exclusion, heuristic secret filtering, and automatic lock/sleep clearing.
-- **Explicit browser handoff:** Search (11 built-in engines plus up to 5 custom HTTPS `{query}` engines) and Translate (Google Translate, DeepL, Bing Translator, or Yandex Translate across 73 languages) open in your default browser only after an explicit click.
+- **Opt-in RAM-only clipboard history:** Disabled by default. When enabled in Settings, keeps bounded plain-text entries strictly in volatile RAM with preset or custom TTL (`30s` to session, or custom `10s`-`24h` with `-`/`+` steppers), preset or custom item cap (`3` to `25`, or custom `1`-`100` with `-`/`+` steppers), content-type filters (plain text, URLs, paths, emails, code/slugs), real-time slot occupancy meter plus live Windows `PrivateWorkingSetSize` and physical RAM telemetry, mandatory password-manager exclusion, heuristic secret filtering, volatile-zero scrubbing, and automatic lock/sleep clearing.
+- **Explicit browser handoff:** Search (11 built-in engines plus up to 5 custom HTTPS `{query}` engines) and Translate (4 built-in services plus up to 5 custom HTTPS services with configurable source language across 73 target languages) open in your default browser only after an explicit click.
 
 ---
 
@@ -115,8 +115,9 @@ The application is strictly local-first and offline by default. It contains no e
 - **Language & Toolchain:** Rust (Edition `2024`), compiled with `lto = true`, `codegen-units = 1`, `strip = true`, and locked dependency resolution (`Cargo.lock`).
 - **Windows API Bindings:** `windows = "=0.62.2"`, `windows-core = "=0.62.2"`, `windows-numerics = "=0.3.1"` covering Win32 Messaging, UI Automation, `Windows.UI.Composition`, Direct3D 11, Direct2D, DirectWrite, DWM, HiDPI, Shell, OLE, and Registry APIs.
 
-### Local Text Processing
+### Local Text Processing & Localization
 - **Unicode & Encodings:** `unicode-normalization = "=0.1.26"`, `unicode-segmentation = "=1.13.3"`, `base64 = "=0.22.1"`, `html-escape = "=0.2.13"`.
+- **73-Locale Runtime:** `fluent-bundle = "=0.16.0"`, `unic-langid = "=0.9.6"`, `miniz_oxide = "=0.9.1"` (on-demand DEFLATE decompression from indexed `locales.pak`).
 
 ### Quality & Supply-Chain Verification
 - **Static & Security Checks:** `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo audit`, `cargo deny check`, and CycloneDX 1.5 SBOM generation.
@@ -137,6 +138,7 @@ vellium-text-actions/
 │   ├── app.ico                     # Multi-size Win32 PE icon resource
 │   ├── logo.svg                    # Pure-white toolbar glyph vector
 │   ├── tray-dark.ico               # Dark tray icon for Windows Light taskbar
+│   ├── tray-dark.svg               # Source SVG for dark tray icon
 │   ├── tray-white.ico              # White tray icon for Windows Dark taskbar
 │   ├── vellium-banner.svg          # Official Vellium corporate README banner
 │   ├── vellium-logo-white.svg      # Official Vellium corporate vector mark
@@ -157,10 +159,13 @@ vellium-text-actions/
 ├── scripts/
 │   ├── build-locales-pak.ps1       # Indexed compressed locales.pak builder for all 73 locales
 │   ├── package-msix.ps1            # PRI indexing and MSIX packaging via Windows SDK
-│   └── package-portable.ps1        # Portable x64/arm64 ZIP, CycloneDX SBOM, and SHA-256 sums
+│   ├── package-portable.ps1        # Portable x64/arm64 ZIP, CycloneDX SBOM, and SHA-256 sums
+│   └── test-visual-stage.ps1       # Controlled visual QA staging helper
 ├── src/
 │   ├── about.rs                    # AMOLED About & Legal window (channel-aware for MSIX)
 │   ├── accent_picker.rs            # AMOLED HSV/hex custom accent color picker dialog
+│   ├── clipboard_history.rs        # Opt-in RAM-only clipboard history engine and 4-layer security guards
+│   ├── clipboard_picker.rs         # AMOLED Clipboard History settings dialog with live RAM telemetry
 │   ├── glass.rs                    # Direct3D 11 + Direct2D + Windows.UI.Composition backdrop
 │   ├── i18n.rs                     # Central lazy Fluent i18n engine (73 locales, RTL, locales.pak)
 │   ├── language_picker.rs          # AMOLED continent-filtered 73-language picker dialog
@@ -172,7 +177,8 @@ vellium-text-actions/
 │   ├── text.rs                     # 27 local Unicode transforms, quick calc, search/translate URLs
 │   ├── toolbar.rs                  # Horizontal, Vertical list/stacked, and Radial wheel surfaces
 │   ├── transform_picker.rs         # AMOLED Transform multi-select and ordering dialog
-│   ├── translate_picker.rs         # AMOLED Translate provider (4 services) & 73-language picker
+│   ├── translate_picker.rs         # AMOLED Translate provider (4 built-in + 5 custom HTTPS) & 73-language picker
+│   ├── tray_menu.rs                # Borderless Windows 11 Fluent dark tray context menu
 │   ├── ui_common.rs                # Shared Direct2D/DWM chrome, theme surfaces, and DPI helpers
 │   └── installer/
 │       ├── i18n.rs                 # 73-locale Setup/Uninstall adapter including RTL support
@@ -186,7 +192,7 @@ vellium-text-actions/
 ├── LICENSE                         # MIT License
 ├── PRIVACY.md                      # Concise product privacy statement
 ├── SECURITY.md                     # Coordinated vulnerability disclosure policy
-└── THIRD_PARTY_NOTICES.txt         # PixelPerch MIT attribution
+└── THIRD_PARTY_NOTICES.txt         # Full third-party attributions, Apache-2.0, Unicode-3.0, MIT, and Zlib license texts
 ```
 
 ---
@@ -217,11 +223,11 @@ flowchart TD
 
 | Boundary / Domain | Protection Mechanism | Contents & Guarantees |
 | :--- | :--- | :--- |
-| **User Preferences (`HKCU\Software\Vellium\Vellium Text Actions`)** | Per-user Windows Registry scope (no elevation required) | Theme, custom accent color, layout (Horizontal / Vertical list / Vertical stacked / Radial), size, button content, language, visible actions, Search engines & custom HTTPS URLs, Translate provider & target languages, More menu items, and transform mask/order |
+| **User Preferences (`HKCU\Software\Vellium\Vellium Text Actions`)** | Per-user Windows Registry scope (no elevation required) | Theme, custom accent color, layout (Horizontal / Vertical list / Vertical stacked / Radial), size, button content, language, visible actions, Search engines & custom HTTPS URLs, Translate providers, custom HTTPS translators, source & target languages, More menu items, transform mask/order, and Clipboard History config values (`ClipboardHistoryConfig`, `ClipboardCustomTtlSecs`, `ClipboardCustomLimit` - never copied clipboard content) |
 | **Startup Registration** | Per-user HKCU `Run` entry (desktop) or MSIX `StartupTask` | Enabled by default for immediate availability; toggleable anytime in **Settings**, **Setup**, or Windows **Startup Apps**, and cleared on uninstall |
 | **In-Memory Selection Buffer** | Transient RAM-only string inside bounded COM/UI boundary | Cleared when toolbar hides; never written to disk, log files, or telemetry |
 | **Password Field Boundary** | `UIA_IsPasswordPropertyId` check before reading selection | Auto-popup suppressed; explicit caret invocation never reads password text |
-| **System Clipboard** | Write-only on explicit user action | Updated only on Copy, Cut, or browser-safe transform replacement; zero clipboard history stored |
+| **System Clipboard & Opt-In RAM History** | Explicit write on user action; optional RAM-only listener (off by default) | Clipboard is modified only on explicit Copy, Cut, browser-safe transform replacement, or Paste from History. Optional history holds bounded plain text strictly in volatile RAM with volatile-zero scrub, password-manager exclusion, heuristic secret filtering, and lock/sleep auto-clear; zero history is written to disk |
 | **Browser Provider Handoff** | `ShellExecuteW` with `https://` validated provider templates | Triggered strictly by user click on Search or Translate; respects default browser privacy controls |
 
 ---
@@ -318,7 +324,7 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
 
 Web tabanlı masaüstü sarmalayıcıların aksine Vellium Text Actions doğrudan Direct3D 11, Direct2D, DirectWrite ve `Windows.UI.Composition` üzerinde çalışır; Electron veya WebView yükü taşımaz. Windows saydamlık efektleri kapalıyken, Yüksek Karşıtlık etkinken veya donanım hızlandırma kullanılamadığında keskin kenar yumuşatmalı opak yüzeylere ve WARP yazılım motoruna sorunsuz geçiş yapar.
 
-Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü HTTP istemcisi içermez, tuş kaydı tutmaz, telemetri toplamaz, diske pano geçmişi yazmaz ve parola alanlarında otomatik açılmayı bastırır. İsteğe bağlı ve varsayılan olarak kapalı RAM içi pano geçmişi; saklanma süresi, öğe sınırı, içerik türü filtreleri, canlı bellek bütçesi çubuğu, parola yöneticisi engelleme ve kilit/uyku temizliği sunar.
+Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü HTTP istemcisi içermez, tuş kaydı tutmaz, telemetri toplamaz, diske pano geçmişi yazmaz ve parola alanlarında otomatik açılmayı bastırır. İsteğe bağlı ve varsayılan olarak kapalı RAM içi pano geçmişi; hazır veya özel saklanma süresi (`10 sn` - `24 sa` veya oturum), hazır veya özel öğe limiti (`1` - `100`), içerik türü filtreleri, canlı doluluk çubuğu ve gerçek Windows RAM göstergesi, parola yöneticisi engelleme, sezgisel parola/anahtar filtresi ve kilit/uyku temizliği sunar.
 
 ---
 
@@ -338,22 +344,22 @@ Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü 
 
 ### <img src="assets/icons/cpu.svg" width="20" height="20" align="absmiddle" alt="" /> 27 Yerel Metin Dönüştürme, Özelleştirilebilir Seçiciler ve Saf Rust Kurulum Sihirbazı
 - **27 çevrimdışı Unicode işlemi:** `BÜYÜK HARF`, `küçük harf`, `Başlık Biçimi`, `Cümle biçimi`, harf büyüklüğünü tersine çevirme, `camelCase`, `PascalCase`, `snake_case`, `SCREAMING_SNAKE_CASE`, `kebab-case`, `Train-Case`, `dot.case`, kenar boşluklarını ve tekrarlanan boşlukları temizleme, boş satırları ve satır sonlarını kaldırma, satırları birleştirme, yinelenen satırları kaldırma, satırları sıralama, satır sırasını tersine çevirme, Unicode normalizasyonu (NFC), URL kodlama/çözme, HTML kodlama/çözme ve Base64 kodlama/çözme.
-- **Özelleştirilebilir İşlem Seçicileri:** **Dönüştür**, **Diğer** (Hızlı hesaplayıcı, Tırnak/kod içine al, Bağlantı/e-posta aç, Kelime/karakter sayısı, Ara, Çevir, Dönüştür, Ayarlar), **Ara** (11 yerleşik motor + 5 özel HTTPS `{query}` motoru) ve **Çevir** (73 dilde Google Çeviri, DeepL, Bing Translator veya Yandex Çeviri) menülerini çoklu seçip sıralayın. Tek hedef seçiliyse doğrudan çalışır; birden fazla hedef seçiliyse menü açılır.
+- **Özelleştirilebilir İşlem Seçicileri:** **Dönüştür**, **Diğer** (Hızlı hesaplayıcı, Tırnak/kod içine al, Bağlantı/e-posta aç, Kelime/karakter sayısı, Ara, Çevir, Dönüştür, Ayarlar), **Ara** (11 yerleşik motor + 5 özel HTTPS `{query}` motoru) ve **Çevir** (Google Çeviri, DeepL, Bing Translator, Yandex Çeviri + 5 adede kadar özel HTTPS servisi, kaynak dil ve 73 hedef dil) menülerini çoklu seçip sıralayın. Tek hedef seçiliyse doğrudan çalışır; birden fazla hedef seçiliyse menü açılır.
 - **Dahili 640x420 monokrom Kurulum ve Kaldırma:** `Vellium Text Actions.exe --setup` veya `--uninstall` ile 73 dil (RTL dahil), atomik yükseltme geri alımı, klasör seçimi, Başlat Menüsü/Masaüstü kısayolları ve Windows Uygulamalar ve Özellikler kaydı sunan saf Rust kurulum deneyimi.
 
 ### <img src="assets/icons/shield.svg" width="20" height="20" align="absmiddle" alt="" /> Yerel Gizlilik ve Parola Alanı Koruması
 - **Arka plan ağ trafiği yok:** Analitik, hata raporu gönderimi, güncelleme yoklaması veya gizli bağlantı yapılmaz.
 - **Parola alanı sınırı:** UI Automation parola alanı bildirdiğinde otomatik açılma engellenir; `Ctrl+Alt+Shift+Space` ile elle çağrıldığında parola okunmadan yalnızca Yapıştır ve Sil sunulur.
 - **Doğrulanmış düzenleme:** Kes, Yapıştır ve Sil komutları gönderilmeden önce odaklı öğe ve seçim sınırları yeniden doğrulanır.
-- **İsteğe bağlı RAM içi pano geçmişi:** Varsayılan kapalıdır. Ayarlar'dan açıldığında düz metin öğelerini yalnızca geçici RAM'de tutar; saklanma süresi (`30 sn` - oturum), öğe limiti (`3` - `25`), içerik türü filtreleri (düz metin, URL, dosya yolu, e-posta, kod/slug), canlı bellek bütçesi çubuğu, zorunlu parola yöneticisi engelleme, sezgisel parola/anahtar filtresi ve ekran kilidi/uykuda otomatik temizleme sağlar.
-- **Açık tarayıcı aktarımı:** Ara (11 yerleşik arama motoru ve 5 adede kadar özel HTTPS `{query}` motoru) ile Çevir (73 dilde Google Çeviri, DeepL, Bing Translator veya Yandex Çeviri) yalnızca kullanıcı tıkladığında varsayılan tarayıcıda açılır.
+- **İsteğe bağlı RAM içi pano geçmişi:** Varsayılan kapalıdır. Ayarlar'dan açıldığında düz metin öğelerini yalnızca geçici RAM'de tutar; hazır veya özel saklanma süresi (`30 sn` - oturum veya `-`/`+` ile `10 sn` - `24 sa`), hazır veya özel öğe limiti (`3` - `25` veya `-`/`+` ile `1` - `100`), içerik türü filtreleri (düz metin, URL, dosya yolu, e-posta, kod/slug), canlı doluluk çubuğu ve gerçek Windows `PrivateWorkingSetSize` / fiziksel RAM telemetrisi, zorunlu parola yöneticisi engelleme, sezgisel parola/anahtar filtresi, sıfırlamalı bellek temizliği ve ekran kilidi/uykuda otomatik temizleme sağlar.
+- **Açık tarayıcı aktarımı:** Ara (11 yerleşik arama motoru ve 5 adede kadar özel HTTPS `{query}` motoru) ile Çevir (4 yerleşik servis + 5 adede kadar özel HTTPS servisi, kaynak dil ve 73 hedef dil) yalnızca kullanıcı tıkladığında varsayılan tarayıcıda açılır.
 
 ---
 
 ## <img src="assets/icons/layers.svg" width="20" height="20" align="absmiddle" alt="" /> Teknoloji Yığını
 
 - **Çekirdek:** Rust (Edition `2024`), `windows 0.62.2`, `windows-core 0.62.2`, `windows-numerics 0.3.1` (Direct3D 11, Direct2D, DirectWrite, `Windows.UI.Composition`, Windows UI Automation, Win32 Shell/DWM/HiDPI/Registry).
-- **Yerel Metin İşleme:** `unicode-normalization 0.1.26`, `unicode-segmentation 1.13.3`, `base64 0.22.1`, `html-escape 0.2.13`.
+- **Yerel Metin İşleme ve Yerelleştirme:** `unicode-normalization 0.1.26`, `unicode-segmentation 1.13.3`, `base64 0.22.1`, `html-escape 0.2.13`, `fluent-bundle 0.16.0`, `unic-langid 0.9.6`, `miniz_oxide 0.9.1`.
 - **Kalite ve Güvenlik:** `cargo fmt`, `cargo clippy -D warnings`, `cargo test --locked`, `cargo audit`, `cargo deny check`, CycloneDX 1.5 SBOM.
 
 ---

@@ -22,7 +22,8 @@
 5. Password fields are intentionally suppressed during automatic selection and never read.
 6. The application runs 100% offline locally; Search and Translate open the chosen website in the default browser only after an explicit click.
 7. Start with Windows is enabled by default for convenience and can be toggled off anytime in Settings or Windows Startup Apps.
-8. Press `Ctrl+Alt+Shift+Q` or click `Exit app` in Settings to close the app cleanly.
+8. Optional clipboard history is disabled by default; when enabled in Settings, it stores bounded plain-text entries strictly in volatile RAM (never written to disk), skips password-manager exclusion formats and known password manager processes, and wipes RAM on session lock or sleep.
+9. Press `Ctrl+Alt+Shift+Q` or right-click the notification-area icon and select `Exit` to close the app cleanly.
 
 ## 4. Local WACK (Windows App Certification Kit) Verification
 Run from an **elevated Administrator PowerShell** before Partner Center upload:
