@@ -413,6 +413,27 @@ impl ZeroizingUtf16 {
     pub(super) fn byte_len(&self) -> usize {
         self.0.len() * size_of::<u16>()
     }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn trim_trailing_high_surrogate(&mut self) {
+        if let Some(last) = self.0.last_mut()
+            && (0xD800..=0xDBFF).contains(last)
+        {
+            // SAFETY: Volatile zero before popping avoids leaving a stray surrogate unit.
+            unsafe {
+                std::ptr::write_volatile(last, 0);
+            }
+            compiler_fence(Ordering::SeqCst);
+            self.0.pop();
+        }
+    }
 }
 
 impl Drop for ZeroizingUtf16 {
@@ -512,18 +533,37 @@ impl Store {
         self.last_captured_seq = None;
     }
 
-    fn push_text(&mut self, utf16: Vec<u16>, config: ClipboardHistoryConfig, now: Instant) -> bool {
+    fn clear_keeping_seq(&mut self, seq: u32) {
+        self.entries.clear();
+        self.last_captured_seq = Some(seq);
+    }
+
+    fn push_text(
+        &mut self,
+        utf16: ZeroizingUtf16,
+        config: ClipboardHistoryConfig,
+        now: Instant,
+    ) -> bool {
         if !config.enabled || utf16.is_empty() || utf16.len() > MAX_ITEM_UTF16_UNITS {
             return false;
         }
-        if utf16.contains(&0) {
+        if utf16.as_slice().contains(&0) {
             return false;
         }
-        let Ok(utf8) = String::from_utf16(&utf16) else {
+        let Ok(utf8) = String::from_utf16(utf16.as_slice()) else {
             return false;
         };
         let accepted_kind = classify_accepted_kind(&utf8, config);
-        let (preview_single, preview_radial) = if accepted_kind.is_some() {
+        let dedup_pos = if accepted_kind.is_some() {
+            self.sweep_expired(config.ttl_duration(), now);
+            self.entries
+                .iter()
+                .position(|entry| entry.text.as_slice() == utf16.as_slice())
+        } else {
+            None
+        };
+        // Only allocate preview strings for newly inserted entries (never on rejection or dedup).
+        let (preview_single, preview_radial) = if accepted_kind.is_some() && dedup_pos.is_none() {
             (build_preview(&utf8, 34), build_radial_preview(&utf8))
         } else {
             (String::new(), String::new())
@@ -542,13 +582,7 @@ impl Store {
         let Some(kind) = accepted_kind else {
             return false;
         };
-        self.sweep_expired(config.ttl_duration(), now);
-        // Deduplicate: move identical entry to the top with a fresh timestamp.
-        if let Some(pos) = self
-            .entries
-            .iter()
-            .position(|entry| entry.text.as_slice() == utf16.as_slice())
-        {
+        if let Some(pos) = dedup_pos {
             if let Some(mut existing) = self.entries.remove(pos) {
                 existing.copied_at = now;
                 existing.kind = kind;
@@ -561,7 +595,7 @@ impl Store {
         self.entries.push_front(HistoryEntry {
             id,
             kind,
-            text: ZeroizingUtf16::new(utf16),
+            text: utf16,
             preview_single,
             preview_radial,
             copied_at: now,
@@ -662,9 +696,11 @@ pub(super) fn save_config(next: ClipboardHistoryConfig) -> bool {
         ..next
     };
     let flags = normalized.pack_flags();
-    if !write_reg_dword(CONFIG_VALUE, flags)
-        || !write_reg_dword(CUSTOM_TTL_VALUE, normalized.custom_ttl_secs as u32)
+    // Write companion custom DWORDs BEFORE the main flags commit DWORD so a partial Registry
+    // failure can never leave flags pointing at stale custom values.
+    if !write_reg_dword(CUSTOM_TTL_VALUE, normalized.custom_ttl_secs as u32)
         || !write_reg_dword(CUSTOM_LIMIT_VALUE, normalized.custom_limit as u32)
+        || !write_reg_dword(CONFIG_VALUE, flags)
     {
         return false;
     }
@@ -694,10 +730,16 @@ pub(super) fn clear_all() {
     }
 }
 
-pub(super) fn handle_session_lock_or_sleep() {
-    if config().clear_on_lock {
-        clear_all();
+pub(super) fn handle_session_lock_or_sleep() -> bool {
+    if !config().clear_on_lock {
+        return false;
     }
+    // SAFETY: Read-only Win32 sequence query so pre-lock clipboard contents are not re-captured.
+    let seq = unsafe { GetClipboardSequenceNumber() };
+    if let Ok(mut store) = STORE.lock() {
+        store.clear_keeping_seq(seq);
+    }
+    true
 }
 
 pub(super) fn sweep_expired_now() -> bool {
@@ -923,21 +965,31 @@ pub(super) fn clipboard_owner_is_blocked() -> bool {
         if proc_handle.is_invalid() {
             return false;
         }
-        let mut buf = [0_u16; 260];
-        let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(
-            proc_handle,
-            PROCESS_NAME_WIN32,
-            PWSTR(buf.as_mut_ptr()),
-            &mut len,
-        )
-        .is_ok();
-        let _ = CloseHandle(proc_handle);
-        if !ok || len == 0 {
-            return false;
+        // Grow buffer cleanly up to Win32 long-path limit (32,768 UTF-16 units) so deep paths
+        // enabled by `<longPathAware>true</longPathAware>` never fail open on ERROR_INSUFFICIENT_BUFFER.
+        let mut cap = 1024_usize;
+        let mut path_opt = None;
+        while cap <= 32_768 {
+            let mut buf = vec![0_u16; cap];
+            let mut len = buf.len() as u32;
+            match QueryFullProcessImageNameW(
+                proc_handle,
+                PROCESS_NAME_WIN32,
+                PWSTR(buf.as_mut_ptr()),
+                &mut len,
+            ) {
+                Ok(()) if len > 0 => {
+                    path_opt = Some(String::from_utf16_lossy(&buf[..len as usize]));
+                    break;
+                }
+                Err(_) if GetLastError() == ERROR_INSUFFICIENT_BUFFER => {
+                    cap *= 2;
+                }
+                _ => break,
+            }
         }
-        let path = String::from_utf16_lossy(&buf[..len as usize]);
-        is_blocked_exe_name(&path)
+        let _ = CloseHandle(proc_handle);
+        path_opt.is_some_and(|path| is_blocked_exe_name(&path))
     }
 }
 
@@ -959,6 +1011,35 @@ unsafe fn read_clipboard_dword_flag(fmt: u32) -> Option<u32> {
     }
 }
 
+/// Extracts bounded NUL-terminated UTF-16 clipboard text while respecting Win32 `GlobalSize`
+/// heap rounding and over-allocated `HGLOBAL` buffers (scans at most `max_units + 1` code units).
+fn extract_bounded_utf16_text(
+    scanned: &[u16],
+    total_units: usize,
+    max_units: usize,
+) -> Option<ZeroizingUtf16> {
+    if total_units == 0 || scanned.is_empty() {
+        return None;
+    }
+    let len = match scanned.iter().position(|&c| c == 0) {
+        Some(pos) => {
+            if pos == 0 || pos > max_units {
+                return None;
+            }
+            pos
+        }
+        None => {
+            if total_units > max_units || scanned.len() > max_units {
+                return None;
+            }
+            scanned.len()
+        }
+    };
+    let mut owned = ZeroizingUtf16::new(scanned[..len].to_vec());
+    owned.trim_trailing_high_surrogate();
+    (!owned.is_empty()).then_some(owned)
+}
+
 /// Captures the current clipboard plain-text entry into RAM if enabled and permitted by all
 /// security/privacy layers. Returns `RetryBusy` when `OpenClipboard` is transiently locked.
 pub(super) unsafe fn capture_current_clipboard(hwnd: HWND) -> CaptureOutcome {
@@ -968,12 +1049,12 @@ pub(super) unsafe fn capture_current_clipboard(hwnd: HWND) -> CaptureOutcome {
     }
     // SAFETY: Performs brief read-only Win32 clipboard inspection; always closes clipboard immediately.
     unsafe {
-        let seq = GetClipboardSequenceNumber();
-        if is_ignored_internal_seq(seq) {
+        let pre_seq = GetClipboardSequenceNumber();
+        if is_ignored_internal_seq(pre_seq) {
             return CaptureOutcome::Skipped;
         }
         if let Ok(store) = STORE.lock()
-            && store.last_captured_seq == Some(seq)
+            && store.last_captured_seq == Some(pre_seq)
         {
             return CaptureOutcome::Skipped;
         }
@@ -984,6 +1065,19 @@ pub(super) unsafe fn capture_current_clipboard(hwnd: HWND) -> CaptureOutcome {
         let owner = IsWindow(Some(hwnd)).as_bool().then_some(hwnd);
         if OpenClipboard(owner).is_err() {
             return CaptureOutcome::RetryBusy;
+        }
+
+        // Re-verify sequence number and owner denylist INSIDE the clipboard lock (eliminates TOCTOU).
+        let seq = GetClipboardSequenceNumber();
+        if is_ignored_internal_seq(seq) || clipboard_owner_is_blocked() {
+            let _ = CloseClipboard();
+            return CaptureOutcome::Skipped;
+        }
+        if let Ok(store) = STORE.lock()
+            && store.last_captured_seq == Some(seq)
+        {
+            let _ = CloseClipboard();
+            return CaptureOutcome::Skipped;
         }
 
         let excl_fmt = cached_fmt(
@@ -1058,21 +1152,17 @@ pub(super) unsafe fn capture_current_clipboard(hwnd: HWND) -> CaptureOutcome {
         let copied_utf16 = if privacy_allowed {
             GetClipboardData(13).ok().and_then(|handle| {
                 let mem = HGLOBAL(handle.0);
-                let units = GlobalSize(mem) / size_of::<u16>();
-                if units == 0 || units > MAX_ITEM_UTF16_UNITS + 1 {
+                let total_units = GlobalSize(mem) / size_of::<u16>();
+                if total_units == 0 {
                     return None;
                 }
                 let ptr = GlobalLock(mem).cast::<u16>();
                 if ptr.is_null() {
                     return None;
                 }
-                let slice = std::slice::from_raw_parts(ptr, units);
-                let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
-                let owned = if len > 0 && len <= MAX_ITEM_UTF16_UNITS {
-                    Some(slice[..len].to_vec())
-                } else {
-                    None
-                };
+                let scan_units = total_units.min(MAX_ITEM_UTF16_UNITS + 1);
+                let slice = std::slice::from_raw_parts(ptr, scan_units);
+                let owned = extract_bounded_utf16_text(slice, total_units, MAX_ITEM_UTF16_UNITS);
                 let _ = GlobalUnlock(mem);
                 owned
             })
@@ -1082,18 +1172,12 @@ pub(super) unsafe fn capture_current_clipboard(hwnd: HWND) -> CaptureOutcome {
 
         let _ = CloseClipboard();
 
-        let Some(mut utf16) = copied_utf16 else {
+        let Some(utf16) = copied_utf16 else {
             if let Ok(mut store) = STORE.lock() {
                 store.last_captured_seq = Some(seq);
             }
             return CaptureOutcome::Skipped;
         };
-        if utf16
-            .last()
-            .is_some_and(|&u| (0xD800..=0xDBFF).contains(&u))
-        {
-            utf16.pop();
-        }
         let stored = if let Ok(mut store) = STORE.lock() {
             store.last_captured_seq = Some(seq);
             store.push_text(utf16, cfg, Instant::now())
@@ -1729,7 +1813,7 @@ mod tests {
             "https://vellium.dev/docs?ref=home&lang=tr"
         ));
         assert!(!looks_like_sensitive_secret(
-            r"C:\Users\emir\Desktop\Context Actions Native"
+            r"C:\Users\Alex\Projects\vellium-text-actions"
         ));
         assert!(!looks_like_sensitive_secret("support@vellium.dev"));
         assert!(!looks_like_sensitive_secret("vellium-text-actions"));
@@ -1752,7 +1836,7 @@ mod tests {
             ContentKind::Email
         );
         assert_eq!(
-            classify_content_kind(r"C:\Users\emir\Documents\notes.txt"),
+            classify_content_kind(r"C:\Users\Alex\Documents\notes.txt"),
             ContentKind::Path
         );
         assert_eq!(
@@ -1783,7 +1867,7 @@ mod tests {
             ..ClipboardHistoryConfig::default()
         };
         let t0 = Instant::now();
-        let u = |s: &str| -> Vec<u16> { s.encode_utf16().collect() };
+        let u = |s: &str| -> ZeroizingUtf16 { ZeroizingUtf16::new(s.encode_utf16().collect()) };
         assert!(store.push_text(u("first item"), cfg, t0));
         assert!(store.push_text(u("second item"), cfg, t0 + Duration::from_secs(5)));
         assert!(store.push_text(u("third item"), cfg, t0 + Duration::from_secs(10)));
@@ -1809,6 +1893,31 @@ mod tests {
     }
 
     #[test]
+    fn bounded_utf16_extractor_handles_heap_rounded_and_overallocated_hglobals() {
+        // Exact 4096-unit string inside a heap-rounded 4104-unit HGLOBAL must succeed.
+        let mut padded = vec![b'a' as u16; MAX_ITEM_UTF16_UNITS];
+        padded.push(0);
+        let extracted =
+            extract_bounded_utf16_text(&padded, MAX_ITEM_UTF16_UNITS + 8, MAX_ITEM_UTF16_UNITS)
+                .expect("heap-rounded max-length clipboard text must be captured");
+        assert_eq!(extracted.len(), MAX_ITEM_UTF16_UNITS);
+
+        // Short string inside a large 64 KiB reusable HGLOBAL must succeed.
+        let mut short_padded = "Merhaba".encode_utf16().collect::<Vec<u16>>();
+        short_padded.push(0);
+        let short = extract_bounded_utf16_text(&short_padded, 32_768, MAX_ITEM_UTF16_UNITS)
+            .expect("over-allocated short string must be captured");
+        assert_eq!(String::from_utf16(short.as_slice()).unwrap(), "Merhaba");
+
+        // Payload genuinely exceeding max_units (no NUL within max_units + 1) must be rejected.
+        let oversized = vec![b'x' as u16; MAX_ITEM_UTF16_UNITS + 1];
+        assert!(
+            extract_bounded_utf16_text(&oversized, MAX_ITEM_UTF16_UNITS + 50, MAX_ITEM_UTF16_UNITS)
+                .is_none()
+        );
+    }
+
+    #[test]
     fn unicode_entropy_distinguishes_non_ascii_characters_and_catches_unicode_passwords() {
         let distinct = shannon_entropy_bits("ğüşıöçĞÜŞİÖÇ");
         let repeated = shannon_entropy_bits("ğğğğğğğğğğğğ");
@@ -1827,7 +1936,7 @@ mod tests {
             ..ClipboardHistoryConfig::default()
         };
         let t0 = Instant::now();
-        let u = |s: &str| -> Vec<u16> { s.encode_utf16().collect() };
+        let u = |s: &str| -> ZeroizingUtf16 { ZeroizingUtf16::new(s.encode_utf16().collect()) };
         assert!(store.push_text(u("https://vellium.dev"), cfg, t0));
         assert!(store.push_text(u("Merhaba dünya"), cfg, t0));
         assert!(store.push_text(u("support@vellium.dev"), cfg, t0));

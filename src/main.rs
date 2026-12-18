@@ -225,7 +225,7 @@ unsafe fn render_delayed_paste_format(format: u32) -> bool {
     let text = match DELAYED_PASTE.lock() {
         Ok(guard) => match guard.as_ref() {
             Some(staged) if staged.generation == CLIPBOARD_WRITE_GEN.load(Ordering::Acquire) => {
-                staged.text.clone()
+                clipboard_history::ZeroizingUtf16::new(staged.text.clone())
             }
             _ => return false,
         },
@@ -234,7 +234,7 @@ unsafe fn render_delayed_paste_format(format: u32) -> bool {
     // SAFETY: Caller is inside WM_RENDERFORMAT or WM_RENDERALLFORMATS with the clipboard open.
     // Ownership of `block` transfers to Windows iff SetClipboardData succeeds.
     let rendered = unsafe {
-        let Some(block) = alloc_wide_hglobal(&text) else {
+        let Some(block) = alloc_wide_hglobal(text.as_slice()) else {
             return false;
         };
         if SetClipboardData(13, Some(HANDLE(block.0))).is_ok() {
@@ -1810,23 +1810,44 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             WM_WTSSESSION_CHANGE => {
-                if matches!(
-                    wp.0 as u32,
+                match wp.0 as u32 {
                     WTS_SESSION_LOCK
-                        | WTS_SESSION_LOGOFF
-                        | WTS_CONSOLE_DISCONNECT
-                        | WTS_REMOTE_DISCONNECT
-                ) {
-                    clipboard_history::handle_session_lock_or_sleep();
-                    let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
-                    clipboard_picker::invalidate();
+                    | WTS_SESSION_LOGOFF
+                    | WTS_CONSOLE_DISCONNECT
+                    | WTS_REMOTE_DISCONNECT => {
+                        if clipboard_history::handle_session_lock_or_sleep() {
+                            let _ = KillTimer(Some(hwnd), CLIPBOARD_CAPTURE_TIMER);
+                            let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+                            CLIPBOARD_RETRY_COUNT.with(|c| c.set(0));
+                            clipboard_picker::invalidate();
+                        }
+                    }
+                    WTS_SESSION_UNLOCK => {
+                        let _ = clipboard_history::sweep_expired_now();
+                        reschedule_clipboard_expiry(hwnd);
+                        clipboard_picker::invalidate();
+                    }
+                    _ => {}
                 }
                 LRESULT(0)
             }
-            WM_POWERBROADCAST if wp.0 as u32 == PBT_APMSUSPEND => {
-                clipboard_history::handle_session_lock_or_sleep();
-                let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
-                clipboard_picker::invalidate();
+            WM_POWERBROADCAST => {
+                match wp.0 as u32 {
+                    PBT_APMSUSPEND => {
+                        if clipboard_history::handle_session_lock_or_sleep() {
+                            let _ = KillTimer(Some(hwnd), CLIPBOARD_CAPTURE_TIMER);
+                            let _ = KillTimer(Some(hwnd), CLIPBOARD_EXPIRE_TIMER);
+                            CLIPBOARD_RETRY_COUNT.with(|c| c.set(0));
+                            clipboard_picker::invalidate();
+                        }
+                    }
+                    PBT_APMRESUMEAUTOMATIC => {
+                        let _ = clipboard_history::sweep_expired_now();
+                        reschedule_clipboard_expiry(hwnd);
+                        clipboard_picker::invalidate();
+                    }
+                    _ => {}
+                }
                 LRESULT(0)
             }
             WM_CLIPBOARDUPDATE => {
@@ -2229,6 +2250,11 @@ unsafe fn classify_open_clipboard() -> OpenClipboardClass {
         if CountClipboardFormats() == 0 {
             return OpenClipboardClass::Empty;
         }
+        // Defense-in-depth: never read or overwrite a known password manager's clipboard even
+        // when it omits ExcludeClipboardContentFromMonitorProcessing / CanIncludeInClipboardHistory.
+        if clipboard_history::clipboard_owner_is_blocked() {
+            return OpenClipboardClass::ProtectedOrComplex;
+        }
         let cur_seq = GetClipboardSequenceNumber();
         let is_own_restored = LAST_RESTORED_CLIPBOARD_SEQ.load(Ordering::Relaxed)
             == (u64::from(cur_seq) | RESTORED_SEQ_VALID);
@@ -2266,6 +2292,9 @@ unsafe fn classify_open_clipboard() -> OpenClipboardClass {
 }
 
 unsafe fn clipboard_is_protected_or_complex(hwnd: HWND) -> bool {
+    if clipboard_history::clipboard_owner_is_blocked() {
+        return true;
+    }
     // SAFETY: Inspects clipboard formats under one OpenClipboard lock without copying payload bytes.
     unsafe {
         let owner = IsWindow(Some(hwnd)).as_bool().then_some(hwnd);
@@ -2304,6 +2333,9 @@ unsafe fn read_locked_unicode_text(mem: HGLOBAL, total_units: usize) -> Option<V
 }
 
 unsafe fn snapshot_clipboard(hwnd: HWND) -> ClipboardSnapshot {
+    if clipboard_history::clipboard_owner_is_blocked() {
+        return ClipboardSnapshot::ProtectedOrComplex;
+    }
     // SAFETY: Acquires the clipboard lock once and enumerates every present format so rich/Office/
     // HTML/RTF/image/file payloads and password-manager entries (ExcludeClipboardContentFromMonitorProcessing,
     // Clipboard Viewer Ignore, CanIncludeInClipboardHistory) are never read or overwritten.
@@ -2472,6 +2504,10 @@ unsafe fn snapshot_clipboard_for_history_paste(hwnd: HWND) -> HistoryClipboardSn
         let result = (|| -> HistoryClipboardSnapshot {
             if CountClipboardFormats() == 0 {
                 return HistoryClipboardSnapshot::Empty;
+            }
+            // Re-verify owner denylist INSIDE OpenClipboard to close pre-lock TOCTOU window.
+            if clipboard_history::clipboard_owner_is_blocked() {
+                return HistoryClipboardSnapshot::ProtectedOrBinary;
             }
             let cur_seq = GetClipboardSequenceNumber();
             let is_own_restored = LAST_RESTORED_CLIPBOARD_SEQ.load(Ordering::Relaxed)
@@ -2652,15 +2688,20 @@ unsafe fn restore_rich_clipboard_for_generation(
         }
         if any_moved {
             let seq_now = GetClipboardSequenceNumber();
-            clipboard_history::mark_internal_sequence(seq_now);
             if GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
+                clipboard_history::mark_internal_sequence(seq_now);
                 LAST_RESTORED_CLIPBOARD_SEQ
                     .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
             } else {
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
         } else if emptied_only {
-            clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            if GetClipboardOwner()
+                .ok()
+                .is_none_or(|cur| cur.is_invalid() || cur == hwnd)
+            {
+                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            }
             LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
         }
         for (_, mem, transferred) in blocks {
@@ -2714,15 +2755,20 @@ unsafe fn restore_rich_clipboard_if_unchanged(
             }
             if any_moved {
                 let seq_now = GetClipboardSequenceNumber();
-                clipboard_history::mark_internal_sequence(seq_now);
                 if GetClipboardOwner().is_ok_and(|cur| cur == owner) {
+                    clipboard_history::mark_internal_sequence(seq_now);
                     LAST_RESTORED_CLIPBOARD_SEQ
                         .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
                 } else {
                     LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
                 }
             } else if emptied_only {
-                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+                if GetClipboardOwner()
+                    .ok()
+                    .is_none_or(|cur| cur.is_invalid() || cur == owner)
+                {
+                    clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+                }
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
         });
@@ -2741,6 +2787,9 @@ pub(crate) enum ClipboardReadResult {
 }
 
 pub(crate) unsafe fn read_clipboard_text_status(hwnd: HWND) -> ClipboardReadResult {
+    if clipboard_history::clipboard_owner_is_blocked() {
+        return ClipboardReadResult::BusyOrUnsupported;
+    }
     // SAFETY: Distinguishes empty clipboard from locked/non-text/oversized clipboards so
     // AppendClipboard never silently overwrites non-text or >4 MB clipboard content.
     unsafe {
@@ -2901,7 +2950,7 @@ unsafe fn stage_browser_paste(hwnd: HWND, text: &[u16]) -> ClipboardWrite {
                 }
             }
             let _ = CloseClipboard();
-            if staged_gen.is_some() {
+            if staged_gen.is_some() && GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
                 clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
             }
         }
@@ -2966,15 +3015,20 @@ unsafe fn restore_clipboard_for_generation(hwnd: HWND, generation: u64, prior: O
         }
         if moved {
             let seq_now = GetClipboardSequenceNumber();
-            clipboard_history::mark_internal_sequence(seq_now);
             if GetClipboardOwner().is_ok_and(|cur| cur == hwnd) {
+                clipboard_history::mark_internal_sequence(seq_now);
                 LAST_RESTORED_CLIPBOARD_SEQ
                     .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
             } else {
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
         } else if emptied_only {
-            clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            if GetClipboardOwner()
+                .ok()
+                .is_none_or(|cur| cur.is_invalid() || cur == hwnd)
+            {
+                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+            }
             LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
         }
         if let Some(mem) = block
@@ -3024,15 +3078,20 @@ unsafe fn restore_clipboard_if_unchanged(hwnd: HWND, expected_seq: u32, prior: O
             // increments GetClipboardSequenceNumber() for each synthesized format.
             if moved {
                 let seq_now = GetClipboardSequenceNumber();
-                clipboard_history::mark_internal_sequence(seq_now);
                 if GetClipboardOwner().is_ok_and(|cur| cur == owner) {
+                    clipboard_history::mark_internal_sequence(seq_now);
                     LAST_RESTORED_CLIPBOARD_SEQ
                         .store(u64::from(seq_now) | RESTORED_SEQ_VALID, Ordering::Relaxed);
                 } else {
                     LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
                 }
             } else if emptied_only {
-                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+                if GetClipboardOwner()
+                    .ok()
+                    .is_none_or(|cur| cur.is_invalid() || cur == owner)
+                {
+                    clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+                }
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
             moved
@@ -3087,18 +3146,18 @@ unsafe fn copy_with_privacy(
                     delayed_gen: None,
                 };
             }
+            let still_owner = GetClipboardOwner().is_ok_and(|cur| cur == owner);
+            let seq_now = still_owner.then(|| GetClipboardSequenceNumber());
             if exclude_from_history {
-                clipboard_history::mark_internal_sequence(GetClipboardSequenceNumber());
+                if let Some(seq) = seq_now {
+                    clipboard_history::mark_internal_sequence(seq);
+                }
             } else {
                 LAST_RESTORED_CLIPBOARD_SEQ.store(0, Ordering::Relaxed);
             }
-            let restore_seq = GetClipboardOwner()
-                .ok()
-                .filter(|&cur| cur == owner)
-                .map(|_| GetClipboardSequenceNumber());
             ClipboardWrite {
                 copied: true,
-                restore_seq,
+                restore_seq: seq_now,
                 delayed_gen: None,
             }
         })

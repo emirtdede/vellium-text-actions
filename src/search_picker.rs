@@ -1387,7 +1387,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
-            WM_CAPTURECHANGED | WM_CANCELMODE => {
+            WM_CAPTURECHANGED => {
                 if STATE.with(|s| clear_capture_state(&mut s.borrow_mut())) {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }

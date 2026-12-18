@@ -837,11 +837,12 @@ pub(crate) fn isolate_ltr_tokens(text: &str, tokens: &[&str]) -> String {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn handle_dialog_dpi_changed(
+pub(crate) unsafe fn handle_dialog_dpi_changed_with_max(
     hwnd: HWND,
     wp: WPARAM,
     lp: LPARAM,
     logical_size: (f32, f32),
+    max_logical_size: (f32, f32),
     min_avail: i32,
     style: WINDOW_STYLE,
     ex_style: WINDOW_EX_STYLE,
@@ -875,7 +876,10 @@ pub(crate) unsafe fn handle_dialog_dpi_changed(
         let scale = compute_clamped_dialog_scale(
             (work.right - work.left, work.bottom - work.top),
             (chrome_w, chrome_h),
-            logical_size,
+            (
+                logical_size.0.max(max_logical_size.0),
+                logical_size.1.max(max_logical_size.1),
+            ),
             min_avail,
             dpi,
         );
@@ -898,6 +902,31 @@ pub(crate) unsafe fn handle_dialog_dpi_changed(
         );
         let _ = apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
         Some((dpi, scale))
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn handle_dialog_dpi_changed(
+    hwnd: HWND,
+    wp: WPARAM,
+    lp: LPARAM,
+    logical_size: (f32, f32),
+    min_avail: i32,
+    style: WINDOW_STYLE,
+    ex_style: WINDOW_EX_STYLE,
+) -> Option<(u32, f32)> {
+    // SAFETY: Caller forwards valid WM_DPICHANGED arguments for an owned dialog HWND.
+    unsafe {
+        handle_dialog_dpi_changed_with_max(
+            hwnd,
+            wp,
+            lp,
+            logical_size,
+            logical_size,
+            min_avail,
+            style,
+            ex_style,
+        )
     }
 }
 

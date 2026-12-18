@@ -1178,6 +1178,7 @@ fn rebuild(hwnd: HWND) {
     transform_picker::close();
     accent_picker::close();
     more_picker::close();
+    clipboard_picker::close();
     // SAFETY: Enumerate and destroy only this owned window's controls, replacing their font.
     unsafe {
         destroy_swatch_tooltip();

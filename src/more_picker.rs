@@ -583,7 +583,8 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             WM_LBUTTONDOWN => {
                 let (px, py) = client_mouse_xy(hwnd, lparam);
                 let scale = STATE.with(|s| s.borrow().scale.max(0.5));
-                let hit = hit_test(px / scale, py / scale, i18n::is_rtl());
+                let hit =
+                    hit_test(px / scale, py / scale, i18n::is_rtl()).filter(|&h| hit_is_enabled(h));
                 STATE.with(|s| s.borrow_mut().pressed = hit);
                 if hit.is_some() {
                     SetCapture(hwnd);
@@ -598,12 +599,19 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     (st.scale.max(0.5), st.pressed.take())
                 });
                 release_capture_if_owned(hwnd);
-                let hit = hit_test(px / scale, py / scale, i18n::is_rtl());
+                let hit =
+                    hit_test(px / scale, py / scale, i18n::is_rtl()).filter(|&h| hit_is_enabled(h));
                 if let Some(h) = pressed
                     && Some(h) == hit
                 {
                     perform_hit(hwnd, h);
+                    if h != Hit::Done {
+                        let next_hover = hit_test(px / scale, py / scale, i18n::is_rtl())
+                            .filter(|&nh| hit_is_enabled(nh));
+                        STATE.with(|s| s.borrow_mut().hover = next_hover);
+                    }
                 } else {
+                    STATE.with(|s| s.borrow_mut().hover = hit);
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
                 LRESULT(0)

@@ -16,7 +16,7 @@ use super::{
         DialogPalette, DibBuffer, TextInput, TextInputDrawCtx, animations_enabled,
         apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy, compute_clamped_dialog_scale,
         create_bgra_dc_target, create_round_stroke_style, dialog_ex_style, draw_dialog_text_input,
-        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        format_dialog_title, handle_dialog_dpi_changed_with_max, high_contrast_enabled,
         release_capture_if_owned, rgba_u8 as rgba,
     },
 };
@@ -53,6 +53,7 @@ use windows_numerics::{Matrix3x2, Vector2};
 const LOGICAL_W: i32 = 544;
 const BASE_LOGICAL_H: f32 = 590.0;
 const CUSTOM_ROW_EXTRA: f32 = 36.0;
+const MAX_LOGICAL_H: f32 = BASE_LOGICAL_H + CUSTOM_ROW_EXTRA * 2.0;
 const PAD: f32 = 16.0;
 const INNER_W: f32 = LOGICAL_W as f32 - PAD * 2.0;
 const BAR_ANIM_TIMER: usize = 1;
@@ -239,11 +240,10 @@ pub(super) fn open(owner: HWND, notify_msg: u32) {
         let chrome_w = (chrome.right - chrome.left).max(0);
         let chrome_h = (chrome.bottom - chrome.top).max(0);
         // Clamp against maximum expanded height so toggling custom rows never overflows the work area.
-        let max_h = BASE_LOGICAL_H + CUSTOM_ROW_EXTRA * 2.0;
         let scale = compute_clamped_dialog_scale(
             (work.right - work.left, work.bottom - work.top),
             (chrome_w, chrome_h),
-            (LOGICAL_W as f32, max_h),
+            (LOGICAL_W as f32, MAX_LOGICAL_H),
             240,
             dpi,
         );
@@ -337,34 +337,47 @@ pub(super) fn invalidate() {
 
 fn sync_dialog_height(hwnd: HWND, cfg: ClipboardHistoryConfig) {
     let layout = compute_layout(cfg.is_custom_ttl(), cfg.is_custom_limit());
-    let scale = STATE.with(|s| s.borrow().scale.max(0.5));
     // SAFETY: Resizes our owned dialog window cleanly to match active inline custom rows while
-    // keeping the window clamped inside the current monitor work area.
+    // re-clamping scale against the maximum expanded height on the current monitor work area.
     unsafe {
         let style = WINDOW_STYLE(GetWindowLongW(hwnd, GWL_STYLE) as u32);
         let ex_style = WINDOW_EX_STYLE(GetWindowLongW(hwnd, GWL_EXSTYLE) as u32);
         let dpi = GetDpiForWindow(hwnd).max(96);
-        let mut frame = RECT {
-            left: 0,
-            top: 0,
-            right: (LOGICAL_W as f32 * scale).round() as i32,
-            bottom: (layout.logical_h * scale).round() as i32,
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
         };
-        let _ = AdjustWindowRectExForDpi(&mut frame, style, false, ex_style, dpi);
-        let win_w = frame.right - frame.left;
-        let win_h = frame.bottom - frame.top;
+        let work = if GetMonitorInfoW(monitor, &mut mi).as_bool() {
+            Some(mi.rcWork)
+        } else {
+            None
+        };
+        let mut chrome = RECT::default();
+        let _ = AdjustWindowRectExForDpi(&mut chrome, style, false, ex_style, dpi);
+        let chrome_w = (chrome.right - chrome.left).max(0);
+        let chrome_h = (chrome.bottom - chrome.top).max(0);
+        let scale = if let Some(w) = work {
+            let next = compute_clamped_dialog_scale(
+                (w.right - w.left, w.bottom - w.top),
+                (chrome_w, chrome_h),
+                (LOGICAL_W as f32, MAX_LOGICAL_H),
+                240,
+                dpi,
+            );
+            STATE.with(|s| s.borrow_mut().scale = next);
+            next
+        } else {
+            STATE.with(|s| s.borrow().scale.max(0.5))
+        };
+        let win_w = (LOGICAL_W as f32 * scale).round() as i32 + chrome_w;
+        let win_h = (layout.logical_h * scale).round() as i32 + chrome_h;
         let mut cur = RECT::default();
         if GetWindowRect(hwnd, &mut cur).is_ok() {
             if cur.right - cur.left == win_w && cur.bottom - cur.top == win_h {
                 return;
             }
-            let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-            let mut mi = MONITORINFO {
-                cbSize: size_of::<MONITORINFO>() as u32,
-                ..Default::default()
-            };
-            let (x, y) = if GetMonitorInfoW(monitor, &mut mi).as_bool() {
-                let w = mi.rcWork;
+            let (x, y) = if let Some(w) = work {
                 (
                     cur.left.clamp(w.left, (w.right - win_w).max(w.left)),
                     cur.top.clamp(w.top, (w.bottom - win_h).max(w.top)),
@@ -566,7 +579,7 @@ fn sanitize_interactive_state(
     cfg: ClipboardHistoryConfig,
     can_clear: bool,
     can_reset: bool,
-) {
+) -> bool {
     let valid_custom = |h: Hit| match h {
         Hit::TtlDec | Hit::TtlInput | Hit::TtlInc | Hit::TtlUnit(_) => cfg.is_custom_ttl(),
         Hit::LimitDec | Hit::LimitInput | Hit::LimitInc => cfg.is_custom_limit(),
@@ -578,11 +591,13 @@ fn sanitize_interactive_state(
     {
         st.hover = None;
     }
+    let mut pressed_cleared = false;
     if st
         .pressed
         .is_some_and(|h| !hit_is_enabled(h, can_clear, can_reset) || !valid_custom(h))
     {
         st.pressed = None;
+        pressed_cleared = true;
     }
     if st
         .focus
@@ -590,6 +605,7 @@ fn sanitize_interactive_state(
     {
         st.focus = Some(Hit::Done);
     }
+    pressed_cleared
 }
 
 fn hit_test(
@@ -798,13 +814,17 @@ fn apply_config_update(hwnd: HWND, next: ClipboardHistoryConfig, resync_inputs: 
         let occ = clipboard_history::live_occupancy();
         start_bar_animation(hwnd, f32::from(occ.percent));
         let (can_clear, can_reset) = footer_button_states();
-        STATE.with(|s| {
+        let release_cap = STATE.with(|s| {
             let mut st = s.borrow_mut();
             if resync_inputs {
                 st.sync_inputs_from_config(after);
             }
-            sanitize_interactive_state(&mut st, after, can_clear, can_reset);
+            sanitize_interactive_state(&mut st, after, can_clear, can_reset)
         });
+        if release_cap {
+            // SAFETY: Releases mouse capture only when owned by our dialog HWND.
+            unsafe { release_capture_if_owned(hwnd) };
+        }
         if layout_changed {
             sync_dialog_height(hwnd, after);
         }
@@ -1095,9 +1115,13 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
                 let occ = clipboard_history::live_occupancy();
                 start_bar_animation(hwnd, f32::from(occ.percent));
                 let (can_clear, can_reset) = footer_button_states();
-                STATE.with(|s| {
-                    sanitize_interactive_state(&mut s.borrow_mut(), cfg, can_clear, can_reset);
+                let release_cap = STATE.with(|s| {
+                    sanitize_interactive_state(&mut s.borrow_mut(), cfg, can_clear, can_reset)
                 });
+                if release_cap {
+                    // SAFETY: Releases mouse capture only when owned by our dialog HWND.
+                    unsafe { release_capture_if_owned(hwnd) };
+                }
                 notify_owner();
                 // SAFETY: Repaints live usage line immediately after clearing RAM history.
                 unsafe {
@@ -1112,11 +1136,15 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
                     let occ = clipboard_history::live_occupancy();
                     start_bar_animation(hwnd, f32::from(occ.percent));
                     let (can_clear, can_reset) = footer_button_states();
-                    STATE.with(|s| {
+                    let release_cap = STATE.with(|s| {
                         let mut st = s.borrow_mut();
                         st.sync_inputs_from_config(after);
-                        sanitize_interactive_state(&mut st, after, can_clear, can_reset);
+                        sanitize_interactive_state(&mut st, after, can_clear, can_reset)
                     });
+                    if release_cap {
+                        // SAFETY: Releases mouse capture only when owned by our dialog HWND.
+                        unsafe { release_capture_if_owned(hwnd) };
+                    }
                     sync_dialog_height(hwnd, after);
                     notify_owner();
                 } else {
@@ -1330,16 +1358,21 @@ impl DialogPainter {
         // SAFETY: Active BeginDraw..EndDraw block on UI thread.
         unsafe {
             if checked {
-                self.brush.SetColor(&pal.accent);
+                let (box_fill, box_border, check_ink) = if pal.hc && hovered {
+                    (pal.bg, pal.accent_text, pal.text)
+                } else {
+                    (pal.accent, pal.border, pal.accent_text)
+                };
+                self.brush.SetColor(&box_fill);
                 self.target.FillRoundedRectangle(&rr, &self.brush);
                 if pal.hc {
-                    self.brush.SetColor(&pal.border);
+                    self.brush.SetColor(&box_border);
                     self.target
-                        .DrawRoundedRectangle(&rr, &self.brush, 1.2, None);
+                        .DrawRoundedRectangle(&rr, &self.brush, 1.4, None);
                 }
                 let cx = (box_rect.left + box_rect.right) * 0.5;
                 let cy = (box_rect.top + box_rect.bottom) * 0.5;
-                self.brush.SetColor(&pal.accent_text);
+                self.brush.SetColor(&check_ink);
                 let p0 = Vector2 {
                     X: cx - 3.6,
                     Y: cy + 0.1,
@@ -1363,8 +1396,13 @@ impl DialogPainter {
                     rgba(16, 16, 22, 1.0)
                 });
                 self.target.FillRoundedRectangle(&rr, &self.brush);
-                self.brush
-                    .SetColor(&if hovered { pal.accent } else { pal.border });
+                self.brush.SetColor(&if pal.hc && hovered {
+                    pal.accent_text
+                } else if hovered {
+                    pal.accent
+                } else {
+                    pal.border
+                });
                 self.target.DrawRoundedRectangle(
                     &rr,
                     &self.brush,
@@ -2079,13 +2117,14 @@ impl DialogPainter {
             radiusX: 7.0,
             radiusY: 7.0,
         };
+        let show_pressed = pressed && hot;
         let fill = if selected {
             if active_group || pal.hc {
                 pal.accent
             } else {
                 rgba(40, 42, 54, 1.0)
             }
-        } else if pressed {
+        } else if show_pressed {
             pal.ctrl_pressed
         } else if hot {
             pal.ctrl_hover
@@ -2098,7 +2137,7 @@ impl DialogPainter {
             } else {
                 pal.text
             }
-        } else if pal.hc && hot {
+        } else if pal.hc && (hot || show_pressed) {
             pal.accent_text
         } else if active_group {
             pal.btn_text
@@ -2107,6 +2146,8 @@ impl DialogPainter {
         };
         let border = if selected {
             if pal.hc { pal.border } else { fill }
+        } else if pal.hc && (hot || show_pressed) {
+            pal.border
         } else if hot {
             pal.accent
         } else {
@@ -2202,11 +2243,12 @@ impl DialogPainter {
             radiusX: DIALOG_PRIMARY_BTN_RADIUS,
             radiusY: DIALOG_PRIMARY_BTN_RADIUS,
         };
+        let show_pressed = enabled && pressed && hot;
         let fill = if !enabled {
             pal.ctrl_disabled
         } else if primary {
             pal.accent
-        } else if pressed {
+        } else if show_pressed {
             pal.ctrl_pressed
         } else if hot {
             pal.ctrl_hover
@@ -2215,7 +2257,7 @@ impl DialogPainter {
         };
         let ink = if !enabled {
             pal.disabled
-        } else if primary || (pal.hc && hot) {
+        } else if primary || (pal.hc && (hot || show_pressed)) {
             pal.accent_text
         } else {
             pal.btn_text
@@ -2224,6 +2266,8 @@ impl DialogPainter {
             pal.border_muted
         } else if primary {
             if pal.hc { pal.border } else { pal.accent }
+        } else if pal.hc && (hot || show_pressed) {
+            pal.border
         } else if hot {
             pal.accent
         } else {
@@ -2276,23 +2320,28 @@ fn handle_input_keydown(hwnd: HWND, focus: Hit, vk: VIRTUAL_KEY, ctrl: bool, alt
             }
             VK_C | VK_X => {
                 let text = STATE.with(|s| {
-                    let mut st = s.borrow_mut();
+                    let st = s.borrow();
                     let inp = if focus == Hit::TtlInput {
-                        &mut st.ttl_input
+                        &st.ttl_input
                     } else {
-                        &mut st.limit_input
+                        &st.limit_input
                     };
-                    let val = inp.value.clone();
-                    if vk == VK_X {
-                        inp.clear();
-                    }
-                    val
+                    inp.value.clone()
                 });
                 if !text.is_empty() {
                     let wide: Vec<u16> = text.encode_utf16().collect();
                     // SAFETY: Copies user-requested numeric input text to clipboard.
-                    unsafe {
-                        let _ = super::copy(hwnd, &wide);
+                    let copied = unsafe { super::copy(hwnd, &wide) };
+                    if vk == VK_X && copied {
+                        STATE.with(|s| {
+                            let mut st = s.borrow_mut();
+                            let inp = if focus == Hit::TtlInput {
+                                &mut st.ttl_input
+                            } else {
+                                &mut st.limit_input
+                            };
+                            inp.clear();
+                        });
                     }
                 }
                 // SAFETY: Repaints numeric input box.
@@ -2496,9 +2545,12 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 let cfg = clipboard_history::config();
                 let occ = clipboard_history::live_occupancy();
                 let (can_clear, can_reset) = footer_button_states();
-                STATE.with(|s| {
-                    sanitize_interactive_state(&mut s.borrow_mut(), cfg, can_clear, can_reset);
+                let release_cap = STATE.with(|s| {
+                    sanitize_interactive_state(&mut s.borrow_mut(), cfg, can_clear, can_reset)
                 });
+                if release_cap {
+                    release_capture_if_owned(hwnd);
+                }
                 start_bar_animation(hwnd, f32::from(occ.percent));
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
@@ -2607,7 +2659,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 // Must read and take `st.pressed` BEFORE `release_capture_if_owned(hwnd)` because
                 // Win32 `ReleaseCapture()` synchronously dispatches `WM_CAPTURECHANGED`, which
                 // clears `st.pressed`.
-                let (had_pressed, invoked) = STATE.with(|s| {
+                let invoked = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     let h = hit_test(
                         px / st.scale,
@@ -2619,12 +2671,9 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     );
                     let prev = st.pressed.take();
                     st.hover = h;
-                    let clicked = if prev.is_some() && prev == h { h } else { None };
-                    (prev.is_some(), clicked)
+                    if prev.is_some() && prev == h { h } else { None }
                 });
-                if had_pressed {
-                    release_capture_if_owned(hwnd);
-                }
+                release_capture_if_owned(hwnd);
                 if let Some(hit) = invoked {
                     activate_hit(hwnd, hit);
                 } else {
@@ -2744,11 +2793,12 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 let ex_style = WINDOW_EX_STYLE(GetWindowLongW(hwnd, GWL_EXSTYLE) as u32);
                 let cfg = clipboard_history::config();
                 let layout = compute_layout(cfg.is_custom_ttl(), cfg.is_custom_limit());
-                if let Some((_, scale)) = handle_dialog_dpi_changed(
+                if let Some((_, scale)) = handle_dialog_dpi_changed_with_max(
                     hwnd,
                     wp,
                     lp,
                     (LOGICAL_W as f32, layout.logical_h),
+                    (LOGICAL_W as f32, MAX_LOGICAL_H),
                     240,
                     style,
                     ex_style,

@@ -79,6 +79,9 @@ enum Hit {
     HideOptions,
     LangDropdown,
     LangOption(usize),
+    LangScrollThumb,
+    LangScrollTrack,
+    LangMenuChrome,
     PathInput,
     BrowseDir,
     CheckDesktop,
@@ -200,6 +203,8 @@ struct UiState {
     focused_hit: Option<Hit>,
     lang_focus_idx: usize,
     lang_scroll: usize,
+    lang_dragging: bool,
+    lang_drag_offset: f32,
     wheel_accum: i32,
     pending_high_surrogate: Option<u16>,
     tracking_mouse: bool,
@@ -293,6 +298,8 @@ impl UiState {
             focused_hit: None,
             lang_focus_idx,
             lang_scroll,
+            lang_dragging: false,
+            lang_drag_offset: 0.0,
             wheel_accum: 0,
             pending_high_surrogate: None,
             tracking_mouse: false,
@@ -337,6 +344,7 @@ impl UiState {
         self.lang_menu_open = false;
         self.lang_anim = 0.0;
         self.lang_anim_from = 0.0;
+        self.lang_dragging = false;
         self.wheel_accum = 0;
         self.path_focused = false;
         self.path_all_selected = false;
@@ -375,6 +383,9 @@ impl UiState {
         self.lang_anim_from = self.current_lang_anim();
         self.lang_menu_open = open;
         self.lang_anim_at = Instant::now();
+        if !open {
+            self.lang_dragging = false;
+        }
     }
 
     fn current_lang_anim(&self) -> f32 {
@@ -777,6 +788,70 @@ fn lang_option_hit_rect(anchor: RectF, visible_slot: usize, rtl: bool) -> RectF 
     }
 }
 
+fn lang_menu_metrics(anchor: RectF, start: usize, rtl: bool) -> (RectF, Option<(RectF, RectF)>) {
+    let row_h = 26.0;
+    let visible_count = LANG_VISIBLE_ROWS.min(LOCALES.len());
+    let menu_w = (anchor.r - anchor.l).max(196.0);
+    let menu_left = anchor.l.min(CARD_W - menu_w - 10.0).max(10.0);
+    let menu_h = 8.0 + visible_count as f32 * row_h;
+    let menu_rect = RectF::new(menu_left, anchor.b + 4.0, menu_w, menu_h);
+    let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
+    if max_scroll == 0 {
+        return (menu_rect, None);
+    }
+    let track_top = menu_rect.t + 6.0;
+    let track_bottom = menu_rect.b - 6.0;
+    let track_h = (track_bottom - track_top).max(1.0);
+    let thumb_h = ((visible_count as f32 / LOCALES.len() as f32) * track_h).max(20.0);
+    let ratio = start.min(max_scroll) as f32 / max_scroll as f32;
+    let thumb_top = track_top + ratio * (track_h - thumb_h);
+    let visual_x = if rtl {
+        menu_rect.l + 4.0
+    } else {
+        menu_rect.r - 8.0
+    };
+    let track_rect = RectF::new(visual_x, track_top, 4.0, track_h);
+    let thumb_rect = RectF::new(visual_x, thumb_top, 4.0, thumb_h);
+    (menu_rect, Some((track_rect, thumb_rect)))
+}
+
+fn lang_scrollbar_hit_rects(anchor: RectF, start: usize, rtl: bool) -> Option<(RectF, RectF)> {
+    let (menu_rect, sb) = lang_menu_metrics(anchor, start, rtl);
+    let (track_vis, thumb_vis) = sb?;
+    let (hit_l, hit_r) = if rtl {
+        (menu_rect.l, menu_rect.l + 12.0)
+    } else {
+        (menu_rect.r - 12.0, menu_rect.r)
+    };
+    let track_hit = RectF {
+        l: hit_l,
+        t: track_vis.t,
+        r: hit_r,
+        b: track_vis.b,
+    };
+    let thumb_hit = RectF {
+        l: hit_l,
+        t: thumb_vis.t,
+        r: hit_r,
+        b: thumb_vis.b,
+    };
+    Some((track_hit, thumb_hit))
+}
+
+fn lang_scroll_from_drag_y(anchor: RectF, rtl: bool, card_y: f32, grab_offset: f32) -> usize {
+    let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
+    if max_scroll == 0 {
+        return 0;
+    }
+    let (_, Some((track, thumb))) = lang_menu_metrics(anchor, 0, rtl) else {
+        return 0;
+    };
+    let thumb_h = thumb.b - thumb.t;
+    let travel = ((track.b - track.t) - thumb_h).max(1.0);
+    let top = (card_y - grab_offset - track.t).clamp(0.0, travel);
+    ((top / travel) * max_scroll as f32).round() as usize
+}
+
 fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
     let cx = win_x - SHADOW_PAD;
     let cy = win_y - SHADOW_PAD;
@@ -785,8 +860,8 @@ fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
     }
     let rtl = st.locale.is_rtl();
 
-    // Open language menu intercepts ALL hits on top of everything so clicking its padding
-    // or outside never falls through to controls underneath.
+    // Open language menu intercepts ALL hits on top of everything so clicking its scrollbar,
+    // padding, or outside never falls through to controls underneath.
     if st.lang_menu_open
         && let Some(anchor) = lang_dropdown_anchor(st)
     {
@@ -798,6 +873,18 @@ fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
             if lang_option_hit_rect(anchor, slot, rtl).contains(cx, cy) {
                 return Some(Hit::LangOption(i));
             }
+        }
+        if let Some((track_hit, thumb_hit)) = lang_scrollbar_hit_rects(anchor, start, rtl) {
+            if thumb_hit.contains(cx, cy) {
+                return Some(Hit::LangScrollThumb);
+            }
+            if track_hit.contains(cx, cy) {
+                return Some(Hit::LangScrollTrack);
+            }
+        }
+        let (menu_rect, _) = lang_menu_metrics(anchor, start, rtl);
+        if menu_rect.contains(cx, cy) {
+            return Some(Hit::LangMenuChrome);
         }
         if anchor.contains(cx, cy) {
             return Some(Hit::LangDropdown);
@@ -903,7 +990,10 @@ fn hit_test(st: &UiState, win_x: f32, win_y: f32) -> Option<Hit> {
 }
 
 fn is_pointer_hit(hit: Option<Hit>) -> bool {
-    !matches!(hit, None | Some(Hit::TitleDrag) | Some(Hit::PathInput))
+    !matches!(
+        hit,
+        None | Some(Hit::TitleDrag | Hit::PathInput | Hit::LangMenuChrome)
+    )
 }
 
 fn push_worker_event(hwnd_raw: isize, event: WorkerEvent) {
@@ -1019,7 +1109,16 @@ fn handle_click(hwnd: HWND, hit: Hit) {
         let Some(st) = guard.as_mut() else {
             return;
         };
-        if st.lang_menu_open && !matches!(hit, Hit::LangDropdown | Hit::LangOption(_)) {
+        if st.lang_menu_open
+            && !matches!(
+                hit,
+                Hit::LangDropdown
+                    | Hit::LangOption(_)
+                    | Hit::LangScrollThumb
+                    | Hit::LangScrollTrack
+                    | Hit::LangMenuChrome
+            )
+        {
             st.set_lang_menu_open(false);
             st.wheel_accum = 0;
         }
@@ -1114,7 +1213,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
                     st.error_detail.clone()
                 });
             }
-            Hit::TitleDrag => {}
+            Hit::TitleDrag | Hit::LangScrollThumb | Hit::LangScrollTrack | Hit::LangMenuChrome => {}
         }
     });
 
@@ -1269,7 +1368,23 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     };
                     let need_track = !st.tracking_mouse;
                     st.tracking_mouse = true;
-                    let next = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
+                    let scale = st.scale.max(0.5);
+                    if st.lang_dragging
+                        && st.lang_menu_open
+                        && let Some(anchor) = lang_dropdown_anchor(st)
+                    {
+                        let card_y = py / scale - SHADOW_PAD;
+                        let next_scroll = lang_scroll_from_drag_y(
+                            anchor,
+                            st.locale.is_rtl(),
+                            card_y,
+                            st.lang_drag_offset,
+                        );
+                        let moved = next_scroll != st.lang_scroll;
+                        st.lang_scroll = next_scroll;
+                        return (moved, need_track);
+                    }
+                    let next = hit_test(st, px / scale, py / scale);
                     (sync_hover_state(st, next), need_track)
                 });
                 if need_track {
@@ -1306,30 +1421,65 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             WM_LBUTTONDOWN => {
                 let px = (lp.0 as u16) as i16 as f32;
                 let py = ((lp.0 >> 16) as u16) as i16 as f32;
-                let (hit, cleared_overlay) = STATE.with(|cell| {
+                let (hit, cleared_overlay, should_capture) = STATE.with(|cell| {
                     let mut guard = cell.borrow_mut();
                     let Some(st) = guard.as_mut() else {
-                        return (None, false);
+                        return (None, false, false);
                     };
-                    let h = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
+                    let scale = st.scale.max(0.5);
+                    let h = hit_test(st, px / scale, py / scale);
                     if h == Some(Hit::TitleDrag) {
-                        let dirty = st.lang_menu_open || st.path_focused || st.path_all_selected;
+                        let dirty = st.lang_menu_open
+                            || st.lang_anim > 0.0
+                            || st.path_focused
+                            || st.path_all_selected;
                         st.lang_menu_open = false;
+                        st.lang_anim = 0.0;
+                        st.lang_anim_from = 0.0;
+                        st.lang_dragging = false;
                         st.wheel_accum = 0;
                         st.path_focused = false;
                         st.path_all_selected = false;
                         st.pending_high_surrogate = None;
-                        return (h, dirty);
+                        return (h, dirty, false);
+                    }
+                    if matches!(h, Some(Hit::LangScrollThumb | Hit::LangScrollTrack))
+                        && st.lang_menu_open
+                        && let Some(anchor) = lang_dropdown_anchor(st)
+                    {
+                        let rtl = st.locale.is_rtl();
+                        let card_y = py / scale - SHADOW_PAD;
+                        let start = st
+                            .lang_scroll
+                            .min(LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS));
+                        if let (_, Some((_, thumb))) = lang_menu_metrics(anchor, start, rtl) {
+                            let thumb_h = thumb.b - thumb.t;
+                            if h == Some(Hit::LangScrollThumb) {
+                                st.lang_drag_offset = (card_y - thumb.t).clamp(0.0, thumb_h);
+                            } else {
+                                let offset = thumb_h * 0.5;
+                                st.lang_drag_offset = offset;
+                                st.lang_scroll =
+                                    lang_scroll_from_drag_y(anchor, rtl, card_y, offset);
+                            }
+                            st.lang_dragging = true;
+                            st.pressed = Some(Hit::LangScrollThumb);
+                            st.hover = Some(Hit::LangScrollThumb);
+                            return (Some(Hit::LangScrollThumb), false, true);
+                        }
+                    }
+                    if h == Some(Hit::LangMenuChrome) {
+                        return (h, false, false);
                     }
                     if h.is_none() {
-                        st.lang_menu_open = false;
+                        st.set_lang_menu_open(false);
                         st.wheel_accum = 0;
                         st.path_focused = false;
                         st.path_all_selected = false;
                         st.pending_high_surrogate = None;
                     }
                     st.pressed = h;
-                    (h, false)
+                    (h, false, h.is_some())
                 });
                 if hit == Some(Hit::TitleDrag) {
                     if cleared_overlay {
@@ -1344,10 +1494,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     );
                     return LRESULT(0);
                 }
-                if hit.is_some() {
+                if should_capture {
                     SetCapture(hwnd);
                 }
                 render_layered(hwnd);
+                sync_anim_timer(hwnd);
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
@@ -1358,10 +1509,17 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let Some(st) = guard.as_mut() else {
                         return (false, None);
                     };
+                    let scale = st.scale.max(0.5);
+                    if std::mem::take(&mut st.lang_dragging) {
+                        st.pressed = None;
+                        let now = hit_test(st, px / scale, py / scale);
+                        let _ = sync_hover_state(st, now);
+                        return (true, None);
+                    }
                     let Some(pressed) = st.pressed.take() else {
                         return (false, None);
                     };
-                    let now = hit_test(st, px / st.scale.max(0.5), py / st.scale.max(0.5));
+                    let now = hit_test(st, px / scale, py / scale);
                     let _ = sync_hover_state(st, now);
                     (true, (now == Some(pressed)).then_some(pressed))
                 });
@@ -1377,9 +1535,11 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 // Keep `st.hover` intact so synchronous WM_CAPTURECHANGED from ReleaseCapture()
                 // inside WM_LBUTTONUP never drops hover styling.
                 let changed = STATE.with(|cell| {
-                    cell.borrow_mut()
-                        .as_mut()
-                        .is_some_and(|st| st.pressed.take().is_some())
+                    cell.borrow_mut().as_mut().is_some_and(|st| {
+                        let p = st.pressed.take().is_some();
+                        let d = std::mem::take(&mut st.lang_dragging);
+                        p || d
+                    })
                 });
                 if changed {
                     render_layered(hwnd);
@@ -1688,27 +1848,37 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_ACTIVATE => {
                 if (wp.0 & 0xffff) as u32 == WA_INACTIVE {
-                    let changed = STATE.with(|cell| {
+                    let (changed, release_cap) = STATE.with(|cell| {
                         let mut guard = cell.borrow_mut();
                         let Some(st) = guard.as_mut() else {
-                            return false;
+                            return (false, false);
                         };
+                        let had_cap = st.lang_dragging || st.pressed.is_some();
                         let dirty = st.lang_menu_open
+                            || st.lang_anim > 0.0
+                            || st.lang_dragging
                             || st.path_focused
                             || st.path_all_selected
                             || st.hover.is_some()
                             || st.pressed.is_some();
                         st.lang_menu_open = false;
+                        st.lang_anim = 0.0;
+                        st.lang_anim_from = 0.0;
+                        st.lang_dragging = false;
                         st.wheel_accum = 0;
                         st.path_focused = false;
                         st.path_all_selected = false;
                         st.pending_high_surrogate = None;
                         st.hover = None;
                         st.pressed = None;
-                        dirty
+                        (dirty, had_cap)
                     });
+                    if release_cap {
+                        release_capture_if_owned(hwnd);
+                    }
                     if changed {
                         render_layered(hwnd);
+                        sync_anim_timer(hwnd);
                     }
                 }
                 LRESULT(0)
@@ -1796,6 +1966,9 @@ fn should_animate_frame(st: &UiState) -> (bool, bool) {
 }
 
 fn clear_leave_state(st: &mut UiState) -> (bool, bool) {
+    if st.lang_dragging {
+        return (false, false);
+    }
     let had_hover = st.hover.take().is_some();
     let had_pressed = st.pressed.take().is_some();
     (had_hover || had_pressed, had_pressed)
@@ -2959,12 +3132,12 @@ impl InstallerPainter {
 
     fn draw_lang_popup(&self, anchor: RectF, st: &UiState, pal: &InstallerPalette) {
         let rtl = st.locale.is_rtl();
-        let row_h = 26.0;
         let visible_count = LANG_VISIBLE_ROWS.min(LOCALES.len());
-        let menu_w = (anchor.r - anchor.l).max(196.0);
-        let menu_left = anchor.l.min(CARD_W - menu_w - 10.0).max(10.0);
-        let menu_h = 8.0 + visible_count as f32 * row_h;
-        let menu_rect = RectF::new(menu_left, anchor.b + 4.0, menu_w, menu_h).d2d();
+        let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
+        let start = st.lang_scroll.min(max_scroll);
+        let (menu_card, scrollbar) = lang_menu_metrics(anchor, start, rtl);
+        let menu_h = menu_card.b - menu_card.t;
+        let menu_rect = menu_card.d2d();
         let anim_p = st.lang_anim.clamp(0.0, 1.0);
         let animating = anim_p < 0.999;
         if animating {
@@ -2997,8 +3170,6 @@ impl InstallerPainter {
         self.fill_rr(menu_rect, 10.0, pal.popup_bg);
         self.stroke_rr(menu_rect, 10.0, pal.border, if pal.hc { 1.5 } else { 1.0 });
 
-        let max_scroll = LOCALES.len().saturating_sub(LANG_VISIBLE_ROWS);
-        let start = st.lang_scroll.min(max_scroll);
         let end = (start + visible_count).min(LOCALES.len());
         let sb_reserve = if max_scroll > 0 { 10.0 } else { 0.0 };
         for (slot, i) in (start..end).enumerate() {
@@ -3053,26 +3224,12 @@ impl InstallerPainter {
                 true,
             );
         }
-        // Minimal scrollbar indicator for scrolling through all 73 global locales.
-        if max_scroll > 0 {
-            let track_top = menu_rect.top + 6.0;
-            let track_bottom = menu_rect.bottom - 6.0;
-            let track_h = (track_bottom - track_top).max(1.0);
-            let thumb_h = ((visible_count as f32 / LOCALES.len() as f32) * track_h).max(20.0);
-            let ratio = start as f32 / max_scroll as f32;
-            let thumb_top = track_top + ratio * (track_h - thumb_h);
-            let sb_x = if rtl {
-                menu_rect.left + 4.0
-            } else {
-                menu_rect.right - 8.0
-            };
+        // Interactive scrollbar for scrolling through all 73 global locales.
+        if let Some((track, thumb)) = scrollbar {
+            let sb_active = st.lang_dragging
+                || matches!(st.hover, Some(Hit::LangScrollThumb | Hit::LangScrollTrack));
             self.fill_rr(
-                D2D_RECT_F {
-                    left: sb_x,
-                    top: track_top,
-                    right: sb_x + 4.0,
-                    bottom: track_bottom,
-                },
+                track.d2d(),
                 2.0,
                 if pal.hc {
                     pal.popup_bg
@@ -3081,15 +3238,16 @@ impl InstallerPainter {
                 },
             );
             self.fill_rr(
-                D2D_RECT_F {
-                    left: sb_x,
-                    top: thumb_top,
-                    right: sb_x + 4.0,
-                    bottom: thumb_top + thumb_h,
-                },
+                thumb.d2d(),
                 2.0,
                 if pal.hc {
-                    pal.text_primary
+                    if sb_active {
+                        pal.focus_ring
+                    } else {
+                        pal.text_primary
+                    }
+                } else if sb_active {
+                    rgba(168, 168, 184, 1.0)
                 } else {
                     rgba(112, 112, 126, 1.0)
                 },
@@ -4820,6 +4978,69 @@ mod tests {
             assert!(err.technical_detail.contains("IPersistFile"));
             assert!(err.technical_detail.contains(&err.user_message));
             assert!(err.technical_detail.contains(&prefix));
+        }
+    }
+
+    #[test]
+    fn language_dropdown_scrollbar_and_chrome_are_interactive_without_dismissing_menu() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for tag in ["en", "ar"] {
+            let mut st = UiState::new_with(Mode::Setup, None, None, false);
+            st.reduced_motion = true;
+            st.locale = Locale::by_tag(tag);
+            let rtl = st.locale.is_rtl();
+            st.set_options_open(true);
+            st.options_anim = 1.0;
+            st.options_anim_from = 1.0;
+            st.lang_menu_open = true;
+            st.lang_scroll = 0;
+
+            let anchor = lang_dropdown_anchor(&st).expect("options lang anchor");
+            let (menu_rect, sb) = lang_menu_metrics(anchor, 0, rtl);
+            let (track_vis, thumb_vis) = sb.expect("73 locales require scrollbar");
+            let (track_hit, thumb_hit) =
+                lang_scrollbar_hit_rects(anchor, 0, rtl).expect("scrollbar hit rects");
+            assert!(thumb_hit.l <= thumb_vis.l && thumb_hit.r >= thumb_vis.r);
+
+            // Clicking the thumb hits LangScrollThumb (not None).
+            assert_eq!(
+                hit_test(
+                    &st,
+                    SHADOW_PAD + (thumb_hit.l + thumb_hit.r) * 0.5,
+                    SHADOW_PAD + (thumb_hit.t + thumb_hit.b) * 0.5,
+                ),
+                Some(Hit::LangScrollThumb)
+            );
+            // Clicking lower track hits LangScrollTrack (not None) and jumps scroll forward.
+            let lower_y = track_hit.b - 6.0;
+            assert_eq!(
+                hit_test(
+                    &st,
+                    SHADOW_PAD + (track_hit.l + track_hit.r) * 0.5,
+                    SHADOW_PAD + lower_y,
+                ),
+                Some(Hit::LangScrollTrack)
+            );
+            let jumped =
+                lang_scroll_from_drag_y(anchor, rtl, lower_y, (thumb_vis.b - thumb_vis.t) * 0.5);
+            assert!(jumped > 0 && jumped <= LOCALES.len() - LANG_VISIBLE_ROWS);
+            assert_eq!(
+                lang_scroll_from_drag_y(anchor, rtl, track_vis.b, 0.0),
+                LOCALES.len() - LANG_VISIBLE_ROWS
+            );
+            // Clicking menu top padding hits LangMenuChrome so menu does not dismiss.
+            assert_eq!(
+                hit_test(
+                    &st,
+                    SHADOW_PAD + (menu_rect.l + menu_rect.r) * 0.5,
+                    SHADOW_PAD + menu_rect.t + 2.0,
+                ),
+                Some(Hit::LangMenuChrome)
+            );
+            // Clicking outside the menu still returns None to dismiss.
+            assert_eq!(hit_test(&st, SHADOW_PAD + 20.0, SHADOW_PAD + 380.0), None);
         }
     }
 }

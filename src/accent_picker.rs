@@ -66,7 +66,7 @@ enum Hit {
     DoneBtn,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum FocusTarget {
     SystemBtn,
     HexBox,
@@ -673,13 +673,14 @@ fn handle_hex_char(ch: char) -> bool {
     true
 }
 
-fn next_focus(current: Option<FocusTarget>, reverse: bool) -> FocusTarget {
-    let order = [
-        FocusTarget::HexBox,
-        FocusTarget::ApplyBtn,
-        FocusTarget::SystemBtn,
-        FocusTarget::DoneBtn,
-    ];
+fn next_focus(current: Option<FocusTarget>, reverse: bool, apply_enabled: bool) -> FocusTarget {
+    let mut order = Vec::with_capacity(4);
+    order.push(FocusTarget::HexBox);
+    if apply_enabled {
+        order.push(FocusTarget::ApplyBtn);
+    }
+    order.push(FocusTarget::SystemBtn);
+    order.push(FocusTarget::DoneBtn);
     let Some(cur) = current else {
         return if reverse {
             FocusTarget::DoneBtn
@@ -853,19 +854,25 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                         });
                     }
                     other => {
-                        STATE.with(|s| {
+                        let effective = STATE.with(|s| {
                             let mut st = s.borrow_mut();
-                            st.pressed = other;
-                            if other.is_some() {
-                                st.focus = match other {
+                            let apply_enabled = menu::parse_hex_color(&st.hex_text).is_some();
+                            let eff = match other {
+                                Some(Hit::ApplyBtn) if !apply_enabled => None,
+                                hit => hit,
+                            };
+                            st.pressed = eff;
+                            if eff.is_some() {
+                                st.focus = match eff {
                                     Some(Hit::SystemBtn) => Some(FocusTarget::SystemBtn),
                                     Some(Hit::ApplyBtn) => Some(FocusTarget::ApplyBtn),
                                     Some(Hit::DoneBtn) => Some(FocusTarget::DoneBtn),
                                     _ => None,
                                 };
                             }
+                            eff
                         });
-                        if other.is_some() {
+                        if effective.is_some() {
                             SetCapture(hwnd);
                         }
                     }
@@ -938,7 +945,9 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     return LRESULT(0);
                 }
                 if vk == VK_TAB {
-                    let next = next_focus(focus, shift);
+                    let apply_enabled =
+                        STATE.with(|s| menu::parse_hex_color(&s.borrow().hex_text).is_some());
+                    let next = next_focus(focus, shift, apply_enabled);
                     STATE.with(|s| {
                         let mut st = s.borrow_mut();
                         st.focus = Some(next);
@@ -1942,5 +1951,25 @@ mod tests {
             Some("#1A2B3C".to_owned())
         );
         assert_eq!(extract_hex_paste_token("not-a-color"), None);
+    }
+
+    #[test]
+    fn next_focus_skips_disabled_apply_button_in_both_directions() {
+        assert_eq!(
+            next_focus(Some(FocusTarget::HexBox), false, false),
+            FocusTarget::SystemBtn
+        );
+        assert_eq!(
+            next_focus(Some(FocusTarget::SystemBtn), true, false),
+            FocusTarget::HexBox
+        );
+        assert_eq!(
+            next_focus(Some(FocusTarget::HexBox), false, true),
+            FocusTarget::ApplyBtn
+        );
+        assert_eq!(
+            next_focus(Some(FocusTarget::SystemBtn), true, true),
+            FocusTarget::ApplyBtn
+        );
     }
 }

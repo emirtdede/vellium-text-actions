@@ -1124,7 +1124,7 @@ impl Surface {
     }
 
     pub(super) fn pointer(&mut self, hwnd: HWND, message: u32, position: LPARAM) {
-        if self.closing_until.is_some() {
+        if self.closing_until.is_some() || self.panel_collapsing.is_some() {
             return;
         }
         let x = (position.0 as u16) as i16 as i32;
