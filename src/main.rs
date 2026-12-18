@@ -89,6 +89,7 @@ mod text;
 mod toolbar;
 mod transform_picker;
 mod translate_picker;
+mod tray_menu;
 mod ui_common;
 
 use toolbar::{Action, Surface};
@@ -123,6 +124,7 @@ fn cached_clipboard_format(slot: &OnceLock<u32>, name: PCWSTR) -> u32 {
 }
 
 fn close_all_dialogs() {
+    tray_menu::close();
     language_picker::close();
     search_picker::close();
     translate_picker::close();
@@ -968,6 +970,7 @@ unsafe fn resolve_events(target: isize, queue: &WorkerQueue) {
                     )
                     .is_ok()
             });
+            let mut last_caret_allow: Option<(isize, Instant)> = None;
             while let Some(request) = queue.recv() {
                 let (source, at, allow_caret) = match request {
                     Request::Selection {
@@ -976,6 +979,7 @@ unsafe fn resolve_events(target: isize, queue: &WorkerQueue) {
                         allow_caret,
                     } => (source, at, allow_caret),
                     Request::Edit(action, previous, clicked) => {
+                        last_caret_allow = None;
                         if (!previous.protected || matches!(action, Action::Paste | Action::Delete))
                             && edit_is_current(&automation, &previous, clicked)
                         {
@@ -984,6 +988,7 @@ unsafe fn resolve_events(target: isize, queue: &WorkerQueue) {
                         continue;
                     }
                     Request::Replace(previous, replacement, clicked) => {
+                        last_caret_allow = None;
                         if !previous.protected {
                             replace_selected_text(
                                 &automation,
@@ -999,9 +1004,18 @@ unsafe fn resolve_events(target: isize, queue: &WorkerQueue) {
                 if at.elapsed() > MAX_AGE || GetForegroundWindow().0 as isize != source {
                     continue;
                 }
+                let effective_allow_caret = resolve_effective_allow_caret(
+                    allow_caret,
+                    source,
+                    &mut last_caret_allow,
+                    Instant::now(),
+                );
                 let selection = query(&automation, source, at)
                     .ok()
-                    .filter(|item| allow_caret || !item.text.is_empty());
+                    .filter(|item| effective_allow_caret || !item.text.is_empty());
+                if selection.as_ref().is_some_and(|item| !item.text.is_empty()) {
+                    last_caret_allow = None;
+                }
                 if let Ok(mut slot) = PENDING.lock() {
                     *slot = Some(selection);
                 }
@@ -1240,12 +1254,6 @@ unsafe fn query(
             return protected_selection(&element, source, at);
         }
         let text = range.GetText(16385)?;
-        if text.len() > 16384
-            || text.contains(&0)
-            || (!text.is_empty() && text.to_string().trim().is_empty())
-        {
-            return Err(reject());
-        }
         let editable = element
             .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
             .and_then(|value| value.CurrentIsReadOnly())
@@ -1254,20 +1262,23 @@ unsafe fn query(
                 .GetAttributeValue(UIA_IsReadOnlyAttributeId)
                 .is_ok_and(|value| toolbar::attribute_allows_editing(&value));
         let edit_target = editable.then(|| runtime_id(&element)).flatten();
-        let (anchor, bounds) = if text.is_empty() {
-            if edit_target.is_none() {
-                return Err(reject());
-            }
-            caret_anchor(&element, &range)?
+        let text_kind = classify_selection_text(&text, edit_target.is_some());
+        if text_kind == SelectionTextKind::Reject {
+            return Err(reject());
+        }
+        let (anchor, bounds, stored_text) = if text_kind == SelectionTextKind::Caret {
+            let (anchor, bounds) = caret_anchor(&element, &range)?;
+            (anchor, bounds, Vec::new())
         } else {
-            range_anchor(&range)?
+            let (anchor, bounds) = range_anchor(&range)?;
+            (anchor, bounds, text.to_vec())
         };
         Ok(Selection {
             source,
             at,
             anchor,
             bounds,
-            text: text.to_vec(),
+            text: stored_text,
             editable: edit_target.is_some(),
             protected: false,
             edit_target,
@@ -1308,17 +1319,118 @@ fn protected_selection(
     }
 }
 
+const CARET_ALLOW_GRACE: Duration = Duration::from_millis(250);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectionTextKind {
+    Reject,
+    Caret,
+    Text,
+}
+
+fn classify_selection_text(raw: &[u16], editable: bool) -> SelectionTextKind {
+    if raw.len() > 16384 || raw.contains(&0) {
+        return SelectionTextKind::Reject;
+    }
+    if raw.is_empty() {
+        return if editable {
+            SelectionTextKind::Caret
+        } else {
+            SelectionTextKind::Reject
+        };
+    }
+    if String::from_utf16_lossy(raw).trim().is_empty() {
+        if editable {
+            SelectionTextKind::Caret
+        } else {
+            SelectionTextKind::Reject
+        }
+    } else {
+        SelectionTextKind::Text
+    }
+}
+
+fn resolve_effective_allow_caret(
+    allow_caret: bool,
+    source: isize,
+    last_caret_allow: &mut Option<(isize, Instant)>,
+    now: Instant,
+) -> bool {
+    if allow_caret {
+        *last_caret_allow = Some((source, now));
+        true
+    } else {
+        last_caret_allow.is_some_and(|(prev_source, prev_at)| {
+            prev_source == source && now.saturating_duration_since(prev_at) <= CARET_ALLOW_GRACE
+        })
+    }
+}
+
+fn is_tight_caret_rect(rect: RECT) -> bool {
+    let width = i64::from(rect.right) - i64::from(rect.left);
+    let height = i64::from(rect.bottom) - i64::from(rect.top);
+    (0..=48).contains(&width) && height > 0
+}
+
+fn current_cursor_pos() -> Option<POINT> {
+    let mut pt = POINT::default();
+    // SAFETY: GetCursorPos is a thread-safe read-only screen pointer query.
+    unsafe { GetCursorPos(&mut pt).is_ok().then_some(pt) }
+}
+
+fn field_anchor_near_cursor(bounds: RECT, cursor: Option<POINT>, rtl: bool) -> (POINT, RECT) {
+    let mid_x = ((i64::from(bounds.left) + i64::from(bounds.right)) / 2) as i32;
+    let (anchor_x, anchor_y) = if let Some(pt) = cursor
+        && pt.x >= bounds.left.saturating_sub(32)
+        && pt.x <= bounds.right.saturating_add(32)
+        && pt.y >= bounds.top.saturating_sub(32)
+        && pt.y <= bounds.bottom.saturating_add(32)
+    {
+        let x = pt.x.clamp(bounds.left, bounds.right);
+        let y =
+            pt.y.clamp(bounds.top, bounds.bottom)
+                .saturating_sub(14)
+                .max(bounds.top);
+        (x, y)
+    } else {
+        let lead_x = if rtl {
+            bounds.right.saturating_sub(28).max(mid_x)
+        } else {
+            bounds.left.saturating_add(28).min(mid_x)
+        };
+        (lead_x.clamp(bounds.left, bounds.right), bounds.top)
+    };
+    let caret_left = anchor_x.saturating_sub(2).max(bounds.left);
+    let caret_right = anchor_x.saturating_add(2).min(bounds.right).max(caret_left);
+    let caret_bottom = anchor_y
+        .saturating_add(24)
+        .min(bounds.bottom)
+        .max(anchor_y.saturating_add(1));
+    (
+        POINT {
+            x: anchor_x,
+            y: anchor_y,
+        },
+        RECT {
+            left: caret_left,
+            top: anchor_y,
+            right: caret_right,
+            bottom: caret_bottom,
+        },
+    )
+}
+
 fn field_anchor(element: &IUIAutomationElement) -> windows::core::Result<(POINT, RECT)> {
     // SAFETY: Read only the element's bounds, never its value.
     let bounds = unsafe { element.CurrentBoundingRectangle()? };
     if bounds.right <= bounds.left || bounds.bottom <= bounds.top {
         return Err(windows::core::Error::from_hresult(E_FAIL));
     }
-    let anchor = POINT {
-        x: ((i64::from(bounds.left) + i64::from(bounds.right)) / 2) as i32,
-        y: bounds.top,
-    };
-    Ok((anchor, bounds))
+    Ok(field_anchor_near_cursor(
+        bounds,
+        current_cursor_pos(),
+        i18n::is_rtl(),
+    ))
 }
 
 fn caret_anchor(
@@ -1327,17 +1439,34 @@ fn caret_anchor(
 ) -> windows::core::Result<(POINT, RECT)> {
     // SAFETY: UIA objects are confined to the initialized selection worker.
     unsafe {
-        if let Ok(anchor) = range_anchor(range) {
-            return Ok(anchor);
+        let mut wide_line_bounds: Option<RECT> = None;
+        if let Ok((pt, rect)) = range_anchor(range) {
+            if is_tight_caret_rect(rect) {
+                return Ok((pt, rect));
+            }
+            wide_line_bounds = Some(rect);
         }
         let mut active = windows::core::BOOL(0);
         if let Ok(pattern) =
             element.GetCurrentPatternAs::<IUIAutomationTextPattern2>(UIA_TextPattern2Id)
             && let Ok(caret) = pattern.GetCaretRange(&mut active)
             && active.as_bool()
-            && let Ok(anchor) = range_anchor(&caret)
+            && let Ok((pt, rect)) = range_anchor(&caret)
         {
-            return Ok(anchor);
+            if is_tight_caret_rect(rect) {
+                return Ok((pt, rect));
+            }
+            wide_line_bounds.get_or_insert(rect);
+        }
+        if let Some(bounds) = wide_line_bounds
+            && bounds.right > bounds.left
+            && bounds.bottom > bounds.top
+        {
+            return Ok(field_anchor_near_cursor(
+                bounds,
+                current_cursor_pos(),
+                i18n::is_rtl(),
+            ));
         }
         field_anchor(element)
     }
@@ -1530,6 +1659,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             menu::TRAY_EVENT if matches!(lp.0 as u32, WM_LBUTTONUP | WM_LBUTTONDBLCLK) => {
+                tray_menu::close();
                 let _ = settings::open(hwnd);
                 let ran = ACTIVE.with(|active| {
                     if let Ok(mut toolbar) = active.try_borrow_mut() {
@@ -1546,20 +1676,66 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             menu::TRAY_EVENT if matches!(lp.0 as u32, WM_RBUTTONUP | WM_CONTEXTMENU) => {
-                menu::show_tray_menu(hwnd);
-                if !menu::is_enabled() {
-                    let ran = ACTIVE.with(|active| {
-                        if let Ok(mut toolbar) = active.try_borrow_mut() {
-                            toolbar.dismiss(hwnd);
-                            true
-                        } else {
-                            defer_flag(DEFER_DISMISS);
-                            false
+                tray_menu::toggle(hwnd);
+                LRESULT(0)
+            }
+            tray_menu::TRAY_CMD => {
+                match wp.0 {
+                    tray_menu::CMD_SETTINGS => {
+                        let _ = settings::open(hwnd);
+                        let ran = ACTIVE.with(|active| {
+                            if let Ok(mut toolbar) = active.try_borrow_mut() {
+                                toolbar.update_theme(hwnd);
+                                true
+                            } else {
+                                defer_flag(DEFER_THEME);
+                                false
+                            }
+                        });
+                        if ran {
+                            drain_deferred(hwnd);
                         }
-                    });
-                    if ran {
-                        drain_deferred(hwnd);
                     }
+                    tray_menu::CMD_TOGGLE_ENABLED => {
+                        menu::set_enabled(hwnd, !menu::is_enabled());
+                        if !menu::is_enabled() {
+                            let ran = ACTIVE.with(|active| {
+                                if let Ok(mut toolbar) = active.try_borrow_mut() {
+                                    toolbar.dismiss(hwnd);
+                                    true
+                                } else {
+                                    defer_flag(DEFER_DISMISS);
+                                    false
+                                }
+                            });
+                            if ran {
+                                drain_deferred(hwnd);
+                            }
+                        }
+                    }
+                    tray_menu::CMD_TOGGLE_STARTUP => {
+                        menu::toggle_startup_async(
+                            hwnd,
+                            hwnd,
+                            tray_menu::TRAY_STARTUP_SYNC,
+                            menu::has_startup_entry(),
+                        );
+                        settings::sync_startup();
+                    }
+                    tray_menu::CMD_ABOUT => {
+                        about::open(hwnd);
+                    }
+                    tray_menu::CMD_EXIT => {
+                        let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+                    }
+                    _ => {}
+                }
+                LRESULT(0)
+            }
+            tray_menu::TRAY_STARTUP_SYNC => {
+                settings::sync_startup();
+                if wp.0 != 0 {
+                    menu::open_windows_startup_settings(hwnd);
                 }
                 LRESULT(0)
             }
@@ -1698,22 +1874,6 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     drain_deferred(hwnd);
                 }
                 LRESULT(0)
-            }
-            WM_MEASUREITEM if wp.0 == 0 && lp.0 != 0 => {
-                let measure = &mut *(lp.0 as *mut windows::Win32::UI::Controls::MEASUREITEMSTRUCT);
-                if menu::measure_tray_item(hwnd, measure) {
-                    LRESULT(1)
-                } else {
-                    DefWindowProcW(hwnd, message, wp, lp)
-                }
-            }
-            WM_DRAWITEM if wp.0 == 0 && lp.0 != 0 => {
-                let item = &*(lp.0 as *const windows::Win32::UI::Controls::DRAWITEMSTRUCT);
-                if menu::draw_tray_item(item) {
-                    LRESULT(1)
-                } else {
-                    DefWindowProcW(hwnd, message, wp, lp)
-                }
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE | WM_DWMCOMPOSITIONCHANGED => {
                 ui_common::refresh_high_contrast_cache();
@@ -2673,5 +2833,89 @@ mod click_tests {
             primary_mouse_messages(true),
             (WM_RBUTTONDOWN as usize, WM_RBUTTONUP as usize)
         );
+    }
+
+    #[test]
+    fn editable_whitespace_selection_resolves_as_caret_while_readonly_rejects() {
+        let space: Vec<u16> = "   ".encode_utf16().collect();
+        let word: Vec<u16> = "emir".encode_utf16().collect();
+        assert_eq!(
+            classify_selection_text(&space, true),
+            SelectionTextKind::Caret
+        );
+        assert_eq!(
+            classify_selection_text(&space, false),
+            SelectionTextKind::Reject
+        );
+        assert_eq!(classify_selection_text(&[], true), SelectionTextKind::Caret);
+        assert_eq!(
+            classify_selection_text(&[], false),
+            SelectionTextKind::Reject
+        );
+        assert_eq!(
+            classify_selection_text(&word, false),
+            SelectionTextKind::Text
+        );
+        assert_eq!(
+            classify_selection_text(&[b'a' as u16, 0, b'b' as u16], true),
+            SelectionTextKind::Reject
+        );
+    }
+
+    #[test]
+    fn field_anchor_near_cursor_tracks_click_and_falls_back_to_leading_edge() {
+        let wide_box = RECT {
+            left: 100,
+            top: 400,
+            right: 900,
+            bottom: 520,
+        };
+        // Double-clicking near the placeholder on the left anchors above that click, not at x=500.
+        let (pt, rect) = field_anchor_near_cursor(wide_box, Some(POINT { x: 148, y: 426 }), false);
+        assert_eq!(pt, POINT { x: 148, y: 412 });
+        assert!(is_tight_caret_rect(rect));
+        assert!(rect.left >= 146 && rect.right <= 150);
+
+        // Keyboard trigger with pointer far away uses leading edge in LTR and RTL.
+        let (ltr_pt, _) = field_anchor_near_cursor(wide_box, Some(POINT { x: 1400, y: 50 }), false);
+        assert_eq!(ltr_pt, POINT { x: 128, y: 400 });
+        let (rtl_pt, _) = field_anchor_near_cursor(wide_box, None, true);
+        assert_eq!(rtl_pt, POINT { x: 872, y: 400 });
+
+        // Wide empty-paragraph rect fails tight caret check so fallback kicks in.
+        assert!(!is_tight_caret_rect(wide_box));
+        assert!(is_tight_caret_rect(RECT {
+            left: 140,
+            top: 410,
+            right: 146,
+            bottom: 432,
+        }));
+    }
+
+    #[test]
+    fn trailing_selection_event_inherits_double_click_caret_grace_for_same_source() {
+        let mut last = None;
+        let t0 = Instant::now();
+        assert!(resolve_effective_allow_caret(true, 10, &mut last, t0));
+        // Late UIA notification 80ms later on the same window still allows caret Paste.
+        assert!(resolve_effective_allow_caret(
+            false,
+            10,
+            &mut last,
+            t0 + Duration::from_millis(80)
+        ));
+        // Different foreground window or expired grace does not inherit allow_caret.
+        assert!(!resolve_effective_allow_caret(
+            false,
+            20,
+            &mut last,
+            t0 + Duration::from_millis(80)
+        ));
+        assert!(!resolve_effective_allow_caret(
+            false,
+            10,
+            &mut last,
+            t0 + Duration::from_millis(400)
+        ));
     }
 }

@@ -1222,6 +1222,19 @@ pub(super) fn sync_enabled() {
     }
 }
 
+pub(super) fn sync_startup() {
+    let hwnd = WINDOW.with(Cell::get);
+    if !hwnd.is_invalid() {
+        // SAFETY: Updates only the owned Start-with-Windows checkbox inside our live settings window.
+        unsafe {
+            if let Ok(check) = GetDlgItem(Some(hwnd), ID_STARTUP as i32) {
+                set_check(check, menu::has_startup_entry());
+                let _ = InvalidateRect(Some(check), None, false);
+            }
+        }
+    }
+}
+
 pub(super) fn dispatch(message: &mut MSG) -> bool {
     let hwnd = WINDOW.with(Cell::get);
     if hwnd.is_invalid() {
