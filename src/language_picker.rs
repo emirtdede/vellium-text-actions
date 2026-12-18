@@ -5,13 +5,15 @@ use super::{
     menu,
     ui_common::{
         AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
-        DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
-        compute_clamped_dialog_scale, create_bgra_dc_target, create_round_stroke_style,
-        dialog_ex_style, draw_dialog_scrollbar, format_dialog_title, handle_dialog_dpi_changed,
-        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
+        DialogPalette, DibBuffer, animations_enabled, apply_amoled_chrome, blit_dialog_buffer,
+        client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
+        create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar, format_dialog_title,
+        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
+        rgba_u8 as rgba,
     },
 };
 use std::cell::{Cell, RefCell};
+use std::time::Instant;
 use windows::{
     Win32::{
         Foundation::*,
@@ -109,10 +111,15 @@ enum FocusTarget {
     Close,
 }
 
+const TAB_ANIM_TIMER: usize = 1;
+const TAB_SLIDE_MS: f32 = 165.0;
+
 struct State {
     owner: HWND,
     scale: f32,
     filter: ContinentFilter,
+    tab_anim_from: usize,
+    tab_anim_at: Option<Instant>,
     scroll: f32,
     hover: Option<Hit>,
     pressed: Option<Hit>,
@@ -130,6 +137,8 @@ impl Default for State {
             owner: HWND::default(),
             scale: 1.0,
             filter: ContinentFilter::All,
+            tab_anim_from: 0,
+            tab_anim_at: None,
             scroll: 0.0,
             hover: None,
             pressed: None,
@@ -560,16 +569,49 @@ fn select_row(hwnd: HWND, row_pos: usize) {
     }
 }
 
+fn tab_index_of(filter: ContinentFilter) -> usize {
+    ContinentFilter::ALL_TABS
+        .iter()
+        .position(|&t| t == filter)
+        .unwrap_or(0)
+}
+
+fn tab_slide_progress(started: Option<Instant>, now: Instant) -> f32 {
+    let Some(t0) = started else {
+        return 1.0;
+    };
+    let raw =
+        (now.saturating_duration_since(t0).as_secs_f32() * 1000.0 / TAB_SLIDE_MS).clamp(0.0, 1.0);
+    1.0 - (1.0 - raw).powi(3)
+}
+
 fn activate_tab(hwnd: HWND, tab_idx: usize) {
     if let Some(&filter) = ContinentFilter::ALL_TABS.get(tab_idx) {
-        STATE.with(|s| {
+        let start_timer = STATE.with(|s| {
             let mut st = s.borrow_mut();
+            let prev_idx = tab_index_of(st.filter);
             st.filter = filter;
             st.scroll = 0.0;
             st.last_row = 0;
+            if prev_idx != tab_idx && animations_enabled() {
+                st.tab_anim_from = prev_idx;
+                st.tab_anim_at = Some(Instant::now());
+                true
+            } else {
+                st.tab_anim_from = tab_idx;
+                st.tab_anim_at = None;
+                false
+            }
         });
-        // SAFETY: Repaints our owned picker window after switching continent filter.
-        let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
+        // SAFETY: Manages the tab-slide timer and repaints our owned picker window.
+        unsafe {
+            if start_timer {
+                let _ = SetTimer(Some(hwnd), TAB_ANIM_TIMER, 16, None);
+            } else {
+                let _ = KillTimer(Some(hwnd), TAB_ANIM_TIMER);
+            }
+            let _ = InvalidateRect(Some(hwnd), None, false);
+        }
     }
 }
 
@@ -898,11 +940,28 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
+            WM_TIMER if wp.0 == TAB_ANIM_TIMER => {
+                let settled = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    let done = tab_slide_progress(st.tab_anim_at, Instant::now()) >= 0.999;
+                    if done {
+                        st.tab_anim_from = tab_index_of(st.filter);
+                        st.tab_anim_at = None;
+                    }
+                    done
+                });
+                if settled {
+                    let _ = KillTimer(Some(hwnd), TAB_ANIM_TIMER);
+                }
+                let _ = InvalidateRect(Some(hwnd), None, false);
+                LRESULT(0)
+            }
             WM_CLOSE => {
                 let _ = DestroyWindow(hwnd);
                 LRESULT(0)
             }
             WM_DESTROY => {
+                let _ = KillTimer(Some(hwnd), TAB_ANIM_TIMER);
                 DIALOG.with(|d| d.set(HWND::default()));
                 PAINTER.with(|p| *p.borrow_mut() = None);
                 LRESULT(0)
@@ -1164,18 +1223,21 @@ impl DialogPainter {
         if !self.buffer.ensure_at_least(width, height) {
             return false;
         }
-        let (scale, filter, scroll, hover, pressed, focus, dragging) = STATE.with(|s| {
-            let st = s.borrow();
-            (
-                st.scale,
-                st.filter,
-                st.scroll,
-                st.hover,
-                st.pressed,
-                st.focus,
-                st.dragging,
-            )
-        });
+        let (scale, filter, tab_from, tab_at, scroll, hover, pressed, focus, dragging) = STATE
+            .with(|s| {
+                let st = s.borrow();
+                (
+                    st.scale,
+                    st.filter,
+                    st.tab_anim_from,
+                    st.tab_anim_at,
+                    st.scroll,
+                    st.hover,
+                    st.pressed,
+                    st.focus,
+                    st.dragging,
+                )
+            });
         self.ensure_view_cache(filter);
         let Some(view) = self.view_cache.as_ref() else {
             return false;
@@ -1290,21 +1352,29 @@ impl DialogPainter {
                         text_muted
                     };
                     self.draw_wide(&view.tabs_w[idx], &self.pill_fmt, r, ink);
-                    if active {
-                        let bar_inset = 10.0;
-                        let ul_l = (r.left + bar_inset).min(r.right - 4.0);
-                        let ul_r = (r.right - bar_inset).max(ul_l + 4.0);
-                        self.brush.SetColor(&accent);
-                        self.target.FillRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: rect(ul_l, r.bottom - 2.5, ul_r, r.bottom),
-                                radiusX: 1.25,
-                                radiusY: 1.25,
-                            },
-                            &self.brush,
-                        );
-                    }
                 }
+            }
+            if !hc {
+                let active_idx = tab_index_of(filter);
+                let from_r = tab_rect(tab_from.min(ContinentFilter::ALL_TABS.len() - 1), rtl);
+                let to_r = tab_rect(active_idx, rtl);
+                let p_slide = tab_slide_progress(tab_at, Instant::now());
+                let bar_inset = 10.0;
+                let from_l = (from_r.left + bar_inset).min(from_r.right - 4.0);
+                let from_ri = (from_r.right - bar_inset).max(from_l + 4.0);
+                let to_l = (to_r.left + bar_inset).min(to_r.right - 4.0);
+                let to_ri = (to_r.right - bar_inset).max(to_l + 4.0);
+                let ul_l = from_l + (to_l - from_l) * p_slide;
+                let ul_r = from_ri + (to_ri - from_ri) * p_slide;
+                self.brush.SetColor(&accent);
+                self.target.FillRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: rect(ul_l, to_r.bottom - 2.5, ul_r, to_r.bottom),
+                        radiusX: 1.25,
+                        radiusY: 1.25,
+                    },
+                    &self.brush,
+                );
             }
 
             // List card surface

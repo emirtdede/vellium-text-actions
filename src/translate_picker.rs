@@ -184,6 +184,9 @@ struct State {
     source_dragging: bool,
     source_drag_offset_y: f32,
     show_add_custom: bool,
+    custom_anim: f32,
+    custom_anim_from: f32,
+    custom_anim_at: Option<Instant>,
     name_input: TextInput,
     url_input: TextInput,
     pending_surrogate: Option<u16>,
@@ -224,6 +227,9 @@ impl Default for State {
             source_dragging: false,
             source_drag_offset_y: 0.0,
             show_add_custom: false,
+            custom_anim: 0.0,
+            custom_anim_from: 0.0,
+            custom_anim_at: None,
             name_input: TextInput::default(),
             url_input: TextInput::default(),
             pending_surrogate: None,
@@ -506,27 +512,36 @@ fn custom_status_rect(rtl: bool) -> D2D_RECT_F {
     mirror_rect(rect(28.0, 176.0, 556.0, 198.0), rtl)
 }
 
+fn targets_bar_y_at(custom_p: f32) -> f32 {
+    76.0 + (212.0 - 76.0) * custom_p.clamp(0.0, 1.0)
+}
+
 fn targets_bar_y(show_add_custom: bool) -> f32 {
-    if show_add_custom { 212.0 } else { 76.0 }
+    targets_bar_y_at(if show_add_custom { 1.0 } else { 0.0 })
 }
 
 fn list_top(show_add_custom: bool) -> f32 {
     targets_bar_y(show_add_custom) + 34.0
 }
 
-fn targets_label_rect(show_add_custom: bool, rtl: bool) -> D2D_RECT_F {
-    let y = targets_bar_y(show_add_custom);
+fn targets_label_rect_at(y: f32, rtl: bool) -> D2D_RECT_F {
     mirror_rect(rect(18.0, y, 272.0, y + 28.0), rtl)
 }
 
-fn filter_drop_rect(show_add_custom: bool, rtl: bool) -> D2D_RECT_F {
-    let y = targets_bar_y(show_add_custom);
+fn filter_drop_rect_at(y: f32, rtl: bool) -> D2D_RECT_F {
     mirror_rect(rect(280.0, y, 444.0, y + 28.0), rtl)
 }
 
-fn reset_rect(show_add_custom: bool, rtl: bool) -> D2D_RECT_F {
-    let y = targets_bar_y(show_add_custom);
+fn reset_rect_at(y: f32, rtl: bool) -> D2D_RECT_F {
     mirror_rect(rect(452.0, y, 568.0, y + 28.0), rtl)
+}
+
+fn filter_drop_rect(show_add_custom: bool, rtl: bool) -> D2D_RECT_F {
+    filter_drop_rect_at(targets_bar_y(show_add_custom), rtl)
+}
+
+fn reset_rect(show_add_custom: bool, rtl: bool) -> D2D_RECT_F {
+    reset_rect_at(targets_bar_y(show_add_custom), rtl)
 }
 
 fn hint_rect(rtl: bool) -> D2D_RECT_F {
@@ -1060,11 +1075,13 @@ fn submit_custom_translator(hwnd: HWND) {
                 st.url_input.clear();
                 st.pending_surrogate = None;
                 st.error_key = None;
-                st.show_add_custom = false;
+                set_show_add_custom(&mut st, false);
                 st.focus = Some(FocusTarget::ServiceDrop);
                 st.refresh_cache();
             });
             notify_owner();
+            // SAFETY: Syncs accordion close animation timer on our owned dialog HWND.
+            unsafe { sync_dropdown_timer(hwnd) };
         }
         Err(err) => {
             if err == text::CustomTranslateError::SaveFailed {
@@ -1104,6 +1121,48 @@ fn active_source_index(tag: &str) -> usize {
 const DROP_ANIM_TIMER: usize = 1;
 const DROP_OPEN_MS: f32 = 185.0;
 const DROP_CLOSE_MS: f32 = 145.0;
+const CUSTOM_CARD_OPEN_MS: f32 = 195.0;
+const CUSTOM_CARD_CLOSE_MS: f32 = 165.0;
+
+fn custom_anim_value(st: &State, now: Instant) -> f32 {
+    let target = if st.show_add_custom { 1.0 } else { 0.0 };
+    let Some(started) = st.custom_anim_at else {
+        return target;
+    };
+    let dur = if target > 0.5 {
+        CUSTOM_CARD_OPEN_MS
+    } else {
+        CUSTOM_CARD_CLOSE_MS
+    };
+    let raw = (now.saturating_duration_since(started).as_secs_f32() * 1000.0 / dur).clamp(0.0, 1.0);
+    let eased = if target > 0.5 {
+        1.0 - (1.0 - raw).powi(3)
+    } else if raw < 0.5 {
+        4.0 * raw * raw * raw
+    } else {
+        1.0 - (-2.0 * raw + 2.0).powi(3) * 0.5
+    };
+    (st.custom_anim_from + (target - st.custom_anim_from) * eased).clamp(0.0, 1.0)
+}
+
+fn set_show_add_custom(st: &mut State, show: bool) {
+    if st.show_add_custom == show {
+        return;
+    }
+    let now = Instant::now();
+    let cur = custom_anim_value(st, now);
+    st.show_add_custom = show;
+    if animations_enabled() {
+        st.custom_anim_from = cur;
+        st.custom_anim = cur;
+        st.custom_anim_at = Some(now);
+    } else {
+        let val = if show { 1.0 } else { 0.0 };
+        st.custom_anim_from = val;
+        st.custom_anim = val;
+        st.custom_anim_at = None;
+    }
+}
 
 fn dropdown_anim_value(st: &State, now: Instant) -> f32 {
     let target = if st.open_dropdown.is_some() { 1.0 } else { 0.0 };
@@ -1191,7 +1250,7 @@ fn open_dropdown(st: &mut State, which: OpenDropdown) {
 unsafe fn sync_dropdown_timer(hwnd: HWND) {
     let (need, was_active) = STATE.with(|s| {
         let mut st = s.borrow_mut();
-        let need = st.drop_anim_at.is_some();
+        let need = st.drop_anim_at.is_some() || st.custom_anim_at.is_some();
         let was = st.drop_timer_active;
         st.drop_timer_active = need;
         (need, was)
@@ -1543,7 +1602,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
                                 close_dropdown(&mut st);
-                                st.show_add_custom = true;
+                                set_show_add_custom(&mut st, true);
                                 st.error_key = None;
                                 st.name_input.clear();
                                 st.url_input.clear();
@@ -1579,7 +1638,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         Hit::CustomCancel => {
                             STATE.with(|s| {
                                 let mut st = s.borrow_mut();
-                                st.show_add_custom = false;
+                                set_show_add_custom(&mut st, false);
                                 st.error_key = None;
                                 st.name_input.clear();
                                 st.url_input.clear();
@@ -1884,7 +1943,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                             }
                                         } else if st.customs.len() < text::MAX_CUSTOM_TRANSLATORS {
                                             close_dropdown(&mut st);
-                                            st.show_add_custom = true;
+                                            set_show_add_custom(&mut st, true);
                                             st.error_key = None;
                                             st.name_input.clear();
                                             st.url_input.clear();
@@ -1932,7 +1991,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let dismissed_form = STATE.with(|s| {
                         let mut st = s.borrow_mut();
                         if st.show_add_custom {
-                            st.show_add_custom = false;
+                            set_show_add_custom(&mut st, false);
                             st.error_key = None;
                             st.name_input.clear();
                             st.url_input.clear();
@@ -1944,6 +2003,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                     });
                     if dismissed_form {
+                        sync_dropdown_timer(hwnd);
                         let _ = InvalidateRect(Some(hwnd), None, false);
                     } else {
                         let _ = DestroyWindow(hwnd);
@@ -2245,7 +2305,7 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 repaint = true;
                             }
                             Some(FocusTarget::CustomCancel) => {
-                                st.show_add_custom = false;
+                                set_show_add_custom(&mut st, false);
                                 st.error_key = None;
                                 st.name_input.clear();
                                 st.url_input.clear();
@@ -2332,19 +2392,35 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 let now = Instant::now();
                 STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let val = dropdown_anim_value(&st, now);
-                    st.drop_anim = val;
-                    let settled = if st.open_dropdown.is_some() {
-                        val >= 0.999
-                    } else {
-                        val <= 0.001
-                    };
-                    if settled {
-                        st.drop_anim = if st.open_dropdown.is_some() { 1.0 } else { 0.0 };
-                        st.drop_anim_from = st.drop_anim;
-                        st.drop_anim_at = None;
-                        if st.open_dropdown.is_none() {
-                            st.drop_visual = None;
+                    if st.drop_anim_at.is_some() {
+                        let val = dropdown_anim_value(&st, now);
+                        st.drop_anim = val;
+                        let settled = if st.open_dropdown.is_some() {
+                            val >= 0.999
+                        } else {
+                            val <= 0.001
+                        };
+                        if settled {
+                            st.drop_anim = if st.open_dropdown.is_some() { 1.0 } else { 0.0 };
+                            st.drop_anim_from = st.drop_anim;
+                            st.drop_anim_at = None;
+                            if st.open_dropdown.is_none() {
+                                st.drop_visual = None;
+                            }
+                        }
+                    }
+                    if st.custom_anim_at.is_some() {
+                        let cval = custom_anim_value(&st, now);
+                        st.custom_anim = cval;
+                        let settled = if st.show_add_custom {
+                            cval >= 0.999
+                        } else {
+                            cval <= 0.001
+                        };
+                        if settled {
+                            st.custom_anim = if st.show_add_custom { 1.0 } else { 0.0 };
+                            st.custom_anim_from = st.custom_anim;
+                            st.custom_anim_at = None;
                         }
                     }
                 });
@@ -2926,10 +3002,42 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     focus == Some(FocusTarget::SourceDrop),
                 );
 
-                // Optional inline Add Custom Service card
-                if st.show_add_custom {
+                // Optional inline Add Custom Service card (smooth accordion expand/collapse)
+                let custom_p = custom_anim_value(&st, Instant::now());
+                let vis_bar_y = targets_bar_y_at(custom_p);
+                let lt = vis_bar_y + 34.0;
+                if custom_p > 0.001 {
+                    let cr = custom_card_rect();
+                    let card_animating = custom_p < 0.999;
+                    let card_clip = rect(
+                        cr.left - 2.0,
+                        cr.top - 1.0,
+                        cr.right + 2.0,
+                        cr.top + (cr.bottom - cr.top) * custom_p + 2.0,
+                    );
+                    if card_animating {
+                        p.target
+                            .PushAxisAlignedClip(&card_clip, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                    }
+                    let card_layer = if card_animating
+                        && let Some(lay) = p.drop_layer.as_ref()
+                    {
+                        let params = D2D1_LAYER_PARAMETERS {
+                            contentBounds: card_clip,
+                            geometricMask: std::mem::ManuallyDrop::new(None),
+                            maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+                            maskTransform: Matrix3x2::identity(),
+                            opacity: (0.2 + 0.8 * custom_p).clamp(0.0, 1.0),
+                            opacityBrush: std::mem::ManuallyDrop::new(None),
+                            layerOptions: D2D1_LAYER_OPTIONS_NONE,
+                        };
+                        p.target.PushLayer(&params, lay);
+                        true
+                    } else {
+                        false
+                    };
                     let card_rr = D2D1_ROUNDED_RECT {
-                        rect: custom_card_rect(),
+                        rect: cr,
                         radiusX: 10.0,
                         radiusY: 10.0,
                     };
@@ -3064,6 +3172,12 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         D2D1_DRAW_TEXT_OPTIONS_CLIP,
                         DWRITE_MEASURING_MODE_NATURAL,
                     );
+                    if card_layer {
+                        p.target.PopLayer();
+                    }
+                    if card_animating {
+                        p.target.PopAxisAlignedClip();
+                    }
                 }
 
                 // Row 2: Calm Target Languages bar (Label + 1 Filter Dropdown + Borderless Reset)
@@ -3081,7 +3195,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 p.target.DrawText(
                     tl_w,
                     &p.field_fmt,
-                    &targets_label_rect(st.show_add_custom, rtl),
+                    &targets_label_rect_at(vis_bar_y, rtl),
                     &p.brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
@@ -3089,7 +3203,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 let flt_lbl = filter_label(st.filter, st.targets.len());
                 draw_dropdown(
                     p,
-                    filter_drop_rect(st.show_add_custom, rtl),
+                    filter_drop_rect_at(vis_bar_y, rtl),
                     &flt_lbl,
                     Hit::FilterDrop,
                     st.active.uses_target(),
@@ -3098,7 +3212,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 );
                 draw_ghost_key(
                     p,
-                    reset_rect(st.show_add_custom, rtl),
+                    reset_rect_at(vis_bar_y, rtl),
                     "picker-reset-order",
                     Hit::Reset,
                     !st.is_default,

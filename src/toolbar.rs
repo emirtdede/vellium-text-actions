@@ -1068,6 +1068,11 @@ impl Surface {
                     }
                 }
                 let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            } else if repositioned
+                && let Some(glass) = self.glass.as_ref()
+                && crate::ui_common::animations_enabled()
+            {
+                let _ = glass.animate_open(width, height, self.is_vertical());
             }
             let _ = SetTimer(Some(hwnd), IDLE_TIMER, 100, None);
         }

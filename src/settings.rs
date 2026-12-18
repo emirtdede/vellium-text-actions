@@ -6,16 +6,17 @@ use super::{
     toolbar::{ACTIONS, Action, glass, icon_paths},
     transform_picker, translate_picker,
     ui_common::{
-        DibBuffer, apply_amoled_chrome, clear_system_backdrop, colorref_to_d2d as from_colorref,
-        compute_clamped_dialog_scale, create_bgra_dc_target, create_outer_arc,
-        create_round_stroke_style, create_wedge, draw_app_emblem, release_capture_if_owned,
-        resolve_theme_surface, rgba_u8 as rgba,
+        DibBuffer, animations_enabled, apply_amoled_chrome, clear_system_backdrop,
+        colorref_to_d2d as from_colorref, compute_clamped_dialog_scale, create_bgra_dc_target,
+        create_outer_arc, create_round_stroke_style, create_wedge, draw_app_emblem,
+        release_capture_if_owned, resolve_theme_surface, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::sync::Once;
+use std::time::Instant;
 use windows::{
     Win32::{
         Foundation::*,
@@ -73,6 +74,9 @@ const ID_ENABLED: usize = 310;
 const ID_STARTUP: usize = 311;
 const ID_RESTORE: usize = 312;
 const ID_ABOUT: usize = 313;
+const FADE_TIMER: usize = 91;
+const FADE_OPEN_MS: f32 = 155.0;
+const FADE_CLOSE_MS: f32 = 120.0;
 const SETTINGS_STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_POPUP.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_CLIPCHILDREN.0);
 
@@ -96,6 +100,40 @@ thread_local! {
     static CAPTION_PRESSED: Cell<Option<CaptionBtn>> = const { Cell::new(None) };
     static CAPTION_TRACKING: Cell<bool> = const { Cell::new(false) };
     static PENDING_REBUILD: Cell<bool> = const { Cell::new(false) };
+    static FADE: Cell<Option<(Instant, bool)>> = const { Cell::new(None) };
+}
+
+unsafe fn start_settings_fade(hwnd: HWND, closing: bool) {
+    // SAFETY: Toggles WS_EX_LAYERED alpha solely on our owned Settings HWND during open/close fade.
+    unsafe {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if (ex & WS_EX_LAYERED.0) == 0 {
+            SetWindowLongW(hwnd, GWL_EXSTYLE, (ex | WS_EX_LAYERED.0) as i32);
+        }
+        let initial_alpha = if closing { 255_u8 } else { 0_u8 };
+        let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), initial_alpha, LWA_ALPHA);
+        FADE.with(|f| f.set(Some((Instant::now(), closing))));
+        let _ = SetTimer(Some(hwnd), FADE_TIMER, 16, None);
+    }
+}
+
+unsafe fn finish_settings_open_fade(hwnd: HWND) {
+    // SAFETY: Clears temporary WS_EX_LAYERED once open fade finishes so steady-state painting has zero layered cost.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), FADE_TIMER);
+        FADE.with(|f| f.set(None));
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if (ex & WS_EX_LAYERED.0) != 0 {
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+            SetWindowLongW(hwnd, GWL_EXSTYLE, (ex & !WS_EX_LAYERED.0) as i32);
+            let _ = RedrawWindow(
+                Some(hwnd),
+                None,
+                None,
+                RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW,
+            );
+        }
+    }
 }
 
 // Logical window bounds (seamless custom AMOLED titlebar + 5 rounded section cards).
@@ -488,6 +526,9 @@ pub(super) fn open(owner: HWND) -> Result<()> {
     unsafe {
         let existing = WINDOW.with(Cell::get);
         if !existing.is_invalid() {
+            if FADE.with(Cell::get).is_some_and(|(_, closing)| closing) {
+                start_settings_fade(existing, false);
+            }
             let _ = ShowWindow(existing, SW_RESTORE);
             let _ = SetForegroundWindow(existing);
             return Ok(());
@@ -546,6 +587,9 @@ pub(super) fn open(owner: HWND) -> Result<()> {
         }
         apply_theme(hwnd);
         menu::refresh_msix_startup_async(hwnd, STARTUP_SYNC);
+        if animations_enabled() {
+            start_settings_fade(hwnd, false);
+        }
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
         Ok(())
@@ -4160,7 +4204,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 let _ = ShowWindow(hwnd, SW_MINIMIZE);
                             }
                             CaptionBtn::Close => {
-                                let _ = DestroyWindow(hwnd);
+                                let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
                             }
                         }
                     }
@@ -4300,7 +4344,49 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 }
                 LRESULT(0)
             }
+            WM_CLOSE => {
+                if animations_enabled() && IsWindowVisible(hwnd).as_bool() {
+                    if FADE.with(Cell::get).is_none_or(|(_, closing)| !closing) {
+                        start_settings_fade(hwnd, true);
+                    }
+                    return LRESULT(0);
+                }
+                let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_TIMER if wp.0 == FADE_TIMER => {
+                if let Some((started, closing)) = FADE.with(Cell::get) {
+                    let dur = if closing { FADE_CLOSE_MS } else { FADE_OPEN_MS };
+                    let raw = (started.elapsed().as_secs_f32() * 1000.0 / dur).clamp(0.0, 1.0);
+                    let eased = if closing {
+                        1.0 - (1.0 - raw).powi(2)
+                    } else {
+                        1.0 - (1.0 - raw).powi(3)
+                    };
+                    if raw >= 1.0 {
+                        if closing {
+                            let _ = KillTimer(Some(hwnd), FADE_TIMER);
+                            FADE.with(|f| f.set(None));
+                            let _ = DestroyWindow(hwnd);
+                        } else {
+                            finish_settings_open_fade(hwnd);
+                        }
+                    } else {
+                        let alpha = if closing {
+                            ((1.0 - eased) * 255.0).round() as u8
+                        } else {
+                            (eased * 255.0).round() as u8
+                        };
+                        let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), alpha, LWA_ALPHA);
+                    }
+                } else {
+                    let _ = KillTimer(Some(hwnd), FADE_TIMER);
+                }
+                LRESULT(0)
+            }
             WM_DESTROY => {
+                let _ = KillTimer(Some(hwnd), FADE_TIMER);
+                FADE.with(|f| f.set(None));
                 language_picker::close();
                 search_picker::close();
                 translate_picker::close();

@@ -181,6 +181,9 @@ struct UiState {
     options_anim_at: Instant,
     last_fade_alpha: f32,
     lang_menu_open: bool,
+    lang_anim: f32,
+    lang_anim_from: f32,
+    lang_anim_at: Instant,
     path_focused: bool,
     path_all_selected: bool,
     progress_pct: u8,
@@ -271,6 +274,9 @@ impl UiState {
             options_anim_at: now,
             last_fade_alpha: if !animations_enabled() { 1.0 } else { 0.0 },
             lang_menu_open: false,
+            lang_anim: 0.0,
+            lang_anim_from: 0.0,
+            lang_anim_at: now,
             path_focused: false,
             path_all_selected: false,
             progress_pct: 0,
@@ -319,6 +325,8 @@ impl UiState {
         (self.screen == Screen::Progress && !self.high_contrast)
             || (self.options_open && self.options_anim < 1.0)
             || (!self.options_open && self.options_anim > 0.0)
+            || (self.lang_menu_open && self.lang_anim < 1.0)
+            || (!self.lang_menu_open && self.lang_anim > 0.0)
             || self.last_fade_alpha < 1.0
     }
 
@@ -327,6 +335,8 @@ impl UiState {
         self.screen_changed_at = Instant::now();
         self.last_fade_alpha = if self.reduced_motion { 1.0 } else { 0.0 };
         self.lang_menu_open = false;
+        self.lang_anim = 0.0;
+        self.lang_anim_from = 0.0;
         self.wheel_accum = 0;
         self.path_focused = false;
         self.path_all_selected = false;
@@ -348,7 +358,7 @@ impl UiState {
         self.options_anim_from = self.current_options_anim();
         self.options_open = open;
         self.options_anim_at = Instant::now();
-        self.lang_menu_open = false;
+        self.set_lang_menu_open(false);
         self.wheel_accum = 0;
         self.focused_hit = None;
         if !open {
@@ -356,6 +366,32 @@ impl UiState {
             self.path_all_selected = false;
             self.pending_high_surrogate = None;
         }
+    }
+
+    fn set_lang_menu_open(&mut self, open: bool) {
+        if self.lang_menu_open == open {
+            return;
+        }
+        self.lang_anim_from = self.current_lang_anim();
+        self.lang_menu_open = open;
+        self.lang_anim_at = Instant::now();
+    }
+
+    fn current_lang_anim(&self) -> f32 {
+        let target = if self.lang_menu_open { 1.0 } else { 0.0 };
+        if self.reduced_motion {
+            return target;
+        }
+        let dur = if self.lang_menu_open { 0.175 } else { 0.135 };
+        let t = (self.lang_anim_at.elapsed().as_secs_f32() / dur).clamp(0.0, 1.0);
+        let eased = if self.lang_menu_open {
+            cubic_out_vellium(t)
+        } else if t < 0.5 {
+            4.0 * t * t * t
+        } else {
+            1.0 - (-2.0 * t + 2.0).powi(3) * 0.5
+        };
+        (self.lang_anim_from + (target - self.lang_anim_from) * eased).clamp(0.0, 1.0)
     }
 
     fn current_options_anim(&self) -> f32 {
@@ -984,7 +1020,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             return;
         };
         if st.lang_menu_open && !matches!(hit, Hit::LangDropdown | Hit::LangOption(_)) {
-            st.lang_menu_open = false;
+            st.set_lang_menu_open(false);
             st.wheel_accum = 0;
         }
         if hit != Hit::PathInput {
@@ -1005,7 +1041,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             Hit::OptionsToggle => st.set_options_open(true),
             Hit::HideOptions => st.set_options_open(false),
             Hit::LangDropdown => {
-                st.lang_menu_open = !st.lang_menu_open;
+                st.set_lang_menu_open(!st.lang_menu_open);
                 st.wheel_accum = 0;
                 if st.lang_menu_open {
                     st.lang_focus_idx = LOCALES
@@ -1028,7 +1064,7 @@ fn handle_click(hwnd: HWND, hit: Hit) {
                         .unwrap_or(idx);
                     st.lang_focus_idx = resolved_idx;
                     st.lang_scroll = clamp_lang_scroll(st.lang_scroll, resolved_idx);
-                    st.lang_menu_open = false;
+                    st.set_lang_menu_open(false);
                     st.wheel_accum = 0;
                     new_title = Some(match st.mode {
                         Mode::Setup => st.strings.setup_window_title.clone(),
@@ -1470,11 +1506,12 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         let backward = (GetKeyState(i32::from(VK_SHIFT.0)) as u16 & 0x8000) != 0;
                         STATE.with(|cell| {
                             if let Some(st) = cell.borrow_mut().as_mut() {
-                                st.lang_menu_open = false;
+                                st.set_lang_menu_open(false);
                                 advance_installer_focus(st, backward);
                             }
                         });
                         render_layered(hwnd);
+                        sync_anim_timer(hwnd);
                     }
                     return LRESULT(0);
                 }
@@ -2928,6 +2965,22 @@ impl InstallerPainter {
         let menu_left = anchor.l.min(CARD_W - menu_w - 10.0).max(10.0);
         let menu_h = 8.0 + visible_count as f32 * row_h;
         let menu_rect = RectF::new(menu_left, anchor.b + 4.0, menu_w, menu_h).d2d();
+        let anim_p = st.lang_anim.clamp(0.0, 1.0);
+        let animating = anim_p < 0.999;
+        if animating {
+            let reveal_h = (menu_h * anim_p).max(1.0);
+            let clip_rc = D2D_RECT_F {
+                left: menu_rect.left - 4.0,
+                top: menu_rect.top - 2.0,
+                right: menu_rect.right + 4.0,
+                bottom: menu_rect.top + reveal_h + 7.0,
+            };
+            // SAFETY: Balanced with PopAxisAlignedClip at the end of draw_lang_popup.
+            unsafe {
+                self.target
+                    .PushAxisAlignedClip(&clip_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            }
+        }
         if !pal.hc {
             // Drop shadow + solid #141417 dropdown panel.
             self.fill_rr(
@@ -3042,6 +3095,12 @@ impl InstallerPainter {
                 },
             );
         }
+        if animating {
+            // SAFETY: Matches PushAxisAlignedClip pushed at the start of draw_lang_popup.
+            unsafe {
+                self.target.PopAxisAlignedClip();
+            }
+        }
     }
 
     fn render(&mut self, hwnd: HWND, st: &mut UiState) {
@@ -3052,6 +3111,7 @@ impl InstallerPainter {
             return;
         }
         st.options_anim = st.current_options_anim();
+        st.lang_anim = st.current_lang_anim();
         self.ensure_locale_formats(st.locale.tag());
         let rtl = st.locale.is_rtl();
         let s = &st.strings;
@@ -3751,8 +3811,8 @@ impl InstallerPainter {
                     }
                 }
 
-                // Open custom monochrome language dropdown menu (always topmost inside card).
-                if st.lang_menu_open
+                // Open/closing custom monochrome language dropdown menu (always topmost inside card).
+                if (st.lang_menu_open || st.lang_anim > 0.001)
                     && let Some(anchor) = lang_dropdown_anchor(st)
                 {
                     self.draw_lang_popup(anchor, st, &pal);
