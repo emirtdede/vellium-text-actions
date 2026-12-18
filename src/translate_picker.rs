@@ -1102,8 +1102,8 @@ fn active_source_index(tag: &str) -> usize {
 }
 
 const DROP_ANIM_TIMER: usize = 1;
-const DROP_OPEN_MS: f32 = 125.0;
-const DROP_CLOSE_MS: f32 = 95.0;
+const DROP_OPEN_MS: f32 = 185.0;
+const DROP_CLOSE_MS: f32 = 145.0;
 
 fn dropdown_anim_value(st: &State, now: Instant) -> f32 {
     let target = if st.open_dropdown.is_some() { 1.0 } else { 0.0 };
@@ -3601,12 +3601,28 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     focus == Some(FocusTarget::Done),
                 );
 
-                // Floating dropdown overlay (rendered LAST with smooth open/close fade + slide)
+                // Floating dropdown overlay (rendered LAST with smooth height expand/collapse + fade)
                 if let Some(open) = st.drop_visual {
                     let anim_p = dropdown_anim_value(&st, Instant::now());
                     let animating = anim_p < 0.999;
+                    let target_popup = match open {
+                        OpenDropdown::Service => service_popup_rect(st.customs.len(), rtl),
+                        OpenDropdown::Source => source_popup_rect(rtl),
+                        OpenDropdown::Filter => filter_popup_rect(st.show_add_custom, rtl),
+                    };
+                    let mut pushed_clip = false;
                     let pushed_layer = if animating {
-                        let slide_y = -7.0 * (1.0 - anim_p);
+                        let reveal_h = ((target_popup.bottom - target_popup.top) * anim_p).max(1.0);
+                        let clip_rc = rect(
+                            target_popup.left - 4.0,
+                            target_popup.top - 2.0,
+                            target_popup.right + 4.0,
+                            target_popup.top + reveal_h + 6.0,
+                        );
+                        p.target
+                            .PushAxisAlignedClip(&clip_rc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                        pushed_clip = true;
+                        let slide_y = -6.0 * (1.0 - anim_p);
                         p.target.SetTransform(&Matrix3x2 {
                             M11: scale,
                             M22: scale,
@@ -3619,7 +3635,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                                 geometricMask: std::mem::ManuallyDrop::new(None),
                                 maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
                                 maskTransform: Matrix3x2::identity(),
-                                opacity: anim_p.clamp(0.0, 1.0),
+                                opacity: (0.25 + 0.75 * anim_p).clamp(0.0, 1.0),
                                 opacityBrush: std::mem::ManuallyDrop::new(None),
                                 layerOptions: D2D1_LAYER_OPTIONS_NONE,
                             };
@@ -4053,6 +4069,9 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                             M22: scale,
                             ..Default::default()
                         });
+                    }
+                    if pushed_clip {
+                        p.target.PopAxisAlignedClip();
                     }
                 }
 

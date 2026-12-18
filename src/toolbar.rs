@@ -13,9 +13,12 @@ use windows::Win32::{
 const CONFIRM: Duration = Duration::from_millis(1050);
 const VISIBLE: Duration = Duration::from_secs(5);
 const CLICK_GUARD: Duration = Duration::from_millis(180);
-const CLOSE_FADE_MS: u32 = 100;
+const CLOSE_FADE_MS: u32 = 270;
+const PANEL_COLLAPSE_MS: u32 = 180;
+const WHEEL_COLLAPSE_MS: u32 = 145;
 const IDLE_TIMER: usize = 1;
 const CLOSE_TIMER: usize = 2;
+const PANEL_COLLAPSE_TIMER: usize = 3;
 const ROW_HEIGHT: i32 = 30;
 const ROWS_PER_PAGE: usize = 7;
 const SUBWHEEL_PAGE_SIZE: usize = 5;
@@ -189,6 +192,8 @@ pub(super) struct Surface {
     opened_at: Option<Instant>,
     deadline: Option<Instant>,
     closing_until: Option<Instant>,
+    panel_collapsing: Option<(Instant, bool)>,
+    panel_collapsed_rect: (f32, f32, f32, f32),
     dpi: i32,
     glass: Option<glass::Glass>,
     glass_retry_after: Option<Instant>,
@@ -213,6 +218,8 @@ impl Surface {
             opened_at: None,
             deadline: None,
             closing_until: None,
+            panel_collapsing: None,
+            panel_collapsed_rect: (0.0, 0.0, 1.0, 1.0),
             dpi: 96,
             glass: None,
             glass_retry_after: None,
@@ -227,6 +234,9 @@ impl Surface {
     }
 
     pub(super) fn open_panel(&mut self, hwnd: HWND, kind: usize) -> bool {
+        if self.panel_collapsing.is_some() {
+            self.finish_panel_collapse(hwnd, false);
+        }
         let Some(selection) = self.selection.as_ref() else {
             return false;
         };
@@ -241,7 +251,7 @@ impl Surface {
         }
         let saved_original = self.panel.as_ref().map(|panel| panel.original);
         if self.panel.is_some() && !radial {
-            self.close_panel_inner(hwnd, false);
+            self.finish_panel_collapse(hwnd, false);
         }
         // SAFETY: All geometry queries and changes apply to the owned toolbar HWND.
         unsafe {
@@ -310,11 +320,12 @@ impl Surface {
                     pixel_d,
                     SWP_NOACTIVATE,
                 );
+                self.panel_collapsed_rect = (0.0, 0.0, pixel_d as f32, pixel_d as f32);
                 self.redraw(hwnd);
                 if let Some(glass) = self.glass.as_ref()
                     && crate::ui_common::animations_enabled()
                 {
-                    let _ = glass.animate_panel_transition(pixel_d, pixel_d, true);
+                    let _ = glass.animate_wheel_expand(pixel_d, pixel_d);
                 }
                 return true;
             }
@@ -381,12 +392,25 @@ impl Surface {
                             pixel_height,
                             SWP_NOACTIVATE,
                         );
+                        let collapsed = (
+                            self.px(toolbar_x) as f32,
+                            self.px(toolbar_y) as f32,
+                            toolbar_w_px as f32,
+                            self.px(h) as f32,
+                        );
+                        self.panel_collapsed_rect = collapsed;
                         self.redraw(hwnd);
                         if let Some(glass) = self.glass.as_ref()
                             && crate::ui_common::animations_enabled()
                         {
-                            let _ =
-                                glass.animate_panel_transition(pixel_width, pixel_height, false);
+                            let _ = glass.animate_panel_expand(
+                                collapsed.0,
+                                collapsed.1,
+                                collapsed.2,
+                                collapsed.3,
+                                pixel_width as f32,
+                                pixel_height as f32,
+                            );
                         }
                         return true;
                     }
@@ -415,8 +439,23 @@ impl Surface {
             let below = original.top + pixel_height <= work.bottom;
             let toolbar_y = if below { 0 } else { list_height };
             let list_y = if below { h } else { 0 };
-            let x = panel_anchor_x(original, pixel_width, work, i18n::is_rtl());
+            let rtl = i18n::is_rtl();
+            let bar_w_px = self.px(w);
+            let bar_h_px = self.px(h);
+            let from_x = if rtl {
+                (pixel_width - bar_w_px).max(0) as f32
+            } else {
+                0.0
+            };
+            let collapsed = (
+                from_x,
+                self.px(toolbar_y) as f32,
+                bar_w_px as f32,
+                bar_h_px as f32,
+            );
+            let x = panel_anchor_x(original, pixel_width, work, rtl);
             let y = (original.top - self.px(toolbar_y)).clamp(work.top, work.bottom - pixel_height);
+            self.panel_collapsed_rect = collapsed;
             self.panel = Some(Panel {
                 kind,
                 items,
@@ -449,7 +488,14 @@ impl Surface {
             if let Some(glass) = self.glass.as_ref()
                 && crate::ui_common::animations_enabled()
             {
-                let _ = glass.animate_panel_transition(pixel_width, pixel_height, false);
+                let _ = glass.animate_panel_expand(
+                    collapsed.0,
+                    collapsed.1,
+                    collapsed.2,
+                    collapsed.3,
+                    pixel_width as f32,
+                    pixel_height as f32,
+                );
             }
         }
         true
@@ -460,10 +506,62 @@ impl Surface {
     }
 
     fn close_panel(&mut self, hwnd: HWND) {
-        self.close_panel_inner(hwnd, true);
+        if self.panel_collapsing.is_some() {
+            return;
+        }
+        let Some(panel) = self.panel.as_ref() else {
+            return;
+        };
+        let radial = panel.radial_subwheel;
+        let collapsed = self.panel_collapsed_rect;
+        if crate::ui_common::animations_enabled()
+            && let Some(glass) = self.glass.as_ref()
+        {
+            // SAFETY: Reads current client rect and arms a short collapse timer on our owned HWND.
+            unsafe {
+                let mut rc = RECT::default();
+                if GetClientRect(hwnd, &mut rc).is_ok() {
+                    let cur_w = (rc.right - rc.left).max(1);
+                    let cur_h = (rc.bottom - rc.top).max(1);
+                    let started = if radial {
+                        glass.animate_wheel_collapse(cur_w, cur_h).is_ok()
+                    } else {
+                        glass
+                            .animate_panel_collapse(
+                                cur_w as f32,
+                                cur_h as f32,
+                                collapsed.0,
+                                collapsed.1,
+                                collapsed.2,
+                                collapsed.3,
+                            )
+                            .is_ok()
+                    };
+                    if started {
+                        let ms = if radial {
+                            WHEEL_COLLAPSE_MS
+                        } else {
+                            PANEL_COLLAPSE_MS
+                        };
+                        self.panel_collapsing = Some((
+                            Instant::now() + Duration::from_millis(u64::from(ms)),
+                            radial,
+                        ));
+                        let _ = SetTimer(Some(hwnd), PANEL_COLLAPSE_TIMER, ms, None);
+                        return;
+                    }
+                }
+            }
+        }
+        self.finish_panel_collapse(hwnd, false);
     }
 
-    fn close_panel_inner(&mut self, hwnd: HWND, animate: bool) {
+    fn finish_panel_collapse(&mut self, hwnd: HWND, bloom_radial: bool) {
+        self.panel_collapsing = None;
+        // SAFETY: Cancels our collapse timer and restores the owned toolbar bounds.
+        unsafe {
+            let _ = KillTimer(Some(hwnd), PANEL_COLLAPSE_TIMER);
+        }
         let Some(panel) = self.panel.take() else {
             return;
         };
@@ -486,11 +584,12 @@ impl Surface {
         }
         self.deadline = Some(Instant::now() + VISIBLE);
         self.redraw(hwnd);
-        if animate
-            && let Some(glass) = self.glass.as_ref()
-            && crate::ui_common::animations_enabled()
-        {
-            let _ = glass.animate_panel_transition(width, height, self.is_circular());
+        if let Some(glass) = self.glass.as_ref() {
+            if bloom_radial && self.is_circular() && crate::ui_common::animations_enabled() {
+                let _ = glass.animate_wheel_expand(width, height);
+            } else {
+                glass.reset_visual_transform();
+            }
         }
     }
 
@@ -722,6 +821,9 @@ impl Surface {
     }
 
     fn panel_hit_dir(&self, x: i32, y: i32, rtl: bool) -> Option<PanelHit> {
+        if self.panel_collapsing.is_some() {
+            return None;
+        }
         if self.is_radial_subwheel() {
             let count = self.subwheel_slot_count();
             if count == 0 {
@@ -809,6 +911,9 @@ impl Surface {
             if !menu::ENABLED.load(std::sync::atomic::Ordering::Relaxed) {
                 self.hide(hwnd);
                 return;
+            }
+            if self.panel_collapsing.is_some() {
+                self.finish_panel_collapse(hwnd, false);
             }
             if self.panel.is_some() {
                 return;
@@ -975,6 +1080,17 @@ impl Surface {
                 self.hide_immediate(hwnd);
             }
             return;
+        }
+        if timer_id == PANEL_COLLAPSE_TIMER {
+            if let Some((_, radial)) = self.panel_collapsing {
+                self.finish_panel_collapse(hwnd, radial);
+            }
+            return;
+        }
+        if let Some((until, radial)) = self.panel_collapsing
+            && now >= until
+        {
+            self.finish_panel_collapse(hwnd, radial);
         }
         if let Some(until) = self.closing_until {
             if now >= until {
@@ -1235,7 +1351,7 @@ impl Surface {
         let circular = self.is_circular();
         // SAFETY: Updates DWM frame attributes and region solely on our owned popup HWND.
         unsafe {
-            let corner = if circular {
+            let corner = if using_comp || circular {
                 DWMWCP_DONOTROUND.0
             } else {
                 DWMWCP_ROUND.0
@@ -1559,6 +1675,7 @@ impl Surface {
     fn hide(&mut self, hwnd: HWND) {
         self.selection = None;
         self.panel = None;
+        self.panel_collapsing = None;
         self.hover = None;
         self.pressed = None;
         self.tracking_mouse = false;
@@ -1569,6 +1686,7 @@ impl Surface {
         // SAFETY: Timers and visibility belong strictly to our owned popup HWND.
         unsafe {
             let _ = KillTimer(Some(hwnd), IDLE_TIMER);
+            let _ = KillTimer(Some(hwnd), PANEL_COLLAPSE_TIMER);
             if IsWindowVisible(hwnd).as_bool() && crate::ui_common::animations_enabled() {
                 if self.closing_until.is_none() {
                     if let Some(glass) = self.glass.as_ref() {
@@ -1578,7 +1696,7 @@ impl Surface {
                         } else {
                             (1, 1)
                         };
-                        if glass.animate_close(w, h).is_ok() {
+                        if glass.animate_close(w, h, self.is_vertical()).is_ok() {
                             self.closing_until = Some(
                                 Instant::now() + Duration::from_millis(u64::from(CLOSE_FADE_MS)),
                             );
@@ -1597,6 +1715,7 @@ impl Surface {
     fn hide_immediate(&mut self, hwnd: HWND) {
         self.selection = None;
         self.panel = None;
+        self.panel_collapsing = None;
         self.hover = None;
         self.pressed = None;
         self.tracking_mouse = false;
@@ -1609,6 +1728,7 @@ impl Surface {
         unsafe {
             let _ = KillTimer(Some(hwnd), IDLE_TIMER);
             let _ = KillTimer(Some(hwnd), CLOSE_TIMER);
+            let _ = KillTimer(Some(hwnd), PANEL_COLLAPSE_TIMER);
             let _ = ShowWindow(hwnd, SW_HIDE);
         }
         if let Some(glass) = self.glass.as_ref() {
