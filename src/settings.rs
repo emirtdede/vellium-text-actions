@@ -4690,13 +4690,13 @@ mod tests {
         let glass_preview = preview_palette(ThemePreset::Glass, None, true, popup, 0);
         let ocean_preview = preview_palette(ThemePreset::Ocean, None, true, popup, 1);
         let light_glass_preview = preview_palette(ThemePreset::LightGlass, None, true, popup, 3);
-        let custom_clear = preview_palette(ThemePreset::Glass, Some(30), true, popup, 0);
+        let custom_dense = preview_palette(ThemePreset::Glass, Some(50), true, popup, 0);
         let white_preview = preview_palette(ThemePreset::White, None, false, popup, 4);
         let black_preview = preview_palette(ThemePreset::Amoled, None, false, popup, 0);
         let win10_glass = preview_palette(ThemePreset::Glass, None, false, popup, 0);
-        assert!((glass_preview.wedge.a - 0.50).abs() < 0.01);
+        assert!((glass_preview.wedge.a - 0.20).abs() < 0.01);
         assert!(ocean_preview.wedge.a > glass_preview.wedge.a);
-        assert!(custom_clear.wedge.a < glass_preview.wedge.a);
+        assert!(custom_dense.wedge.a > glass_preview.wedge.a);
         assert!(ocean_preview.wedge.b > ocean_preview.wedge.r);
         assert!(glass_preview.ink.r > 0.9);
         assert!(light_glass_preview.ink.r < 0.2);

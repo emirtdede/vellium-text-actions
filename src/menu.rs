@@ -564,7 +564,7 @@ impl ThemePreset {
 
     pub(crate) const fn default_opacity_pct(self) -> u8 {
         match self {
-            Self::Glass => 50,
+            Self::Glass => 20,
             Self::LightGlass => 70,
             Self::Wallpaper
             | Self::Mono

@@ -229,16 +229,30 @@ pub(crate) fn resolve_theme_surface_for_preset(
         let hub_alpha = (alpha + 0.06).min(0.96);
         let empty_alpha = (alpha * 0.62).max(0.16);
         let rim = if light_mode {
-            rgba_u8(15, 23, 42, 0.20)
+            if alpha <= 0.35 {
+                rgba_u8(15, 23, 42, 0.26)
+            } else {
+                rgba_u8(15, 23, 42, 0.20)
+            }
+        } else if alpha <= 0.35 {
+            rgba_u8(255, 255, 255, 0.34)
         } else {
             rgba_u8(255, 255, 255, 0.24)
         };
         let sheen = if light_mode {
             rgba_u8(255, 255, 255, 0.34)
+        } else if alpha <= 0.35 {
+            rgba_u8(255, 255, 255, 0.13)
         } else {
             rgba_u8(255, 255, 255, 0.09)
         };
-        let text_shadow = if alpha < 0.62 {
+        let text_shadow = if alpha <= 0.35 {
+            if light_mode {
+                rgba_u8(255, 255, 255, 0.65)
+            } else {
+                rgba_u8(0, 0, 0, 0.62)
+            }
+        } else if alpha < 0.62 {
             if light_mode {
                 rgba_u8(255, 255, 255, 0.52)
             } else {
@@ -458,14 +472,14 @@ pub(crate) fn resolve_theme_surface_for_preset(
     let (pager_fill, pager_border, pager_disabled_fill, pager_disabled_border) = if glass_active {
         if light_mode {
             (
-                rgba_u8(255, 255, 255, 0.42),
+                rgba_u8(255, 255, 255, if eff_pct <= 40 { 0.68 } else { 0.42 }),
                 rgba_u8(15, 23, 42, 0.24),
                 rgba_u8(0, 0, 0, 0.0),
                 rgba_u8(15, 23, 42, 0.09),
             )
         } else {
             (
-                rgba_u8(10, 16, 28, 0.36),
+                rgba_u8(10, 16, 28, if eff_pct <= 40 { 0.66 } else { 0.36 }),
                 rgba_u8(255, 255, 255, 0.28),
                 rgba_u8(0, 0, 0, 0.0),
                 rgba_u8(255, 255, 255, 0.10),

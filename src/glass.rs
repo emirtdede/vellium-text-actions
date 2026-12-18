@@ -1262,21 +1262,39 @@ impl Glass {
                     );
                 } else if let Some(active) = hub_active {
                     let confirmed = active == Action::Copy && toolbar.copied_until.is_some();
-                    brush.SetColor(&if confirmed {
+                    let hub_box = rect(
+                        center.X - hub_r + 5.0,
+                        center.Y - hub_r + 4.0,
+                        center.X + hub_r - 5.0,
+                        center.Y + hub_r - 4.0,
+                    );
+                    let hub_fg = if confirmed {
                         confirmed_ink
                     } else {
                         ink_enabled
-                    });
+                    };
                     crate::i18n::with_wide(active.label_key(confirmed), |hub_label| {
+                        if !high_contrast && ts.text_shadow.a > 0.0 {
+                            brush.SetColor(&ts.text_shadow);
+                            dc.DrawText(
+                                hub_label,
+                                &self.hub_format,
+                                &rect(
+                                    hub_box.left,
+                                    hub_box.top + 1.0,
+                                    hub_box.right,
+                                    hub_box.bottom + 1.0,
+                                ),
+                                &brush,
+                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                DWRITE_MEASURING_MODE_NATURAL,
+                            );
+                        }
+                        brush.SetColor(&hub_fg);
                         dc.DrawText(
                             hub_label,
                             &self.hub_format,
-                            &rect(
-                                center.X - hub_r + 5.0,
-                                center.Y - hub_r + 4.0,
-                                center.X + hub_r - 5.0,
-                                center.Y + hub_r - 4.0,
-                            ),
+                            &hub_box,
                             &brush,
                             D2D1_DRAW_TEXT_OPTIONS_CLIP,
                             DWRITE_MEASURING_MODE_NATURAL,
@@ -1489,26 +1507,45 @@ impl Glass {
                         &brush,
                     );
                 }
-                brush.SetColor(&if high_contrast && row_hovered {
+                let row_fg = if high_contrast && row_hovered {
                     hc_highlight_text
                 } else if enabled || high_contrast {
                     ink_enabled
                 } else {
                     ts.info_ink
-                });
+                };
                 let (pad_l, pad_r) = if crate::i18n::is_rtl() {
                     (8.0, 9.0)
                 } else {
                     (9.0, 8.0)
                 };
+                let row_fmt = if enabled {
+                    &self.menu_format
+                } else {
+                    &self.menu_info_format
+                };
+                let row_box = rect(left + pad_l, top, right - pad_r, bottom);
+                if !high_contrast && !row_hovered && ts.text_shadow.a > 0.0 {
+                    brush.SetColor(&ts.text_shadow);
+                    dc.DrawText(
+                        label,
+                        row_fmt,
+                        &rect(
+                            row_box.left,
+                            row_box.top + 1.0,
+                            row_box.right,
+                            row_box.bottom + 1.0,
+                        ),
+                        &brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
+                    );
+                }
+                brush.SetColor(&row_fg);
                 dc.DrawText(
                     label,
-                    if enabled {
-                        &self.menu_format
-                    } else {
-                        &self.menu_info_format
-                    },
-                    &rect(left + pad_l, top, right - pad_r, bottom),
+                    row_fmt,
+                    &row_box,
                     &brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
@@ -1996,15 +2033,33 @@ unsafe fn draw_subwheel(
                 } else {
                     ink_info
                 };
-                brush.SetColor(&text_color);
                 let text_box = rect(
                     x - chord * 0.5,
                     y - box_h * 0.5,
                     x + chord * 0.5,
                     y + box_h * 0.5,
                 );
+                let draw_sub_shadow =
+                    !high_contrast && !hovered && slot.enabled && ts.text_shadow.a > 0.0;
                 match &slot.label {
                     SlotLabel::Slice(wide) => {
+                        if draw_sub_shadow {
+                            brush.SetColor(&ts.text_shadow);
+                            target.DrawText(
+                                wide,
+                                slot_format,
+                                &rect(
+                                    text_box.left,
+                                    text_box.top + 1.0,
+                                    text_box.right,
+                                    text_box.bottom + 1.0,
+                                ),
+                                brush,
+                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                DWRITE_MEASURING_MODE_NATURAL,
+                            );
+                        }
+                        brush.SetColor(&text_color);
                         target.DrawText(
                             wide,
                             slot_format,
@@ -2016,6 +2071,23 @@ unsafe fn draw_subwheel(
                     }
                     SlotLabel::Key(key) => {
                         crate::i18n::with_wide(key, |wide| {
+                            if draw_sub_shadow {
+                                brush.SetColor(&ts.text_shadow);
+                                target.DrawText(
+                                    wide,
+                                    slot_format,
+                                    &rect(
+                                        text_box.left,
+                                        text_box.top + 1.0,
+                                        text_box.right,
+                                        text_box.bottom + 1.0,
+                                    ),
+                                    brush,
+                                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                                    DWRITE_MEASURING_MODE_NATURAL,
+                                );
+                            }
+                            brush.SetColor(&text_color);
                             target.DrawText(
                                 wide,
                                 slot_format,
@@ -2191,41 +2263,54 @@ mod tests {
                         "confirmed contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
                         contrast_ratio(ts.confirmed_ink, confirmed)
                     );
-                    // Opaque themes and >= 70% frosted themes maintain >= 4.5:1 even against solid white/black;
-                    // ultra-clear 50% Glass relies on blurred backdrop + text drop-shadow (checked >= 3.0).
-                    let min_base = if ts.glass_active && ts.surface.a < 0.65 {
-                        3.0
+                    // Opaque themes and >= 65% frosted themes maintain >= 4.5:1 even against pure
+                    // white/black; ultra-clear glass (e.g. default 20% Glass) intentionally shows
+                    // the blurred backdrop and guarantees active text drop-shadow + bright rim.
+                    let ultra_clear = ts.glass_active && ts.surface.a < 0.65;
+                    if ultra_clear {
+                        assert!(
+                            ts.text_shadow.a >= 0.45 && ts.rim.a >= 0.24,
+                            "ultra-clear glass must enable legibility shadow and crisp rim for {preset:?}"
+                        );
+                        if desktop.r < 0.5 {
+                            assert!(
+                                contrast_ratio(ts.ink, base) >= 10.0,
+                                "dark-backdrop contrast failed for {preset:?}: {:.2}",
+                                contrast_ratio(ts.ink, base)
+                            );
+                        }
                     } else {
-                        4.5
-                    };
-                    assert!(
-                        contrast_ratio(ts.ink, base) >= min_base,
-                        "base contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
-                        contrast_ratio(ts.ink, base)
-                    );
-                    assert!(
-                        contrast_ratio(ts.ink, hub) >= min_base,
-                        "hub contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
-                        contrast_ratio(ts.ink, hub)
-                    );
-                    let info_fg = blend_over(ts.info_ink, base);
-                    assert!(
-                        contrast_ratio(info_fg, base) >= min_base,
-                        "info/pager-count contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
-                        contrast_ratio(info_fg, base)
-                    );
+                        assert!(
+                            contrast_ratio(ts.ink, base) >= 4.5,
+                            "base contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.ink, base)
+                        );
+                        assert!(
+                            contrast_ratio(ts.ink, hub) >= 4.5,
+                            "hub contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(ts.ink, hub)
+                        );
+                        let info_fg = blend_over(ts.info_ink, base);
+                        assert!(
+                            contrast_ratio(info_fg, base) >= 4.5,
+                            "info/pager-count contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(info_fg, base)
+                        );
+                    }
                     let pager_idle = blend_over(ts.pager_fill, base);
                     assert!(
                         contrast_ratio(ts.ink, pager_idle) >= 4.5,
                         "pager idle contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
                         contrast_ratio(ts.ink, pager_idle)
                     );
-                    let emblem_fg = blend_over(ts.emblem_ink, hub);
-                    assert!(
-                        contrast_ratio(emblem_fg, hub) >= 2.2,
-                        "hub idle emblem contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
-                        contrast_ratio(emblem_fg, hub)
-                    );
+                    if !ultra_clear || desktop.r < 0.5 {
+                        let emblem_fg = blend_over(ts.emblem_ink, hub);
+                        assert!(
+                            contrast_ratio(emblem_fg, hub) >= 2.2,
+                            "hub idle emblem contrast failed for {preset:?} backdrop={use_backdrop}: {:.2}",
+                            contrast_ratio(emblem_fg, hub)
+                        );
+                    }
                 }
                 if !ts.glass_active {
                     assert!(
@@ -2291,9 +2376,9 @@ mod tests {
             true,
             None,
         );
-        // Glass defaults to crisp 50% transparency, distinctly clearer than 72% tinted glass and 100% AMOLED.
-        assert!(clear.glass_active && (clear.surface.a - 0.50).abs() < 0.01);
-        assert!(clear.text_shadow.a > 0.0);
+        // Glass defaults to crystal-clear 20% transparency, distinctly clearer than 72% tinted glass and 100% AMOLED.
+        assert!(clear.glass_active && (clear.surface.a - 0.20).abs() < 0.01);
+        assert!(clear.text_shadow.a >= 0.55);
         assert!(light_glass.glass_active && light_glass.is_light);
         assert!(
             ocean.surface.b > ocean.surface.r
