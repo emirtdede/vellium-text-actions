@@ -2057,4 +2057,55 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn all_source_i18n_literal_keys_exist_in_en_ftl() {
+        fn collect_rs(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+            let Ok(entries) = fs::read_dir(dir) else {
+                return;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    collect_rs(&path, out);
+                } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+                    out.push(path);
+                }
+            }
+        }
+
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let en_src = fs::read_to_string(manifest.join("locales/en.ftl")).expect("read en.ftl");
+        let en_keys = parse_raw_ftl_messages(&en_src);
+
+        let mut files = Vec::new();
+        collect_rs(&manifest.join("src"), &mut files);
+        let mut missing = Vec::new();
+        for path in files {
+            let Ok(src) = fs::read_to_string(&path) else {
+                continue;
+            };
+            // Only scan production code (stop before `#[cfg(test)]`).
+            let prod = src.split("#[cfg(test)]").next().unwrap_or(&src);
+            for needle in ["i18n::t(\"", "i18n::t_args(\""] {
+                let mut rest = prod;
+                while let Some(pos) = rest.find(needle) {
+                    let after = &rest[pos + needle.len()..];
+                    if let Some(end) = after.find('"') {
+                        let key = &after[..end];
+                        if !en_keys.contains_key(key) {
+                            missing.push(format!("{}: {key}", path.display()));
+                        }
+                        rest = &after[end + 1..];
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "missing FTL keys referenced in Rust source: {missing:?}"
+        );
+    }
 }

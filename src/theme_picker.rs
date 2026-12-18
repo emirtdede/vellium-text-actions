@@ -7,9 +7,9 @@ use super::{
     ui_common::{
         AMOLED_BORDER_DARK, DIALOG_PRIMARY_BTN_H, DIALOG_PRIMARY_BTN_RADIUS, DIALOG_PRIMARY_BTN_W,
         DialogPalette, DibBuffer, apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy,
-        compute_clamped_dialog_scale, create_bgra_dc_target, dialog_ex_style, format_dialog_title,
-        handle_dialog_dpi_changed, high_contrast_enabled, release_capture_if_owned,
-        rgba_u8 as rgba,
+        compute_clamped_dialog_scale, create_bgra_dc_target, dialog_ex_style,
+        finish_pointer_capture, format_dialog_title, handle_dialog_dpi_changed,
+        high_contrast_enabled, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use std::cell::{Cell, RefCell};
@@ -215,6 +215,29 @@ fn opacity_from_track_x(x: f32, track: D2D_RECT_F, rtl: bool) -> u8 {
     let t = if rtl { 1.0 - raw_t } else { raw_t };
     let val = OPACITY_MIN as f32 + t * (OPACITY_MAX - OPACITY_MIN) as f32;
     snap_opacity_pct(val.round() as u8)
+}
+
+fn hit_is_enabled(hit: Hit, state: &State) -> bool {
+    let eff = menu::effective_opacity_pct(state.preset, state.custom_opacity);
+    match hit {
+        Hit::Card(_) | Hit::SliderTrack | Hit::DoneBtn => true,
+        Hit::StepMinus => eff > OPACITY_MIN,
+        Hit::StepPlus => eff < OPACITY_MAX,
+        Hit::ResetOpacity => state.custom_opacity.is_some(),
+    }
+}
+
+fn complete_mouse_up(state: &mut State, mx: f32, my: f32, rtl: bool) -> (bool, Option<Hit>) {
+    let current = hit_test(mx, my, rtl).filter(|&h| hit_is_enabled(h, state));
+    state.hover = current;
+    if state.dragging_slider {
+        state.dragging_slider = false;
+        state.pressed = None;
+        return (true, None);
+    }
+    let pressed = state.pressed.take();
+    let activated = pressed.filter(|&h| Some(h) == current && hit_is_enabled(h, state));
+    (false, activated)
 }
 
 fn hit_test(x: f32, y: f32, rtl: bool) -> Option<Hit> {
@@ -1184,7 +1207,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                         }
                         return false;
                     }
-                    let next = hit_test(mx, my, rtl);
+                    let next = hit_test(mx, my, rtl).filter(|&h| hit_is_enabled(h, &st));
                     if st.hover != next {
                         st.hover = next;
                         return true;
@@ -1212,7 +1235,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                     let (px, py) = client_mouse_xy(hwnd, lp);
                     let scale = st.scale.max(0.5);
                     let (mx, my) = (px / scale, py / scale);
-                    let h = hit_test(mx, my, rtl);
+                    let h = hit_test(mx, my, rtl).filter(|&h| hit_is_enabled(h, &st));
                     st.pressed = h;
                     if let Some(h) = h {
                         st.focus = Some(match h {
@@ -1240,26 +1263,25 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                 LRESULT(0)
             }
             WM_LBUTTONUP => {
-                release_capture_if_owned(hwnd);
                 let rtl = i18n::is_rtl();
+                let (px, py) = client_mouse_xy(hwnd, lp);
+                // Extract `dragging_slider` and `pressed` strictly BEFORE releasing Win32 capture,
+                // because `ReleaseCapture()` synchronously fires `WM_CAPTURECHANGED` which clears them.
+                let (was_dragging, activated) = finish_pointer_capture(hwnd, || {
+                    STATE.with(|slot| {
+                        let mut st = slot.borrow_mut();
+                        let scale = st.scale.max(0.5);
+                        complete_mouse_up(&mut st, px / scale, py / scale, rtl)
+                    })
+                });
                 let mut should_close = false;
                 STATE.with(|slot| {
                     let mut st = slot.borrow_mut();
-                    if st.dragging_slider {
-                        st.dragging_slider = false;
-                        st.pressed = None;
+                    if was_dragging {
                         flush_pending_save(&mut st);
                         return;
                     }
-                    let pressed = st.pressed.take();
-                    let (px, py) = client_mouse_xy(hwnd, lp);
-                    let scale = st.scale.max(0.5);
-                    let (mx, my) = (px / scale, py / scale);
-                    let current = hit_test(mx, my, rtl);
-                    st.hover = current;
-                    if pressed == current
-                        && let Some(hit) = current
-                    {
+                    if let Some(hit) = activated {
                         match hit {
                             Hit::Card(i) => {
                                 if let Some(&preset) = ALL_THEMES.get(i) {
@@ -1537,5 +1559,44 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn mouse_up_activates_buttons_even_when_capture_release_fires_capturechanged() {
+        let mut st = State {
+            preset: ThemePreset::Glass,
+            custom_opacity: Some(65),
+            ..State::default()
+        };
+        let (minus_r, _, plus_r) = slider_row_rects(false);
+        let (reset_r, done_r) = footer_rects(false);
+        let ocean_r = card_rect(4, false);
+
+        let center = |r: D2D_RECT_F| ((r.left + r.right) * 0.5, (r.top + r.bottom) * 0.5);
+
+        for (expected, r) in [
+            (Hit::Card(4), ocean_r),
+            (Hit::StepMinus, minus_r),
+            (Hit::StepPlus, plus_r),
+            (Hit::ResetOpacity, reset_r),
+            (Hit::DoneBtn, done_r),
+        ] {
+            let (mx, my) = center(r);
+            st.pressed = Some(expected);
+            let (was_dragging, activated) = complete_mouse_up(&mut st, mx, my, false);
+            // Simulate synchronous WM_CAPTURECHANGED running right after extraction.
+            st.pressed = None;
+            st.dragging_slider = false;
+            assert!(!was_dragging);
+            assert_eq!(activated, Some(expected));
+        }
+
+        // Disabled Reset button must not activate when opacity is already default.
+        st.custom_opacity = None;
+        let (rx, ry) = center(reset_r);
+        st.pressed = hit_test(rx, ry, false).filter(|&h| hit_is_enabled(h, &st));
+        assert_eq!(st.pressed, None);
+        let (_, activated) = complete_mouse_up(&mut st, rx, ry, false);
+        assert_eq!(activated, None);
     }
 }

@@ -575,6 +575,19 @@ pub(crate) unsafe fn release_capture_if_owned(hwnd: HWND) {
     }
 }
 
+/// Safely finishes a `WM_LBUTTONUP` press/drag cycle on a custom-painted Win32 dialog.
+///
+/// Win32 `ReleaseCapture()` synchronously re-enters `WndProc` with `WM_CAPTURECHANGED`, which
+/// clears `pressed` / `dragging` state. Calling `extract` strictly BEFORE `release_capture_if_owned`
+/// guarantees `pressed` is always read and taken before `WM_CAPTURECHANGED` can wipe it, and that
+/// any `RefCell` borrow inside `extract` is already dropped before re-entrant `WM_CAPTURECHANGED`.
+pub(crate) unsafe fn finish_pointer_capture<T>(hwnd: HWND, extract: impl FnOnce() -> T) -> T {
+    let extracted = extract();
+    // SAFETY: Caller invokes this from `WM_LBUTTONUP` on an owned dialog HWND.
+    unsafe { release_capture_if_owned(hwnd) };
+    extracted
+}
+
 pub(crate) unsafe fn create_bgra_dc_target(
     factory: &ID2D1Factory,
 ) -> Result<(ID2D1DCRenderTarget, ID2D1SolidColorBrush)> {
@@ -1865,5 +1878,84 @@ mod tests {
 
         let refreshed = refresh_high_contrast_cache();
         assert_eq!(high_contrast_enabled(), refreshed);
+    }
+
+    #[test]
+    fn all_mouse_up_handlers_extract_pressed_before_release_capture() {
+        fn collect_rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    collect_rs_files(&path, out);
+                } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+                    out.push(path);
+                }
+            }
+        }
+
+        let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        collect_rs_files(&src_dir, &mut files);
+        assert!(!files.is_empty());
+
+        let mut violations = Vec::new();
+        for path in files {
+            let Ok(content) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let lines: Vec<&str> = content.lines().collect();
+            for (idx, line) in lines.iter().enumerate() {
+                if !line.trim_start().starts_with("WM_LBUTTONUP =>") {
+                    continue;
+                }
+                let mut depth = 0_i32;
+                let mut saw_open = false;
+                let mut body = String::new();
+                for &arm_line in &lines[idx..] {
+                    let code = arm_line.split("//").next().unwrap_or("");
+                    body.push_str(code);
+                    body.push('\n');
+                    for ch in code.chars() {
+                        if ch == '{' {
+                            depth += 1;
+                            saw_open = true;
+                        } else if ch == '}' {
+                            depth -= 1;
+                        }
+                    }
+                    if saw_open && depth <= 0 {
+                        break;
+                    }
+                }
+                if body.contains("finish_pointer_capture(") {
+                    continue;
+                }
+                let rel_pos = body
+                    .find("release_capture_if_owned(")
+                    .or_else(|| body.find("ReleaseCapture("));
+                let Some(rel_pos) = rel_pos else {
+                    continue;
+                };
+                let take_pos = [
+                    body.find(".take()"),
+                    body.find(".replace(None)"),
+                    body.find("std::mem::take("),
+                ]
+                .into_iter()
+                .flatten()
+                .min();
+                match take_pos {
+                    Some(t) if t < rel_pos => {}
+                    _ => violations.push(format!("{}:{}", path.display(), idx + 1)),
+                }
+            }
+        }
+        assert!(
+            violations.is_empty(),
+            "WM_LBUTTONUP must extract pressed state BEFORE ReleaseCapture()/release_capture_if_owned() (or use finish_pointer_capture): {violations:?}"
+        );
     }
 }
