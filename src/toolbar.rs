@@ -1802,14 +1802,32 @@ pub(super) fn send_edit(action: Action, source: isize) -> bool {
     dispatch_input(sequence, source)
 }
 
+fn next_utf16_chunk(remaining: &[u16], max_units: usize) -> (&[u16], &[u16]) {
+    if remaining.len() <= max_units {
+        return (remaining, &[]);
+    }
+    let mut split = max_units.max(1);
+    // Never split a UTF-16 surrogate pair (high 0xD800..=0xDBFF + low 0xDC00..=0xDFFF)
+    // across SendInput batches so supplementary characters (emoji/CJK ext) stay intact.
+    if split > 1
+        && (0xD800..=0xDBFF).contains(&remaining[split - 1])
+        && (0xDC00..=0xDFFF).contains(&remaining[split])
+    {
+        split -= 1;
+    }
+    remaining.split_at(split)
+}
+
 pub(super) fn send_replacement(text: &[u16], source: isize) -> bool {
     // Keep each SendInput batch well below Windows' 10,000 USERPostMessageLimit so long
     // replacements (even when forced onto SendInput by ProtectedOrComplex clipboard fallback)
-    // never silently drop trailing UTF-16 code units.
+    // never silently drop trailing UTF-16 code units or split UTF-16 surrogate pairs.
     const CHUNK_UNITS: usize = 128;
     let mut inputs = Vec::with_capacity(text.len().min(CHUNK_UNITS) * 2);
-    let mut chunks = text.chunks(CHUNK_UNITS).peekable();
-    while let Some(chunk) = chunks.next() {
+    let mut remaining = text;
+    while !remaining.is_empty() {
+        let (chunk, rest) = next_utf16_chunk(remaining, CHUNK_UNITS);
+        remaining = rest;
         inputs.clear();
         for &unit in chunk {
             for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
@@ -1828,7 +1846,7 @@ pub(super) fn send_replacement(text: &[u16], source: isize) -> bool {
         if !dispatch_input(&inputs, source) {
             return false;
         }
-        if chunks.peek().is_some() {
+        if !remaining.is_empty() {
             std::thread::sleep(Duration::from_millis(8));
         }
     }
@@ -2367,5 +2385,23 @@ mod tests {
         assert!(surface.click_guard_active(t0 + Duration::from_millis(50)));
         assert!(surface.click_guard_active(t0 + Duration::from_millis(179)));
         assert!(!surface.click_guard_active(t0 + CLICK_GUARD));
+    }
+
+    #[test]
+    fn utf16_chunking_preserves_surrogate_pairs_at_boundary() {
+        let mut text = "a".repeat(127);
+        text.push('😀');
+        text.push_str("tail");
+        let units: Vec<u16> = text.encode_utf16().collect();
+        let (first, rest) = next_utf16_chunk(&units, 128);
+        assert_eq!(first.len(), 127);
+        assert_eq!(rest[0], 0xD83D);
+        assert_eq!(rest[1], 0xDE00);
+        let (second, tail) = next_utf16_chunk(rest, 128);
+        assert!(tail.is_empty());
+        let mut rejoined = Vec::new();
+        rejoined.extend_from_slice(first);
+        rejoined.extend_from_slice(second);
+        assert_eq!(String::from_utf16(&rejoined).unwrap(), text);
     }
 }

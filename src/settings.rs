@@ -3057,7 +3057,9 @@ unsafe extern "system" fn themed_control(
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }
                 let result = DefSubclassProc(hwnd, message, wp, lp);
-                if id == ControlFace::Check as usize && GetCapture() == hwnd {
+                if (id == ControlFace::Check as usize || id == ControlFace::ToggleButton as usize)
+                    && GetCapture() == hwnd
+                {
                     let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
                 }
                 result
@@ -4141,7 +4143,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 draw_preview(&*(lp.0 as *const DRAWITEMSTRUCT));
                 LRESULT(1)
             }
-            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_DWMCOMPOSITIONCHANGED => {
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE | WM_DWMCOMPOSITIONCHANGED => {
                 menu::refresh_system_theme_cache();
                 glass::refresh_transparency_cache();
                 apply_theme(hwnd);

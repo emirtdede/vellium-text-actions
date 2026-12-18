@@ -176,9 +176,10 @@ struct UiState {
     delete_user_data: bool,
     deleted_data_result: bool,
     options_open: bool,
-    options_anim: f32, // 0.0 closed -> 1.0 open
+    options_anim: f32, // 0.0 closed -> 1.0 open (last painted)
     options_anim_from: f32,
     options_anim_at: Instant,
+    last_fade_alpha: f32,
     lang_menu_open: bool,
     path_focused: bool,
     path_all_selected: bool,
@@ -268,6 +269,7 @@ impl UiState {
             options_anim: 0.0,
             options_anim_from: 0.0,
             options_anim_at: now,
+            last_fade_alpha: if !animations_enabled() { 1.0 } else { 0.0 },
             lang_menu_open: false,
             path_focused: false,
             path_all_selected: false,
@@ -307,7 +309,7 @@ impl UiState {
     }
 
     fn backdrop_visible(&self) -> bool {
-        !(self.screen == Screen::Welcome && self.options_open && self.current_options_anim() >= 1.0)
+        !(self.screen == Screen::Welcome && self.options_open && self.options_anim >= 1.0)
     }
 
     fn wants_fast_timer(&self) -> bool {
@@ -315,14 +317,15 @@ impl UiState {
             return false;
         }
         (self.screen == Screen::Progress && !self.high_contrast)
-            || (self.options_open && self.current_options_anim() < 1.0)
-            || (!self.options_open && self.current_options_anim() > 0.0)
-            || self.screen_changed_at.elapsed().as_secs_f32() < 0.35
+            || (self.options_open && self.options_anim < 1.0)
+            || (!self.options_open && self.options_anim > 0.0)
+            || self.last_fade_alpha < 1.0
     }
 
     fn set_screen(&mut self, next: Screen) {
         self.screen = next;
         self.screen_changed_at = Instant::now();
+        self.last_fade_alpha = if self.reduced_motion { 1.0 } else { 0.0 };
         self.lang_menu_open = false;
         self.wheel_accum = 0;
         self.path_focused = false;
@@ -1014,10 +1017,11 @@ fn handle_click(hwnd: HWND, hit: Hit) {
             }
             Hit::LangOption(idx) => {
                 if let Some(info) = LOCALES.get(idx) {
+                    let prev_tag = st.locale.tag();
                     let resolved = Locale(info).activate();
                     st.locale = resolved;
                     st.refresh_strings();
-                    st.locale_changed = true;
+                    st.locale_changed |= resolved.tag() != prev_tag;
                     let resolved_idx = LOCALES
                         .iter()
                         .position(|l| l.tag == resolved.tag())
@@ -1845,6 +1849,7 @@ fn advance_installer_focus(st: &mut UiState, backward: bool) {
     st.focused_hit = Some(items[next]);
     st.path_focused = st.focused_hit == Some(Hit::PathInput);
     st.path_all_selected = false;
+    st.pending_high_surrogate = None;
 }
 
 #[derive(Clone, Copy)]
@@ -3050,6 +3055,7 @@ impl InstallerPainter {
         let rtl = st.locale.is_rtl();
         let s = &st.strings;
         let (fade_alpha, fade_dy) = st.fade_up_progress();
+        st.last_fade_alpha = fade_alpha;
         let t = if st.reduced_motion {
             0.0
         } else {
@@ -4665,24 +4671,76 @@ mod tests {
         st.reduced_motion = false;
         st.high_contrast = false;
         st.screen_changed_at = Instant::now() - std::time::Duration::from_secs(2);
+        st.last_fade_alpha = 1.0;
         let (draw_welcome, fast_welcome) = should_animate_frame(&st);
         assert!(draw_welcome && !fast_welcome);
 
-        // Once the opaque options sheet finishes sliding open, backdrop is hidden so idle timer skips draws.
+        // Once the opaque options sheet finishes painting at 1.0, backdrop is hidden so idle timer stops.
         st.options_open = true;
+        st.options_anim = 1.0;
         st.options_anim_from = 1.0;
         st.options_anim_at = Instant::now() - std::time::Duration::from_secs(2);
         let (draw_options_idle, fast_options_idle) = should_animate_frame(&st);
         assert!(!draw_options_idle && !fast_options_idle);
 
-        // Reduced motion / High Contrast never request fast timer wakeups during Progress.
+        // Reduced motion / High Contrast never request fast timer wakeups during settled Progress.
         st.set_screen(Screen::Progress);
         st.reduced_motion = true;
         assert_eq!(should_animate_frame(&st), (false, false));
         st.reduced_motion = false;
         st.high_contrast = true;
         st.screen_changed_at = Instant::now() - std::time::Duration::from_secs(2);
+        st.last_fade_alpha = 1.0;
         assert_eq!(should_animate_frame(&st), (false, false));
+    }
+
+    #[test]
+    fn options_slide_always_paints_final_settled_frame_before_timer_stops() {
+        let _guard = crate::i18n::I18N_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut st = UiState::new_with(Mode::Setup, None, None, false);
+        st.reduced_motion = false;
+        st.high_contrast = false;
+        st.last_fade_alpha = 1.0;
+
+        // Wall-clock elapsed >= 0.34s, but last painted frame was 0.96 -> MUST still schedule final paint.
+        st.options_open = true;
+        st.options_anim = 0.96;
+        st.options_anim_from = 0.0;
+        st.options_anim_at = Instant::now() - std::time::Duration::from_secs(2);
+        assert_eq!(should_animate_frame(&st), (true, true));
+        // Simulating render() updates last-painted options_anim to 1.0, after which timer stops cleanly.
+        st.options_anim = st.current_options_anim();
+        assert_eq!(st.options_anim, 1.0);
+        assert_eq!(should_animate_frame(&st), (false, false));
+
+        // High Contrast closing sheet: penultimate frame 0.04 MUST still paint final 0.0 before timer kills.
+        st.high_contrast = true;
+        st.options_open = false;
+        st.options_anim = 0.04;
+        st.options_anim_from = 1.0;
+        st.options_anim_at = Instant::now() - std::time::Duration::from_secs(2);
+        assert_eq!(should_animate_frame(&st), (true, true));
+        st.options_anim = st.current_options_anim();
+        assert_eq!(st.options_anim, 0.0);
+        assert_eq!(should_animate_frame(&st), (false, false));
+
+        // Support HelpLink respects installer's selected locale rather than global process state.
+        let tr = Locale(
+            LOCALES
+                .iter()
+                .find(|l| l.tag == "tr")
+                .expect("tr locale exists"),
+        );
+        let en = Locale(
+            LOCALES
+                .iter()
+                .find(|l| l.tag == "en")
+                .expect("en locale exists"),
+        );
+        assert!(ops::support_url_for_locale(tr).contains("/tr/"));
+        assert!(ops::support_url_for_locale(en).contains("/en/"));
     }
 
     #[test]

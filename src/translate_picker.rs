@@ -1539,7 +1539,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     };
                     p.brush.SetColor(&fill);
                     p.target.FillRoundedRectangle(&rr, &p.brush);
-                    let on_hl = selected || is_hover || is_press;
+                    let on_hl = enabled && (selected || is_hover || is_press);
                     p.brush.SetColor(&if focused {
                         if hc && on_hl { pal.text } else { focus_ring }
                     } else if !enabled {
@@ -1831,7 +1831,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                         ] {
                             let is_h = enabled && hover == Some(hit_id);
                             let is_p = enabled && pressed == Some(hit_id) && is_h;
-                            if is_h || is_p {
+                            if is_h || is_p || (hc && !enabled && row_hovered) {
                                 p.brush.SetColor(&if hc {
                                     pal.bg
                                 } else if is_p {
@@ -1848,7 +1848,11 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                                     &p.brush,
                                 );
                                 if hc {
-                                    p.brush.SetColor(&pal.text);
+                                    p.brush.SetColor(&if !enabled && row_hovered {
+                                        pal.accent_text
+                                    } else {
+                                        pal.text
+                                    });
                                     p.target.DrawRoundedRectangle(
                                         &D2D1_ROUNDED_RECT {
                                             rect: btn_rect,
@@ -1862,9 +1866,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                                 }
                             }
                             p.brush.SetColor(&if !enabled {
-                                if hc && row_hovered {
-                                    pal.accent_text
-                                } else if hc {
+                                if hc {
                                     pal.disabled
                                 } else {
                                     rgba(56, 56, 66, 1.0)
@@ -2219,7 +2221,11 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 );
 
                 let hr = p.target.EndDraw(None, None);
-                if hr == Err(windows::core::Error::from(D2DERR_RECREATE_TARGET)) {
+                if hr
+                    .as_ref()
+                    .err()
+                    .is_some_and(|e| e.code() == D2DERR_RECREATE_TARGET)
+                {
                     if p.recreate_streak < 2 {
                         p.recreate_streak += 1;
                         if p.recreate_target().is_ok() {

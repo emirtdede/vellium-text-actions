@@ -724,7 +724,7 @@ impl TranslateProvider {
                 "da" => Some("da"),
                 "de" => Some("de"),
                 "el" => Some("el"),
-                "en" | "en-AU" | "en-CA" => Some("en-US"),
+                "en" | "en-AU" | "en-CA" => Some("en-us"),
                 "es" => Some("es"),
                 "es-419" | "es-MX" => Some("es-419"),
                 "et" => Some("et"),
@@ -741,8 +741,8 @@ impl TranslateProvider {
                 "nb" => Some("nb"),
                 "nl" => Some("nl"),
                 "pl" => Some("pl"),
-                "pt" => Some("pt-PT"),
-                "pt-BR" => Some("pt-BR"),
+                "pt" => Some("pt-pt"),
+                "pt-BR" => Some("pt-br"),
                 "ro" => Some("ro"),
                 "ru" => Some("ru"),
                 "sk" => Some("sk"),
@@ -752,8 +752,8 @@ impl TranslateProvider {
                 "tr" => Some("tr"),
                 "uk" => Some("uk"),
                 "vi" => Some("vi"),
-                "zh-Hans" => Some("zh-Hans"),
-                "zh-Hant" => Some("zh-Hant"),
+                "zh-Hans" => Some("zh-hans"),
+                "zh-Hant" => Some("zh-hant"),
                 _ => None,
             },
             Self::Bing => match bcp47 {
@@ -901,23 +901,39 @@ impl TranslateProvider {
         if text.is_empty() || text.len() > 2000 {
             return None;
         }
-        let encoded = url_encode(text);
         let url = match self {
             Self::Google => {
+                let encoded = url_encode(text);
                 format!(
                     "https://translate.google.com/?sl=auto&tl={code}&text={encoded}&op=translate"
                 )
             }
-            Self::DeepL => format!("https://www.deepl.com/translator#auto/{code}/{encoded}"),
+            Self::DeepL => {
+                let encoded = deepl_hash_encode(text);
+                format!("https://www.deepl.com/translator#auto/{code}/{encoded}")
+            }
             Self::Bing => {
+                let encoded = url_encode(text);
                 format!("https://www.bing.com/translator?to={code}&text={encoded}")
             }
             Self::Yandex => {
+                let encoded = url_encode(text);
                 format!("https://translate.yandex.com/?lang=auto-{code}&text={encoded}")
             }
         };
         (url.len() <= 2048).then_some(url)
     }
+}
+
+fn deepl_hash_encode(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if matches!(ch, '\\' | '/' | '|') {
+            escaped.push('\\');
+        }
+        escaped.push(ch);
+    }
+    url_encode(&escaped)
 }
 
 #[cfg(test)]
@@ -1460,6 +1476,18 @@ mod tests {
         assert_eq!(
             TranslateProvider::Yandex.url("de", "hello").as_deref(),
             Some("https://translate.yandex.com/?lang=auto-de&text=hello")
+        );
+        assert_eq!(
+            TranslateProvider::DeepL.url("en", "a/b|c\\d").as_deref(),
+            Some("https://www.deepl.com/translator#auto/en-us/a%5C%2Fb%5C%7Cc%5C%5Cd")
+        );
+        assert_eq!(
+            TranslateProvider::DeepL.url("zh-Hans", "hello").as_deref(),
+            Some("https://www.deepl.com/translator#auto/zh-hans/hello")
+        );
+        assert_eq!(
+            TranslateProvider::DeepL.url("pt-BR", "hello").as_deref(),
+            Some("https://www.deepl.com/translator#auto/pt-br/hello")
         );
     }
 }

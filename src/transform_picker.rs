@@ -24,8 +24,8 @@ use windows::{
             HiDpi::*,
             Input::KeyboardAndMouse::{
                 GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
-                VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN,
-                VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+                VK_CONTROL, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_MENU, VK_NEXT, VK_PRIOR,
+                VK_RETURN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -668,8 +668,10 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let key = VIRTUAL_KEY(wp.0 as u16);
-                let alt_down = message == WM_SYSKEYDOWN
-                    || (GetKeyState(i32::from(VK_MENU.0)) as u16 & 0x8000) != 0;
+                let ctrl_down = (GetKeyState(i32::from(VK_CONTROL.0)) as u16 & 0x8000) != 0;
+                let alt_down = (message == WM_SYSKEYDOWN
+                    || (GetKeyState(i32::from(VK_MENU.0)) as u16 & 0x8000) != 0)
+                    && !ctrl_down;
                 if message == WM_SYSKEYDOWN && !matches!(key, VK_UP | VK_DOWN) {
                     return DefWindowProcW(hwnd, message, wp, lp);
                 }

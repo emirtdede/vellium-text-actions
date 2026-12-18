@@ -1073,7 +1073,6 @@ fn replace_selected_text(
                     let write = unsafe { stage_browser_paste(hwnd, replacement) };
                     if write.copied {
                         if toolbar::send_edit(Action::Paste, previous.source) {
-                            let mut timed_out = false;
                             if let Some(paste_gen) = write.delayed_gen {
                                 let outcome = wait_for_paste_consumption(
                                     Duration::from_millis(450),
@@ -1085,10 +1084,30 @@ fn replace_selected_text(
                                 if outcome == PasteWaitOutcome::Consumed {
                                     // Brief grace period so the browser finishes GlobalUnlock + CloseClipboard.
                                     std::thread::sleep(Duration::from_millis(45));
-                                } else if outcome == PasteWaitOutcome::TimedOut {
-                                    timed_out = true;
                                 }
                                 clear_delayed_paste();
+                                if outcome == PasteWaitOutcome::TimedOut {
+                                    // Target did not consume the delayed paste: replace the temporary
+                                    // privacy-tagged entry directly with a clean user-visible copy
+                                    // (restoring prior only if clean copy fails) without extra churn.
+                                    copied = unsafe { copy(hwnd, replacement) };
+                                    if !copied {
+                                        unsafe {
+                                            restore_clipboard_for_generation(
+                                                hwnd, paste_gen, prior,
+                                            );
+                                        }
+                                    }
+                                    unsafe {
+                                        let _ = PostMessageW(
+                                            Some(hwnd),
+                                            menu::REPLACE_FEEDBACK,
+                                            WPARAM(usize::from(copied)),
+                                            LPARAM(0),
+                                        );
+                                    }
+                                    return;
+                                }
                                 if outcome != PasteWaitOutcome::OwnershipLost {
                                     unsafe {
                                         restore_clipboard_for_generation(hwnd, paste_gen, prior);
@@ -1100,9 +1119,7 @@ fn replace_selected_text(
                                     restore_clipboard_if_unchanged(hwnd, seq_after, prior);
                                 }
                             }
-                            if !timed_out {
-                                return;
-                            }
+                            return;
                         } else {
                             // Paste dispatch failed: replace the temporary privacy-tagged entry with a
                             // clean user-visible copy (or restore prior clipboard if clean copy fails)
@@ -2596,24 +2613,40 @@ mod click_tests {
             )
             .expect("create message-only test window");
 
-            // Make `hwnd` the current clipboard owner first (simulates prior Copy or prior restore).
-            let prior: Vec<u16> = "prior".encode_utf16().collect();
-            let first_copy = copy(hwnd, &prior);
-            if first_copy {
-                let staged_payload: Vec<u16> = "HELLO_TRANSFORMED".encode_utf16().collect();
-                let write = stage_browser_paste(hwnd, &staged_payload);
-                assert!(write.copied && write.delayed_gen.is_some());
-                // Delayed buffer must STILL be present (not wiped by EmptyClipboard -> WM_DESTROYCLIPBOARD).
-                let still_staged = DELAYED_PASTE
-                    .lock()
-                    .ok()
-                    .and_then(|s| s.as_ref().map(|d| d.text.clone()));
-                assert_eq!(still_staged.as_deref(), Some(staged_payload.as_slice()));
-                // Reading CF_UNICODETEXT triggers WM_RENDERFORMAT and returns the transformed payload.
-                let read = read_clipboard_text(hwnd);
-                assert_eq!(read.as_deref(), Some(staged_payload.as_slice()));
-                assert!(DELAYED_PASTE_CONSUMED.load(Ordering::Acquire));
-                clear_delayed_paste();
+            // Preserve the caller's live clipboard so running `cargo test` never leaves test text behind.
+            let saved_clipboard = snapshot_clipboard(hwnd);
+            if !matches!(saved_clipboard, ClipboardSnapshot::ProtectedOrComplex) {
+                // Make `hwnd` the current clipboard owner first (simulates prior Copy or prior restore).
+                let prior: Vec<u16> = "prior".encode_utf16().collect();
+                let first_copy = copy(hwnd, &prior);
+                if first_copy {
+                    let staged_payload: Vec<u16> = "HELLO_TRANSFORMED".encode_utf16().collect();
+                    let write = stage_browser_paste(hwnd, &staged_payload);
+                    assert!(write.copied && write.delayed_gen.is_some());
+                    // Delayed buffer must STILL be present (not wiped by EmptyClipboard -> WM_DESTROYCLIPBOARD).
+                    let still_staged = DELAYED_PASTE
+                        .lock()
+                        .ok()
+                        .and_then(|s| s.as_ref().map(|d| d.text.clone()));
+                    assert_eq!(still_staged.as_deref(), Some(staged_payload.as_slice()));
+                    // Reading CF_UNICODETEXT triggers WM_RENDERFORMAT and returns the transformed payload.
+                    let read = read_clipboard_text(hwnd);
+                    assert_eq!(read.as_deref(), Some(staged_payload.as_slice()));
+                    assert!(DELAYED_PASTE_CONSUMED.load(Ordering::Acquire));
+                    clear_delayed_paste();
+                }
+                match &saved_clipboard {
+                    ClipboardSnapshot::Text(prev) => {
+                        let _ = copy(hwnd, prev);
+                    }
+                    ClipboardSnapshot::Empty => {
+                        if OpenClipboard(Some(hwnd)).is_ok() {
+                            let _ = EmptyClipboard();
+                            let _ = CloseClipboard();
+                        }
+                    }
+                    ClipboardSnapshot::ProtectedOrComplex => {}
+                }
             }
             let _ = DestroyWindow(hwnd);
         }

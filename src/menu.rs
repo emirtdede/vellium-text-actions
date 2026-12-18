@@ -4,7 +4,10 @@ use fluent_bundle::FluentValue;
 use std::cell::{Cell, RefCell};
 use std::sync::{
     Condvar, Mutex, OnceLock, RwLock,
-    atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
+    atomic::{
+        AtomicBool, AtomicIsize, AtomicU32,
+        Ordering::{Acquire, Relaxed, Release},
+    },
 };
 use std::time::{Duration, Instant};
 use windows::{
@@ -30,6 +33,7 @@ pub(super) const TOOL_MENU: u32 = WM_APP + 5;
 pub(super) const REPLACE_FEEDBACK: u32 = WM_APP + 6;
 
 pub(super) static ENABLED: AtomicBool = AtomicBool::new(true);
+static TRAY_ICON_HWND: AtomicIsize = AtomicIsize::new(0);
 // Curated zero-clutter first-run toolbar actions: Cut, Copy, Paste, Search, Translate, More
 // (6 buttons on editable fields, 4 on read-only text; Delete & Transform remain 1 click away).
 const DEFAULTS: u32 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7);
@@ -800,15 +804,32 @@ pub(super) fn set_enabled(hwnd: HWND, enabled: bool) {
     super::settings::sync_enabled();
 }
 
+fn select_tray_hwnd(registered: isize, fallback: HWND) -> HWND {
+    if registered != 0 {
+        HWND(registered as _)
+    } else {
+        fallback
+    }
+}
+
+fn resolve_tray_hwnd(fallback: HWND) -> HWND {
+    select_tray_hwnd(TRAY_ICON_HWND.load(Acquire), fallback)
+}
+
 pub(super) fn notify_save_failed(hwnd: HWND) {
-    if hwnd.is_invalid() {
+    let target = resolve_tray_hwnd(hwnd);
+    if target.is_invalid() {
         return;
     }
-    show_tray_toast(hwnd, &i18n::t("toast-save-failed"), true);
+    show_tray_toast(target, &i18n::t("toast-save-failed"), true);
 }
 
 pub(super) fn show_tray_toast(hwnd: HWND, body: &str, warning: bool) {
-    let mut data = build_tray_data(hwnd);
+    let target = resolve_tray_hwnd(hwnd);
+    if target.is_invalid() {
+        return;
+    }
+    let mut data = build_tray_data(target);
     data.uFlags |= NIF_INFO;
     data.dwInfoFlags =
         NIIF_NOSOUND | NIIF_RESPECT_QUIET_TIME | if warning { NIIF_WARNING } else { NIIF_INFO };
@@ -876,6 +897,38 @@ enum MsixStartupOp {
 struct MsixStartupQueue {
     running: bool,
     pending: Option<MsixStartupOp>,
+}
+
+impl MsixStartupQueue {
+    fn enqueue(&mut self, op: MsixStartupOp) -> bool {
+        // Never let a passive Refresh overwrite an explicit user Set request.
+        let overwrite = !matches!(
+            (&self.pending, &op),
+            (
+                Some(MsixStartupOp::Set { .. }),
+                MsixStartupOp::Refresh { .. }
+            )
+        );
+        if overwrite {
+            self.pending = Some(op);
+        }
+        if self.running {
+            false
+        } else {
+            self.running = true;
+            true
+        }
+    }
+
+    /// Atomically clears `running` under the same lock hold if and only if `pending` is empty.
+    fn try_finish(&mut self) -> bool {
+        if self.pending.is_some() {
+            false
+        } else {
+            self.running = false;
+            true
+        }
+    }
 }
 
 static MSIX_PACKAGED: OnceLock<bool> = OnceLock::new();
@@ -1531,6 +1584,11 @@ pub(super) fn show_tray_menu(hwnd: HWND) {
 }
 
 pub(super) fn notify_icon(hwnd: HWND, add: bool) {
+    if add {
+        TRAY_ICON_HWND.store(hwnd.0 as isize, Release);
+    } else {
+        TRAY_ICON_HWND.store(0, Release);
+    }
     let data = build_tray_data(hwnd);
     // SAFETY: The structure and owned icon remain valid throughout Shell_NotifyIconW.
     unsafe {
@@ -1539,7 +1597,11 @@ pub(super) fn notify_icon(hwnd: HWND, add: bool) {
 }
 
 pub(super) fn refresh_tray_icon(hwnd: HWND) {
-    let data = build_tray_data(hwnd);
+    let target = resolve_tray_hwnd(hwnd);
+    if target.is_invalid() {
+        return;
+    }
+    let data = build_tray_data(target);
     // SAFETY: Updates only this process's tray icon when the Windows taskbar theme changes.
     unsafe {
         let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
@@ -1844,8 +1906,28 @@ fn with_translate_targets<R>(f: impl FnOnce(&[&'static str]) -> R) -> R {
     f(&[TRANSLATE_AUTO_TAG])
 }
 
+fn dedup_translate_targets_for_active(
+    targets: &[&'static str],
+    active_tag: &str,
+) -> Vec<&'static str> {
+    let mut out = Vec::with_capacity(targets.len());
+    let mut seen_active = false;
+    for &raw in targets {
+        let is_active_alias = raw == TRANSLATE_AUTO_TAG || raw == active_tag;
+        if is_active_alias {
+            if seen_active {
+                continue;
+            }
+            seen_active = true;
+        }
+        out.push(raw);
+    }
+    out
+}
+
 pub(super) fn translate_targets() -> Vec<&'static str> {
-    with_translate_targets(|targets| targets.to_vec())
+    let active_tag = i18n::active().tag;
+    with_translate_targets(|targets| dedup_translate_targets_for_active(targets, active_tag))
 }
 
 fn save_translate_targets(targets: Vec<&'static str>) -> bool {
@@ -1911,7 +1993,7 @@ pub(super) fn reset_translate_config() -> bool {
 
 pub(super) fn is_default_translate_config() -> bool {
     translate_provider() == text::TranslateProvider::Google
-        && with_translate_targets(|targets| targets == [TRANSLATE_AUTO_TAG])
+        && translate_targets() == [TRANSLATE_AUTO_TAG]
 }
 
 pub(super) fn resolve_translate_tag(tag: &str) -> &'static str {
@@ -1980,10 +2062,11 @@ pub(super) fn effective_translate_count() -> usize {
 
 pub(super) fn unsupported_selected_translate_count() -> usize {
     let provider = translate_provider();
+    let active_tag = i18n::active().tag;
     with_translate_targets(|targets| {
-        targets
-            .iter()
-            .filter(|&&raw| !provider.supports(resolve_translate_tag(raw)))
+        dedup_translate_targets_for_active(targets, active_tag)
+            .into_iter()
+            .filter(|&raw| !provider.supports(resolve_translate_tag(raw)))
             .count()
     })
 }
@@ -2436,30 +2519,19 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
         let Ok(mut q) = MSIX_STARTUP_QUEUE.lock() else {
             return;
         };
-        // Never let a passive Refresh overwrite an explicit user Set request.
-        let overwrite = !matches!(
-            (&q.pending, &op),
-            (
-                Some(MsixStartupOp::Set { .. }),
-                MsixStartupOp::Refresh { .. }
-            )
-        );
-        if overwrite {
-            q.pending = Some(op);
-        }
-        if q.running {
-            false
-        } else {
-            q.running = true;
-            true
-        }
+        q.enqueue(op)
     };
     if !should_spawn {
         return;
     }
-    struct RunningGuard;
+    struct RunningGuard {
+        armed: bool,
+    }
     impl Drop for RunningGuard {
         fn drop(&mut self) {
+            if !self.armed {
+                return;
+            }
             let mut q = MSIX_STARTUP_QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             q.running = false;
             MSIX_STARTUP_IDLE.notify_all();
@@ -2468,9 +2540,9 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
     let spawned = std::thread::Builder::new()
         .name("msix-startup".into())
         .spawn(move || {
-            // Keep `q.running = true` across CoUninitialize and re-check `q.pending` before exit
-            // so a second worker can never overlap or have its `running` flag clobbered.
-            let _guard = RunningGuard;
+            // Keep `q.running = true` across CoUninitialize and atomically check-and-release
+            // under a single lock hold before exit so no enqueued item can ever be stranded.
+            let mut guard = RunningGuard { armed: true };
             loop {
                 // SAFETY: Dedicated MTA background thread so WinRT StartupTask never blocks WH_MOUSE_LL on the UI thread.
                 let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
@@ -2538,11 +2610,10 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
                     // SAFETY: Matches CoInitializeEx on this background thread.
                     unsafe { CoUninitialize() };
                 }
-                let has_more = MSIX_STARTUP_QUEUE
-                    .lock()
-                    .ok()
-                    .is_some_and(|q| q.pending.is_some());
-                if !has_more {
+                let mut q = MSIX_STARTUP_QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+                if q.try_finish() {
+                    MSIX_STARTUP_IDLE.notify_all();
+                    guard.armed = false;
                     break;
                 }
             }
@@ -3426,5 +3497,75 @@ mod tests {
             legacy_translate_config(3),
             (text::TranslateProvider::DeepL, vec!["en"])
         );
+
+        // Cross-locale switch (`auto,tr` persisted under English, then UI switched to Turkish)
+        // collapses the redundant active alias so header count and effective count always match.
+        assert_eq!(
+            dedup_translate_targets_for_active(&["auto", "tr", "de"], "tr"),
+            vec!["auto", "de"]
+        );
+        assert_eq!(
+            dedup_translate_targets_for_active(&["tr", "auto", "de"], "tr"),
+            vec!["tr", "de"]
+        );
+        assert_eq!(
+            dedup_translate_targets_for_active(&["auto", "tr"], "en"),
+            vec!["auto", "tr"]
+        );
+    }
+
+    #[test]
+    fn tray_hwnd_prefers_registered_owner_over_dialog_fallback() {
+        let popup = HWND(0x1234 as _);
+        let settings = HWND(0x5678 as _);
+        assert_eq!(select_tray_hwnd(popup.0 as isize, settings), popup);
+        assert_eq!(select_tray_hwnd(popup.0 as isize, HWND::default()), popup);
+        assert_eq!(select_tray_hwnd(0, settings), settings);
+    }
+
+    #[test]
+    fn msix_startup_queue_never_strands_concurrent_enqueue() {
+        let mut q = MsixStartupQueue {
+            running: false,
+            pending: None,
+        };
+        assert!(q.enqueue(MsixStartupOp::Set {
+            notify_hwnd: 1,
+            notify_msg: 2,
+            enable: true,
+        }));
+        // Passive refresh must never overwrite a queued explicit Set.
+        assert!(!q.enqueue(MsixStartupOp::Refresh {
+            notify_hwnd: 1,
+            notify_msg: 2,
+        }));
+        assert!(matches!(
+            q.pending,
+            Some(MsixStartupOp::Set { enable: true, .. })
+        ));
+
+        // Worker drains the pending op, then a new op arrives before final exit check.
+        assert!(q.pending.take().is_some());
+        assert!(!q.enqueue(MsixStartupOp::Set {
+            notify_hwnd: 1,
+            notify_msg: 2,
+            enable: false,
+        }));
+        // Atomic try_finish must keep running=true while pending is present.
+        assert!(!q.try_finish());
+        assert!(q.running);
+        assert!(matches!(
+            q.pending.take(),
+            Some(MsixStartupOp::Set { enable: false, .. })
+        ));
+
+        // Once drained, try_finish clears running=false so the next enqueue spawns a fresh worker.
+        assert!(q.try_finish());
+        assert!(!q.running);
+        assert!(q.enqueue(MsixStartupOp::Refresh {
+            notify_hwnd: 1,
+            notify_msg: 2,
+        }));
+        assert!(q.running);
     }
 }

@@ -13,27 +13,26 @@ Select text in any Windows app to copy, search, translate, and format instantly 
 Vellium Text Actions brings fast, distraction-free text tools directly to your cursor on Windows 11. Select any text in supported desktop applications, editors, or browsers to open a clean floating glass toolbar or circular radial wheel without switching windows or losing your place.
 
 Choose how you work:
-- Radial Action Wheel and Horizontal Bar: Switch between a segmented radial wheel with a pure circular second menu and a classic horizontal action bar.
+- Four Native Layouts: Switch between a Horizontal bar, Vertical (list), Vertical (stacked), and a segmented circular Radial Action Wheel with a pure circular second menu.
 - 27 Local Text Transforms: Convert casing (UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, and more), clean whitespace, sort or deduplicate lines, and encode or decode URL, HTML, and Base64 locally on your device.
-- Multi-Select and Custom Ordering: Pick exactly which text transforms you want and arrange them in your preferred order, or assign one favorite transform for single-click execution.
-- Instant Search and Translation: Send selected text straight to your preferred search engine or translation service in your default browser only when you click.
-- Six Themes and Five Sizes: Match your desktop with Windows Glass, Soft Glass (Mica), Frosted Glass (Acrylic), AMOLED Black, Pure White, or Dark Gray across five sizes from Extra small to Extra large, plus High Contrast support.
+- Multi-Select and Custom Ordering: Customize and reorder your Transform, More (Quick Calculator, quote/code wrap, link/email actions, word count), Search (11 built-in plus up to 5 custom HTTPS engines), and Translate (Google, DeepL, Bing, or Yandex across 73 languages) menus, or select one favorite for single-click execution.
+- Six Themes, Custom Accent Color, and Five Sizes: Match your desktop with Windows Glass, Soft Glass (Mica), Frosted Glass (Acrylic), AMOLED Black, Pure White, or Dark Gray, custom accent colors, and five sizes from Extra small to Extra large, plus High Contrast support.
 - Built for Privacy: Vellium Text Actions runs 100% locally with zero telemetry, no background network requests, no keystroke logging, no clipboard history, and automatic protection on password fields.
 - 73 Global Languages: Automatically detects your Windows language or lets you switch across 73 languages worldwide (including Arabic, Hebrew, Persian, and Urdu RTL layouts), loading only your active language into memory.
 
 ## What's New in 1.0.0
 - Initial Windows 11 release of Vellium Text Actions by Vellium Teknoloji Anonim Sirketi.
-- Live Windows Composition glass toolbar and segmented radial action wheel with circular second-layer menus.
-- 27 local text transforms with multi-select and custom ordering.
-- AMOLED Black settings window with live preview across six themes, five sizes, and five backdrops.
+- Four live Windows Composition glass layouts: Horizontal bar, Vertical (list), Vertical (stacked), and segmented Radial Action Wheel with circular second-layer menus.
+- 27 local text transforms plus customizable More, Search (11 built-in + up to 5 custom HTTPS), and Translate (4 providers / 73 languages) pickers with multi-select and custom ordering.
+- AMOLED Black settings window with custom accent color picker and live preview across six themes, five sizes, and five backdrops.
 - 73 localized languages with on-demand loading, RTL layout support, and Windows High Contrast compatibility.
 
 ## Product Features (Highlights)
-- Floating Windows Glass radial wheel and horizontal action bar
+- Four floating glass layouts: Horizontal, Vertical (list), Vertical (stacked), and Radial wheel
 - 27 local text casing, whitespace, line, and encoding transforms
-- Multi-select transform picker with custom ordering
-- Circular second-layer More and Transform sub-wheels
-- Six themes (Windows Glass, Mica, Acrylic, AMOLED Black, Pure White, Dark Gray)
+- Customizable Search (11 built-in + 5 custom HTTPS) and Translate (4 providers, 73 languages) pickers
+- Customizable More menu with Quick Calculator, wrappers, link/email openers, and text stats
+- Six themes (Windows Glass, Mica, Acrylic, AMOLED Black, Pure White, Dark Gray) and custom accent colors
 - Five size presets (Extra small to Extra large) and icon-only mode
 - 100% local execution with zero telemetry and password-field protection
 - 73 global languages with RTL layout and High Contrast support

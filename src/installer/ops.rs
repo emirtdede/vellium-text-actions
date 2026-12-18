@@ -608,6 +608,10 @@ pub(super) fn run_install(
 
     report(48, ProgressStage::CopyFiles);
     let target_exe = target_dir.join(EXE_NAME);
+    if let Err(detail) = reject_reparse_point(&target_exe) {
+        cleanup_new_dir();
+        return Err(err_sys(cfg.locale, "installer-err-copy-files", detail));
+    }
     let same_file = same_path(&source_exe, &target_exe);
     let backup_exe = target_dir.join("Vellium Text Actions.exe.bak");
     let mut had_existing = false;
@@ -638,8 +642,14 @@ pub(super) fn run_install(
     // back newly created files, overwritten shortcuts, autostart, and Uninstall registry cleanly.
     let desktop_lnk = known_folder(&FOLDERID_Desktop).map(|d| d.join(SHORTCUT_NAME));
     let start_menu_lnk = known_folder(&FOLDERID_Programs).map(|p| p.join(SHORTCUT_NAME));
-    let prev_desktop_lnk_bytes = desktop_lnk.as_ref().and_then(|p| fs::read(p).ok());
-    let prev_start_menu_lnk_bytes = start_menu_lnk.as_ref().and_then(|p| fs::read(p).ok());
+    let prev_desktop_lnk_bytes = desktop_lnk
+        .as_ref()
+        .filter(|p| !is_reparse_point(p))
+        .and_then(|p| fs::read(p).ok());
+    let prev_start_menu_lnk_bytes = start_menu_lnk
+        .as_ref()
+        .filter(|p| !is_reparse_point(p))
+        .and_then(|p| fs::read(p).ok());
     let had_desktop_lnk = desktop_lnk.as_ref().is_some_and(|p| p.exists());
     let had_start_menu_lnk = start_menu_lnk.as_ref().is_some_and(|p| p.exists());
     let prev_uninstall = snapshot_uninstall_entry();
@@ -666,10 +676,10 @@ pub(super) fn run_install(
             for doc in DOC_FILES {
                 let src_doc = src_dir.join(doc);
                 let dst_doc = target_dir.join(doc);
+                if is_reparse_point(&dst_doc) {
+                    continue;
+                }
                 if src_doc.exists() && !same_path(&src_doc, &dst_doc) {
-                    if is_reparse_point(&dst_doc) {
-                        continue;
-                    }
                     let existed = dst_doc.exists();
                     if copy_to_fresh_file(&src_doc, &dst_doc).is_ok() && !existed {
                         created_files.push(dst_doc);
@@ -681,6 +691,7 @@ pub(super) fn run_install(
         // when packaged; fall back to loose `locales/*.ftl` only if launched from a raw dev build.
         let mut copied_pak = false;
         if let Some(src_pak) = crate::i18n::locales_pak_path() {
+            reject_reparse_point(&dst_pak).map_err(PostStepError::Copy)?;
             if !same_path(&src_pak, &dst_pak) {
                 let tmp_pak = target_dir.join("locales.pak.tmp");
                 let (existed, replaced) =
@@ -695,8 +706,8 @@ pub(super) fn run_install(
             copied_pak = true;
         } else if let Some(src_locales) = crate::i18n::locales_dir() {
             let dst_locales = target_dir.join("locales");
+            reject_reparse_point(&dst_locales).map_err(PostStepError::Copy)?;
             if !same_path(&src_locales, &dst_locales) {
-                reject_reparse_point(&dst_locales).map_err(PostStepError::Copy)?;
                 fs::create_dir_all(&dst_locales).map_err(|e| {
                     PostStepError::Copy(format!("Failed to create locales folder: {e}"))
                 })?;
@@ -743,7 +754,8 @@ pub(super) fn run_install(
         touched_autostart = true;
         set_autostart_entry(&target_exe, cfg.autostart).map_err(PostStepError::Register)?;
         touched_uninstall_reg = true;
-        register_uninstall_entry(&target_dir, &target_exe).map_err(PostStepError::Register)?;
+        register_uninstall_entry(&target_dir, &target_exe, cfg.locale)
+            .map_err(PostStepError::Register)?;
         // After upgrading from an older loose-FTL installation to `locales.pak`, prune the
         // redundant loose `locales/` directory once every install step has succeeded.
         if copied_pak {
@@ -854,7 +866,9 @@ pub(super) fn rollback_failed_install_files(
         let _ = fs::remove_file(path);
     }
     for (shortcut_path, previous_bytes) in restored_shortcuts {
-        let _ = fs::write(shortcut_path, previous_bytes);
+        if !is_reparse_point(shortcut_path) {
+            let _ = fs::write(shortcut_path, previous_bytes);
+        }
     }
     let _ = fs::remove_dir(target_dir.join("locales"));
     if !had_existing_install && !dir_existed {
@@ -882,9 +896,10 @@ pub(super) fn run_uninstall(
         let validated_dir = validate_install_dir(&dir, cfg.locale).map_err(OpError::validation)?;
         let installed_exe = validated_dir.join(EXE_NAME);
         let self_exe = std::env::current_exe().ok();
-        let is_self = self_exe
-            .as_ref()
-            .is_some_and(|cur| same_path(cur, &installed_exe));
+        let is_self = !is_reparse_point(&installed_exe)
+            && self_exe
+                .as_ref()
+                .is_some_and(|cur| same_path(cur, &installed_exe));
         if is_self {
             remove_auxiliary_files(&validated_dir);
             deferred_self_dir = Some(validated_dir);
@@ -1035,6 +1050,7 @@ fn create_shortcut(
     target_exe: &Path,
     work_dir: &Path,
 ) -> std::result::Result<(), String> {
+    reject_reparse_point(lnk_path)?;
     // SAFETY: Initializes COM on the worker thread for ShellLink/IPersistFile creation and cleans up.
     unsafe {
         let com_init = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
@@ -1068,9 +1084,18 @@ fn create_shortcut(
     }
 }
 
+pub(super) fn support_url_for_locale(locale: Locale) -> &'static str {
+    if locale.tag() == "tr" {
+        SUPPORT_URL_TR
+    } else {
+        SUPPORT_URL_EN
+    }
+}
+
 fn register_uninstall_entry(
     install_dir: &Path,
     exe_path: &Path,
+    locale: Locale,
 ) -> std::result::Result<(), String> {
     let exe_str = exe_path.to_string_lossy();
     let dir_str = install_dir.to_string_lossy();
@@ -1084,11 +1109,7 @@ fn register_uninstall_entry(
     set_reg_sz(UNINSTALL_REG_KEY, w!("DisplayIcon"), &display_icon)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("InstallLocation"), &dir_str)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("UninstallString"), &uninstall_cmd)?;
-    let support_url = if crate::i18n::uses_turkish_legal_urls() {
-        SUPPORT_URL_TR
-    } else {
-        SUPPORT_URL_EN
-    };
+    let support_url = support_url_for_locale(locale);
     set_reg_sz(UNINSTALL_REG_KEY, w!("URLInfoAbout"), SITE_URL)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink"), support_url)?;
     set_reg_dword(UNINSTALL_REG_KEY, w!("EstimatedSize"), size_kb)?;

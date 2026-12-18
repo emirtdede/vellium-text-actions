@@ -73,21 +73,21 @@ The application is strictly local-first and offline by default. It contains no e
 
 ## <img src="assets/icons/features.svg" width="20" height="20" align="absmiddle" alt="" /> Key Features
 
-### <img src="assets/icons/bolt.svg" width="20" height="20" align="absmiddle" alt="" /> Floating Horizontal Bar & Segmented Radial Wheel
-- **Dual native layouts:** Switch seamlessly between a compact horizontal pill bar and a segmented circular radial wheel.
-- **Second-layer circular sub-wheel:** Opening **More** or **Transform** in radial mode transitions smoothly into a dedicated circular second wheel with paged navigation and zero background bounding artifacts.
+### <img src="assets/icons/bolt.svg" width="20" height="20" align="absmiddle" alt="" /> Four Native Layouts: Horizontal, Vertical & Radial Wheel
+- **Four native layouts:** Switch seamlessly between a compact **Horizontal** pill bar, **Vertical (list)** bar, **Vertical (stacked)** bar, and a segmented circular **Radial wheel**.
+- **Second-layer menus & circular sub-wheel:** Opening **More**, **Transform**, **Search**, or **Translate** expands cleanly into a side/floating panel (or a dedicated circular second wheel in radial mode with paged navigation and zero background bounding artifacts).
 - **Caret hotkey & empty-field support:** Double-click an empty editable field or press `Ctrl+Alt+Shift+Space` to summon actions at the current caret; press `Ctrl+Alt+Shift+Q` to quit immediately.
 - **Inline feedback:** Clicking Copy displays a brief `Copied` confirmation state directly on the active toolbar before returning to ready state.
 
-### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Six Surface Materials, Five Sizes & Live Preview
-- **Six floating themes:** Choose **Windows Glass**, **Soft Glass (Mica)**, **Frosted Glass (Acrylic)**, **AMOLED Black**, **Pure White**, or **Dark Gray**.
+### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Six Surface Materials, Custom Accent Color, Five Sizes & Live Preview
+- **Six floating themes & custom accent color:** Choose **Windows Glass**, **Soft Glass (Mica)**, **Frosted Glass (Acrylic)**, **AMOLED Black**, **Pure White**, or **Dark Gray**, paired with Windows accent auto-detection or any custom hex accent color.
 - **Five size presets & three content modes:** Scale from **Extra small** to **Extra large**, with **Icon and label**, **Icons only**, or **Labels only**.
-- **AMOLED Settings with live preview:** Preview your exact visible actions, layout, and material live across five selectable sample backdrops, with every change saved automatically.
+- **AMOLED Settings with live preview:** Preview your exact visible actions, layout, accent color, and material live across five selectable sample backdrops, with every change saved automatically.
 - **73 global languages & accessibility:** Lazily loads strictly the active language from `locales.pak` across 73 global locales (including Arabic, Hebrew, Persian, and Urdu RTL layouts), following Windows system language or manual choice with controlled restart, plus full Windows High Contrast fidelity.
 
-### <img src="assets/icons/cpu.svg" width="20" height="20" align="absmiddle" alt="" /> 27 Local Text Transforms & Pure-Rust Setup Wizard
+### <img src="assets/icons/cpu.svg" width="20" height="20" align="absmiddle" alt="" /> 27 Local Text Transforms, Customizable Pickers & Pure-Rust Setup Wizard
 - **27 offline Unicode transforms:** `UPPERCASE`, `lowercase`, `Title Case`, `Sentence case`, `Invert letter case`, `camelCase`, `PascalCase`, `snake_case`, `SCREAMING_SNAKE_CASE`, `kebab-case`, `Train-Case`, `dot.case`, trim whitespace, collapse repeated whitespace, remove blank lines, remove line breaks, join lines, remove duplicate lines, sort lines, reverse line order, normalize Unicode (NFC), URL encode/decode, HTML escape/unescape, and Base64 encode/decode.
-- **Multi-select & custom ordering:** Enable, disable, and reorder transforms in the AMOLED Transform Manager. Selecting a single transform runs it directly on click; selecting two or more opens the paged transform menu.
+- **Customizable Action Pickers:** Multi-select and reorder **Transform**, **More** (Quick Calculator, Wrap in quotes/code, Open link/email, Word & character count, Search, Translate, Transform, Settings), **Search** (11 built-in engines plus up to 5 custom HTTPS `{query}` engines), and **Translate** (Google Translate, DeepL, Bing Translator, or Yandex Translate across 73 languages). Selecting a single target runs it directly on click; selecting two or more opens its menu.
 - **Built-in 640x420 monochrome Setup & Uninstall:** Run `Vellium Text Actions.exe --setup` or `--uninstall` for a 100% pure-Rust frameless installer supporting all 73 locales (including RTL), atomic upgrade rollback, folder selection, Start Menu/Desktop shortcuts, and Windows Apps & Features registration.
 
 ### <img src="assets/icons/shield.svg" width="20" height="20" align="absmiddle" alt="" /> Local-First Privacy & Password Protection
@@ -159,15 +159,19 @@ vellium-text-actions/
 │   └── package-portable.ps1        # Portable x64/arm64 ZIP, CycloneDX SBOM, and SHA-256 sums
 ├── src/
 │   ├── about.rs                    # AMOLED About & Legal window (channel-aware for MSIX)
+│   ├── accent_picker.rs            # AMOLED HSV/hex custom accent color picker dialog
 │   ├── glass.rs                    # Direct3D 11 + Direct2D + Windows.UI.Composition backdrop
 │   ├── i18n.rs                     # Central lazy Fluent i18n engine (73 locales, RTL, locales.pak)
 │   ├── language_picker.rs          # AMOLED continent-filtered 73-language picker dialog
 │   ├── main.rs                     # Entry point, single-instance guard, UI Automation worker
 │   ├── menu.rs                     # Tray icons, MSIX detection, preferences, startup registration
+│   ├── more_picker.rs              # AMOLED More menu item multi-select and ordering dialog
+│   ├── search_picker.rs            # AMOLED Search engine manager (11 built-in + 5 custom HTTPS)
 │   ├── settings.rs                 # AMOLED Settings dialog and 5-backdrop live preview
-│   ├── text.rs                     # 27 local Unicode text transforms and safe replacement rules
-│   ├── toolbar.rs                  # Horizontal bar, GTA-style radial wheel, and circular sub-wheels
+│   ├── text.rs                     # 27 local Unicode transforms, quick calc, search/translate URLs
+│   ├── toolbar.rs                  # Horizontal, Vertical list/stacked, and Radial wheel surfaces
 │   ├── transform_picker.rs         # AMOLED Transform multi-select and ordering dialog
+│   ├── translate_picker.rs         # AMOLED Translate provider (4 services) & 73-language picker
 │   ├── ui_common.rs                # Shared Direct2D/DWM chrome, theme surfaces, and DPI helpers
 │   └── installer/
 │       ├── i18n.rs                 # 73-locale Setup/Uninstall adapter including RTL support
@@ -212,7 +216,7 @@ flowchart TD
 
 | Boundary / Domain | Protection Mechanism | Contents & Guarantees |
 | :--- | :--- | :--- |
-| **User Preferences (`HKCU\Software\Vellium\Vellium Text Actions`)** | Per-user Windows Registry scope (no elevation required) | Theme, layout, size, button content, language, visible actions mask, Search/Translate provider, transform mask and custom order |
+| **User Preferences (`HKCU\Software\Vellium\Vellium Text Actions`)** | Per-user Windows Registry scope (no elevation required) | Theme, custom accent color, layout (Horizontal / Vertical list / Vertical stacked / Radial), size, button content, language, visible actions, Search engines & custom HTTPS URLs, Translate provider & target languages, More menu items, and transform mask/order |
 | **Startup Registration** | Per-user HKCU `Run` entry (desktop) or MSIX `StartupTask` | Enabled by default for immediate availability; toggleable anytime in **Settings**, **Setup**, or Windows **Startup Apps**, and cleared on uninstall |
 | **In-Memory Selection Buffer** | Transient RAM-only string inside bounded COM/UI boundary | Cleared when toolbar hides; never written to disk, log files, or telemetry |
 | **Password Field Boundary** | `UIA_IsPasswordPropertyId` check before reading selection | Auto-popup suppressed; explicit caret invocation never reads password text |
@@ -319,21 +323,21 @@ Uygulama varsayılan olarak %100 yerel ve çevrimdışı çalışır. Gömülü 
 
 ## <img src="assets/icons/features.svg" width="20" height="20" align="absmiddle" alt="" /> Öne Çıkan Özellikler
 
-### <img src="assets/icons/bolt.svg" width="20" height="20" align="absmiddle" alt="" /> Yatay Yüzen Çubuk ve Dilimli Radyal Çark
-- **İki yerel düzen:** Kompakt yatay araç çubuğu ile dilimli dairesel radyal çark arasında anında geçiş yapın.
-- **İkinci katman dairesel alt çark:** Radyal düzende **Diğer** veya **Dönüştür** açıldığında arka plan kutusu veya görsel kalıntı olmadan ikinci bir dairesel alt çarka geçilir.
+### <img src="assets/icons/bolt.svg" width="20" height="20" align="absmiddle" alt="" /> Dört Yerel Düzen: Yatay, Dikey ve Radyal Çark
+- **Dört yerel düzen:** Kompakt **Yatay** çubuk, **Dikey (liste)**, **Dikey (yığın)** ve dilimli dairesel **Radyal çark** arasında anında geçiş yapın.
+- **İkinci katman menüler ve dairesel alt çark:** **Diğer**, **Dönüştür**, **Ara** veya **Çevir** açıldığında yan/yüzen panel (radyal düzende arka plan kutusu veya görsel kalıntı olmadan ikinci bir dairesel alt çark) açılır.
 - **İmleç kısayolu ve boş alan desteği:** Boş düzenlenebilir bir alana çift tıklayın veya `Ctrl+Alt+Shift+Space` ile aktif imleçte menüyü çağırın; `Ctrl+Alt+Shift+Q` ile uygulamadan temiz şekilde çıkın.
 - **Anlık geri bildirim:** Kopyala tıklandığında menü kapanmadan kısa süreli `Kopyalandı` onayı görünür.
 
-### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Altı Yüzey Teması, Beş Boyut ve Canlı Önizleme
-- **Altı yüzen tema:** **Windows Cam**, **Mat Cam (Mika)**, **Buzlu Cam (Akrilik)**, **AMOLED Siyah**, **Saf Beyaz** ve **Koyu Gri**.
+### <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Altı Yüzey Teması, Özel Vurgu Rengi, Beş Boyut ve Canlı Önizleme
+- **Altı yüzen tema ve özel vurgu rengi:** **Windows Cam**, **Mat Cam (Mika)**, **Buzlu Cam (Akrilik)**, **AMOLED Siyah**, **Saf Beyaz** ve **Koyu Gri** temalarını Windows vurgu rengi veya kendi özel hex renginizle eşleştirin.
 - **Beş boyut ve üç görünüm kipi:** **Çok küçük** ile **Çok büyük** arasında beş boyut; **İkon ve yazı**, **Yalnızca ikon** veya **Yalnızca yazı** seçenekleri.
-- **Canlı önizlemeli AMOLED Ayarlar:** Görünür işlemleri, düzeni ve cam yüzeyleri beş farklı örnek arka plan üzerinde canlı önizleyin; tüm tercihler otomatik kaydedilir.
+- **Canlı önizlemeli AMOLED Ayarlar:** Görünür işlemleri, düzeni, vurgu rengini ve cam yüzeyleri beş farklı örnek arka plan üzerinde canlı önizleyin; tüm tercihler otomatik kaydedilir.
 - **73 küresel dil ve erişilebilirlik:** Windows arayüz dilini izleyen veya kontrollü yeniden başlatma ile yalnızca seçili dili `locales.pak` içinden belleğe yükleyen 73 küresel dil (Arapça, İbranice, Farsça ve Urduca RTL dahil) ve Windows Yüksek Karşıtlık uyumu.
 
-### <img src="assets/icons/cpu.svg" width="20" height="20" align="absmiddle" alt="" /> 27 Yerel Metin Dönüştürme ve Saf Rust Kurulum Sihirbazı
+### <img src="assets/icons/cpu.svg" width="20" height="20" align="absmiddle" alt="" /> 27 Yerel Metin Dönüştürme, Özelleştirilebilir Seçiciler ve Saf Rust Kurulum Sihirbazı
 - **27 çevrimdışı Unicode işlemi:** `BÜYÜK HARF`, `küçük harf`, `Başlık Biçimi`, `Cümle biçimi`, harf büyüklüğünü tersine çevirme, `camelCase`, `PascalCase`, `snake_case`, `SCREAMING_SNAKE_CASE`, `kebab-case`, `Train-Case`, `dot.case`, kenar boşluklarını ve tekrarlanan boşlukları temizleme, boş satırları ve satır sonlarını kaldırma, satırları birleştirme, yinelenen satırları kaldırma, satırları sıralama, satır sırasını tersine çevirme, Unicode normalizasyonu (NFC), URL kodlama/çözme, HTML kodlama/çözme ve Base64 kodlama/çözme.
-- **Çoklu seçim ve özel sıralama:** AMOLED Dönüştürme Yöneticisi üzerinden istediğiniz işlemleri seçip sıralayın. Tek işlem seçiliyse düğme doğrudan çalıştırır; iki veya daha fazla işlem seçiliyse sayfalı menü açılır.
+- **Özelleştirilebilir İşlem Seçicileri:** **Dönüştür**, **Diğer** (Hızlı hesaplayıcı, Tırnak/kod içine al, Bağlantı/e-posta aç, Kelime/karakter sayısı, Ara, Çevir, Dönüştür, Ayarlar), **Ara** (11 yerleşik motor + 5 özel HTTPS `{query}` motoru) ve **Çevir** (73 dilde Google Çeviri, DeepL, Bing Translator veya Yandex Çeviri) menülerini çoklu seçip sıralayın. Tek hedef seçiliyse doğrudan çalışır; birden fazla hedef seçiliyse menü açılır.
 - **Dahili 640x420 monokrom Kurulum ve Kaldırma:** `Vellium Text Actions.exe --setup` veya `--uninstall` ile 73 dil (RTL dahil), atomik yükseltme geri alımı, klasör seçimi, Başlat Menüsü/Masaüstü kısayolları ve Windows Uygulamalar ve Özellikler kaydı sunan saf Rust kurulum deneyimi.
 
 ### <img src="assets/icons/shield.svg" width="20" height="20" align="absmiddle" alt="" /> Yerel Gizlilik ve Parola Alanı Koruması

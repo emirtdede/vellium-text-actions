@@ -13,27 +13,26 @@ Windows 11'de metin seçtiğiniz anda imlecinizde açılan canlı cam araç çub
 Vellium Text Actions, Windows 11'de seçtiğiniz metinler için hızlı ve odak bozmayan işlemleri doğrudan imlecinize getirir. Desteklenen masaüstü uygulamalarında, düzenleyicilerde veya tarayıcılarda metin seçtiğinizde pencere değiştirmeden canlı cam araç çubuğu ya da yuvarlak eylem çarkı anında açılır.
 
 Çalışma biçiminize göre uyarlayın:
-- Yuvarlak Çark ve Yatay Çubuk: Saf dairesel ikinci alt çarklı radyal düzen ile klasik yatay araç çubuğu arasında dilediğiniz zaman geçiş yapın.
+- Dört Yerel Düzen: Yatay araç çubuğu, Dikey (liste), Dikey (yığın) ve saf dairesel ikinci alt çarklı Yuvarlak Çark arasında dilediğiniz zaman geçiş yapın.
 - 27 Yerel Metin Dönüştürücü: Harf düzeni (BÜYÜK HARF, küçük harf, Başlık Biçimi, Cümle biçimi, camelCase, PascalCase, snake_case, kebab-case ve daha fazlası), boşluk temizleme, satır sıralama/tekilleştirme ile URL, HTML ve Base64 kodlama/çözme işlemlerini cihazınızda anında çalıştırın.
-- Çoklu Seçim ve Sıralama: Dönüştür menüsünde hangi işlemlerin hangi sırada görüneceğini belirleyin veya tek tıkla çalışacak favori bir dönüştürücü atayın.
-- Hızlı Arama ve Çeviri: Seçili metni yalnızca siz tıkladığınızda varsayılan tarayıcınızda seçtiğiniz arama motoru veya çeviri servisinde açın.
-- Altı Tema ve Beş Boyut: Windows Cam, Mat Cam (Mika), Buzlu Cam (Akrilik), AMOLED Siyah, Saf Beyaz ve Koyu Gri temalarını Çok küçükten Çok büyüğe beş farklı boyutta ve Yüksek Karşıtlık desteğiyle kullanın.
+- Çoklu Seçim ve Sıralama: Dönüştür, Diğer (Hızlı hesaplayıcı, tırnak/kod içine alma, bağlantı/e-posta açma, kelime sayısı), Ara (11 yerleşik + 5 adede kadar özel HTTPS motoru) ve Çevir (73 dilde Google, DeepL, Bing veya Yandex) menülerini dilediğiniz sırada özelleştirin veya tek tıkla çalışacak favori hedef seçin.
+- Altı Tema, Özel Vurgu Rengi ve Beş Boyut: Windows Cam, Mat Cam (Mika), Buzlu Cam (Akrilik), AMOLED Siyah, Saf Beyaz ve Koyu Gri temalarını özel vurgu renkleri, Çok küçükten Çok büyüğe beş boyut ve Yüksek Karşıtlık desteğiyle kullanın.
 - Gizlilik Öncelikli Mimari: %100 yerel çalışır; arka planda ağ isteği, telemetri, tuş kaydı veya pano geçmişi yoktur ve parola alanlarında araç çubuğu otomatik gizlenir.
 - 73 Küresel Dil Desteği: Windows sistem dilini otomatik algılar veya Arapça, İbranice, Farsça ve Urduca sağdan sola (RTL) düzenler dahil 73 dil arasında yalnızca seçili dili belleğe yükleyerek çalışır.
 
 ## 1.0.0 Sürümündeki Yenilikler
 - Vellium Teknoloji Anonim Şirketi tarafından geliştirilen Vellium Text Actions ilk Windows 11 sürümü.
-- Canlı Windows Composition cam araç çubuğu ve dairesel alt çarklı yuvarlak menü.
-- Çoklu seçim ve özel sıralama destekli 27 yerel metin dönüştürme işlemi.
-- Altı tema, beş boyut ve beş önizleme arka planı sunan AMOLED Siyah ayarlar penceresi.
+- Canlı Windows Composition cam yüzeyli dört düzen: Yatay çubuk, Dikey (liste), Dikey (yığın) ve dairesel alt çarklı Yuvarlak Çark.
+- Çoklu seçim ve özel sıralama destekli 27 yerel metin dönüştürücü ile özelleştirilebilir Diğer, Ara (11 yerleşik + 5 özel HTTPS) ve Çevir (4 servis / 73 dil) yöneticileri.
+- Altı tema, özel vurgu rengi seçici, beş boyut ve beş önizleme arka planı sunan AMOLED Siyah ayarlar penceresi.
 - İsteğe bağlı yüklenen 73 küresel dil, RTL düzen ve Windows Yüksek Karşıtlık uyumu.
 
 ## Öne Çıkan Özellikler
-- Canlı Windows Cam yuvarlak çark ve yatay eylem çubuğu
+- Dört canlı cam düzen: Yatay, Dikey (liste), Dikey (yığın) ve Yuvarlak çark
 - 27 yerel harf düzeni, boşluk, satır ve kodlama dönüştürücüsü
-- Çoklu seçim ve özel sıralama destekli Dönüştür yöneticisi
-- Saf dairesel ikinci katman Diğer ve Dönüştür alt çarkları
-- Altı tema (Windows Cam, Mika, Akrilik, AMOLED Siyah, Saf Beyaz, Koyu Gri)
+- Özelleştirilebilir Ara (11 yerleşik + 5 özel HTTPS) ve Çevir (4 servis, 73 dil) yöneticileri
+- Hızlı hesaplayıcı, sarmalayıcılar, bağlantı/e-posta açıcı ve metin istatistikli Diğer menüsü
+- Altı tema (Windows Cam, Mika, Akrilik, AMOLED Siyah, Saf Beyaz, Koyu Gri) ve özel vurgu rengi
 - Beş boyut seçeneği (Çok küçük - Çok büyük) ve yalnızca ikon modu
 - %100 yerel çalışma, sıfır telemetri ve parola alanı koruması
 - 73 küresel dil desteği, RTL düzen ve Yüksek Karşıtlık uyumu
