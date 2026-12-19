@@ -7,7 +7,7 @@
   IgnorableNamespaces="uap desktop rescap">
 
   <Identity
-    Name="Vellium.TextActions"
+    Name="Vellium.VelliumTextActions"
     Publisher="CN=1DDB196A-421B-4090-8DC2-62C1AD43C8F0"
     Version="1.0.0.0"
     ProcessorArchitecture="x64" />
@@ -25,9 +25,78 @@
       MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
+  <!-- All 69 Microsoft Store-recognized BCP-47 languages backed by tested locales.pak entries
+       (4 additional runtime locales fj, ht, sm, so are loaded directly from locales.pak). -->
   <Resources>
     <Resource Language="en-US" />
     <Resource Language="tr-TR" />
+    <Resource Language="af-ZA" />
+    <Resource Language="am-ET" />
+    <Resource Language="ar-SA" />
+    <Resource Language="az-Latn-AZ" />
+    <Resource Language="bg-BG" />
+    <Resource Language="bn-BD" />
+    <Resource Language="ca-ES" />
+    <Resource Language="cs-CZ" />
+    <Resource Language="da-DK" />
+    <Resource Language="de-DE" />
+    <Resource Language="el-GR" />
+    <Resource Language="en-AU" />
+    <Resource Language="en-CA" />
+    <Resource Language="es-ES" />
+    <Resource Language="es-419" />
+    <Resource Language="es-MX" />
+    <Resource Language="et-EE" />
+    <Resource Language="fa-IR" />
+    <Resource Language="fi-FI" />
+    <Resource Language="fil-PH" />
+    <Resource Language="fr-FR" />
+    <Resource Language="fr-CA" />
+    <Resource Language="ga-IE" />
+    <Resource Language="ha-Latn-NG" />
+    <Resource Language="he-IL" />
+    <Resource Language="hi-IN" />
+    <Resource Language="hr-HR" />
+    <Resource Language="hu-HU" />
+    <Resource Language="hy-AM" />
+    <Resource Language="id-ID" />
+    <Resource Language="ig-NG" />
+    <Resource Language="is-IS" />
+    <Resource Language="it-IT" />
+    <Resource Language="ja-JP" />
+    <Resource Language="ka-GE" />
+    <Resource Language="kk-KZ" />
+    <Resource Language="ko-KR" />
+    <Resource Language="lt-LT" />
+    <Resource Language="lv-LV" />
+    <Resource Language="mi-NZ" />
+    <Resource Language="mr-IN" />
+    <Resource Language="ms-MY" />
+    <Resource Language="nb-NO" />
+    <Resource Language="nl-NL" />
+    <Resource Language="pl-PL" />
+    <Resource Language="pt-PT" />
+    <Resource Language="pt-BR" />
+    <Resource Language="quz-PE" />
+    <Resource Language="ro-RO" />
+    <Resource Language="ru-RU" />
+    <Resource Language="sk-SK" />
+    <Resource Language="sl-SI" />
+    <Resource Language="sq-AL" />
+    <Resource Language="sr-Latn-RS" />
+    <Resource Language="sv-SE" />
+    <Resource Language="sw-KE" />
+    <Resource Language="ta-IN" />
+    <Resource Language="te-IN" />
+    <Resource Language="th-TH" />
+    <Resource Language="uk-UA" />
+    <Resource Language="ur-PK" />
+    <Resource Language="uz-Latn-UZ" />
+    <Resource Language="vi-VN" />
+    <Resource Language="yo-NG" />
+    <Resource Language="zh-CN" />
+    <Resource Language="zh-TW" />
+    <Resource Language="zu-ZA" />
   </Resources>
 
   <Applications>

@@ -5,11 +5,12 @@ param(
     [string] $Architecture,
     [Parameter(Mandatory)]
     [string] $Binary,
-    [Parameter(Mandatory)]
-    [string] $Destination
+    [string] $Destination = "",
+    [switch] $KeepFolder
 )
 
 $ErrorActionPreference = "Stop"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $source = (Resolve-Path -LiteralPath $Binary).Path
 $binaryBytes = [IO.File]::ReadAllBytes($source)
 $peOffset = [BitConverter]::ToInt32($binaryBytes, 0x3c)
@@ -18,13 +19,23 @@ $expected = if ($Architecture -eq "arm64") { 0xAA64 } else { 0x8664 }
 if ([BitConverter]::ToUInt32($binaryBytes, $peOffset) -ne 0x4550 -or $machine -ne $expected) {
     throw "The binary is not a PE executable for $Architecture."
 }
-$destDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+$destDir = if ($PSBoundParameters.ContainsKey("Destination") -and -not [string]::IsNullOrWhiteSpace($Destination)) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+} else {
+    $openSourceBuild = Join-Path (Split-Path (Split-Path $repoRoot -Parent) -Parent) "build\$(Split-Path $repoRoot -Leaf)"
+    if (Test-Path -LiteralPath (Split-Path $openSourceBuild -Parent)) {
+        $openSourceBuild
+    } else {
+        Join-Path $repoRoot "dist"
+    }
+}
+New-Item -ItemType Directory -Path $destDir -Force | Out-Null
 $folder = Join-Path $destDir "Vellium Text Actions $Architecture"
 if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
 $exe = Join-Path $folder "Vellium Text Actions.exe"
 Copy-Item -LiteralPath $source -Destination $exe -Force
-foreach ($name in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
+foreach ($name in @("README.md", "LICENSE", "NOTICE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../$name") -Destination $folder -Force
 }
 $localesSrc = Join-Path $PSScriptRoot "../locales"
@@ -81,3 +92,8 @@ $zip = Join-Path $destDir "Vellium Text Actions $Architecture.zip"
 Compress-Archive -LiteralPath $folder -DestinationPath $zip -Force
 $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 "$zipHash  Vellium Text Actions $Architecture.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+if (-not $KeepFolder -and (Test-Path -LiteralPath $folder)) {
+    Remove-Item -LiteralPath $folder -Recurse -Force
+}
+Write-Output "PORTABLE_ZIP=$zip"
+Write-Output "PORTABLE_SHA256=$zipHash"

@@ -1,7 +1,7 @@
 Vellium Text Actions - Third-Party Open-Source Notices and Licenses
 ===================================================================
 
-Vellium Text Actions is licensed under the MIT License (see LICENSE).
+Vellium Text Actions is licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
 This file contains attribution notices and full license texts for upstream
 inspirations and all locked third-party Rust dependencies distributed in
 Vellium Text Actions binary packages.

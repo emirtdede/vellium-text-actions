@@ -1,12 +1,16 @@
 # Microsoft Store & GitHub Submission Checklist - Vellium Text Actions v1.0.0
 
-## 1. MSIX Package Identity (Verify Against Partner Center App Reservation)
-- **Package Identity Name:** `Vellium.TextActions` *(Confirm exact reserved name in Partner Center -> Product Identity before upload; update `packaging/msix/AppxManifest.xml` if Microsoft assigns a different prefix.)*
+## 1. Verified Partner Center Product Identity
+- **Store ID:** `9P96432GD883`
+- **Package Identity Name:** `Vellium.VelliumTextActions`
 - **Publisher:** `CN=1DDB196A-421B-4090-8DC2-62C1AD43C8F0`
 - **Publisher Display Name:** `Vellium`
+- **Package Family Name (PFN):** `Vellium.VelliumTextActions_3ktyfn38rr7qr`
+- **Package SID:** `S-1-15-2-1978097480-1340781984-678604573-2249252317-1924761079-2500924116-3770872398`
 - **Version:** `1.0.0.0`
 - **Architecture:** `x64` (`arm64` also supported via `scripts/package-msix.ps1 -Architecture arm64` on an ARM64 runner)
-- **Package Manifest Resources:** `en-US`, `tr-TR` (runtime loads all 73 localized languages on demand from `locales.pak`)
+- **Package Manifest Resources:** 69 Microsoft Store-recognized BCP-47 languages backed by tested `locales.pak` translations (plus 4 additional runtime locales `fj`, `ht`, `sm`, `so` loaded on demand from `locales.pak`, totaling 73 runtime languages)
+- **License & Attribution:** Apache-2.0 (`LICENSE` + mandatory `NOTICE` bundled in both MSIX and Portable ZIP)
 - **Startup Task:** `VelliumTextActionsStartup` (`Enabled="true"`, silent background startup via `ActivationKind::StartupTask`, toggleable anytime in Settings or Windows Startup Apps)
 - **Store Signing:** Microsoft Store signs the uploaded MSIX automatically during certification; no third-party code-signing certificate is required for Store submission.
 - **Store Policy 10.8.2 Compliance:** When running with MSIX package identity (`GetCurrentPackageFullName` succeeds), external donation links (`GitHub Sponsors`) are automatically hidden in the About dialog.
@@ -25,19 +29,24 @@
 8. Optional clipboard history is disabled by default; when enabled in Settings, it stores bounded plain-text entries strictly in volatile RAM (never written to disk), skips password-manager exclusion formats and known password manager processes, and wipes RAM on session lock or sleep.
 9. Press `Ctrl+Alt+Shift+Q` or right-click the notification-area icon and select `Exit` to close the app cleanly.
 
-## 4. Local WACK (Windows App Certification Kit) Verification
+## 4. Open-Source Output & Media Locations
+- **Source Repository:** `D:\SOFTWARE DEVELOPMENT\open-source\source-code\vellium-text-actions`
+- **Build Artifacts:** `D:\SOFTWARE DEVELOPMENT\open-source\build\vellium-text-actions` (`VelliumTextActions_1.0.0.0_x64.msix`, `Vellium Text Actions x64.zip`, `.sha256`)
+- **Store Visuals (15 PNGs, v2.1):** `D:\SOFTWARE DEVELOPMENT\open-source\media\vellium-text-actions\microsoft-store\` (`store-art/` = 5 PNGs, `screenshots/` = 10 PNGs)
+
+## 5. Local WACK (Windows App Certification Kit) Verification
 Run from an **elevated Administrator PowerShell** before Partner Center upload:
 ```powershell
 & "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test `
-  -appxpackagepath ".\dist\VelliumTextActions_1.0.0.0_x64.msix" `
-  -reportoutputpath ".\dist\wack-report.xml"
+  -appxpackagepath "D:\SOFTWARE DEVELOPMENT\open-source\build\vellium-text-actions\VelliumTextActions_1.0.0.0_x64.msix" `
+  -reportoutputpath "D:\SOFTWARE DEVELOPMENT\open-source\build\vellium-text-actions\wack-report.xml"
 ```
 *(Note: WACK requires interactive elevation and a locally trusted test certificate if testing unsigned MSIX locally; Partner Center signs automatically on upload.)*
 
-## 5. Partner Center Manual / Authorized Steps Remaining
-- [ ] Reserve product name `Vellium Text Actions` in Partner Center and confirm exact `Identity Name` matches `packaging/msix/AppxManifest.xml`.
+## 6. Partner Center Manual / Authorized Steps Remaining
+- [x] Reserve product name `Vellium Text Actions` in Partner Center (`Store ID: 9P96432GD883`) and lock `Identity Name="Vellium.VelliumTextActions"` in `packaging/msix/AppxManifest.xml`.
 - [ ] Complete Age Ratings questionnaire in Partner Center UI.
-- [ ] Set Pricing, Availability, and Markets per explicit publisher decision.
-- [ ] Upload `dist/VelliumTextActions_1.0.0.0_x64.msix` (and optional `arm64` MSIX from GitHub Actions).
-- [ ] Upload all 15 verified PNGs (10 desktop screenshots + 5 store art) from `dist/store-submission/images/` and apply `listing-en-US.md` + `listing-tr-TR.md`.
+- [ ] Set Pricing (`Free`), Availability, and Markets per explicit publisher decision.
+- [ ] Upload `VelliumTextActions_1.0.0.0_x64.msix` from `D:\SOFTWARE DEVELOPMENT\open-source\build\vellium-text-actions\` (and optional `arm64` MSIX from GitHub Actions).
+- [ ] Upload all 15 verified PNGs (5 Store art + 10 desktop screenshots) from `D:\SOFTWARE DEVELOPMENT\open-source\media\vellium-text-actions\microsoft-store\` and apply localized listings.
 - [ ] Submit for Microsoft Store certification only after explicit approval.

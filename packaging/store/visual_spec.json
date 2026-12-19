@@ -1,83 +1,136 @@
 {
+  "standardVersion": "2.1",
+  "stageWallpaper": "D:/SOFTWARE DEVELOPMENT/MicrosoftStore/msstore-studio/visual_studio/assets/vellium-store-stage-wallpaper.png",
   "brand": {
     "name": "Vellium Text Actions",
-    "publisherUpper": "VELLIUM",
-    "showSlidePublisherMark": false,
-    "logoPath": "../../assets/app-icon.svg"
+    "logoPath": "../../assets/logo.svg",
+    "forceWhiteLogo": false
   },
   "output": {
-    "screenshotsDir": "../../dist/store-submission/images/screenshots",
-    "storeArtDir": "../../dist/store-submission/images/store"
+    "screenshotsDir": "../../../../media/vellium-text-actions/microsoft-store/screenshots",
+    "storeArtDir": "../../../../media/vellium-text-actions/microsoft-store/store-art"
   },
   "promotional": {
-    "eyebrow": "",
-    "showPosterPublisher": false,
-    "heroHeadline": "Text actions right under your cursor.",
-    "heroLead": "Select text in any app to copy, search, translate, and format instantly with a floating glass bar or radial wheel.",
-    "featureChips": [],
-    "posterSubtitle": "Floating glass toolbar and radial action wheel.",
-    "boxArtTagline": "FLOATING TEXT ACTIONS",
-    "heroPrimaryImage": "../../dist/store-raw/01-radial-wheel-glass.png",
-    "heroHorizontalBarImage": "../../dist/store-raw/hero-horizontal-bar.png",
-    "superHeroPrimaryImage": "../../dist/store-raw/01-radial-wheel-glass.png",
-    "posterPortraitImage": "../../dist/store-raw/portrait-wheel-glass.png"
+    "posterSubtitle": "Floating glass text actions for Windows.",
+    "posterPortraitImage": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_poster_stage_hover_632x612.png",
+    "horizonCenterXRatio": 0.5
   },
   "slides": [
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/01-radial-wheel-glass.png",
+      "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_01_radial_glass40.png",
       "kicker": "RADIAL ACTION WHEEL",
-      "headline": "Every text action right under your cursor.",
-      "subtitle": "Select text in any app to summon a live translucent glass wheel for instant copy, paste, search, translate, and formatting."
+      "headline": "Instant Actions Around Your Selection",
+      "subtitle": "Select text in any app to open a floating glass wheel beside your cursor."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/02-horizontal-acrylic-panel.png",
-      "kicker": "HORIZONTAL BAR & TRANSFORMS",
-      "headline": "Format text in a single click.",
-      "subtitle": "Switch to a frosted Acrylic bar with attached transform pages for casing, whitespace cleanup, sorting, URL encoding, and Base64."
+      "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_02_horizontal_glass40.png",
+      "kicker": "HORIZONTAL TOOLBAR",
+      "headline": "Compact Floating Bar Built for Speed",
+      "subtitle": "Switch to a clean horizontal strip with icons, labels, or compact sizing."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/03-radial-subwheel-more.png",
-      "kicker": "SECOND-LAYER RADIAL MENU",
-      "headline": "Expand into more tools without leaving the wheel.",
-      "subtitle": "Open plain-text copy, word counts, web links, search, translate, and settings inside a pure circular second wheel."
+      "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_03_vertical_list_more_glass40.png",
+      "kicker": "VERTICAL LAYOUT & MORE",
+      "headline": "Vertical Menus with Smart Side Panels",
+      "subtitle": "Expand extra tools, plain copy, and text counts beside your selection."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/04-desktop-settings-and-transforms.png",
-      "kicker": "CUSTOMIZE EVERY DETAIL",
-      "headline": "Choose your layout, size, and favorite transforms.",
-      "subtitle": "Preview surface materials live across backdrops and reorder exactly which text transforms appear on your toolbar."
+      "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_04_radial_subwheel_ocean.png",
+      "kicker": "OFFLINE TEXT TRANSFORMS",
+      "headline": "Format Case and Text Completely Offline",
+      "subtitle": "Convert casing, clean whitespace, sort lines, and encode text locally in one click."
     },
     {
       "layout": "framed-window",
-      "image": "../../dist/store-raw/05-desktop-settings-pure-white.png",
-      "kicker": "THEMES & SIZES",
-      "headline": "From luminous glass to crisp high-contrast surfaces.",
-      "subtitle": "Pick Windows Glass, Mica, Acrylic, AMOLED Black, Pure White, or Dark Gray across multiple size presets."
+      "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_05_vertical_stack_search_lightglass.png",
+      "kicker": "LIGHT GLASS & VERTICAL STACK",
+      "headline": "Search and Translate Without Switching Tabs",
+      "subtitle": "Pair frosted light or tinted glass with instant multi-engine web lookups."
     },
     {
-      "layout": "framed-window",
-      "image": "../../dist/store-raw/06-dark-gray-icon-wheel.png",
-      "kicker": "MINIMAL ICON-ONLY MODE",
-      "headline": "Stay focused with clean compact controls.",
-      "subtitle": "Hide text labels for a sleek icon-only wheel that stays out of your way while reading, writing, or coding."
+      "layout": "dual-stage",
+      "kicker": "THEMES & TRANSPARENCY",
+      "headline": "Fine-Tune Glass, Tint, and Opacity Live",
+      "subtitle": "Choose frosted glass, wallpaper-adaptive tints, or solid surfaces with live preview.",
+      "left": {
+        "label": "AMOLED SETTINGS & LIVE PREVIEW",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_06a_settings.png",
+        "flex": 1.05
+      },
+      "right": {
+        "label": "THEME & TRANSPARENCY PICKER",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_06b_theme_picker.png",
+        "flex": 0.95
+      }
     },
     {
-      "layout": "framed-window",
-      "image": "../../dist/store-raw/07-desktop-language-picker.png",
-      "kicker": "GLOBAL LANGUAGES",
-      "headline": "Localized worldwide with zero bloat.",
-      "subtitle": "Switch languages globally with continent filters and full RTL support while loading strictly your active language into memory."
+      "layout": "dual-stage",
+      "kicker": "CUSTOM SEARCH & TRANSLATE",
+      "headline": "Bring Your Own Search and Translation Services",
+      "subtitle": "Reorder built-in engines or add custom HTTPS endpoints and target languages.",
+      "left": {
+        "label": "SEARCH ENGINES & CUSTOM URLS",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_07a_search_picker.png",
+        "flex": 0.96
+      },
+      "right": {
+        "label": "TRANSLATE SERVICES & LANGUAGES",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_07b_translate_picker.png",
+        "flex": 1.04
+      }
     },
     {
-      "layout": "framed-window",
-      "image": "../../dist/store-raw/08-horizontal-acrylic-bar.png",
-      "kicker": "BUILT FOR PRIVACY",
-      "headline": "100% local processing with zero telemetry.",
-      "subtitle": "No background network requests, no keystroke logging, automatic password-field protection, and optional RAM-only clipboard history."
+      "layout": "dual-stage",
+      "kicker": "OPT-IN CLIPBOARD HISTORY",
+      "headline": "RAM-Only History with Privacy Safeguards",
+      "subtitle": "Optional in-memory history with real RAM telemetry, lock clearing, and secret filtering.",
+      "left": {
+        "label": "CLIPBOARD HISTORY & SECURITY",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_08a_clipboard_picker.png",
+        "flex": 0.96
+      },
+      "right": {
+        "label": "LIVE FLOATING PASTE HISTORY",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_08b_paste_history_stage.png",
+        "flex": 1.04,
+        "bleed": true
+      }
+    },
+    {
+      "layout": "dual-stage",
+      "kicker": "GLOBAL ACCESSIBILITY",
+      "headline": "Global Languages, RTL, and Custom Accents",
+      "subtitle": "Follow Windows language or pick your own alongside custom hex accents and High Contrast.",
+      "left": {
+        "label": "GLOBAL LANGUAGE PICKER",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_09a_language_picker.png",
+        "flex": 1.02
+      },
+      "right": {
+        "label": "CUSTOM ACCENT COLOR PICKER",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_09b_accent_picker.png",
+        "flex": 0.98
+      }
+    },
+    {
+      "layout": "dual-stage",
+      "kicker": "MODULAR ACTIONS & PRIVACY",
+      "headline": "Tailor Every Transform and Smart Tool",
+      "subtitle": "Pick and reorder offline transforms and smart menu tools while keeping everything local.",
+      "left": {
+        "label": "OFFLINE TRANSFORMS MANAGER",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_10a_transform_picker.png",
+        "flex": 1.0
+      },
+      "right": {
+        "label": "MORE MENU CUSTOMIZATION",
+        "image": "../../../../media/vellium-text-actions/microsoft-store/raw-captures/raw_10b_more_picker.png",
+        "flex": 1.0
+      }
     }
   ]
 }

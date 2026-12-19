@@ -1,0 +1,23 @@
+Vellium Text Actions
+Copyright 2026 Vellium Teknoloji Anonim Şirketi (https://vellium.dev)
+
+This product was originally developed and published as free, open-source
+software by Vellium Teknoloji Anonim Şirketi (https://vellium.dev).
+
+Under Section 4(d) of the Apache License, Version 2.0, any redistribution
+or Derivative Work of this software (in Source or Object form) must retain
+a readable copy of this attribution notice clearly identifying
+Vellium Teknoloji Anonim Şirketi as the original source of the work.
+
+Under Section 6 of the Apache License, Version 2.0, this license does not
+grant permission to use the "Vellium" trade names, trademarks, service
+marks, logos, or product branding except as required for reasonable and
+customary use in describing the origin of the Work and reproducing the
+content of this NOTICE file.
+
+---------------------------------------------------------------------------
+Upstream Attribution:
+
+Portions of the Windows Composition host-backdrop architecture follow the
+approach used in PixelPerch, Copyright (c) 2026 Rover1218, licensed under
+the MIT License (see THIRD_PARTY_NOTICES.txt for full license texts).

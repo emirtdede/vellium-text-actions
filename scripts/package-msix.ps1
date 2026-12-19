@@ -4,10 +4,11 @@ param(
     [string] $Architecture = "x64",
     [string] $Binary = "target\release\vellium-text-actions.exe",
     [string] $Version = "1.0.0.0",
-    [string] $Destination = "dist",
+    [string] $Destination = "",
     [string] $PfxPath = "",
     [string] $PfxPassword = "",
-    [string] $TimestampUrl = ""
+    [string] $TimestampUrl = "",
+    [switch] $KeepStage
 )
 
 $ErrorActionPreference = "Stop"
@@ -66,10 +67,15 @@ if (-not $makeAppx) { throw "Windows SDK makeappx.exe not found." }
 $makePri = Find-WindowsSdkTool "makepri.exe"
 if (-not $makePri) { throw "Windows SDK makepri.exe not found." }
 
-$destDir = if ($PSBoundParameters.ContainsKey("Destination")) {
+$destDir = if ($PSBoundParameters.ContainsKey("Destination") -and -not [string]::IsNullOrWhiteSpace($Destination)) {
     $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 } else {
-    Join-Path $repoRoot $Destination
+    $openSourceBuild = Join-Path (Split-Path (Split-Path $repoRoot -Parent) -Parent) "build\$(Split-Path $repoRoot -Leaf)"
+    if (Test-Path -LiteralPath (Split-Path $openSourceBuild -Parent)) {
+        $openSourceBuild
+    } else {
+        Join-Path $repoRoot "dist"
+    }
 }
 New-Item -ItemType Directory -Path $destDir -Force | Out-Null
 $stageDir = Join-Path $destDir "msix-stage-$Architecture"
@@ -78,7 +84,7 @@ New-Item -ItemType Directory -Path (Join-Path $stageDir "Assets") -Force | Out-N
 
 # Stage binary, docs, manifest, and PNG tile assets
 Copy-Item -LiteralPath $binPath -Destination (Join-Path $stageDir "Vellium Text Actions.exe") -Force
-foreach ($doc in @("README.md", "LICENSE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
+foreach ($doc in @("README.md", "LICENSE", "NOTICE", "PRIVACY.md", "SECURITY.md", "THIRD_PARTY_NOTICES.txt")) {
     $p = Join-Path $repoRoot $doc
     if (Test-Path $p) { Copy-Item -LiteralPath $p -Destination $stageDir -Force }
 }
@@ -166,5 +172,8 @@ if (-not [string]::IsNullOrWhiteSpace($PfxPath)) {
 $hash = (Get-FileHash -LiteralPath $msixPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $leaf = Split-Path -Leaf $msixPath
 "$hash  $leaf" | Set-Content -LiteralPath "$msixPath.sha256" -Encoding ascii
+if (-not $KeepStage -and (Test-Path -LiteralPath $stageDir)) {
+    Remove-Item -LiteralPath $stageDir -Recurse -Force
+}
 Write-Output "MSIX_PACKED=$msixPath"
 Write-Output "MSIX_SHA256=$hash"

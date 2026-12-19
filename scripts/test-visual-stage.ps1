@@ -12,6 +12,7 @@ param(
     [switch] $OpenMore,
     [string] $OutputPath = "",
     [string] $Binary = "target\release\vellium-text-actions.exe",
+    [string] $WallpaperDir = "",
     [switch] $Suite,
     [string] $SuiteOutputDir = ""
 )
@@ -19,7 +20,14 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$wallpaperDir = Join-Path $repoRoot "tests\fixtures\wallpapers"
+$openSourceMedia = Join-Path (Split-Path (Split-Path $repoRoot -Parent) -Parent) "media\$(Split-Path $repoRoot -Leaf)"
+$wallpaperDir = if (-not [string]::IsNullOrWhiteSpace($WallpaperDir)) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WallpaperDir)
+} elseif (Test-Path -LiteralPath (Join-Path $openSourceMedia "test-wallpapers")) {
+    Join-Path $openSourceMedia "test-wallpapers"
+} else {
+    Join-Path $repoRoot "tests\fixtures\wallpapers"
+}
 $exePath = if ([IO.Path]::IsPathRooted($Binary)) {
     $Binary
 } else {
@@ -526,8 +534,13 @@ if (Test-Path $regPath) {
 }
 
 try {
+    $defaultProofDir = if (Test-Path -LiteralPath $openSourceMedia) {
+        Join-Path $openSourceMedia "visual-proof"
+    } else {
+        Join-Path $repoRoot "dist\visual-proof"
+    }
     if ($Suite) {
-        $dir = if ($SuiteOutputDir) { $SuiteOutputDir } else { Join-Path $repoRoot "dist\visual-proof" }
+        $dir = if ($SuiteOutputDir) { $SuiteOutputDir } else { $defaultProofDir }
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         Invoke-StageCapture "win11-dark-obsidian.png"  "VerticalList"  "Glass"      0  "Dark"  $true  (Join-Path $dir "stage_01_dark_obsidian_vlist_sidepanel.png")
         Invoke-StageCapture "win11-dark-blue.png"      "VerticalStack" "Ocean"      0  "Dark"  $true  (Join-Path $dir "stage_02_dark_blue_vstack_sidepanel.png")
@@ -537,7 +550,7 @@ try {
         Invoke-StageCapture "win11-dark-prism.jpg"     "Horizontal"    "Violet"     0  "Dark"  $false (Join-Path $dir "stage_06_dark_prism_horizontal.png")
         Write-Output "VISUAL_STAGE_SUITE_OK"
     } else {
-        $out = if ($OutputPath) { $OutputPath } else { Join-Path $repoRoot "dist\visual-proof\stage_capture.png" }
+        $out = if ($OutputPath) { $OutputPath } else { Join-Path $defaultProofDir "stage_capture.png" }
         Invoke-StageCapture $Wallpaper $Layout $Theme $Opacity $NotepadMode $OpenMore.IsPresent $out
     }
 } finally {

@@ -28,7 +28,7 @@
 ![Windows 11](https://img.shields.io/badge/Windows%2011-x64%20%7C%20ARM64-000000?style=flat-square&logo=windows11&logoColor=white)
 ![Direct2D](https://img.shields.io/badge/UI-Direct2D%20%2B%20Composition-000000?style=flat-square&logo=directx&logoColor=white)
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local%20%7C%20Zero%20Telemetry-000000?style=flat-square&logo=shield&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-000000?style=flat-square)
+![License](https://img.shields.io/badge/License-Apache%202.0-000000?style=flat-square)
 [![Sponsor](https://img.shields.io/badge/Sponsor-Vellium-000000?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/emirtdede)
 
 <p>
@@ -149,13 +149,13 @@ vellium-text-actions/
 │   └── *.ftl                       # 73 Fluent locale definitions (packed into locales.pak at release)
 ├── packaging/
 │   ├── msix/
-│   │   ├── AppxManifest.xml        # Windows 11 MSIX manifest (Vellium.TextActions)
+│   │   ├── AppxManifest.xml        # Windows 11 MSIX manifest (Vellium.VelliumTextActions, 69 Store locales)
 │   │   └── Assets/                 # 27 monochrome MRT/unplated Windows 11 tile PNGs
 │   └── store/
 │       ├── listing-en-US.md        # Microsoft Store English listing copy
 │       ├── listing-tr-TR.md        # Microsoft Store Turkish listing copy
 │       ├── submission-checklist.md # Partner Center review notes and WACK checklist
-│       └── visual_spec.json        # 13-asset Store Visual Studio specification
+│       └── visual_spec.json        # 15-asset Store Visual Studio v2.1 specification
 ├── scripts/
 │   ├── build-locales-pak.ps1       # Indexed compressed locales.pak builder for all 73 locales
 │   ├── package-msix.ps1            # PRI indexing and MSIX packaging via Windows SDK
@@ -191,7 +191,8 @@ vellium-text-actions/
 ├── Cargo.lock                      # Exact dependency lockfile
 ├── deny.toml                       # License, advisory, and source policy
 ├── CHANGELOG.md                    # Release history
-├── LICENSE                         # MIT License
+├── LICENSE                         # Apache License, Version 2.0
+├── NOTICE                          # Mandatory Apache-2.0 attribution notice (Vellium Teknoloji Anonim Şirketi)
 ├── PRIVACY.md                      # Concise product privacy statement
 ├── SECURITY.md                     # Coordinated vulnerability disclosure policy
 └── THIRD_PARTY_NOTICES.txt         # Full third-party attributions, Apache-2.0, Unicode-3.0, MIT, and Zlib license texts
@@ -294,7 +295,7 @@ Stages `packaging/msix/AppxManifest.xml` and all 27 monochrome tile assets, buil
 
 ## <img src="assets/icons/scale.svg" width="20" height="20" align="absmiddle" alt="" /> License & Publisher
 
-Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)).
+Released under the **Apache License, Version 2.0** (see [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)). Free and open source for everyone; redistributions and derivative works must preserve the attribution notice identifying **Vellium Teknoloji Anonim Şirketi** as the original source.
 
 - **Publisher:** Vellium Teknoloji Anonim Şirketi (`© 2026 Vellium Teknoloji Anonim Şirketi`)
 - **Website:** [https://vellium.dev](https://vellium.dev)
@@ -397,7 +398,7 @@ cargo build --locked --release
 
 ## <img src="assets/icons/scale.svg" width="20" height="20" align="absmiddle" alt="" /> Lisans ve Yayıncı
 
-Bu proje **MIT Lisansı** altında sunulmaktadır (ayrıntılar için [LICENSE](LICENSE) ve [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)).
+Bu proje **Apache Lisansı 2.0** altında ücretsiz ve açık kaynak olarak sunulmaktadır (ayrıntılar için [LICENSE](LICENSE), [NOTICE](NOTICE) ve [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)). Herkes özgürce kullanabilir; yeniden dağıtım ve türev çalışmalarda asıl kaynağın **Vellium Teknoloji Anonim Şirketi** olduğunu belirten `NOTICE` bildiriminin korunması zorunludur.
 
 - **Yayıncı:** Vellium Teknoloji Anonim Şirketi (`© 2026 Vellium Teknoloji Anonim Şirketi`)
 - **Resmi Web Sitesi:** [https://vellium.dev](https://vellium.dev)
