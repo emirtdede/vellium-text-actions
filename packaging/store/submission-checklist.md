@@ -18,7 +18,7 @@
 1. Launch Vellium Text Actions from the Start menu; Settings opens and its monochrome icon appears in the Windows notification area (system tray).
 2. Open Notepad or any text editor, type a sentence, and highlight a word with the mouse (or press `Ctrl+Alt+Shift+Space`).
 3. The floating toolbar / radial wheel appears near the selection. Try Copy, Transform (e.g., Title Case or UPPERCASE), or More -> Copy plain text.
-4. Click the notification-area icon to open Settings, preview all 6 themes and 5 sizes, switch among 73 languages, open Transform options, and view About & Legal.
+4. Click the notification-area icon to open Settings, preview all 12 themes (9 glass + 3 solid) and the 20%-100% opacity slider across 5 sizes, switch among 73 languages, open Transform options, and view About & Legal.
 5. Password fields are intentionally suppressed during automatic selection and never read.
 6. The application runs 100% offline locally; Search and Translate open the chosen website in the default browser only after an explicit click.
 7. Start with Windows is enabled by default for convenience and can be toggled off anytime in Settings or Windows Startup Apps.
@@ -39,5 +39,5 @@ Run from an **elevated Administrator PowerShell** before Partner Center upload:
 - [ ] Complete Age Ratings questionnaire in Partner Center UI.
 - [ ] Set Pricing, Availability, and Markets per explicit publisher decision.
 - [ ] Upload `dist/VelliumTextActions_1.0.0.0_x64.msix` (and optional `arm64` MSIX from GitHub Actions).
-- [ ] Upload all 13 verified PNGs from `dist/store-submission/images/` and apply `listing-en-US.md` + `listing-tr-TR.md`.
+- [ ] Upload all 15 verified PNGs (10 desktop screenshots + 5 store art) from `dist/store-submission/images/` and apply `listing-en-US.md` + `listing-tr-TR.md`.
 - [ ] Submit for Microsoft Store certification only after explicit approval.
