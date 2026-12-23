@@ -17,13 +17,13 @@ session lock or sleep when enabled. Password manager exclusion formats
 always skipped, and heuristic secret/password filtering is enabled by default.
 
 Clipboard content is changed only for an explicit copy action or when the target
-application processes Cut or Paste. In supported browsers, for long text replacements
-(over 256 UTF-16 code units), or when pasting a chosen clipboard history entry, a
-requested action temporarily stages its text on the clipboard (tagged to exclude it
-from Windows clipboard history, cloud sync, and monitor processing) to paste into the
-verified selection, and then restores the previous plain-text clipboard entry (and, when
-pasting from clipboard history, preserves accompanying `HTML Format` or `Rich Text Format`
-text payloads up to 1 MiB per format in volatile RAM before volatile-zeroing the temporary
+application processes Cut or Paste. In supported browsers, for long or multi-line/tabbed
+text replacements (over 256 UTF-16 code units or containing line breaks/tabs), or when
+pasting a chosen clipboard history entry, a requested action temporarily stages its text
+on the clipboard (tagged to exclude it from Windows clipboard history, cloud sync, and
+monitor processing) to paste into the verified selection, and then restores the previous
+plain-text clipboard entry along with any accompanying `HTML Format` or `Rich Text Format`
+text payloads (up to 1 MiB per format in volatile RAM before volatile-zeroing the temporary
 snapshot). Protected or non-text clipboard items (such as password-manager entries,
 blocked password-manager owners, images, or files) are never overwritten or read.
 

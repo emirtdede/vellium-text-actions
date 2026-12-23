@@ -21,6 +21,7 @@ use windows::{
         Graphics::{
             Direct2D::{Common::*, *},
             DirectWrite::*,
+            Dwm::DwmFlush,
             Gdi::*,
         },
         System::LibraryLoader::GetModuleHandleW,
@@ -223,7 +224,23 @@ impl UiState {
         let existing = detect_existing_install();
         let autostart =
             default_autostart_for_install(existing.is_some(), crate::menu::has_startup_entry());
-        Self::new_with(mode, initial_dir, existing, autostart)
+        let mut st = Self::new_with(mode, initial_dir, existing.clone(), autostart);
+        if let Some(saved_tag) = ops::read_saved_language_pref()
+            && let Some(saved_locale) = Locale::from_saved_tag(&saved_tag)
+        {
+            st.locale = saved_locale;
+            st.refresh_strings();
+            st.lang_focus_idx = LOCALES
+                .iter()
+                .position(|l| l.tag == saved_locale.tag())
+                .unwrap_or(0);
+            st.lang_scroll = clamp_lang_scroll(0, st.lang_focus_idx);
+        }
+        if existing.is_some() {
+            st.desktop_shortcut = ops::has_desktop_shortcut();
+            st.start_menu_shortcut = ops::has_start_menu_shortcut();
+        }
+        st
     }
 
     fn new_with(
@@ -238,7 +255,9 @@ impl UiState {
             .unwrap_or_else(default_install_dir);
         let locale = Locale::detect_system();
         let strings = locale.strings();
-        let welcome_desc = if let Some(ref old) = existing {
+        let welcome_desc = if let Some(ref old) = existing
+            && old.version != APP_VERSION
+        {
             locale.welcome_upgrade_desc(&old.version, APP_VERSION)
         } else {
             locale.welcome_install_desc(APP_VERSION)
@@ -312,7 +331,9 @@ impl UiState {
 
     fn refresh_strings(&mut self) {
         self.strings = self.locale.strings();
-        self.welcome_desc = if let Some(ref old) = self.existing {
+        self.welcome_desc = if let Some(ref old) = self.existing
+            && old.version != APP_VERSION
+        {
             self.locale.welcome_upgrade_desc(&old.version, APP_VERSION)
         } else {
             self.locale.welcome_install_desc(APP_VERSION)
@@ -501,7 +522,27 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
             return Err(windows::core::Error::from_thread());
         }
 
-        let initial_state = UiState::new(mode, initial_dir);
+        let initial_state = UiState::new(mode, initial_dir.clone());
+        let has_portable_marker = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("portable.mode").is_file()))
+            .unwrap_or(false);
+        let is_portable_uninstall = has_portable_marker
+            || (initial_state.existing.is_none() && crate::menu::is_portable_mode());
+        if mode == Mode::Uninstall && initial_dir.is_none() && is_portable_uninstall {
+            let title_w = crate::menu::wide(&initial_state.strings.uninstall_window_title);
+            let body_w = crate::menu::wide(&format!(
+                "{APP_NAME} — {}",
+                initial_state.strings.uninstalled_kept_desc
+            ));
+            let _ = MessageBoxW(
+                None,
+                PCWSTR(body_w.as_ptr()),
+                PCWSTR(title_w.as_ptr()),
+                MB_OK | MB_ICONINFORMATION,
+            );
+            return Ok(());
+        }
         let title_str = match mode {
             Mode::Setup => initial_state.strings.setup_window_title.as_str(),
             Mode::Uninstall => initial_state.strings.uninstall_window_title.as_str(),
@@ -575,7 +616,38 @@ pub(crate) fn run(mode: Mode, initial_dir: Option<PathBuf>) -> Result<()> {
         sync_anim_timer(hwnd);
 
         let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+        'msg_loop: loop {
+            let fast_vsync = IsWindowVisible(hwnd).as_bool()
+                && !IsIconic(hwnd).as_bool()
+                && STATE.with(|cell| {
+                    cell.borrow()
+                        .as_ref()
+                        .is_some_and(UiState::wants_fast_timer)
+                });
+            if fast_vsync {
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    if msg.message == WM_QUIT {
+                        break 'msg_loop;
+                    }
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+                let still_fast = IsWindowVisible(hwnd).as_bool()
+                    && !IsIconic(hwnd).as_bool()
+                    && STATE.with(|cell| {
+                        cell.borrow()
+                            .as_ref()
+                            .is_some_and(UiState::wants_fast_timer)
+                    });
+                if still_fast && DwmFlush().is_ok() {
+                    render_layered(hwnd);
+                    sync_anim_timer(hwnd);
+                    continue;
+                }
+            }
+            if GetMessageW(&mut msg, None, 0, 0).0 <= 0 {
+                break;
+            }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -614,7 +686,7 @@ fn sync_anim_timer(hwnd: HWND) {
         if !st.timer_active || st.fast_timer != wants_fast {
             st.timer_active = true;
             st.fast_timer = wants_fast;
-            return Some(Some(if wants_fast { 33_u32 } else { 80_u32 }));
+            return Some(Some(if wants_fast { 10_u32 } else { 80_u32 }));
         }
         None
     });
@@ -696,11 +768,11 @@ fn options_cta_rect(rtl: bool, sheet_y: f32) -> RectF {
 }
 
 fn done_secondary_rect(rtl: bool) -> RectF {
-    RectF::new(102.0, 342.0, 128.0, 46.0).mirror(rtl)
+    RectF::new(62.0, 342.0, 128.0, 46.0).mirror(rtl)
 }
 
 fn done_primary_rect(rtl: bool) -> RectF {
-    RectF::new(240.0, 342.0, 298.0, 46.0).mirror(rtl)
+    RectF::new(202.0, 342.0, 376.0, 46.0).mirror(rtl)
 }
 
 fn uninstall_card_rect() -> RectF {
@@ -1021,7 +1093,7 @@ fn start_install_worker(hwnd: HWND, st: &mut UiState) {
         start_menu_shortcut: st.start_menu_shortcut,
         autostart: st.autostart,
         locale: st.locale,
-        write_language_pref: st.existing.is_none() || st.locale_changed,
+        write_language_pref: st.locale_changed,
     };
     st.worker_busy = true;
     st.progress_is_uninstall = false;
@@ -1094,6 +1166,19 @@ fn set_window_title_text(hwnd: HWND, title: &str) {
     let wide = crate::menu::wide(title);
     // SAFETY: Updates window title on our owned HWND outside any RefCell borrow.
     let _ = unsafe { SetWindowTextW(hwnd, PCWSTR(wide.as_ptr())) };
+}
+
+fn resolve_browsed_install_dir(selected: PathBuf) -> PathBuf {
+    if selected.join(ops::EXE_NAME).is_file() {
+        return selected;
+    }
+    if selected
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(APP_NAME))
+    {
+        return selected;
+    }
+    selected.join(APP_NAME)
 }
 
 fn handle_click(hwnd: HWND, hit: Hit) {
@@ -1223,9 +1308,10 @@ fn handle_click(hwnd: HWND, hit: Hit) {
     if let Some(current) = browse_current
         && let Some(selected) = pick_folder_dialog(hwnd, &current)
     {
+        let resolved = resolve_browsed_install_dir(selected);
         STATE.with(|cell| {
             if let Some(st) = cell.borrow_mut().as_mut() {
-                st.install_dir = selected.to_string_lossy().into_owned();
+                st.install_dir = resolved.to_string_lossy().into_owned();
             }
         });
     }
@@ -1756,7 +1842,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     let text = STATE.with(|cell| {
                         cell.borrow()
                             .as_ref()
-                            .filter(|st| st.path_focused)
+                            .filter(|st| st.path_focused && (!is_cut || st.path_all_selected))
                             .map(|st| st.install_dir.clone())
                     });
                     if let Some(text) = text {
@@ -3349,8 +3435,28 @@ impl InstallerPainter {
 
                 // Card background + drifting monochrome SoftBackdropCanvas (skipped in HC or when covered).
                 self.fill_rr(card_d2d, CARD_RADIUS, pal.card_bg);
+                let welcome_occluded_y = if st.screen == Screen::Welcome && st.options_anim > 0.002
+                {
+                    Some(SHADOW_PAD + TITLEBAR_H + (1.0 - st.options_anim) * CARD_H + 8.0)
+                } else {
+                    None
+                };
                 if draw_backdrop {
-                    self.draw_soft_backdrop(t);
+                    if let Some(clip_y) = welcome_occluded_y {
+                        self.target.PushAxisAlignedClip(
+                            &D2D_RECT_F {
+                                left: card_d2d.left,
+                                top: card_d2d.top,
+                                right: card_d2d.right,
+                                bottom: clip_y.min(card_d2d.bottom),
+                            },
+                            D2D1_ANTIALIAS_MODE_ALIASED,
+                        );
+                        self.draw_soft_backdrop(t);
+                        self.target.PopAxisAlignedClip();
+                    } else {
+                        self.draw_soft_backdrop(t);
+                    }
                 }
 
                 // 42px Frameless Titlebar.
@@ -3462,90 +3568,116 @@ impl InstallerPainter {
                 // Active Screen Content.
                 match st.screen {
                     Screen::Welcome => {
-                        self.draw_app_logo(CARD_W * 0.5, 110.0 + fade_dy, 96.0, fade_alpha, &pal);
-                        // H1: strictly APP_NAME with ZERO version badge pill!
-                        self.draw_text_dir(
-                            APP_NAME,
-                            &self.fmts.h1_fmt,
-                            RectF::new(40.0, 168.0 + fade_dy, CARD_W - 80.0, 34.0).d2d(),
-                            with_alpha(pal.text_primary, fade_alpha),
-                            rtl,
-                            false,
-                        );
-                        self.draw_text_dir(
-                            &st.welcome_desc,
-                            &self.fmts.desc_fmt,
-                            RectF::new(85.0, 208.0 + fade_dy, 470.0, 44.0).d2d(),
-                            with_alpha(pal.text_muted, fade_alpha),
-                            rtl,
-                            false,
-                        );
-                        let cta_label = if st.existing.is_some() {
-                            &s.cta_update
-                        } else {
-                            &s.cta_install
-                        };
-                        self.draw_primary_pill(
-                            welcome_cta_rect(),
-                            cta_label,
-                            st.hover == Some(Hit::PrimaryCta),
-                            st.focused_hit == Some(Hit::PrimaryCta),
-                            false,
-                            fade_alpha,
-                            rtl,
-                            &pal,
-                        );
-                        let opt_r = welcome_options_rect();
-                        let opt_hover = st.hover == Some(Hit::OptionsToggle);
-                        let opt_focus = st.focused_hit == Some(Hit::OptionsToggle);
-                        if opt_hover {
-                            self.fill_rr(opt_r.d2d(), 8.0, pal.link_hover_bg);
-                        }
-                        if opt_focus {
-                            self.draw_focus_ring(opt_r.d2d(), 8.0, &pal);
-                        }
-                        let opt_color = with_alpha(
-                            if opt_hover {
-                                pal.link_hover_fg
+                        if st.options_anim < 0.995 {
+                            if let Some(clip_y) = welcome_occluded_y {
+                                self.target.PushAxisAlignedClip(
+                                    &D2D_RECT_F {
+                                        left: card_d2d.left,
+                                        top: card_d2d.top,
+                                        right: card_d2d.right,
+                                        bottom: clip_y.min(card_d2d.bottom),
+                                    },
+                                    D2D1_ANTIALIAS_MODE_ALIASED,
+                                );
+                            }
+                            self.draw_app_logo(
+                                CARD_W * 0.5,
+                                110.0 + fade_dy,
+                                96.0,
+                                fade_alpha,
+                                &pal,
+                            );
+                            // H1: strictly APP_NAME with ZERO version badge pill!
+                            self.draw_text_dir(
+                                APP_NAME,
+                                &self.fmts.h1_fmt,
+                                RectF::new(40.0, 168.0 + fade_dy, CARD_W - 80.0, 34.0).d2d(),
+                                with_alpha(pal.text_primary, fade_alpha),
+                                rtl,
+                                false,
+                            );
+                            self.draw_text_dir(
+                                &st.welcome_desc,
+                                &self.fmts.desc_fmt,
+                                RectF::new(85.0, 208.0 + fade_dy, 470.0, 44.0).d2d(),
+                                with_alpha(pal.text_muted, fade_alpha),
+                                rtl,
+                                false,
+                            );
+                            let is_upgrade = st
+                                .existing
+                                .as_ref()
+                                .is_some_and(|old| old.version != APP_VERSION);
+                            let cta_label = if is_upgrade {
+                                &s.cta_update
                             } else {
-                                pal.link_fg
-                            },
-                            fade_alpha,
-                        );
-                        let opt_text_r = RectF::new(
-                            opt_r.l + if rtl { 28.0 } else { 8.0 },
-                            opt_r.t,
-                            (opt_r.r - opt_r.l - 36.0).max(20.0),
-                            opt_r.b - opt_r.t,
-                        );
-                        self.draw_text_dir(
-                            &s.options_btn,
-                            &self.fmts.link_fmt,
-                            opt_text_r.d2d(),
-                            opt_color,
-                            rtl,
-                            false,
-                        );
-                        let chev_x = if rtl {
-                            SHADOW_PAD + opt_r.l + 16.0
-                        } else {
-                            SHADOW_PAD + opt_r.r - 16.0
-                        };
-                        self.draw_chevron(
-                            chev_x,
-                            SHADOW_PAD + (opt_r.t + opt_r.b) * 0.5,
-                            true,
-                            opt_color,
-                        );
+                                &s.cta_install
+                            };
+                            self.draw_primary_pill(
+                                welcome_cta_rect(),
+                                cta_label,
+                                st.hover == Some(Hit::PrimaryCta),
+                                st.focused_hit == Some(Hit::PrimaryCta),
+                                false,
+                                fade_alpha,
+                                rtl,
+                                &pal,
+                            );
+                            let opt_r = welcome_options_rect();
+                            let opt_hover = st.hover == Some(Hit::OptionsToggle);
+                            let opt_focus = st.focused_hit == Some(Hit::OptionsToggle);
+                            if opt_hover {
+                                self.fill_rr(opt_r.d2d(), 8.0, pal.link_hover_bg);
+                            }
+                            if opt_focus {
+                                self.draw_focus_ring(opt_r.d2d(), 8.0, &pal);
+                            }
+                            let opt_color = with_alpha(
+                                if opt_hover {
+                                    pal.link_hover_fg
+                                } else {
+                                    pal.link_fg
+                                },
+                                fade_alpha,
+                            );
+                            let opt_text_r = RectF::new(
+                                opt_r.l + if rtl { 28.0 } else { 8.0 },
+                                opt_r.t,
+                                (opt_r.r - opt_r.l - 36.0).max(20.0),
+                                opt_r.b - opt_r.t,
+                            );
+                            self.draw_text_dir(
+                                &s.options_btn,
+                                &self.fmts.link_fmt,
+                                opt_text_r.d2d(),
+                                opt_color,
+                                rtl,
+                                false,
+                            );
+                            let chev_x = if rtl {
+                                SHADOW_PAD + opt_r.l + 16.0
+                            } else {
+                                SHADOW_PAD + opt_r.r - 16.0
+                            };
+                            self.draw_chevron(
+                                chev_x,
+                                SHADOW_PAD + (opt_r.t + opt_r.b) * 0.5,
+                                true,
+                                opt_color,
+                            );
 
-                        self.draw_text_dir(
-                            &s.footer_caption,
-                            &self.fmts.footer_fmt,
-                            RectF::new(32.0, 384.0, CARD_W - 64.0, 20.0).d2d(),
-                            with_alpha(pal.text_muted, fade_alpha),
-                            rtl,
-                            false,
-                        );
+                            self.draw_text_dir(
+                                &s.footer_caption,
+                                &self.fmts.footer_fmt,
+                                RectF::new(32.0, 384.0, CARD_W - 64.0, 20.0).d2d(),
+                                with_alpha(pal.text_muted, fade_alpha),
+                                rtl,
+                                false,
+                            );
+                            if welcome_occluded_y.is_some() {
+                                self.target.PopAxisAlignedClip();
+                            }
+                        }
 
                         // Sliding Options Sheet overlay (top: 42px, 340ms cubic-bezier slide).
                         if st.options_anim > 0.002 {
@@ -4371,7 +4503,11 @@ impl InstallerPainter {
             rtl,
             true,
         );
-        let cta_label = if st.existing.is_some() {
+        let is_upgrade = st
+            .existing
+            .as_ref()
+            .is_some_and(|old| old.version != APP_VERSION);
+        let cta_label = if is_upgrade {
             &s.cta_update
         } else {
             &s.cta_install
@@ -5042,5 +5178,24 @@ mod tests {
             // Clicking outside the menu still returns None to dismiss.
             assert_eq!(hit_test(&st, SHADOW_PAD + 20.0, SHADOW_PAD + 380.0), None);
         }
+    }
+
+    #[test]
+    fn reparse_tag_check_and_browse_subdir_resolution_behave_safely() {
+        assert!(ops::is_name_surrogate_reparse_tag(0xA000_000C)); // symlink
+        assert!(ops::is_name_surrogate_reparse_tag(0xA000_0003)); // junction
+        assert!(!ops::is_name_surrogate_reparse_tag(0x9000_001A)); // OneDrive cloud
+        assert!(!ops::is_name_surrogate_reparse_tag(0x8000_0017)); // CompactOS WOF
+        assert_eq!(
+            resolve_browsed_install_dir(PathBuf::from(r"D:\Apps")),
+            PathBuf::from(r"D:\Apps\Vellium Text Actions")
+        );
+        assert_eq!(
+            resolve_browsed_install_dir(PathBuf::from(r"D:\Apps\Vellium Text Actions")),
+            PathBuf::from(r"D:\Apps\Vellium Text Actions")
+        );
+        // Done screen primary button is wide enough for long localized labels without truncation.
+        let p = done_primary_rect(false);
+        assert!(p.r - p.l >= 370.0);
     }
 }

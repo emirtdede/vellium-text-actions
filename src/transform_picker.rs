@@ -279,18 +279,18 @@ fn mirror_rect(r: D2D_RECT_F, rtl: bool) -> D2D_RECT_F {
 }
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 12.0, LIST_RIGHT - 246.0, 38.0), rtl)
+    mirror_rect(rect(18.0, 12.0, LIST_RIGHT - 276.0, 38.0), rtl)
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
     mirror_rect(
-        rect(LIST_RIGHT - 238.0, 12.0, LIST_RIGHT - 122.0, 38.0),
+        rect(LIST_RIGHT - 268.0, 12.0, LIST_RIGHT - 152.0, 38.0),
         rtl,
     )
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(LIST_RIGHT - 116.0, 12.0, LIST_RIGHT, 38.0), rtl)
+    mirror_rect(rect(LIST_RIGHT - 146.0, 12.0, LIST_RIGHT, 38.0), rtl)
 }
 
 fn done_rect(rtl: bool) -> D2D_RECT_F {
@@ -1089,9 +1089,9 @@ impl DialogPainter {
             });
             if !p.hc {
                 let div_x = if rtl {
-                    (LOGICAL_W as f32) - (LIST_RIGHT - 119.0)
+                    (LOGICAL_W as f32) - (LIST_RIGHT - 149.0)
                 } else {
-                    LIST_RIGHT - 119.0
+                    LIST_RIGHT - 149.0
                 };
                 self.brush.SetColor(&p.card_border);
                 self.target.DrawLine(

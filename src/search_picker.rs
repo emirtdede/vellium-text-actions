@@ -7,8 +7,8 @@ use super::{
         DialogPalette, DibBuffer, TextInput, TextInputDrawCtx, apply_amoled_chrome,
         blit_dialog_buffer, client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
         create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar, draw_dialog_text_input,
-        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
-        release_capture_if_owned, rgba_u8 as rgba,
+        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        hit_test_text_input_caret, isolate_ltr_tokens, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -324,18 +324,18 @@ fn thumb_metrics(scroll: f32, count: usize) -> (f32, f32, f32, f32) {
 }
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(18.0, 12.0, LIST_RIGHT - 246.0, 38.0), rtl)
+    mirror_rect(rect(18.0, 12.0, LIST_RIGHT - 276.0, 38.0), rtl)
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
     mirror_rect(
-        rect(LIST_RIGHT - 238.0, 12.0, LIST_RIGHT - 122.0, 38.0),
+        rect(LIST_RIGHT - 268.0, 12.0, LIST_RIGHT - 152.0, 38.0),
         rtl,
     )
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(LIST_RIGHT - 116.0, 12.0, LIST_RIGHT, 38.0), rtl)
+    mirror_rect(rect(LIST_RIGHT - 146.0, 12.0, LIST_RIGHT, 38.0), rtl)
 }
 
 fn custom_heading_rect(rtl: bool) -> D2D_RECT_F {
@@ -782,15 +782,51 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             st.scroll = ratio * max_scroll(st.entries.len());
                         }
                         Some(Hit::NameInput) => {
+                            let was_focused = st.focus == Some(FocusTarget::NameInput);
+                            let caret = PAINTER.with(|pc| {
+                                let pb = pc.borrow();
+                                if let Some(p) = pb.as_ref() {
+                                    hit_test_text_input_caret(
+                                        &p.write,
+                                        &p.row_edit_fmt,
+                                        name_input_rect(rtl),
+                                        &st.name_input,
+                                        lx,
+                                        was_focused,
+                                        rtl,
+                                        false,
+                                    )
+                                } else {
+                                    st.name_input.char_len()
+                                }
+                            });
                             st.focus = Some(FocusTarget::NameInput);
-                            st.name_input.caret = st.name_input.char_len();
+                            st.name_input.caret = caret;
                             st.name_input.select_all = false;
                             st.url_input.select_all = false;
                             st.pressed = None;
                         }
                         Some(Hit::UrlInput) => {
+                            let was_focused = st.focus == Some(FocusTarget::UrlInput);
+                            let caret = PAINTER.with(|pc| {
+                                let pb = pc.borrow();
+                                if let Some(p) = pb.as_ref() {
+                                    hit_test_text_input_caret(
+                                        &p.write,
+                                        &p.url_edit_fmt,
+                                        url_input_rect(rtl),
+                                        &st.url_input,
+                                        lx,
+                                        was_focused,
+                                        rtl,
+                                        true,
+                                    )
+                                } else {
+                                    st.url_input.char_len()
+                                }
+                            });
                             st.focus = Some(FocusTarget::UrlInput);
-                            st.url_input.caret = st.url_input.char_len();
+                            st.url_input.caret = caret;
                             st.url_input.select_all = false;
                             st.name_input.select_all = false;
                             st.pressed = None;
@@ -1075,18 +1111,23 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 return LRESULT(0);
                             }
                             b'C' | b'X' => {
-                                let text_val = STATE.with(|s| {
+                                let is_cut = wp.0 as u8 == b'X';
+                                let (text_val, select_all) = STATE.with(|s| {
                                     let st = s.borrow();
-                                    if is_name {
-                                        st.name_input.value.clone()
+                                    let inp = if is_name {
+                                        &st.name_input
                                     } else {
-                                        st.url_input.value.clone()
-                                    }
+                                        &st.url_input
+                                    };
+                                    (inp.value.clone(), inp.select_all)
                                 });
+                                if is_cut && !select_all {
+                                    return LRESULT(0);
+                                }
                                 if !text_val.is_empty() {
                                     let utf16: Vec<u16> = text_val.encode_utf16().collect();
                                     let copied = crate::copy(hwnd, &utf16);
-                                    if wp.0 as u8 == b'X' && copied {
+                                    if is_cut && copied {
                                         STATE.with(|s| {
                                             let mut st = s.borrow_mut();
                                             st.pending_surrogate = None;
@@ -1661,7 +1702,11 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     }
                     if focused || hc {
                         p.brush.SetColor(&if focused {
-                            focus_ring
+                            if hc && (is_hover || is_press) {
+                                pal.accent_text
+                            } else {
+                                focus_ring
+                            }
                         } else if enabled {
                             pal.text
                         } else {
@@ -1808,9 +1853,9 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                 );
                 if !hc {
                     let div_x = if rtl {
-                        (LOGICAL_W as f32) - (LIST_RIGHT - 119.0)
+                        (LOGICAL_W as f32) - (LIST_RIGHT - 149.0)
                     } else {
-                        LIST_RIGHT - 119.0
+                        LIST_RIGHT - 149.0
                     };
                     p.brush.SetColor(&pal.card_border);
                     p.target.DrawLine(

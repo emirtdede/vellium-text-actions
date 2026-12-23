@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="158" height="26" viewBox="0 0 158 26" role="img" aria-label="License Apache 2.0">
+  <defs>
+    <clipPath id="r-lic">
+      <rect x="0.5" y="0.5" width="157" height="25" rx="6"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#r-lic)">
+    <rect x="0" y="0" width="78" height="26" fill="#18191c"/>
+    <rect x="78" y="0" width="80" height="26" fill="#111215"/>
+    <line x1="78" y1="0" x2="78" y2="26" stroke="#303238" stroke-width="1"/>
+  </g>
+  <rect x="0.5" y="0.5" width="157" height="25" rx="6" fill="none" stroke="#303238" stroke-width="1"/>
+  <!-- Crisp Scale icon with generous pan separation -->
+  <g transform="translate(8, 5.2) scale(0.65)" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4v15.5M8 19.5h8M4.5 7.5h15"/>
+    <path d="M4.5 7.5L2.5 13a2.4 2.4 0 0 0 4 0L4.5 7.5z"/>
+    <path d="M19.5 7.5L17.5 13a2.4 2.4 0 0 0 4 0l-2-5.5z"/>
+  </g>
+  <text x="27" y="16.8" fill="#c9cdd6" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500">License</text>
+  <text x="118" y="16.8" text-anchor="middle" fill="#ffffff" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600">Apache 2.0</text>
+</svg>

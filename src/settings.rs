@@ -142,6 +142,7 @@ unsafe fn finish_settings_open_fade(hwnd: HWND) {
 // Logical window bounds (seamless custom AMOLED titlebar + 5 rounded section cards).
 const WIDTH: i32 = 680;
 const HEIGHT: i32 = 816;
+const WM_DWMCOLORIZATIONCOLORCHANGED: u32 = 0x0320;
 const TITLEBAR_H: i32 = 38;
 const CAPTION_BTN_W: f32 = 46.0;
 const SECTIONS: [(i32, i32, i32, i32); 5] = [
@@ -163,15 +164,16 @@ struct FooterControlRects {
 
 const fn footer_control_rects() -> FooterControlRects {
     // Inside SECTIONS[4] = (16, 720, 664, 804) with 16 DIP side / 9 DIP vertical padding:
-    // Row 1: 3 equal-width controls spanning 32..648 (200 + 8 + 200 + 8 + 200 = 616).
-    // Row 2: 2 equal-width action buttons spanning 32..648 (303 + 10 + 303 = 616).
+    // Row 1: 2 wide checkboxes spanning 32..648 (303 + 10 + 303 = 616) so long localized labels
+    //        fit inline without clipping across all 73 languages.
+    // Row 2: 3 equal-width action buttons spanning 32..648 (200 + 8 + 200 + 8 + 200 = 616).
     // Both rows share identical 29 DIP height with 8 DIP vertical gap (9 + 29 + 8 + 29 + 9 = 84).
     FooterControlRects {
-        enabled: (32, 729, 200, 29),
-        startup: (240, 729, 200, 29),
-        clipboard: (448, 729, 200, 29),
-        restore: (32, 766, 303, 29),
-        about: (345, 766, 303, 29),
+        enabled: (32, 729, 303, 29),
+        startup: (345, 729, 303, 29),
+        clipboard: (32, 766, 200, 29),
+        restore: (240, 766, 200, 29),
+        about: (448, 766, 200, 29),
     }
 }
 
@@ -537,6 +539,7 @@ pub(super) fn open(owner: HWND) -> Result<()> {
             }
             let _ = ShowWindow(existing, SW_RESTORE);
             let _ = SetForegroundWindow(existing);
+            menu::refresh_msix_startup_async(existing, STARTUP_SYNC);
             return Ok(());
         }
         OWNER.with(|slot| slot.set(owner));
@@ -771,112 +774,100 @@ fn populate(hwnd: HWND) -> Result<()> {
         ] {
             control(w!("STATIC"), &i18n::t(key), id, WINDOW_STYLE(0), bounds)?;
         }
-        let mut combo_height_px: Option<i32> = None;
+        let combo_height_px: std::cell::Cell<Option<i32>> = std::cell::Cell::new(None);
         let mut picker_slots: Vec<(HWND, i32, i32)> = Vec::new();
-        for (index, &(pref, label_key, choices)) in FIELDS.iter().enumerate() {
-            let (column, row) = [
-                (0, 0),
-                (1, 0),
-                (0, 1),
-                (0, 2),
-                (0, 3),
-                (1, 1),
-                (1, 2),
-                (1, 3),
-            ][index];
-            let x = 32 + 330 * column;
-            let y = 86 + 50 * row;
-            control(
-                w!("STATIC"),
-                &i18n::t(label_key),
-                500 + index,
-                WINDOW_STYLE(0),
-                (x, y, 286, 18),
-            )?;
-            let ctrl_id = 100 + index;
-            if is_picker_id(ctrl_id) {
-                let summary = match ctrl_id {
-                    100 => theme_summary(),
-                    101 => language_summary(),
-                    105 => search_summary(),
-                    106 => translate_summary(),
-                    _ => transform_summary(),
-                };
-                let picker = control(
-                    w!("BUTTON"),
-                    &summary,
-                    ctrl_id,
-                    WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
-                    (x, y + 19, 286, 26),
+        // Create Appearance column controls first (Theme, Layout, Content, Size, Accent),
+        // then Behavior column controls (Language, Search, Translation, Transform, More) so
+        // Tab order follows each visual column cleanly.
+        let appearance_fields = [(0, 0), (2, 1), (3, 2), (4, 3)];
+        let behavior_fields = [(1, 0), (5, 1), (6, 2), (7, 3)];
+        let mut create_field_pair = |column: i32, field_list: &[(usize, i32)]| -> Result<()> {
+            for &(index, row) in field_list {
+                let (pref, label_key, choices) = FIELDS[index];
+                let x = 32 + 330 * column;
+                let y = 86 + 50 * row;
+                control(
+                    w!("STATIC"),
+                    &i18n::t(label_key),
+                    500 + index,
+                    WINDOW_STYLE(0),
+                    (x, y, 286, 18),
                 )?;
-                picker_slots.push((picker, x, y + 19));
-                register_tooltip_tool(hwnd, picker, &summary);
-                continue;
-            }
-            let list = control(
-                w!("COMBOBOX"),
-                "",
-                ctrl_id,
-                WS_TABSTOP
-                    | WS_VSCROLL
-                    | WINDOW_STYLE((CBS_DROPDOWNLIST | CBS_HASSTRINGS | CBS_OWNERDRAWFIXED) as u32),
-                (x, y + 19, 286, 290),
-            )?;
-            let (closed_h, dropdown_h) = current_combo_item_heights(hwnd);
-            SendMessageW(
-                list,
-                CB_SETITEMHEIGHT,
-                Some(WPARAM(usize::MAX)),
-                Some(LPARAM(closed_h as isize)),
-            );
-            SendMessageW(
-                list,
-                CB_SETITEMHEIGHT,
-                Some(WPARAM(0)),
-                Some(LPARAM(dropdown_h as isize)),
-            );
-            if combo_height_px.is_none() {
-                let mut rc = RECT::default();
-                if GetWindowRect(list, &mut rc).is_ok() && rc.bottom > rc.top {
-                    combo_height_px = Some(rc.bottom - rc.top);
+                let ctrl_id = 100 + index;
+                if is_picker_id(ctrl_id) {
+                    let summary = match ctrl_id {
+                        100 => theme_summary(),
+                        101 => language_summary(),
+                        105 => search_summary(),
+                        106 => translate_summary(),
+                        _ => transform_summary(),
+                    };
+                    let picker = control(
+                        w!("BUTTON"),
+                        &summary,
+                        ctrl_id,
+                        WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
+                        (x, y + 19, 286, 26),
+                    )?;
+                    picker_slots.push((picker, x, y + 19));
+                    register_tooltip_tool(hwnd, picker, &summary);
+                    continue;
                 }
-            }
-            for &option_key in choices {
-                let text = menu::wide(&i18n::t(option_key));
+                let list = control(
+                    w!("COMBOBOX"),
+                    "",
+                    ctrl_id,
+                    WS_TABSTOP
+                        | WS_VSCROLL
+                        | WINDOW_STYLE(
+                            (CBS_DROPDOWNLIST | CBS_HASSTRINGS | CBS_OWNERDRAWFIXED) as u32,
+                        ),
+                    (x, y + 19, 286, 290),
+                )?;
+                let (closed_h, dropdown_h) = current_combo_item_heights(hwnd);
                 SendMessageW(
                     list,
-                    CB_ADDSTRING,
-                    None,
-                    Some(LPARAM(text.as_ptr() as isize)),
+                    CB_SETITEMHEIGHT,
+                    Some(WPARAM(usize::MAX)),
+                    Some(LPARAM(closed_h as isize)),
                 );
-            }
-            let selected_index = match pref {
-                Preference::Size => size_pref_to_combo(pref.get()),
-                Preference::Layout => layout_pref_to_combo(pref.get()),
-                _ => pref.get(),
-            }
-            .min(choices.len().saturating_sub(1));
-            SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected_index)), None);
-        }
-        if let Some(target_h) = combo_height_px {
-            for (picker, x, top_y) in picker_slots {
-                let picker_x = if rtl { WIDTH - x - 286 } else { x };
-                let _ = SetWindowPos(
-                    picker,
-                    None,
-                    px(picker_x),
-                    px(top_y),
-                    px(286),
-                    target_h,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
+                SendMessageW(
+                    list,
+                    CB_SETITEMHEIGHT,
+                    Some(WPARAM(0)),
+                    Some(LPARAM(dropdown_h as isize)),
                 );
+                if combo_height_px.get().is_none() {
+                    let mut rc = RECT::default();
+                    if GetWindowRect(list, &mut rc).is_ok() && rc.bottom > rc.top {
+                        combo_height_px.set(Some(rc.bottom - rc.top));
+                    }
+                }
+                for &option_key in choices {
+                    let text = menu::wide(&i18n::t(option_key));
+                    SendMessageW(
+                        list,
+                        CB_ADDSTRING,
+                        None,
+                        Some(LPARAM(text.as_ptr() as isize)),
+                    );
+                }
+                let selected_index = match pref {
+                    Preference::Size => size_pref_to_combo(pref.get()),
+                    Preference::Layout => layout_pref_to_combo(pref.get()),
+                    _ => pref.get(),
+                }
+                .min(choices.len().saturating_sub(1));
+                SendMessageW(list, CB_SETCURSEL, Some(WPARAM(selected_index)), None);
             }
-        }
-        // Row 5 of Appearance (Accent color) and Behavior (More button).
-        for (column, label_id, label_key, ctrl_id, summary) in [
-            (0, 508, "settings-field-accent", ID_ACCENT, accent_summary()),
-            (1, 509, "settings-field-more", ID_MORE, more_summary()),
-        ] {
+            Ok(())
+        };
+        let create_row5_picker = |column: i32,
+                                  label_id: usize,
+                                  label_key: &str,
+                                  ctrl_id: usize,
+                                  summary: String|
+         -> Result<()> {
             let x = 32 + 330 * column;
             let y = 86 + 50 * 4;
             control(
@@ -893,7 +884,7 @@ fn populate(hwnd: HWND) -> Result<()> {
                 WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32),
                 (x, y + 19, 286, 26),
             )?;
-            if let Some(target_h) = combo_height_px {
+            if let Some(target_h) = combo_height_px.get() {
                 let picker_x = if rtl { WIDTH - x - 286 } else { x };
                 let _ = SetWindowPos(
                     picker,
@@ -906,6 +897,25 @@ fn populate(hwnd: HWND) -> Result<()> {
                 );
             }
             register_tooltip_tool(hwnd, picker, &summary);
+            Ok(())
+        };
+        create_field_pair(0, &appearance_fields)?;
+        create_row5_picker(0, 508, "settings-field-accent", ID_ACCENT, accent_summary())?;
+        create_field_pair(1, &behavior_fields)?;
+        create_row5_picker(1, 509, "settings-field-more", ID_MORE, more_summary())?;
+        if let Some(target_h) = combo_height_px.get() {
+            for (picker, x, top_y) in picker_slots {
+                let picker_x = if rtl { WIDTH - x - 286 } else { x };
+                let _ = SetWindowPos(
+                    picker,
+                    None,
+                    px(picker_x),
+                    px(top_y),
+                    px(286),
+                    target_h,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
         }
         control(
             w!("STATIC"),
@@ -955,9 +965,10 @@ fn populate(hwnd: HWND) -> Result<()> {
         register_tooltip_tool(hwnd, swatch_ctrl, &swatch_label);
         control(w!("STATIC"), "", 300, PREVIEW_STYLE, (32, 508, 616, 188))?;
         let footer = footer_control_rects();
+        let enabled_label = i18n::t("settings-enabled");
         let enabled = control(
             w!("BUTTON"),
-            &i18n::t("settings-enabled"),
+            &enabled_label,
             ID_ENABLED,
             check,
             footer.enabled,
@@ -966,14 +977,17 @@ fn populate(hwnd: HWND) -> Result<()> {
             enabled,
             menu::ENABLED.load(std::sync::atomic::Ordering::Relaxed),
         );
+        register_tooltip_tool(hwnd, enabled, &enabled_label);
+        let startup_label = i18n::t("settings-startup");
         let startup = control(
             w!("BUTTON"),
-            &i18n::t("settings-startup"),
+            &startup_label,
             ID_STARTUP,
             check,
             footer.startup,
         )?;
         set_check(startup, menu::has_startup_entry());
+        register_tooltip_tool(hwnd, startup, &startup_label);
         let push_style = WS_TABSTOP | WINDOW_STYLE(BS_OWNERDRAW as u32);
         let clipboard_summary = clipboard_history::settings_button_summary();
         let clipboard_btn = control(
@@ -984,20 +998,24 @@ fn populate(hwnd: HWND) -> Result<()> {
             footer.clipboard,
         )?;
         register_tooltip_tool(hwnd, clipboard_btn, &clipboard_summary);
-        control(
+        let restore_label = i18n::t("settings-restore");
+        let restore_btn = control(
             w!("BUTTON"),
-            &i18n::t("settings-restore"),
+            &restore_label,
             ID_RESTORE,
             push_style,
             footer.restore,
         )?;
-        control(
+        register_tooltip_tool(hwnd, restore_btn, &restore_label);
+        let about_label = i18n::t("settings-about");
+        let about_btn = control(
             w!("BUTTON"),
-            &i18n::t("settings-about"),
+            &about_label,
             ID_ABOUT,
             push_style,
             footer.about,
         )?;
+        register_tooltip_tool(hwnd, about_btn, &about_label);
     }
     Ok(())
 }
@@ -1178,15 +1196,17 @@ fn notify_toolbar_theme() {
     }
 }
 
-fn rebuild(hwnd: HWND) {
-    theme_picker::close();
-    language_picker::close();
-    search_picker::close();
-    translate_picker::close();
-    transform_picker::close();
-    accent_picker::close();
-    more_picker::close();
-    clipboard_picker::close();
+fn rebuild(hwnd: HWND, close_pickers: bool) {
+    if close_pickers {
+        theme_picker::close();
+        language_picker::close();
+        search_picker::close();
+        translate_picker::close();
+        transform_picker::close();
+        accent_picker::close();
+        more_picker::close();
+        clipboard_picker::close();
+    }
     // SAFETY: Enumerate and destroy only this owned window's controls, replacing their font.
     unsafe {
         destroy_swatch_tooltip();
@@ -1259,6 +1279,23 @@ pub(super) fn refresh_wallpaper_visuals() {
             invalidate_preview(hwnd);
         }
     }
+}
+
+pub(super) fn refresh_system_accent() {
+    let hwnd = WINDOW.with(Cell::get);
+    if !hwnd.is_invalid() {
+        apply_theme(hwnd);
+        invalidate_preview(hwnd);
+    }
+    super::about::invalidate();
+    theme_picker::invalidate();
+    language_picker::invalidate();
+    search_picker::invalidate();
+    translate_picker::invalidate();
+    transform_picker::invalidate();
+    more_picker::invalidate();
+    clipboard_picker::invalidate();
+    accent_picker::refresh_system_accent();
 }
 
 pub(super) fn sync_startup() {
@@ -1347,6 +1384,8 @@ struct PreviewPalette {
     ink: D2D1_COLOR_F,
     active_ink: D2D1_COLOR_F,
     disabled_ink: D2D1_COLOR_F,
+    text_shadow: D2D1_COLOR_F,
+    sheen: D2D1_COLOR_F,
 }
 
 fn system_palette() -> Palette {
@@ -1444,6 +1483,8 @@ fn preview_palette(
             ink: colors.text,
             active_ink: colors.accent_text,
             disabled_ink,
+            text_shadow: rgba(0, 0, 0, 0.0),
+            sheen: rgba(0, 0, 0, 0.0),
         };
     }
     let stage = preview_backdrop(backdrop_index);
@@ -1468,6 +1509,8 @@ fn preview_palette(
         ink: ts.ink,
         active_ink: ts.active_ink,
         disabled_ink: ts.disabled_ink,
+        text_shadow: ts.text_shadow,
+        sheen: ts.sheen,
     }
 }
 
@@ -2497,6 +2540,21 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
             renderer.fill_circle(center, hub_r, preview_colors.hub, preview_colors.rim, 1.0);
             if glass::should_draw_hub_emblem(size_preset, active_index.is_some()) {
                 let k = (hub_r * 0.92 / 12.0).clamp(0.42 * scale, 1.05 * scale);
+                if preview_colors.text_shadow.a > 0.0 {
+                    // SAFETY: Called strictly inside active Direct2D BeginDraw..EndDraw.
+                    unsafe {
+                        draw_app_emblem(
+                            &renderer.target,
+                            &renderer.brush,
+                            &renderer.stroke_round,
+                            center.X - 12.0 * k,
+                            center.Y - 12.0 * k + 1.0,
+                            k,
+                            (1.1 * scale).max(1.0),
+                            preview_colors.text_shadow,
+                        );
+                    }
+                }
                 // SAFETY: Called strictly inside active Direct2D BeginDraw..EndDraw.
                 unsafe {
                     draw_app_emblem(
@@ -2551,6 +2609,22 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                 preview_colors.rim,
                 1.0,
             );
+            if preview_colors.sheen.a > 0.0 {
+                let sheen_bottom =
+                    (layout.frame.top as f32 + 1.5 * scale).min(layout.frame.bottom as f32);
+                renderer.fill_round_rect(
+                    d2d_rect(
+                        layout.frame.left as f32 + shell_radius * 0.6,
+                        layout.frame.top as f32 + 0.5,
+                        layout.frame.right as f32 - shell_radius * 0.6,
+                        sheen_bottom,
+                    ),
+                    0.5,
+                    preview_colors.sheen,
+                    rgba(0, 0, 0, 0.0),
+                    0.0,
+                );
+            }
             if let Some(active_cell) = active_index.and_then(|idx| layout.cells.get(idx)) {
                 let (hl_rect, hl_radius) = if layout.kind.is_vertical() {
                     (
@@ -2693,6 +2767,19 @@ fn draw_preview(item: &DRAWITEMSTRUCT) {
                     d2d_rect(left, text_top, right, bottom)
                 };
                 i18n::with_wide(action.label_key(false), |label| {
+                    if active_index != Some(index) && preview_colors.text_shadow.a > 0.0 {
+                        renderer.draw_text(
+                            label,
+                            text_fmt,
+                            d2d_rect(
+                                text_rect.left,
+                                text_rect.top + 1.0,
+                                text_rect.right,
+                                text_rect.bottom + 1.0,
+                            ),
+                            preview_colors.text_shadow,
+                        );
+                    }
                     renderer.draw_text(label, text_fmt, text_rect, item_color);
                 });
             }
@@ -3955,6 +4042,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             });
                         }
                         ID_STARTUP => {
+                            let startup_ctrl = HWND(lp.0 as _);
                             OWNER.with(|owner| {
                                 menu::toggle_startup_async(
                                     owner.get(),
@@ -3963,15 +4051,28 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     menu::has_startup_entry(),
                                 );
                             });
-                            set_check(HWND(lp.0 as _), menu::has_startup_entry());
+                            // For unpackaged installs, update immediately from registry; for MSIX,
+                            // wait for async STARTUP_SYNC rather than snapping back to stale state.
+                            if !menu::is_msix_packaged() {
+                                set_check(startup_ctrl, menu::has_startup_entry());
+                            }
                         }
                         ID_RESTORE => {
+                            // Close all modeless pickers BEFORE restoring defaults (discarding any
+                            // unpersisted slider/color drag) so stale dialogs can never stay open
+                            // or write back old theme/accent values on WM_DESTROY.
+                            theme_picker::discard_and_close();
+                            accent_picker::discard_and_close();
+                            clipboard_picker::close();
+                            language_picker::close();
+                            search_picker::close();
+                            translate_picker::close();
+                            transform_picker::close();
+                            more_picker::close();
                             let owner_hwnd = OWNER.with(Cell::get);
                             let prev_pref = menu::language_preference();
                             let needs_restart =
                                 menu::restore_defaults(owner_hwnd, hwnd, STARTUP_SYNC);
-                            theme_picker::close();
-                            clipboard_picker::close();
                             PREVIEW_BG.with(|slot| slot.set(menu::preview_backdrop()));
                             super::about::invalidate();
                             notify_toolbar_theme();
@@ -4326,7 +4427,17 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 LRESULT(0)
             }
             REBUILD_UI => {
-                rebuild(hwnd);
+                rebuild(hwnd, true);
+                LRESULT(0)
+            }
+            WM_ACTIVATE => {
+                if (wp.0 & 0xFFFF) as u32 != WA_INACTIVE {
+                    menu::refresh_msix_startup_async(hwnd, STARTUP_SYNC);
+                }
+                DefWindowProcW(hwnd, message, wp, lp)
+            }
+            m if m == WM_DWMCOLORIZATIONCOLORCHANGED => {
+                refresh_system_accent();
                 LRESULT(0)
             }
             STARTUP_SYNC => {
@@ -4424,7 +4535,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                     bounds.bottom - bounds.top,
                     SWP_NOZORDER | SWP_NOACTIVATE,
                 );
-                rebuild(hwnd);
+                rebuild(hwnd, false);
                 LRESULT(0)
             }
             WM_SIZE => {
@@ -4448,7 +4559,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         bounds.bottom - bounds.top,
                         SWP_NOZORDER | SWP_NOACTIVATE,
                     );
-                    rebuild(hwnd);
+                    rebuild(hwnd, false);
                 }
                 LRESULT(0)
             }
@@ -4503,7 +4614,7 @@ extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                 accent_picker::close();
                 more_picker::close();
                 clipboard_picker::close();
-                super::about::close();
+                super::about::close_if_owned_by(hwnd);
                 destroy_swatch_tooltip();
                 HOVERED.with(|slot| slot.set(HWND::default()));
                 SWATCH_HOVER.with(|slot| slot.set(None));
@@ -4972,45 +5083,45 @@ mod tests {
     }
 
     #[test]
-    fn footer_controls_span_full_card_in_balanced_three_plus_two_grid() {
+    fn footer_controls_span_full_card_in_balanced_two_plus_three_grid() {
         let f = footer_control_rects();
         let (card_l, card_t, card_r, card_b) = SECTIONS[4];
         let inner_l = card_l + 16;
         let inner_r = card_r - 16;
-        // Row 1: 3 equal-width controls (Enabled | Start with Windows | Clipboard history) spanning inner_l..inner_r.
+        // Row 1: 2 equal wide checkboxes (Enabled | Start with Windows) spanning inner_l..inner_r.
         assert_eq!(f.enabled.0, inner_l);
         assert_eq!(f.enabled.2, f.startup.2);
-        assert_eq!(f.startup.2, f.clipboard.2);
-        assert_eq!(f.clipboard.0 + f.clipboard.2, inner_r);
+        assert_eq!(f.startup.0 + f.startup.2, inner_r);
         assert_eq!(f.enabled.1, f.startup.1);
-        assert_eq!(f.startup.1, f.clipboard.1);
         assert_eq!(f.enabled.3, f.startup.3);
-        assert_eq!(f.startup.3, f.clipboard.3);
-        let gap1 = f.startup.0 - (f.enabled.0 + f.enabled.2);
-        let gap2 = f.clipboard.0 - (f.startup.0 + f.startup.2);
-        assert_eq!(gap1, gap2);
-        assert!(gap1 >= 8);
-        // Row 2: 2 equal-width action buttons spanning inner_l..inner_r.
-        assert_eq!(f.restore.0, inner_l);
+        let gap_row1 = f.startup.0 - (f.enabled.0 + f.enabled.2);
+        assert!(gap_row1 >= 8);
+        // Row 2: 3 equal-width action buttons (Clipboard | Restore | About) spanning inner_l..inner_r.
+        assert_eq!(f.clipboard.0, inner_l);
+        assert_eq!(f.clipboard.2, f.restore.2);
         assert_eq!(f.restore.2, f.about.2);
         assert_eq!(f.about.0 + f.about.2, inner_r);
-        let gap_row2 = f.about.0 - (f.restore.0 + f.restore.2);
-        assert!(gap_row2 >= 8);
-        // Both rows share identical button height and symmetric top/bottom padding inside card.
+        assert_eq!(f.clipboard.1, f.restore.1);
         assert_eq!(f.restore.1, f.about.1);
+        assert_eq!(f.clipboard.3, f.restore.3);
         assert_eq!(f.restore.3, f.about.3);
-        assert_eq!(f.enabled.3, f.restore.3);
+        let gap1 = f.restore.0 - (f.clipboard.0 + f.clipboard.2);
+        let gap2 = f.about.0 - (f.restore.0 + f.restore.2);
+        assert_eq!(gap1, gap2);
+        assert!(gap1 >= 8);
+        // Both rows share identical button height and symmetric top/bottom padding inside card.
+        assert_eq!(f.enabled.3, f.clipboard.3);
         let top_pad = f.enabled.1 - card_t;
-        let bottom_pad = card_b - (f.restore.1 + f.restore.3);
-        let row_gap = f.restore.1 - (f.enabled.1 + f.enabled.3);
+        let bottom_pad = card_b - (f.clipboard.1 + f.clipboard.3);
+        let row_gap = f.clipboard.1 - (f.enabled.1 + f.enabled.3);
         assert_eq!(top_pad, bottom_pad);
         assert!(row_gap >= 6);
         // RTL mirroring preserves exact bounds and outer alignment.
         let rtl_x = |r: (i32, i32, i32, i32)| WIDTH - r.0 - r.2;
-        assert_eq!(rtl_x(f.clipboard), inner_l);
+        assert_eq!(rtl_x(f.startup), inner_l);
         assert_eq!(rtl_x(f.enabled) + f.enabled.2, inner_r);
         assert_eq!(rtl_x(f.about), inner_l);
-        assert_eq!(rtl_x(f.restore) + f.restore.2, inner_r);
+        assert_eq!(rtl_x(f.clipboard) + f.clipboard.2, inner_r);
     }
 
     #[test]

@@ -25,6 +25,7 @@ use windows::{
                 GetKeyState, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
                 VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_RETURN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
+            Shell::{NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect},
             WindowsAndMessaging::*,
         },
     },
@@ -999,7 +1000,7 @@ pub(super) fn close() {
     }
 }
 
-pub(super) fn toggle(owner: HWND) {
+pub(super) fn toggle(owner: HWND, from_keyboard: bool) {
     let existing = MENU_HWND.with(Cell::get);
     if !existing.is_invalid() {
         let is_closing = STATE.with(|cell| {
@@ -1040,7 +1041,30 @@ pub(super) fn toggle(owner: HWND) {
     // SAFETY: Creates our own layered topmost popup menu on the UI thread.
     unsafe {
         let mut cursor = POINT::default();
-        let _ = GetCursorPos(&mut cursor);
+        let anchored_to_icon = if from_keyboard {
+            let id = NOTIFYICONIDENTIFIER {
+                cbSize: size_of::<NOTIFYICONIDENTIFIER>() as u32,
+                hWnd: owner,
+                uID: 1,
+                guidItem: windows::core::GUID::zeroed(),
+            };
+            if let Ok(icon_rc) = Shell_NotifyIconGetRect(&id)
+                && (icon_rc.right > icon_rc.left || icon_rc.bottom > icon_rc.top)
+            {
+                cursor = POINT {
+                    x: (icon_rc.left + icon_rc.right) / 2,
+                    y: icon_rc.top,
+                };
+                true
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        if !anchored_to_icon {
+            let _ = GetCursorPos(&mut cursor);
+        }
         let (work, scale) = monitor_work_and_scale(owner, cursor);
         let placement = compute_menu_placement(cursor, work, card_w, card_h, scale, rtl);
 
@@ -1084,6 +1108,9 @@ pub(super) fn toggle(owner: HWND) {
         );
 
         let animate = ui_common::animations_enabled();
+        let initial_focus = from_keyboard
+            .then(|| entries.iter().position(MenuEntry::is_interactive))
+            .flatten();
         STATE.with(|cell| {
             *cell.borrow_mut() = Some(MenuState {
                 owner,
@@ -1094,10 +1121,10 @@ pub(super) fn toggle(owner: HWND) {
                 expand_from_bottom: placement.expand_from_bottom,
                 entries,
                 row_tops,
-                hover: None,
+                hover: initial_focus,
                 pressed: None,
-                focus: None,
-                keyboard_focus: false,
+                focus: initial_focus,
+                keyboard_focus: from_keyboard,
                 tracking_mouse: false,
                 anim_phase: if animate {
                     AnimPhase::Opening
@@ -1113,9 +1140,12 @@ pub(super) fn toggle(owner: HWND) {
         MENU_HWND.with(|cell| cell.set(hwnd));
 
         paint_current(hwnd);
-        let _ = SetForegroundWindow(hwnd);
+        // Show before SetForegroundWindow so Windows activates the popup reliably even when
+        // invoked from the Windows 11 hidden tray overflow flyout (ensuring outside clicks dismiss it).
         let _ = ShowWindow(hwnd, SW_SHOW);
+        let _ = SetForegroundWindow(hwnd);
         let _ = SetFocus(Some(hwnd));
+        menu::refresh_msix_startup_async(hwnd, TRAY_STARTUP_SYNC);
         if animate {
             let _ = SetTimer(Some(hwnd), ANIM_TIMER, ANIM_TICK_MS, None);
         }
@@ -1364,6 +1394,29 @@ extern "system" fn menu_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
                 ui_common::refresh_high_contrast_cache();
                 paint_current(hwnd);
+                LRESULT(0)
+            }
+            m if m == TRAY_STARTUP_SYNC => {
+                let checked = menu::has_startup_entry();
+                let changed = STATE.with(|cell| {
+                    let mut slot = cell.borrow_mut();
+                    let Some(st) = slot.as_mut() else {
+                        return false;
+                    };
+                    if let Some(entry) = st
+                        .entries
+                        .iter_mut()
+                        .find(|e| e.command() == Some(CMD_TOGGLE_STARTUP))
+                        && entry.checked != checked
+                    {
+                        entry.checked = checked;
+                        return true;
+                    }
+                    false
+                });
+                if changed {
+                    paint_current(hwnd);
+                }
                 LRESULT(0)
             }
             WM_ERASEBKGND => LRESULT(1),

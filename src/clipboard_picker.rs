@@ -17,7 +17,7 @@ use super::{
         apply_amoled_chrome, blit_dialog_buffer, client_mouse_xy, compute_clamped_dialog_scale,
         create_bgra_dc_target, create_round_stroke_style, dialog_ex_style, draw_dialog_text_input,
         format_dialog_title, handle_dialog_dpi_changed_with_max, high_contrast_enabled,
-        release_capture_if_owned, rgba_u8 as rgba,
+        hit_test_text_input_caret, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -452,14 +452,14 @@ fn ttl_inc_rect(y: f32, rtl: bool) -> D2D_RECT_F {
 
 fn ttl_unit_rect(y: f32, unit_idx: usize, rtl: bool) -> D2D_RECT_F {
     let start = PAD + 162.0;
-    let w = 46.0;
-    let gap = 5.0;
+    let w = 50.0;
+    let gap = 4.0;
     let left = start + unit_idx as f32 * (w + gap);
     mirror_rect(rect(left, y, left + w, y + 30.0), rtl)
 }
 
 fn ttl_hint_rect(y: f32, rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(PAD + 318.0, y, PAD + INNER_W, y + 30.0), rtl)
+    mirror_rect(rect(PAD + 326.0, y, PAD + INNER_W, y + 30.0), rtl)
 }
 
 fn limit_pill_rect(y: f32, idx: usize, rtl: bool) -> D2D_RECT_F {
@@ -568,6 +568,27 @@ fn hit_is_enabled(hit: Hit, can_clear: bool, can_reset: bool) -> bool {
         Hit::Reset => can_reset,
         _ => true,
     }
+}
+
+fn hit_is_cursor_interactive(
+    hit: Hit,
+    cfg: ClipboardHistoryConfig,
+    can_clear: bool,
+    can_reset: bool,
+) -> bool {
+    if !hit_is_enabled(hit, can_clear, can_reset) {
+        return false;
+    }
+    if let Hit::ContentType(idx) = hit
+        && cfg.enabled
+        && let Some(&(flag, _)) = TYPE_FLAGS.get(idx)
+    {
+        let active_types = cfg.type_mask & ALL_CONTENT_TYPES;
+        if (active_types & flag) != 0 && active_types.count_ones() <= 1 {
+            return false;
+        }
+    }
+    true
 }
 
 fn is_text_input_hit(hit: Option<Hit>) -> bool {
@@ -1096,7 +1117,11 @@ fn activate_hit(hwnd: HWND, hit: Hit) {
         }
         Hit::ContentType(idx) => {
             if let Some(&(flag, _)) = TYPE_FLAGS.get(idx) {
-                cfg.type_mask ^= flag;
+                let next = cfg.type_mask ^ flag;
+                if cfg.enabled && (next & ALL_CONTENT_TYPES) == 0 {
+                    return;
+                }
+                cfg.type_mask = next;
                 apply_config_update(hwnd, cfg, false);
             }
         }
@@ -1963,16 +1988,18 @@ impl DialogPainter {
                     if cfg.enabled { pal.text } else { pal.muted },
                     false,
                 );
+                let checked_type_count = (cfg.type_mask & ALL_CONTENT_TYPES).count_ones();
                 for (idx, &(flag, key)) in TYPE_FLAGS.iter().enumerate() {
                     let r = type_row_rect(layout, idx, rtl);
                     let checked = (cfg.type_mask & flag) != 0;
+                    let locked_last = cfg.enabled && checked && checked_type_count == 1;
                     self.draw_check_row(
                         r,
                         &i18n::t(key),
                         checked,
                         st.hover == Some(Hit::ContentType(idx)),
                         st.focus == Some(Hit::ContentType(idx)),
-                        cfg.enabled,
+                        cfg.enabled && !locked_last,
                         rtl,
                         &pal,
                     );
@@ -2319,20 +2346,24 @@ fn handle_input_keydown(hwnd: HWND, focus: Hit, vk: VIRTUAL_KEY, ctrl: bool, alt
                 return true;
             }
             VK_C | VK_X => {
-                let text = STATE.with(|s| {
+                let is_cut = vk == VK_X;
+                let (text, select_all) = STATE.with(|s| {
                     let st = s.borrow();
                     let inp = if focus == Hit::TtlInput {
                         &st.ttl_input
                     } else {
                         &st.limit_input
                     };
-                    inp.value.clone()
+                    (inp.value.clone(), inp.select_all)
                 });
+                if is_cut && !select_all {
+                    return true;
+                }
                 if !text.is_empty() {
                     let wide: Vec<u16> = text.encode_utf16().collect();
                     // SAFETY: Copies user-requested numeric input text to clipboard.
                     let copied = unsafe { super::copy(hwnd, &wide) };
-                    if vk == VK_X && copied {
+                    if is_cut && copied {
                         STATE.with(|s| {
                             let mut st = s.borrow_mut();
                             let inp = if focus == Hit::TtlInput {
@@ -2607,6 +2638,40 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 }
                 LRESULT(0)
             }
+            WM_SETCURSOR => {
+                if (lp.0 as u32 & 0xffff) == HTCLIENT {
+                    let mut pt = POINT::default();
+                    let _ = GetCursorPos(&mut pt);
+                    let _ = ScreenToClient(hwnd, &mut pt);
+                    let rtl = i18n::is_rtl();
+                    let cfg = clipboard_history::config();
+                    let layout = compute_layout(cfg.is_custom_ttl(), cfg.is_custom_limit());
+                    let (can_clear, can_reset) = footer_button_states();
+                    let hit = STATE.with(|s| {
+                        let scale = s.borrow().scale.max(0.5);
+                        hit_test(
+                            pt.x as f32 / scale,
+                            pt.y as f32 / scale,
+                            rtl,
+                            layout,
+                            can_clear,
+                            can_reset,
+                        )
+                    });
+                    let cursor_id = match hit {
+                        Some(Hit::TtlInput | Hit::LimitInput) => IDC_IBEAM,
+                        Some(h) if hit_is_cursor_interactive(h, cfg, can_clear, can_reset) => {
+                            IDC_HAND
+                        }
+                        _ => IDC_ARROW,
+                    };
+                    if let Ok(cur) = LoadCursorW(None, cursor_id) {
+                        SetCursor(Some(cur));
+                        return LRESULT(1);
+                    }
+                }
+                DefWindowProcW(hwnd, msg, wp, lp)
+            }
             WM_LBUTTONDOWN => {
                 let (px, py) = client_mouse_xy(hwnd, lp);
                 let rtl = i18n::is_rtl();
@@ -2616,17 +2681,64 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 let prev_focus = STATE.with(|s| s.borrow().focus);
                 let hit = STATE.with(|s| {
                     let mut st = s.borrow_mut();
-                    let h = hit_test(
-                        px / st.scale,
-                        py / st.scale,
-                        rtl,
-                        layout,
-                        can_clear,
-                        can_reset,
-                    );
+                    let lx = px / st.scale.max(0.5);
+                    let ly = py / st.scale.max(0.5);
+                    let h = hit_test(lx, ly, rtl, layout, can_clear, can_reset);
                     st.pressed = h;
                     st.hover = h;
                     if h.is_some() {
+                        if h == Some(Hit::TtlInput)
+                            && let Some(cy) = layout.ttl_custom_y
+                        {
+                            let was_focused = st.focus == Some(Hit::TtlInput);
+                            let caret = PAINTER.with(|pc| {
+                                let pb = pc.borrow();
+                                if let Some(p) = pb.as_ref() {
+                                    hit_test_text_input_caret(
+                                        &p.write,
+                                        &p.input_fmt,
+                                        ttl_input_rect(cy, rtl),
+                                        &st.ttl_input,
+                                        lx,
+                                        was_focused,
+                                        rtl,
+                                        true,
+                                    )
+                                } else {
+                                    st.ttl_input.char_len()
+                                }
+                            });
+                            st.ttl_input.caret = caret;
+                            st.ttl_input.select_all = false;
+                        } else if h != Some(Hit::TtlInput) {
+                            st.ttl_input.select_all = false;
+                        }
+                        if h == Some(Hit::LimitInput)
+                            && let Some(cy) = layout.limit_custom_y
+                        {
+                            let was_focused = st.focus == Some(Hit::LimitInput);
+                            let caret = PAINTER.with(|pc| {
+                                let pb = pc.borrow();
+                                if let Some(p) = pb.as_ref() {
+                                    hit_test_text_input_caret(
+                                        &p.write,
+                                        &p.input_fmt,
+                                        limit_input_rect(cy, rtl),
+                                        &st.limit_input,
+                                        lx,
+                                        was_focused,
+                                        rtl,
+                                        true,
+                                    )
+                                } else {
+                                    st.limit_input.char_len()
+                                }
+                            });
+                            st.limit_input.caret = caret;
+                            st.limit_input.select_all = false;
+                        } else if h != Some(Hit::LimitInput) {
+                            st.limit_input.select_all = false;
+                        }
                         st.focus = h;
                     }
                     h
@@ -2675,7 +2787,11 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 });
                 release_capture_if_owned(hwnd);
                 if let Some(hit) = invoked {
-                    activate_hit(hwnd, hit);
+                    if !matches!(hit, Hit::TtlInput | Hit::LimitInput) {
+                        activate_hit(hwnd, hit);
+                    } else {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
                 } else {
                     let _ = InvalidateRect(Some(hwnd), None, false);
                 }

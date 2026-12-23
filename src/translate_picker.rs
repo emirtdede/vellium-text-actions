@@ -12,8 +12,8 @@ use super::{
         TextInput, TextInputDrawCtx, animations_enabled, apply_amoled_chrome, blit_dialog_buffer,
         client_mouse_xy, compute_clamped_dialog_scale, create_bgra_dc_target,
         create_round_stroke_style, dialog_ex_style, draw_dialog_scrollbar, draw_dialog_text_input,
-        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled, isolate_ltr_tokens,
-        release_capture_if_owned, rgba_u8 as rgba,
+        format_dialog_title, handle_dialog_dpi_changed, high_contrast_enabled,
+        hit_test_text_input_caret, isolate_ltr_tokens, release_capture_if_owned, rgba_u8 as rgba,
     },
 };
 use fluent_bundle::FluentValue;
@@ -497,11 +497,11 @@ fn custom_url_hint_rect(rtl: bool) -> D2D_RECT_F {
 }
 
 fn custom_url_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(28.0, 142.0, 404.0, 170.0), rtl)
+    mirror_rect(rect(28.0, 142.0, 384.0, 170.0), rtl)
 }
 
 fn custom_cancel_rect(rtl: bool) -> D2D_RECT_F {
-    mirror_rect(rect(412.0, 142.0, 476.0, 170.0), rtl)
+    mirror_rect(rect(392.0, 142.0, 476.0, 170.0), rtl)
 }
 
 fn custom_add_rect(rtl: bool) -> D2D_RECT_F {
@@ -1118,6 +1118,64 @@ fn active_source_index(tag: &str) -> usize {
     }
 }
 
+fn step_supported_source(
+    cur: usize,
+    delta: isize,
+    count: usize,
+    active: &ActiveTranslator,
+) -> usize {
+    if count == 0 {
+        return 0;
+    }
+    let cur = cur.min(count - 1);
+    if delta == 0 {
+        return cur;
+    }
+    let step = delta.signum();
+    let mut candidate = cur as isize + step;
+    while candidate >= 0 && (candidate as usize) < count {
+        let idx = candidate as usize;
+        if source_item_supported(idx, active) {
+            return idx;
+        }
+        candidate += step;
+    }
+    cur
+}
+
+fn nearest_supported_source(
+    target: usize,
+    dir: isize,
+    count: usize,
+    active: &ActiveTranslator,
+) -> usize {
+    if count == 0 {
+        return 0;
+    }
+    let target = target.min(count - 1);
+    if source_item_supported(target, active) {
+        return target;
+    }
+    let step = if dir < 0 { -1 } else { 1 };
+    let mut candidate = target as isize + step;
+    while candidate >= 0 && (candidate as usize) < count {
+        let idx = candidate as usize;
+        if source_item_supported(idx, active) {
+            return idx;
+        }
+        candidate += step;
+    }
+    candidate = target as isize - step;
+    while candidate >= 0 && (candidate as usize) < count {
+        let idx = candidate as usize;
+        if source_item_supported(idx, active) {
+            return idx;
+        }
+        candidate -= step;
+    }
+    0
+}
+
 const DROP_ANIM_TIMER: usize = 1;
 const DROP_OPEN_MS: f32 = 185.0;
 const DROP_CLOSE_MS: f32 = 145.0;
@@ -1360,8 +1418,10 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 st.drop_hover_idx = Some(TRANSLATE_PROVIDERS.len() + i);
                             }
                             Hit::DropServiceAddCustom => {
-                                st.drop_hover_idx =
-                                    Some(TRANSLATE_PROVIDERS.len() + st.customs.len());
+                                if st.customs.len() < text::MAX_CUSTOM_TRANSLATORS {
+                                    st.drop_hover_idx =
+                                        Some(TRANSLATE_PROVIDERS.len() + st.customs.len());
+                                }
                             }
                             Hit::DropSourceItem(i) | Hit::DropFilterItem(i) => {
                                 st.drop_hover_idx = Some(i);
@@ -1468,15 +1528,51 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             st.scroll = ratio * max_scroll(st.rows.len(), lt);
                         }
                         Some(Hit::CustomName) => {
+                            let was_focused = st.focus == Some(FocusTarget::CustomName);
+                            let caret = PAINTER.with(|pc| {
+                                let pb = pc.borrow();
+                                if let Some(p) = pb.as_ref() {
+                                    hit_test_text_input_caret(
+                                        &p.write,
+                                        &p.row_edit_fmt,
+                                        custom_name_rect(rtl),
+                                        &st.name_input,
+                                        lx,
+                                        was_focused,
+                                        rtl,
+                                        false,
+                                    )
+                                } else {
+                                    st.name_input.char_len()
+                                }
+                            });
                             st.focus = Some(FocusTarget::CustomName);
-                            st.name_input.caret = st.name_input.char_len();
+                            st.name_input.caret = caret;
                             st.name_input.select_all = false;
                             st.url_input.select_all = false;
                             st.pressed = None;
                         }
                         Some(Hit::CustomUrl) => {
+                            let was_focused = st.focus == Some(FocusTarget::CustomUrl);
+                            let caret = PAINTER.with(|pc| {
+                                let pb = pc.borrow();
+                                if let Some(p) = pb.as_ref() {
+                                    hit_test_text_input_caret(
+                                        &p.write,
+                                        &p.url_edit_fmt,
+                                        custom_url_rect(rtl),
+                                        &st.url_input,
+                                        lx,
+                                        was_focused,
+                                        rtl,
+                                        true,
+                                    )
+                                } else {
+                                    st.url_input.char_len()
+                                }
+                            });
                             st.focus = Some(FocusTarget::CustomUrl);
-                            st.url_input.caret = st.url_input.char_len();
+                            st.url_input.caret = caret;
                             st.url_input.select_all = false;
                             st.name_input.select_all = false;
                             st.pressed = None;
@@ -1592,7 +1688,18 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         }
                         Hit::DropServiceDelete(idx) => {
                             if menu::remove_custom_translator(idx) {
-                                STATE.with(|s| s.borrow_mut().refresh_cache());
+                                STATE.with(|s| {
+                                    let mut st = s.borrow_mut();
+                                    st.refresh_cache();
+                                    let builtin_len = TRANSLATE_PROVIDERS.len();
+                                    let add_row = usize::from(
+                                        st.customs.len() < text::MAX_CUSTOM_TRANSLATORS,
+                                    );
+                                    let max_idx = (builtin_len + st.customs.len() + add_row)
+                                        .saturating_sub(1);
+                                    st.drop_hover_idx =
+                                        st.drop_hover_idx.map(|cur| cur.min(max_idx));
+                                });
                                 changed = true;
                             } else {
                                 save_failed = true;
@@ -1689,6 +1796,11 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                     st.scroll =
                                         ensure_row_visible(0.0, first_bad, st.rows.len(), lt);
                                     st.last_row = first_bad;
+                                    if !st.rows.is_empty() {
+                                        st.focus = Some(FocusTarget::List(first_bad));
+                                    } else {
+                                        st.focus = Some(FocusTarget::FilterDrop);
+                                    }
                                 }
                             });
                         }
@@ -1881,7 +1993,9 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                         let mut st = s.borrow_mut();
                         let count = match dd {
                             OpenDropdown::Service => {
-                                TRANSLATE_PROVIDERS.len() + st.customs.len() + 1
+                                let add_row =
+                                    usize::from(st.customs.len() < text::MAX_CUSTOM_TRANSLATORS);
+                                TRANSLATE_PROVIDERS.len() + st.customs.len() + add_row
                             }
                             OpenDropdown::Source => source_row_count(),
                             OpenDropdown::Filter => FILTER_OPTIONS.len(),
@@ -1890,7 +2004,11 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             VK_UP | VK_DOWN if count > 0 => {
                                 let delta: isize = if key == VK_UP { -1 } else { 1 };
                                 let cur = st.drop_hover_idx.unwrap_or(0);
-                                let next = cur.saturating_add_signed(delta).min(count - 1);
+                                let next = if dd == OpenDropdown::Source {
+                                    step_supported_source(cur, delta, count, &st.active)
+                                } else {
+                                    cur.saturating_add_signed(delta).min(count - 1)
+                                };
                                 st.drop_hover_idx = Some(next);
                                 if dd == OpenDropdown::Source {
                                     st.source_scroll =
@@ -1899,20 +2017,52 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                             }
                             VK_PRIOR | VK_NEXT if dd == OpenDropdown::Source => {
                                 let cur = st.drop_hover_idx.unwrap_or(0);
-                                let next = if key == VK_PRIOR {
+                                let delta: isize = if key == VK_PRIOR { -1 } else { 1 };
+                                let target = if key == VK_PRIOR {
                                     cur.saturating_sub(8)
                                 } else {
                                     (cur + 8).min(count - 1)
                                 };
+                                let next =
+                                    nearest_supported_source(target, delta, count, &st.active);
                                 st.drop_hover_idx = Some(next);
                                 st.source_scroll = ensure_source_visible(st.source_scroll, next);
                             }
                             VK_HOME | VK_END if count > 0 => {
-                                let next = if key == VK_HOME { 0 } else { count - 1 };
+                                let next = if dd == OpenDropdown::Source {
+                                    if key == VK_HOME {
+                                        nearest_supported_source(0, 1, count, &st.active)
+                                    } else {
+                                        nearest_supported_source(count - 1, -1, count, &st.active)
+                                    }
+                                } else if key == VK_HOME {
+                                    0
+                                } else {
+                                    count - 1
+                                };
                                 st.drop_hover_idx = Some(next);
                                 if dd == OpenDropdown::Source {
                                     st.source_scroll =
                                         ensure_source_visible(st.source_scroll, next);
+                                }
+                            }
+                            VK_DELETE if dd == OpenDropdown::Service => {
+                                let builtin_len = TRANSLATE_PROVIDERS.len();
+                                let idx = st.drop_hover_idx.unwrap_or(0);
+                                if idx >= builtin_len && idx < builtin_len + st.customs.len() {
+                                    let cidx = idx - builtin_len;
+                                    if menu::remove_custom_translator(cidx) {
+                                        st.refresh_cache();
+                                        let add_row = usize::from(
+                                            st.customs.len() < text::MAX_CUSTOM_TRANSLATORS,
+                                        );
+                                        let max_idx = (builtin_len + st.customs.len() + add_row)
+                                            .saturating_sub(1);
+                                        st.drop_hover_idx = Some(idx.min(max_idx));
+                                        changed = true;
+                                    } else {
+                                        save_failed = true;
+                                    }
                                 }
                             }
                             VK_RETURN | VK_SPACE => {
@@ -2057,18 +2207,23 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 return LRESULT(0);
                             }
                             b'C' | b'X' => {
-                                let text_val = STATE.with(|s| {
+                                let is_cut = wp.0 as u8 == b'X';
+                                let (text_val, select_all) = STATE.with(|s| {
                                     let st = s.borrow();
-                                    if is_name {
-                                        st.name_input.value.clone()
+                                    let inp = if is_name {
+                                        &st.name_input
                                     } else {
-                                        st.url_input.value.clone()
-                                    }
+                                        &st.url_input
+                                    };
+                                    (inp.value.clone(), inp.select_all)
                                 });
+                                if is_cut && !select_all {
+                                    return LRESULT(0);
+                                }
                                 if !text_val.is_empty() {
                                     let units: Vec<u16> = text_val.encode_utf16().collect();
                                     let copied = crate::copy(hwnd, &units);
-                                    if wp.0 as u8 == b'X' && copied {
+                                    if is_cut && copied {
                                         STATE.with(|s| {
                                             let mut st = s.borrow_mut();
                                             st.pending_surrogate = None;
@@ -2222,6 +2377,8 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
                                 None => 0,
                             };
                             let target = order[next];
+                            st.name_input.select_all = false;
+                            st.url_input.select_all = false;
                             st.focus = Some(target);
                             if let FocusTarget::List(row) = target {
                                 st.scroll = ensure_row_visible(st.scroll, row, count, lt);
@@ -2837,7 +2994,11 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
                     }
                     if focused || hc {
                         p.brush.SetColor(&if focused {
-                            focus_ring
+                            if hc && (is_h || is_p) {
+                                pal.accent_text
+                            } else {
+                                focus_ring
+                            }
                         } else if enabled {
                             pal.text
                         } else {
@@ -3446,7 +3607,7 @@ fn paint(dc: HDC, bounds: RECT, scale: f32) -> bool {
 
                         // Unsupported badge or Order rank badge
                         if !supported {
-                            let badge_w = 104.0;
+                            let badge_w = 124.0;
                             let badge_h = 20.0;
                             let badge_top = row.top + (ROW_H - badge_h) * 0.5;
                             let badge_rc = if rtl {
@@ -4325,5 +4486,21 @@ mod tests {
         assert!(mid_close > 0.0 && mid_close < 1.0);
         let end_close = dropdown_anim_value(&st_anim, t0 + std::time::Duration::from_millis(150));
         assert!(end_close <= 0.001);
+
+        // Source dropdown keyboard navigation skips unsupported languages (e.g. DeepL).
+        let deepl = ActiveTranslator::Builtin(text::TranslateProvider::DeepL);
+        let total = source_row_count();
+        let last_supported = nearest_supported_source(total - 1, -1, total, &deepl);
+        assert!(source_item_supported(last_supported, &deepl));
+        let mut idx = 0_usize;
+        for _ in 0..total {
+            let next = step_supported_source(idx, 1, total, &deepl);
+            assert!(source_item_supported(next, &deepl));
+            if next == idx {
+                break;
+            }
+            idx = next;
+        }
+        assert_eq!(idx, last_supported);
     }
 }

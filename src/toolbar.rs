@@ -1,4 +1,5 @@
 use super::{REQUESTS, Request, Selection, copy, i18n, menu};
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::time::{Duration, Instant};
 
 #[path = "glass.rs"]
@@ -12,6 +13,7 @@ use windows::Win32::{
 
 const CONFIRM: Duration = Duration::from_millis(1050);
 const VISIBLE: Duration = Duration::from_secs(5);
+const PANEL_VISIBLE: Duration = Duration::from_secs(12);
 const CLICK_GUARD: Duration = Duration::from_millis(180);
 const CLOSE_FADE_MS: u32 = 270;
 const PANEL_COLLAPSE_MS: u32 = 180;
@@ -22,11 +24,40 @@ const PANEL_COLLAPSE_TIMER: usize = 3;
 const ROW_HEIGHT: i32 = 30;
 const ROWS_PER_PAGE: usize = 7;
 const SUBWHEEL_PAGE_SIZE: usize = 5;
+const ATTACHED_PANEL_MIN_W: i32 = 336;
 pub(super) const PANEL_DISMISS: u32 = WM_APP + 7;
 pub(super) const PANEL_CHOICE: u32 = WM_APP + 8;
 
-thread_local! {
-    static PANEL_OWNER: std::cell::Cell<Option<HWND>> = const { std::cell::Cell::new(None) };
+pub(super) const HOTKEY_ESC: i32 = 10;
+const HOTKEY_NAV_LEFT: i32 = 11;
+const HOTKEY_NAV_RIGHT: i32 = 12;
+const HOTKEY_NAV_UP: i32 = 13;
+const HOTKEY_NAV_DOWN: i32 = 14;
+const HOTKEY_NAV_RETURN: i32 = 15;
+const HOTKEY_NAV_SPACE: i32 = 16;
+const HOTKEY_NAV_BACK: i32 = 17;
+const HOTKEY_NAV_TAB: i32 = 18;
+pub(super) const HOTKEY_NAV_MAX: i32 = HOTKEY_NAV_TAB;
+
+static VISIBLE_TOOLBAR: AtomicIsize = AtomicIsize::new(0);
+
+fn set_visible_toolbar(hwnd: Option<HWND>) {
+    VISIBLE_TOOLBAR.store(hwnd.map_or(0, |h| h.0 as isize), Ordering::Release);
+}
+
+unsafe fn set_click_through(hwnd: HWND, enable: bool) {
+    // SAFETY: Updates WS_EX_TRANSPARENT strictly on our owned toolbar popup HWND.
+    unsafe {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        let next = if enable {
+            ex | WS_EX_TRANSPARENT.0
+        } else {
+            ex & !WS_EX_TRANSPARENT.0
+        };
+        if next != ex {
+            let _ = SetWindowLongW(hwnd, GWL_EXSTYLE, next as i32);
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -110,6 +141,7 @@ struct Panel {
     hover: Option<PanelHit>,
     pressed: Option<PanelHit>,
     original: RECT,
+    original_dpi: i32,
     toolbar_x: i32,
     toolbar_y: i32,
     list_x: i32,
@@ -127,17 +159,29 @@ fn encode_panel_items(items: Vec<(usize, String)>) -> Vec<(usize, Vec<u16>)> {
         .collect()
 }
 
-pub(super) fn dismiss_panel_outside(point: POINT) {
-    PANEL_OWNER.with(|owner| {
-        if let Some(hwnd) = owner.get() {
-            // SAFETY: Inspect the HWND under the click and post a request to our UI thread.
-            unsafe {
-                if WindowFromPoint(point) != hwnd {
-                    let _ = PostMessageW(Some(hwnd), PANEL_DISMISS, WPARAM(0), LPARAM(0));
-                }
+pub(super) const fn should_dismiss_on_mouse_message(message: u32) -> bool {
+    matches!(
+        message,
+        WM_LBUTTONDOWN
+            | WM_RBUTTONDOWN
+            | WM_MBUTTONDOWN
+            | WM_XBUTTONDOWN
+            | WM_MOUSEWHEEL
+            | WM_MOUSEHWHEEL
+    )
+}
+
+pub(super) fn dismiss_outside(point: POINT) {
+    let raw = VISIBLE_TOOLBAR.load(Ordering::Acquire);
+    if raw != 0 {
+        let hwnd = HWND(raw as *mut _);
+        // SAFETY: Inspect the HWND under the pointer and post a dismiss request to our UI thread.
+        unsafe {
+            if WindowFromPoint(point) != hwnd {
+                let _ = PostMessageW(Some(hwnd), PANEL_DISMISS, WPARAM(0), LPARAM(0));
             }
         }
-    });
+    }
 }
 pub(super) const ACTIONS: [Action; 8] = [
     Action::Cut,
@@ -206,6 +250,9 @@ pub(super) struct Surface {
     light: bool,
     tracking_mouse: bool,
     panel: Option<Panel>,
+    esc_hotkey_active: bool,
+    nav_hotkey_mask: u8,
+    keyboard_nav: bool,
 }
 
 impl Surface {
@@ -232,6 +279,367 @@ impl Surface {
             light: false,
             tracking_mouse: false,
             panel: None,
+            esc_hotkey_active: false,
+            nav_hotkey_mask: 0,
+            keyboard_nav: false,
+        }
+    }
+
+    fn sync_hotkeys(&mut self, hwnd: HWND, visible: bool, nav: bool) {
+        // SAFETY: Registers/unregisters temporary navigation hotkeys solely while keyboard
+        // navigation is active so mouse-opened toolbars never hijack Esc or nav keys globally.
+        unsafe {
+            let want_nav = visible && nav;
+            if want_nav && !self.esc_hotkey_active {
+                self.esc_hotkey_active =
+                    RegisterHotKey(Some(hwnd), HOTKEY_ESC, MOD_NOREPEAT, u32::from(VK_ESCAPE.0))
+                        .is_ok();
+            } else if !want_nav && self.esc_hotkey_active {
+                let _ = UnregisterHotKey(Some(hwnd), HOTKEY_ESC);
+                self.esc_hotkey_active = false;
+            }
+            const NAV_KEYS: [(i32, VIRTUAL_KEY); 8] = [
+                (HOTKEY_NAV_LEFT, VK_LEFT),
+                (HOTKEY_NAV_RIGHT, VK_RIGHT),
+                (HOTKEY_NAV_UP, VK_UP),
+                (HOTKEY_NAV_DOWN, VK_DOWN),
+                (HOTKEY_NAV_RETURN, VK_RETURN),
+                (HOTKEY_NAV_SPACE, VK_SPACE),
+                (HOTKEY_NAV_BACK, VK_BACK),
+                (HOTKEY_NAV_TAB, VK_TAB),
+            ];
+            if want_nav && self.nav_hotkey_mask == 0 {
+                let mut mask = 0_u8;
+                for (idx, &(id, vk)) in NAV_KEYS.iter().enumerate() {
+                    if RegisterHotKey(Some(hwnd), id, MOD_NOREPEAT, u32::from(vk.0)).is_ok() {
+                        mask |= 1_u8 << idx;
+                    }
+                }
+                self.nav_hotkey_mask = mask;
+            } else if !want_nav && self.nav_hotkey_mask != 0 {
+                for (idx, &(id, _)) in NAV_KEYS.iter().enumerate() {
+                    if (self.nav_hotkey_mask & (1_u8 << idx)) != 0 {
+                        let _ = UnregisterHotKey(Some(hwnd), id);
+                    }
+                }
+                self.nav_hotkey_mask = 0;
+            }
+        }
+    }
+
+    pub(super) fn activate_keyboard_nav(&mut self, hwnd: HWND) -> bool {
+        if self.selection.is_none() || self.closing_until.is_some() {
+            return false;
+        }
+        self.keyboard_nav = true;
+        self.sync_hotkeys(hwnd, true, true);
+        let now = Instant::now();
+        self.deadline = Some(
+            now + if self.panel.is_some() {
+                PANEL_VISIBLE
+            } else {
+                VISIBLE
+            },
+        );
+        if let Some(panel) = self.panel.as_mut() {
+            if panel.hover.is_none() {
+                let start = panel.page * panel.page_size;
+                let end = (start + panel.page_size).min(panel.items.len());
+                panel.hover = (start..end)
+                    .find(|&idx| panel.items[idx].0 != 0)
+                    .map(PanelHit::Item)
+                    .or(Some(PanelHit::Back));
+            }
+        } else if self.hover.is_none() {
+            self.hover = self.enabled.first().copied();
+        }
+        self.redraw(hwnd);
+        true
+    }
+
+    fn execute_action(&mut self, hwnd: HWND, action: Action) {
+        // SAFETY: Runs on the toolbar's owning UI thread against live `hwnd`.
+        unsafe {
+            let Some(item) = self.selection.as_ref() else {
+                return;
+            };
+            if GetForegroundWindow().0 as isize != item.source {
+                self.hide(hwnd);
+                return;
+            }
+            if action == Action::Copy {
+                if self.copied_until.is_none() {
+                    let normalized = super::normalize_crlf_u16(&item.text);
+                    if copy(hwnd, &normalized) {
+                        self.confirm_copy(Instant::now());
+                        self.redraw(hwnd);
+                    } else {
+                        menu::plain_copy_feedback(hwnd, false);
+                    }
+                }
+            } else if let Some(kind) = match action {
+                Action::Search => Some(1),
+                Action::Translate => Some(2),
+                Action::Transform => Some(3),
+                Action::More => Some(4),
+                Action::PasteHistory => Some(5),
+                _ => None,
+            } {
+                let _ = PostMessageW(Some(hwnd), menu::TOOL_MENU, WPARAM(kind), LPARAM(0));
+            } else if let Some(requests) = REQUESTS.get()
+                && requests
+                    .try_send(Request::Edit(action, item.clone(), Instant::now()))
+                    .is_ok()
+            {
+                self.hide(hwnd);
+            }
+        }
+    }
+
+    fn execute_panel_hit(&mut self, hwnd: HWND, kind: usize, row: PanelHit) {
+        // SAFETY: Runs on the toolbar's owning UI thread against live `hwnd`.
+        unsafe {
+            match row {
+                PanelHit::Back => {
+                    self.close_panel(hwnd);
+                }
+                PanelHit::Item(index) => {
+                    let item_id = self
+                        .panel
+                        .as_ref()
+                        .and_then(|p| p.items.get(index))
+                        .map_or(0, |&(id, _)| id);
+                    if kind == 4 && item_id == 5 {
+                        if menu::selected_transform_count() > 1 {
+                            let _ = self.open_panel(hwnd, 3);
+                        } else {
+                            let _ = PostMessageW(Some(hwnd), PANEL_CHOICE, WPARAM(3), LPARAM(0));
+                        }
+                    } else if kind == 4 && item_id == 3 {
+                        if menu::effective_translate_count() > 1 {
+                            let _ = self.open_panel(hwnd, 2);
+                        } else if menu::effective_translate_count() == 1 {
+                            let _ = PostMessageW(Some(hwnd), PANEL_CHOICE, WPARAM(4), LPARAM(3));
+                        }
+                    } else if kind == 4 && item_id == 6 {
+                        if menu::enabled_search_count() > 1 {
+                            let _ = self.open_panel(hwnd, 1);
+                        } else if menu::enabled_search_count() == 1 {
+                            let _ = PostMessageW(Some(hwnd), PANEL_CHOICE, WPARAM(4), LPARAM(6));
+                        }
+                    } else if item_id != 0 {
+                        let _ = PostMessageW(
+                            Some(hwnd),
+                            PANEL_CHOICE,
+                            WPARAM(kind),
+                            LPARAM(item_id as isize),
+                        );
+                    }
+                }
+                PanelHit::Previous => {
+                    if let Some(panel) = self.panel.as_mut() {
+                        panel.page = panel.page.saturating_sub(1);
+                        panel.hover = if self.keyboard_nav {
+                            let start = panel.page * panel.page_size;
+                            let end = (start + panel.page_size).min(panel.items.len());
+                            (start..end)
+                                .find(|&idx| panel.items[idx].0 != 0)
+                                .map(PanelHit::Item)
+                        } else {
+                            None
+                        };
+                    }
+                    self.deadline = Some(Instant::now() + PANEL_VISIBLE);
+                    self.redraw(hwnd);
+                }
+                PanelHit::Next => {
+                    if let Some(panel) = self.panel.as_mut() {
+                        let max_page = panel.items.len().saturating_sub(1) / panel.page_size.max(1);
+                        panel.page = (panel.page + 1).min(max_page);
+                        panel.hover = if self.keyboard_nav {
+                            let start = panel.page * panel.page_size;
+                            let end = (start + panel.page_size).min(panel.items.len());
+                            (start..end)
+                                .find(|&idx| panel.items[idx].0 != 0)
+                                .map(PanelHit::Item)
+                        } else {
+                            None
+                        };
+                    }
+                    self.deadline = Some(Instant::now() + PANEL_VISIBLE);
+                    self.redraw(hwnd);
+                }
+            }
+        }
+    }
+
+    pub(super) fn handle_hotkey(&mut self, hwnd: HWND, id: i32) -> bool {
+        if self.selection.is_none() || self.closing_until.is_some() {
+            return false;
+        }
+        if id == HOTKEY_ESC {
+            if self.panel.is_some() {
+                self.close_panel(hwnd);
+            } else {
+                self.hide(hwnd);
+            }
+            return true;
+        }
+        if !self.keyboard_nav {
+            return false;
+        }
+        let now = Instant::now();
+        self.deadline = Some(
+            now + if self.panel.is_some() {
+                PANEL_VISIBLE
+            } else {
+                VISIBLE
+            },
+        );
+        if id == HOTKEY_NAV_BACK {
+            if self.panel.is_some() {
+                self.close_panel(hwnd);
+            } else {
+                self.hide(hwnd);
+            }
+            return true;
+        }
+        if let Some(panel_kind) = self.panel.as_ref().map(|p| p.kind) {
+            match id {
+                HOTKEY_NAV_RETURN | HOTKEY_NAV_SPACE => {
+                    if let Some(hit) = self.panel.as_ref().and_then(|p| p.hover) {
+                        self.execute_panel_hit(hwnd, panel_kind, hit);
+                    }
+                    return true;
+                }
+                HOTKEY_NAV_UP | HOTKEY_NAV_DOWN | HOTKEY_NAV_LEFT | HOTKEY_NAV_RIGHT
+                | HOTKEY_NAV_TAB => {
+                    let rtl = i18n::is_rtl();
+                    if let Some(panel) = self.panel.as_mut() {
+                        let paged = panel.items.len() > panel.page_size;
+                        let max_page = panel.items.len().saturating_sub(1) / panel.page_size.max(1);
+                        let is_prev_page =
+                            (id == HOTKEY_NAV_LEFT && !rtl) || (id == HOTKEY_NAV_RIGHT && rtl);
+                        let is_next_page =
+                            (id == HOTKEY_NAV_RIGHT && !rtl) || (id == HOTKEY_NAV_LEFT && rtl);
+                        if !panel.radial_subwheel && paged && (is_prev_page || is_next_page) {
+                            if is_prev_page && panel.page > 0 {
+                                panel.page -= 1;
+                            } else if is_next_page && panel.page < max_page {
+                                panel.page += 1;
+                            }
+                            let start = panel.page * panel.page_size;
+                            let end = (start + panel.page_size).min(panel.items.len());
+                            panel.hover = (start..end)
+                                .find(|&idx| panel.items[idx].0 != 0)
+                                .map(PanelHit::Item);
+                        } else {
+                            let start = panel.page * panel.page_size;
+                            let end = (start + panel.page_size).min(panel.items.len());
+                            let mut targets: Vec<PanelHit> = (start..end)
+                                .filter(|&idx| panel.items[idx].0 != 0)
+                                .map(PanelHit::Item)
+                                .collect();
+                            if paged {
+                                if panel.page > 0 {
+                                    targets.push(PanelHit::Previous);
+                                }
+                                if panel.page < max_page {
+                                    targets.push(PanelHit::Next);
+                                }
+                            }
+                            if panel.radial_subwheel {
+                                targets.push(PanelHit::Back);
+                            }
+                            if !targets.is_empty() {
+                                let back_step = matches!(id, HOTKEY_NAV_UP | HOTKEY_NAV_LEFT);
+                                let next = match panel
+                                    .hover
+                                    .and_then(|cur| targets.iter().position(|&t| t == cur))
+                                {
+                                    Some(pos) if back_step => {
+                                        (pos + targets.len() - 1) % targets.len()
+                                    }
+                                    Some(pos) => (pos + 1) % targets.len(),
+                                    None if back_step => targets.len() - 1,
+                                    None => 0,
+                                };
+                                panel.hover = Some(targets[next]);
+                            }
+                        }
+                    }
+                    self.redraw(hwnd);
+                    return true;
+                }
+                _ => return false,
+            }
+        }
+        match id {
+            HOTKEY_NAV_RETURN | HOTKEY_NAV_SPACE => {
+                if let Some(action) = self.hover.or_else(|| self.enabled.first().copied()) {
+                    self.execute_action(hwnd, action);
+                }
+                true
+            }
+            HOTKEY_NAV_LEFT | HOTKEY_NAV_RIGHT | HOTKEY_NAV_UP | HOTKEY_NAV_DOWN
+            | HOTKEY_NAV_TAB => {
+                if self.enabled.is_empty() {
+                    return true;
+                }
+                let rtl = i18n::is_rtl();
+                let step_back = match id {
+                    HOTKEY_NAV_UP => true,
+                    HOTKEY_NAV_DOWN | HOTKEY_NAV_TAB => false,
+                    HOTKEY_NAV_LEFT => !rtl || self.is_vertical() || self.is_wheel(),
+                    HOTKEY_NAV_RIGHT => rtl && !self.is_vertical() && !self.is_wheel(),
+                    _ => false,
+                };
+                let next = match self
+                    .hover
+                    .and_then(|cur| self.enabled.iter().position(|&a| a == cur))
+                {
+                    Some(pos) if step_back => (pos + self.enabled.len() - 1) % self.enabled.len(),
+                    Some(pos) => (pos + 1) % self.enabled.len(),
+                    None if step_back => self.enabled.len() - 1,
+                    None => 0,
+                };
+                self.hover = Some(self.enabled[next]);
+                self.redraw(hwnd);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn wheel(&mut self, hwnd: HWND, wp: WPARAM) {
+        if self.closing_until.is_some() || self.panel_collapsing.is_some() {
+            return;
+        }
+        let delta = ((wp.0 >> 16) as u16) as i16;
+        if let Some(panel) = self.panel.as_mut()
+            && panel.items.len() > panel.page_size
+            && delta != 0
+        {
+            let max_page = panel.items.len().saturating_sub(1) / panel.page_size.max(1);
+            let next_page = if delta > 0 {
+                panel.page.saturating_sub(1)
+            } else {
+                (panel.page + 1).min(max_page)
+            };
+            if next_page != panel.page {
+                panel.page = next_page;
+                panel.hover = None;
+                self.deadline = Some(Instant::now() + PANEL_VISIBLE);
+                self.redraw(hwnd);
+            }
+            return;
+        }
+        self.hide(hwnd);
+    }
+
+    pub(super) fn hide_for_clear_history(&mut self, hwnd: HWND) {
+        if self.panel.as_ref().is_some_and(|p| p.kind == 5) {
+            self.hide(hwnd);
         }
     }
 
@@ -252,6 +660,10 @@ impl Surface {
             return true;
         }
         let saved_original = self.panel.as_ref().map(|panel| panel.original);
+        let original_dpi = self
+            .panel
+            .as_ref()
+            .map_or(self.dpi, |panel| panel.original_dpi);
         if self.panel.is_some() && !radial {
             self.finish_panel_collapse(hwnd, false);
         }
@@ -284,8 +696,16 @@ impl Surface {
                 let (_, sub_outer) = wheel_radii_for(slot_count);
                 let outer_r = main_outer.max(sub_outer);
                 let diameter = (outer_r * 2.0).round() as i32;
+                let max_work_d = (work.right - work.left).min(work.bottom - work.top);
+                if diameter <= 0 || max_work_d <= 0 {
+                    return false;
+                }
+                let max_fit_dpi = (max_work_d * 96 / diameter).max(1);
+                let prev_dpi = self.dpi;
+                self.dpi = original_dpi.min(max_fit_dpi);
                 let pixel_d = self.px(diameter);
                 if pixel_d > work.right - work.left || pixel_d > work.bottom - work.top {
+                    self.dpi = prev_dpi;
                     return false;
                 }
                 let orig_cx = (original.left + original.right) / 2;
@@ -294,14 +714,25 @@ impl Surface {
                 let y = (orig_cy - pixel_d / 2).clamp(work.top, work.bottom - pixel_d);
                 self.hover = None;
                 self.pressed = None;
+                let initial_hover = if self.keyboard_nav {
+                    items
+                        .iter()
+                        .take(page_size)
+                        .position(|&(id, _)| id != 0)
+                        .map(PanelHit::Item)
+                        .or(Some(PanelHit::Back))
+                } else {
+                    None
+                };
                 self.panel = Some(Panel {
                     kind,
                     items,
                     page: 0,
                     page_size,
-                    hover: None,
+                    hover: initial_hover,
                     pressed: None,
                     original,
+                    original_dpi,
                     toolbar_x: 0,
                     toolbar_y: 0,
                     list_x: 0,
@@ -311,7 +742,8 @@ impl Surface {
                     radial_subwheel: true,
                     side_attached: false,
                 });
-                PANEL_OWNER.with(|owner| owner.set(Some(hwnd)));
+                self.deadline = Some(Instant::now() + PANEL_VISIBLE);
+                set_visible_toolbar(Some(hwnd));
                 self.update_window_frame(hwnd, pixel_d, pixel_d);
                 let _ = SetWindowPos(
                     hwnd,
@@ -333,7 +765,7 @@ impl Surface {
             }
             let (w, h) = self.logical_size();
             if self.is_vertical() {
-                let list_width = 296;
+                let list_width = ATTACHED_PANEL_MIN_W;
                 let logical_height = (work.bottom - work.top) * 96 / self.dpi;
                 let available_rows = ((logical_height - 16) / ROW_HEIGHT).max(0) as usize;
                 let paged = items.len() > available_rows.min(ROWS_PER_PAGE);
@@ -366,14 +798,24 @@ impl Surface {
                         let list_x = if panel_on_right { w } else { 0 };
                         let toolbar_y =
                             ((original.top - y) * 96 / self.dpi).clamp(0, (total_h - h).max(0));
+                        let initial_hover = if self.keyboard_nav {
+                            items
+                                .iter()
+                                .take(page_size)
+                                .position(|&(id, _)| id != 0)
+                                .map(PanelHit::Item)
+                        } else {
+                            None
+                        };
                         self.panel = Some(Panel {
                             kind,
                             items,
                             page: 0,
                             page_size,
-                            hover: None,
+                            hover: initial_hover,
                             pressed: None,
                             original,
+                            original_dpi,
                             toolbar_x,
                             toolbar_y,
                             list_x,
@@ -383,7 +825,8 @@ impl Surface {
                             radial_subwheel: false,
                             side_attached: true,
                         });
-                        PANEL_OWNER.with(|owner| owner.set(Some(hwnd)));
+                        self.deadline = Some(Instant::now() + PANEL_VISIBLE);
+                        set_visible_toolbar(Some(hwnd));
                         self.update_window_frame(hwnd, pixel_width, pixel_height);
                         let _ = SetWindowPos(
                             hwnd,
@@ -418,7 +861,7 @@ impl Surface {
                     }
                 }
             }
-            let width = w.max(296);
+            let width = w.max(ATTACHED_PANEL_MIN_W);
             let logical_height = (work.bottom - work.top) * 96 / self.dpi;
             let available_rows = ((logical_height - h - 16) / ROW_HEIGHT).max(0) as usize;
             let paged = items.len() > available_rows.min(ROWS_PER_PAGE);
@@ -458,15 +901,26 @@ impl Surface {
             let x = panel_anchor_x(original, pixel_width, work, rtl);
             let y = (original.top - self.px(toolbar_y)).clamp(work.top, work.bottom - pixel_height);
             self.panel_collapsed_rect = collapsed;
+            let toolbar_x = if rtl { (width - w).max(0) } else { 0 };
+            let initial_hover = if self.keyboard_nav {
+                items
+                    .iter()
+                    .take(page_size)
+                    .position(|&(id, _)| id != 0)
+                    .map(PanelHit::Item)
+            } else {
+                None
+            };
             self.panel = Some(Panel {
                 kind,
                 items,
                 page: 0,
                 page_size,
-                hover: None,
+                hover: initial_hover,
                 pressed: None,
                 original,
-                toolbar_x: 0,
+                original_dpi,
+                toolbar_x,
                 toolbar_y,
                 list_x: 0,
                 list_y,
@@ -475,7 +929,8 @@ impl Surface {
                 radial_subwheel: false,
                 side_attached: false,
             });
-            PANEL_OWNER.with(|owner| owner.set(Some(hwnd)));
+            self.deadline = Some(Instant::now() + PANEL_VISIBLE);
+            set_visible_toolbar(Some(hwnd));
             self.update_window_frame(hwnd, pixel_width, pixel_height);
             let _ = SetWindowPos(
                 hwnd,
@@ -567,7 +1022,7 @@ impl Surface {
         let Some(panel) = self.panel.take() else {
             return;
         };
-        PANEL_OWNER.with(|owner| owner.set(None));
+        self.dpi = panel.original_dpi;
         let bounds = panel.original;
         let width = bounds.right - bounds.left;
         let height = bounds.bottom - bounds.top;
@@ -627,7 +1082,7 @@ impl Surface {
         }
         let base_x = panel.list_x;
         let list_w = panel.list_width;
-        let btn_w = 96.min((list_w - 118) / 2).max(76);
+        let btn_w = 112.min((list_w - 118) / 2).max(76);
         let btn_h = 24;
         let gap = 6;
         let pad = 10;
@@ -918,15 +1373,34 @@ impl Surface {
                 self.finish_panel_collapse(hwnd, false);
             }
             if self.panel.is_some() {
+                // Dismiss stale open panels if the selection was cleared, edited, or switched
+                // to a different text/window; only ignore identical re-notifications.
+                let same_selection = selection.as_ref().is_some_and(|next| {
+                    self.selection.as_ref().is_some_and(|old| {
+                        old.source == next.source
+                            && old.text == next.text
+                            && GetForegroundWindow().0 as isize == next.source
+                    })
+                });
+                if !same_selection {
+                    self.hide(hwnd);
+                }
                 return;
             }
             let Some(selection) = selection.filter(|item| {
                 item.at.elapsed() <= super::MAX_AGE
                     && GetForegroundWindow().0 as isize == item.source
             }) else {
-                if !self.selection.as_ref().is_some_and(|item| {
-                    item.text.is_empty() && GetForegroundWindow().0 as isize == item.source
-                }) {
+                // Preserve a freshly opened empty-field caret popup briefly against trailing UIA
+                // notifications (~350ms), then dismiss promptly as soon as the user starts typing.
+                let keep_fresh_caret = self.selection.as_ref().is_some_and(|item| {
+                    item.text.is_empty()
+                        && GetForegroundWindow().0 as isize == item.source
+                        && self
+                            .opened_at
+                            .is_some_and(|opened| opened.elapsed() < Duration::from_millis(350))
+                });
+                if !keep_fresh_caret {
                     self.hide(hwnd);
                 }
                 return;
@@ -940,6 +1414,9 @@ impl Surface {
                     && old.protected == selection.protected
                     && old.edit_target == selection.edit_target
             }) {
+                if selection.keyboard_invoked && !self.keyboard_nav {
+                    let _ = self.activate_keyboard_nav(hwnd);
+                }
                 return;
             }
             let monitor = MonitorFromPoint(selection.anchor, MONITOR_DEFAULTTONEAREST);
@@ -961,6 +1438,9 @@ impl Surface {
             self.actions.clear();
             self.enabled.clear();
             let has_text = !selection.text.is_empty();
+            let uipi_blocked =
+                selection.editable && super::foreground_is_uipi_blocked(selection.source);
+            let editable_for_ui = selection.editable && !uipi_blocked;
             let has_clipboard_text = IsClipboardFormatAvailable(13).is_ok();
             let has_paste_history =
                 super::clipboard_history::available_for_toolbar(has_clipboard_text);
@@ -973,7 +1453,7 @@ impl Surface {
             let (resolved_actions, resolved_enabled) = resolve_selection_actions(
                 visible_mask,
                 has_text,
-                selection.editable,
+                editable_for_ui,
                 selection.protected,
                 has_clipboard_text,
                 has_paste_history,
@@ -1023,8 +1503,14 @@ impl Surface {
                     align_y: self.px(24),
                 },
             );
+            let keyboard_invoked = selection.keyboard_invoked;
             self.copied_until = None;
-            self.hover = None;
+            self.keyboard_nav = keyboard_invoked;
+            self.hover = if keyboard_invoked {
+                self.enabled.first().copied()
+            } else {
+                None
+            };
             self.pressed = None;
             let now = Instant::now();
             self.deadline = Some(now + VISIBLE);
@@ -1041,12 +1527,9 @@ impl Surface {
             if was_closing {
                 let _ = KillTimer(Some(hwnd), CLOSE_TIMER);
             }
+            set_click_through(hwnd, false);
             let opening = !IsWindowVisible(hwnd).as_bool() || was_closing;
-            let mut prev_rect = RECT::default();
-            let repositioned = !opening
-                && GetWindowRect(hwnd, &mut prev_rect).is_ok()
-                && (prev_rect.left != x || prev_rect.top != y);
-            if opening || repositioned {
+            if opening {
                 self.opened_at = Some(now);
             }
             let _ = SetWindowPos(
@@ -1073,12 +1556,9 @@ impl Surface {
                     }
                 }
                 let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-            } else if repositioned
-                && let Some(glass) = self.glass.as_ref()
-                && crate::ui_common::animations_enabled()
-            {
-                let _ = glass.animate_open(width, height, self.is_vertical());
             }
+            set_visible_toolbar(Some(hwnd));
+            self.sync_hotkeys(hwnd, true, self.keyboard_nav);
             let _ = SetTimer(Some(hwnd), IDLE_TIMER, 100, None);
         }
     }
@@ -1114,7 +1594,7 @@ impl Surface {
             .selection
             .as_ref()
             .is_none_or(|item| item.source != foreground)
-            || (self.panel.is_none() && self.deadline.is_some_and(|deadline| now >= deadline))
+            || self.should_idle_expire(now)
         {
             self.hide(hwnd);
         } else if self.expire_confirmation(now) {
@@ -1135,6 +1615,14 @@ impl Surface {
         unsafe {
             match message {
                 WM_MOUSEMOVE => {
+                    self.deadline = Some(
+                        Instant::now()
+                            + if self.panel.is_some() {
+                                PANEL_VISIBLE
+                            } else {
+                                VISIBLE
+                            },
+                    );
                     let changed = self.panel.as_mut().is_some_and(|panel| {
                         let changed = panel.hover != panel_hit;
                         panel.hover = panel_hit;
@@ -1156,10 +1644,22 @@ impl Surface {
                 }
                 WM_MOUSELEAVE => {
                     self.tracking_mouse = false;
-                    self.hover = None;
+                    self.deadline = Some(
+                        Instant::now()
+                            + if self.panel.is_some() {
+                                PANEL_VISIBLE
+                            } else {
+                                VISIBLE
+                            },
+                    );
+                    if !self.keyboard_nav {
+                        self.hover = None;
+                        if let Some(panel) = self.panel.as_mut() {
+                            panel.hover = None;
+                        }
+                    }
                     self.pressed = None;
                     if let Some(panel) = self.panel.as_mut() {
-                        panel.hover = None;
                         panel.pressed = None;
                     }
                     self.redraw(hwnd);
@@ -1183,106 +1683,15 @@ impl Surface {
                         Some((panel.kind, row))
                     });
                     if let Some((kind, row)) = panel_action {
-                        match row {
-                            PanelHit::Back => {
-                                self.close_panel(hwnd);
-                            }
-                            PanelHit::Item(index) => {
-                                let item_id = self
-                                    .panel
-                                    .as_ref()
-                                    .and_then(|p| p.items.get(index))
-                                    .map_or(0, |&(id, _)| id);
-                                if kind == 4 && item_id == 5 {
-                                    if menu::selected_transform_count() > 1 {
-                                        let _ = self.open_panel(hwnd, 3);
-                                    } else {
-                                        let _ = PostMessageW(
-                                            Some(hwnd),
-                                            PANEL_CHOICE,
-                                            WPARAM(3),
-                                            LPARAM(0),
-                                        );
-                                    }
-                                } else if kind == 4 && item_id == 3 {
-                                    if menu::effective_translate_count() > 1 {
-                                        let _ = self.open_panel(hwnd, 2);
-                                    } else if menu::effective_translate_count() == 1 {
-                                        let _ = PostMessageW(
-                                            Some(hwnd),
-                                            PANEL_CHOICE,
-                                            WPARAM(4),
-                                            LPARAM(3),
-                                        );
-                                    }
-                                } else if kind == 4 && item_id == 6 {
-                                    if menu::enabled_search_count() > 1 {
-                                        let _ = self.open_panel(hwnd, 1);
-                                    } else if menu::enabled_search_count() == 1 {
-                                        let _ = PostMessageW(
-                                            Some(hwnd),
-                                            PANEL_CHOICE,
-                                            WPARAM(4),
-                                            LPARAM(6),
-                                        );
-                                    }
-                                } else if item_id != 0 {
-                                    let _ = PostMessageW(
-                                        Some(hwnd),
-                                        PANEL_CHOICE,
-                                        WPARAM(kind),
-                                        LPARAM(item_id as isize),
-                                    );
-                                }
-                            }
-                            PanelHit::Previous => {
-                                if let Some(panel) = self.panel.as_mut() {
-                                    panel.page = panel.page.saturating_sub(1);
-                                    panel.hover = None;
-                                }
-                                self.redraw(hwnd);
-                            }
-                            PanelHit::Next => {
-                                if let Some(panel) = self.panel.as_mut() {
-                                    let max_page = panel.items.len().saturating_sub(1)
-                                        / panel.page_size.max(1);
-                                    panel.page = (panel.page + 1).min(max_page);
-                                    panel.hover = None;
-                                }
-                                self.redraw(hwnd);
-                            }
-                        }
+                        self.execute_panel_hit(hwnd, kind, row);
                         return;
                     }
                     if let Some(action) = self.pressed.take()
                         && Some(action) == hit
-                        && let Some(item) = self.selection.as_ref()
                         && (self.panel.is_some()
                             || self.deadline.is_some_and(|end| Instant::now() < end))
-                        && GetForegroundWindow().0 as isize == item.source
                     {
-                        if action == Action::Copy {
-                            if self.copied_until.is_none() && copy(hwnd, &item.text) {
-                                self.confirm_copy(Instant::now());
-                                self.redraw(hwnd);
-                            }
-                        } else if let Some(item) = match action {
-                            Action::Search => Some(1),
-                            Action::Translate => Some(2),
-                            Action::Transform => Some(3),
-                            Action::More => Some(4),
-                            Action::PasteHistory => Some(5),
-                            _ => None,
-                        } {
-                            let _ =
-                                PostMessageW(Some(hwnd), menu::TOOL_MENU, WPARAM(item), LPARAM(0));
-                        } else if let Some(requests) = REQUESTS.get()
-                            && requests
-                                .try_send(Request::Edit(action, item.clone(), Instant::now()))
-                                .is_ok()
-                        {
-                            self.hide(hwnd);
-                        }
+                        self.execute_action(hwnd, action);
                     }
                 }
                 _ => {}
@@ -1299,14 +1708,13 @@ impl Surface {
     }
 
     pub(super) fn reset_graphics(&mut self, hwnd: HWND) {
+        // Dismiss any active popup so a display/DPI/session change never strands it at stale
+        // coordinates or outdated monitor scaling.
+        self.hide_immediate(hwnd);
         if let Some(surface) = self.glass.take() {
             surface.detach();
         }
         self.glass_retry_after = None;
-        if self.selection.is_some() {
-            self.theme_changed(hwnd, true);
-            self.redraw(hwnd);
-        }
     }
 
     pub(super) fn shutdown(&mut self, hwnd: HWND) {
@@ -1681,19 +2089,31 @@ impl Surface {
         dip * self.dpi / 96
     }
 
+    fn should_idle_expire(&self, now: Instant) -> bool {
+        !self.tracking_mouse && self.deadline.is_some_and(|deadline| now >= deadline)
+    }
+
     fn click_guard_active(&self, now: Instant) -> bool {
         self.opened_at
             .is_some_and(|opened| now.saturating_duration_since(opened) < CLICK_GUARD)
     }
 
+    pub(super) fn hide_immediate_public(&mut self, hwnd: HWND) {
+        self.hide_immediate(hwnd);
+    }
+
     fn hide(&mut self, hwnd: HWND) {
         self.selection = None;
-        self.panel = None;
+        if let Some(panel) = self.panel.take() {
+            self.dpi = panel.original_dpi;
+        }
         self.panel_collapsing = None;
         self.hover = None;
         self.pressed = None;
         self.tracking_mouse = false;
-        PANEL_OWNER.with(|owner| owner.set(None));
+        self.keyboard_nav = false;
+        set_visible_toolbar(None);
+        self.sync_hotkeys(hwnd, false, false);
         self.opened_at = None;
         self.deadline = None;
         self.copied_until = None;
@@ -1711,6 +2131,9 @@ impl Surface {
                             (1, 1)
                         };
                         if glass.animate_close(w, h, self.is_vertical()).is_ok() {
+                            // Make the fading topmost window click-through across processes so
+                            // clicks/drags/scrolls underneath are never swallowed during fade-out.
+                            set_click_through(hwnd, true);
                             self.closing_until = Some(
                                 Instant::now() + Duration::from_millis(u64::from(CLOSE_FADE_MS)),
                             );
@@ -1728,18 +2151,23 @@ impl Surface {
 
     fn hide_immediate(&mut self, hwnd: HWND) {
         self.selection = None;
-        self.panel = None;
+        if let Some(panel) = self.panel.take() {
+            self.dpi = panel.original_dpi;
+        }
         self.panel_collapsing = None;
         self.hover = None;
         self.pressed = None;
         self.tracking_mouse = false;
-        PANEL_OWNER.with(|owner| owner.set(None));
+        self.keyboard_nav = false;
+        set_visible_toolbar(None);
+        self.sync_hotkeys(hwnd, false, false);
         self.opened_at = None;
         self.deadline = None;
         self.copied_until = None;
         self.closing_until = None;
         // SAFETY: The timers and window are owned by this UI thread.
         unsafe {
+            set_click_through(hwnd, false);
             let _ = KillTimer(Some(hwnd), IDLE_TIMER);
             let _ = KillTimer(Some(hwnd), CLOSE_TIMER);
             let _ = KillTimer(Some(hwnd), PANEL_COLLAPSE_TIMER);
@@ -1881,11 +2309,44 @@ fn toolbar_anchor_pos(
     } else {
         anchor.y.saturating_sub(height / 2)
     };
-    let y = preferred_y.clamp(work.top, work.bottom - height);
-    let x = anchor
+    let mut y = preferred_y.clamp(work.top, work.bottom - height);
+    let mut x = anchor
         .x
         .saturating_sub(width / 2)
         .clamp(work.left, work.right - width);
+    // Avoid spawning Horizontal or Radial layouts directly underneath an active selection pointer
+    // (e.g., upward drags, double/triple clicks near the top of the screen, or tall blocks), while
+    // leaving keyboard-triggered selections with a parked far-away cursor anchored at the text.
+    if let Some(pt) = cursor {
+        let pad = m.gap_above.max(8);
+        let cursor_near_selection = pt.x >= sel_left.saturating_sub(width + 120)
+            && pt.x <= sel_right.saturating_add(width + 120)
+            && pt.y >= sel_top.saturating_sub(height + 120)
+            && pt.y <= sel_bottom.saturating_add(height + 120);
+        let overlaps = |cx: i32, cy: i32| -> bool {
+            pt.x >= cx.saturating_sub(pad)
+                && pt.x <= cx.saturating_add(width + pad)
+                && pt.y >= cy.saturating_sub(pad)
+                && pt.y <= cy.saturating_add(height + pad)
+        };
+        if cursor_near_selection && overlaps(x, y) {
+            let alt_below = sel_bottom.max(pt.y).saturating_add(m.gap_below);
+            let alt_above = sel_top.min(pt.y).saturating_sub(height + m.gap_above);
+            if alt_below <= work.bottom - height && !overlaps(x, alt_below) {
+                y = alt_below;
+            } else if alt_above >= work.top && !overlaps(x, alt_above) {
+                y = alt_above;
+            } else {
+                let right_x = pt.x.saturating_add(m.cursor_gap);
+                let left_x = pt.x.saturating_sub(width + m.cursor_gap);
+                if right_x <= work.right - width {
+                    x = right_x;
+                } else if left_x >= work.left {
+                    x = left_x;
+                }
+            }
+        }
+    }
     (x, y)
 }
 
@@ -1930,27 +2391,25 @@ fn resolve_selection_actions(
     let mut actions = Vec::with_capacity(candidates.len() + 1);
     let mut enabled = Vec::with_capacity(candidates.len() + 1);
     for (index, action) in candidates.iter().copied().enumerate() {
-        if (visible_mask & (1_u8 << index)) == 0
-            || (protected && !matches!(action, Action::Paste | Action::Delete))
-        {
-            continue;
-        }
-        if (action == Action::Search && !has_searches)
-            || (action == Action::Translate && !has_translates)
-            || (action == Action::Transform && !has_transforms)
-            || (action == Action::More && !has_more)
-        {
-            if has_text {
+        let is_visible = (visible_mask & (1_u8 << index)) != 0;
+        if is_visible && (!protected || matches!(action, Action::Paste | Action::Delete)) {
+            if (action == Action::Search && !has_searches)
+                || (action == Action::Translate && !has_translates)
+                || (action == Action::Transform && !has_transforms)
+                || (action == Action::More && !has_more)
+            {
+                if has_text {
+                    actions.push(action);
+                }
+            } else if action_available(action, has_text, editable, has_clipboard_text)
+                || (protected && action == Action::Delete)
+            {
+                enabled.push(action);
                 actions.push(action);
             }
-            continue;
         }
-        if action_available(action, has_text, editable, has_clipboard_text)
-            || (protected && action == Action::Delete)
-        {
-            enabled.push(action);
-            actions.push(action);
-        }
+        // Keep Clipboard History visible on editable fields whenever opt-in history is enabled,
+        // even if the user chose to hide the standard Paste button from Visible Actions.
         if action == Action::Paste && editable && !protected && has_paste_history {
             enabled.push(Action::PasteHistory);
             actions.push(Action::PasteHistory);
@@ -2140,14 +2599,27 @@ pub(super) fn send_replacement(text: &[u16], source: isize) -> bool {
 
 fn dispatch_input(inputs: &[INPUT], source: isize) -> bool {
     // SAFETY: This runs only after an explicit click and fresh UIA selection verification.
-    // SendInput respects the Windows integrity boundary. Do not inherit user modifiers.
+    // SendInput silently drops input across higher-integrity UIPI boundaries while still returning
+    // `inputs.len()`; detect elevated foreground targets up front so transforms fall back cleanly.
     unsafe {
-        if [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN]
-            .iter()
-            .any(|vk| GetAsyncKeyState(i32::from(vk.0)) < 0)
-            || GetForegroundWindow().0 as isize != source
-        {
-            return false;
+        // Allow a brief release grace window when the user just finished a Shift+Click selection
+        // or Ctrl+Alt+Shift+Space hotkey so momentary held modifiers don't cause silent no-ops.
+        for attempt in 0..16 {
+            if GetForegroundWindow().0 as isize != source
+                || super::foreground_is_uipi_blocked(source)
+            {
+                return false;
+            }
+            let any_mod = [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN]
+                .iter()
+                .any(|vk| GetAsyncKeyState(i32::from(vk.0)) < 0);
+            if !any_mod {
+                break;
+            }
+            if attempt == 15 {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(15));
         }
         SendInput(inputs, size_of::<INPUT>() as i32) as usize == inputs.len()
     }
@@ -2174,6 +2646,7 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            original_dpi: 96,
             toolbar_x: 0,
             toolbar_y: 0,
             list_x: 0,
@@ -2340,6 +2813,7 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            original_dpi: 96,
             toolbar_x: 0,
             toolbar_y: 0,
             list_x: 0,
@@ -2409,6 +2883,7 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            original_dpi: 96,
             toolbar_x: 0,
             toolbar_y: 0,
             list_x: 0,
@@ -2509,6 +2984,7 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            original_dpi: 96,
             toolbar_x: 0,
             toolbar_y: 0,
             list_x: 0,
@@ -2571,6 +3047,7 @@ mod tests {
             hover: None,
             pressed: None,
             original: RECT::default(),
+            original_dpi: 96,
             toolbar_x: 0,
             toolbar_y: 0,
             list_x: list_w,
@@ -2746,5 +3223,48 @@ mod tests {
         rejoined.extend_from_slice(first);
         rejoined.extend_from_slice(second);
         assert_eq!(String::from_utf16(&rejoined).unwrap(), text);
+    }
+
+    #[test]
+    fn outside_clicks_and_scroll_wheel_trigger_dismiss_while_hover_pauses_expiry() {
+        // Fix #1: Both outside pointer clicks and horizontal/vertical wheel scroll dismiss toolbar.
+        assert!(should_dismiss_on_mouse_message(WM_LBUTTONDOWN));
+        assert!(should_dismiss_on_mouse_message(WM_RBUTTONDOWN));
+        assert!(should_dismiss_on_mouse_message(WM_MBUTTONDOWN));
+        assert!(should_dismiss_on_mouse_message(WM_XBUTTONDOWN));
+        assert!(should_dismiss_on_mouse_message(WM_MOUSEWHEEL));
+        assert!(should_dismiss_on_mouse_message(WM_MOUSEHWHEEL));
+        assert!(!should_dismiss_on_mouse_message(WM_MOUSEMOVE));
+        assert!(!should_dismiss_on_mouse_message(WM_LBUTTONUP));
+
+        // Fix #6: Hovering over the toolbar pauses idle expiry; leaving allows normal expiry.
+        let mut surface = Surface::new();
+        let t0 = Instant::now();
+        surface.deadline = Some(t0 + VISIBLE);
+        surface.tracking_mouse = true;
+        assert!(!surface.should_idle_expire(t0 + VISIBLE + Duration::from_secs(10)));
+        surface.tracking_mouse = false;
+        assert!(!surface.should_idle_expire(t0 + Duration::from_secs(2)));
+        assert!(surface.should_idle_expire(t0 + VISIBLE));
+    }
+
+    #[test]
+    fn paste_history_stays_visible_even_when_paste_button_is_hidden() {
+        // Mask disables Action::Paste (index 2) while leaving Copy/Cut/etc. enabled.
+        let visible_mask = !(1_u8 << 2);
+        let (actions, enabled) = resolve_selection_actions(
+            visible_mask,
+            false,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+        );
+        assert!(actions.contains(&Action::PasteHistory));
+        assert!(enabled.contains(&Action::PasteHistory));
     }
 }

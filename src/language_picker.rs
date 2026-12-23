@@ -38,13 +38,13 @@ use windows::{
 };
 use windows_numerics::{Matrix3x2, Vector2};
 
-const LOGICAL_W: i32 = 576;
+const LOGICAL_W: i32 = 648;
 const LOGICAL_H: i32 = 548;
 const PILL_Y: f32 = 12.0;
 const PILL_H: f32 = 30.0;
 const LIST_LEFT: f32 = 16.0;
 const LIST_TOP: f32 = 50.0;
-const LIST_RIGHT: f32 = 560.0;
+const LIST_RIGHT: f32 = 632.0;
 const LIST_BOTTOM: f32 = 480.0;
 const ROW_H: f32 = 38.0;
 const SCROLLBAR_W: f32 = 14.0;
@@ -377,7 +377,7 @@ fn contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
 
 fn tab_rect(index: usize, rtl: bool) -> D2D_RECT_F {
     let count = ContinentFilter::ALL_TABS.len() as f32;
-    let gap = 6.0;
+    let gap = 5.0;
     let total_w = (LIST_RIGHT - LIST_LEFT) - gap * (count - 1.0);
     let w = total_w / count;
     let left = if rtl {
@@ -695,11 +695,14 @@ fn handle_keydown(hwnd: HWND, vk: VIRTUAL_KEY) -> bool {
     if matches!(vk, VK_UP | VK_DOWN | VK_PRIOR | VK_NEXT | VK_HOME | VK_END) && row_count > 0 {
         STATE.with(|s| {
             let mut st = s.borrow_mut();
+            let in_list = matches!(st.focus, Some(FocusTarget::List(_)));
             let cur = match st.focus {
                 Some(FocusTarget::List(r)) => r.min(row_count - 1),
                 _ => st.last_row.min(row_count - 1),
             };
             let next = match vk {
+                VK_UP if !in_list => cur,
+                VK_DOWN if !in_list => cur,
                 VK_UP => cur.saturating_sub(1),
                 VK_DOWN => (cur + 1).min(row_count - 1),
                 VK_PRIOR => cur.saturating_sub(8),
@@ -1134,7 +1137,7 @@ impl DialogPainter {
                 false,
             )?;
             let pill_fmt = make_fmt(
-                11.6,
+                11.2,
                 DWRITE_FONT_WEIGHT_MEDIUM,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
                 false,

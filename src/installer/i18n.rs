@@ -17,6 +17,12 @@ impl Locale {
         Self(resolved)
     }
 
+    pub(super) fn from_saved_tag(tag: &str) -> Option<Self> {
+        let info = i18n::find_exact(tag)?;
+        let resolved = i18n::load_active_locale(info);
+        Some(Self(resolved))
+    }
+
     #[cfg(test)]
     pub(super) fn by_tag(tag: &str) -> Self {
         let info = i18n::find_exact(tag).unwrap_or_else(i18n::english_locale);

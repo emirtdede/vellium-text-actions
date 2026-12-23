@@ -26,8 +26,8 @@ use windows::{
             HiDpi::*,
             Input::KeyboardAndMouse::{
                 GetKeyState, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
-                VK_BACK, VK_CONTROL, VK_DELETE, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_MENU,
-                VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB,
+                VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
+                VK_MENU, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::*,
         },
@@ -51,6 +51,7 @@ const HINT_TOP: f32 = 322.0;
 const FOOTER_TOP: f32 = 352.0;
 const FOOTER_BOTTOM: f32 = FOOTER_TOP + DIALOG_PRIMARY_BTN_H;
 
+const WM_DWMCOLORIZATIONCOLORCHANGED: u32 = 0x0320;
 const SV_BMP_W: u32 = 180;
 const SV_BMP_H: u32 = 90;
 const HUE_BMP_W: u32 = 360;
@@ -68,6 +69,8 @@ enum Hit {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum FocusTarget {
+    SvCanvas,
+    HueBar,
     SystemBtn,
     HexBox,
     ApplyBtn,
@@ -332,6 +335,24 @@ pub(super) fn close() {
             let _ = DestroyWindow(hwnd);
         }
     }
+}
+
+pub(super) fn refresh_system_accent() {
+    let hwnd = DIALOG.with(Cell::get);
+    if !hwnd.is_invalid() {
+        if STATE.with(|s| s.borrow().use_system) {
+            sync_state_to_choice(None);
+        }
+        // SAFETY: Repaints our owned Accent picker HWND on system accent color update.
+        unsafe {
+            let _ = InvalidateRect(Some(hwnd), None, false);
+        }
+    }
+}
+
+pub(super) fn discard_and_close() {
+    STATE.with(|slot| slot.borrow_mut().dirty_registry = false);
+    close();
 }
 
 const fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
@@ -674,7 +695,9 @@ fn handle_hex_char(ch: char) -> bool {
 }
 
 fn next_focus(current: Option<FocusTarget>, reverse: bool, apply_enabled: bool) -> FocusTarget {
-    let mut order = Vec::with_capacity(4);
+    let mut order = Vec::with_capacity(6);
+    order.push(FocusTarget::SvCanvas);
+    order.push(FocusTarget::HueBar);
     order.push(FocusTarget::HexBox);
     if apply_enabled {
         order.push(FocusTarget::ApplyBtn);
@@ -685,7 +708,7 @@ fn next_focus(current: Option<FocusTarget>, reverse: bool, apply_enabled: bool) 
         return if reverse {
             FocusTarget::DoneBtn
         } else {
-            FocusTarget::HexBox
+            FocusTarget::SvCanvas
         };
     };
     let idx = order.iter().position(|&t| t == cur).unwrap_or(0);
@@ -719,6 +742,13 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             }
             WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
                 apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
+                if STATE.with(|s| s.borrow().use_system) {
+                    sync_state_to_choice(None);
+                }
+                let _ = InvalidateRect(Some(hwnd), None, false);
+                LRESULT(0)
+            }
+            m if m == WM_DWMCOLORIZATIONCOLORCHANGED => {
                 if STATE.with(|s| s.borrow().use_system) {
                     sync_state_to_choice(None);
                 }
@@ -830,7 +860,7 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                         STATE.with(|s| {
                             let mut st = s.borrow_mut();
                             st.drag = DragMode::Sv;
-                            st.focus = None;
+                            st.focus = Some(FocusTarget::SvCanvas);
                         });
                         SetCapture(hwnd);
                         update_from_sv_point(lx, ly);
@@ -839,19 +869,68 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                         STATE.with(|s| {
                             let mut st = s.borrow_mut();
                             st.drag = DragMode::Hue;
-                            st.focus = None;
+                            st.focus = Some(FocusTarget::HueBar);
                         });
                         SetCapture(hwnd);
                         update_from_hue_point(lx);
                     }
                     Some(Hit::HexBox) => {
-                        STATE.with(|s| {
-                            let mut st = s.borrow_mut();
-                            st.focus = Some(FocusTarget::HexBox);
-                            st.hex_select_all = true;
-                            st.hex_caret = st.hex_text.len();
-                            st.pressed = None;
-                        });
+                        let (_, input_rc, _) = hex_row_rects(i18n::is_rtl());
+                        let was_focused =
+                            STATE.with(|s| s.borrow().focus == Some(FocusTarget::HexBox));
+                        if was_focused {
+                            let text_now = STATE.with(|s| s.borrow().hex_text.clone());
+                            let caret = PAINTER
+                                .with(|p| {
+                                    let p_ref = p.borrow();
+                                    let painter = p_ref.as_ref()?;
+                                    let wide: Vec<u16> = text_now.encode_utf16().collect();
+                                    let inner_w = (input_rc.right - input_rc.left - 20.0).max(1.0);
+                                    let inner_h = (input_rc.bottom - input_rc.top).max(1.0);
+                                    let layout = painter
+                                        .write
+                                        .CreateTextLayout(
+                                            &wide,
+                                            &painter.mono_fmt,
+                                            inner_w,
+                                            inner_h,
+                                        )
+                                        .ok()?;
+                                    let mut trailing = windows::core::BOOL(0);
+                                    let mut inside = windows::core::BOOL(0);
+                                    let mut htm = DWRITE_HIT_TEST_METRICS::default();
+                                    layout
+                                        .HitTestPoint(
+                                            lx - (input_rc.left + 10.0),
+                                            inner_h * 0.5,
+                                            &mut trailing,
+                                            &mut inside,
+                                            &mut htm,
+                                        )
+                                        .ok()?;
+                                    let pos = if trailing.as_bool() {
+                                        htm.textPosition.saturating_add(htm.length)
+                                    } else {
+                                        htm.textPosition
+                                    } as usize;
+                                    Some(pos.min(text_now.len()))
+                                })
+                                .unwrap_or(text_now.len());
+                            STATE.with(|s| {
+                                let mut st = s.borrow_mut();
+                                st.hex_select_all = false;
+                                st.hex_caret = caret;
+                                st.pressed = None;
+                            });
+                        } else {
+                            STATE.with(|s| {
+                                let mut st = s.borrow_mut();
+                                st.focus = Some(FocusTarget::HexBox);
+                                st.hex_select_all = true;
+                                st.hex_caret = st.hex_text.len();
+                                st.pressed = None;
+                            });
+                        }
                     }
                     other => {
                         let effective = STATE.with(|s| {
@@ -1088,6 +1167,47 @@ extern "system" fn dialog_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     }
                 } else {
                     match focus {
+                        Some(FocusTarget::SvCanvas)
+                            if matches!(vk, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN) =>
+                        {
+                            let step = if shift { 0.08_f32 } else { 0.03_f32 };
+                            let rgb = STATE.with(|s| {
+                                let mut st = s.borrow_mut();
+                                match vk {
+                                    VK_LEFT => st.sat = (st.sat - step).clamp(0.0, 1.0),
+                                    VK_RIGHT => st.sat = (st.sat + step).clamp(0.0, 1.0),
+                                    VK_UP => st.val = (st.val + step).clamp(0.0, 1.0),
+                                    VK_DOWN => st.val = (st.val - step).clamp(0.0, 1.0),
+                                    _ => {}
+                                }
+                                hsv_to_rgb(st.hue, st.sat, st.val)
+                            });
+                            apply_rgb_choice(rgb, true, true);
+                            let _ = InvalidateRect(Some(hwnd), None, false);
+                            return LRESULT(0);
+                        }
+                        Some(FocusTarget::HueBar)
+                            if matches!(vk, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN) =>
+                        {
+                            let step = if shift { 12.0_f32 } else { 3.0_f32 };
+                            let rgb = STATE.with(|s| {
+                                let mut st = s.borrow_mut();
+                                let delta = if matches!(vk, VK_RIGHT | VK_UP) {
+                                    step
+                                } else {
+                                    -step
+                                };
+                                st.hue = (st.hue + delta).rem_euclid(360.0);
+                                if st.sat < 0.02 && st.val < 0.02 {
+                                    st.sat = 0.85;
+                                    st.val = 0.85;
+                                }
+                                hsv_to_rgb(st.hue, st.sat, st.val)
+                            });
+                            apply_rgb_choice(rgb, true, true);
+                            let _ = InvalidateRect(Some(hwnd), None, false);
+                            return LRESULT(0);
+                        }
                         Some(FocusTarget::SystemBtn) if matches!(vk, VK_RETURN | VK_SPACE) => {
                             apply_system_choice();
                             let _ = InvalidateRect(Some(hwnd), None, false);
@@ -1386,8 +1506,23 @@ impl DialogPainter {
                 );
             }
             self.brush
-                .SetColor(&if hc { pal.text } else { rgba(48, 48, 60, 1.0) });
-            self.target.DrawRectangle(&sv_rc, &self.brush, 1.0, None);
+                .SetColor(&if focus == Some(FocusTarget::SvCanvas) {
+                    pal.accent
+                } else if hc {
+                    pal.text
+                } else {
+                    rgba(48, 48, 60, 1.0)
+                });
+            self.target.DrawRectangle(
+                &sv_rc,
+                &self.brush,
+                if focus == Some(FocusTarget::SvCanvas) {
+                    2.0
+                } else {
+                    1.0
+                },
+                None,
+            );
             let cx = (sv_rc.left + sat * (sv_rc.right - sv_rc.left))
                 .clamp(sv_rc.left + 8.5, sv_rc.right - 8.5);
             let cy = (sv_rc.top + (1.0 - val) * (sv_rc.bottom - sv_rc.top))
@@ -1413,9 +1548,23 @@ impl DialogPainter {
                     None,
                 );
             }
-            self.brush
-                .SetColor(&if hc { pal.text } else { rgba(48, 48, 60, 1.0) });
-            self.target.DrawRectangle(&hue_rc, &self.brush, 1.0, None);
+            self.brush.SetColor(&if focus == Some(FocusTarget::HueBar) {
+                pal.accent
+            } else if hc {
+                pal.text
+            } else {
+                rgba(48, 48, 60, 1.0)
+            });
+            self.target.DrawRectangle(
+                &hue_rc,
+                &self.brush,
+                if focus == Some(FocusTarget::HueBar) {
+                    2.0
+                } else {
+                    1.0
+                },
+                None,
+            );
             let hx = (hue_rc.left + (hue / 360.0).clamp(0.0, 1.0) * (hue_rc.right - hue_rc.left))
                 .clamp(hue_rc.left + 9.5, hue_rc.right - 9.5);
             let hy = (hue_rc.top + hue_rc.bottom) * 0.5;

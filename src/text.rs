@@ -1,5 +1,8 @@
 //! Local text transformations and explicit browser handoffs.
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD},
+};
 use unicode_normalization::UnicodeNormalization;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -153,20 +156,43 @@ fn push_case(out: &mut String, character: char, upper: bool, tr: bool) {
     }
 }
 
+fn push_case_iter(
+    out: &mut String,
+    character: char,
+    chars: &mut std::iter::Peekable<std::str::Chars<'_>>,
+    upper: bool,
+    tr: bool,
+) {
+    // Handle Turkish NFD dotted I (`I` or `i` + U+0307 COMBINING DOT ABOVE) cleanly so
+    // lowercasing produces `i` instead of `ı`/`i` + combining dot, and uppercasing produces `İ`.
+    if tr && matches!(character, 'I' | 'i') && chars.peek() == Some(&'\u{0307}') {
+        chars.next();
+        out.push(if upper { 'İ' } else { 'i' });
+        return;
+    }
+    push_case(out, character, upper, tr);
+}
+
 fn change_case(text: &str, upper: bool, tr: bool) -> String {
     let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        push_case(&mut out, c, upper, tr);
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        push_case_iter(&mut out, c, &mut chars, upper, tr);
     }
     out
 }
 
 fn push_capitalized(out: &mut String, text: &str, tr: bool) {
-    let mut chars = text.chars();
-    if let Some(first) = chars.next() {
-        push_case(out, first, true, tr);
-        for c in chars {
-            push_case(out, c, false, tr);
+    let mut chars = text.chars().peekable();
+    let mut capitalized = false;
+    while let Some(c) = chars.next() {
+        if !capitalized && c.is_alphabetic() {
+            push_case_iter(out, c, &mut chars, true, tr);
+            capitalized = true;
+        } else if capitalized {
+            push_case_iter(out, c, &mut chars, false, tr);
+        } else {
+            out.push(c);
         }
     }
 }
@@ -181,26 +207,32 @@ fn words(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut words = Vec::new();
     let mut word = String::new();
-    let mut last = None::<char>;
+    let mut last_base = None::<char>;
     for (idx, &character) in chars.iter().enumerate() {
-        if !character.is_alphanumeric()
-            && unicode_normalization::char::canonical_combining_class(character) == 0
-        {
+        let is_combining = unicode_normalization::char::canonical_combining_class(character) != 0;
+        if !character.is_alphanumeric() && !is_combining {
             if !word.is_empty() {
                 words.push(std::mem::take(&mut word));
             }
-            last = None;
+            last_base = None;
             continue;
         }
-        let next_is_lower = chars.get(idx + 1).is_some_and(|c| c.is_lowercase());
-        if character.is_uppercase()
-            && (last.is_some_and(char::is_lowercase)
-                || (last.is_some_and(char::is_uppercase) && next_is_lower))
-        {
-            words.push(std::mem::take(&mut word));
+        if !is_combining {
+            let next_base = chars[idx + 1..]
+                .iter()
+                .copied()
+                .find(|&c| unicode_normalization::char::canonical_combining_class(c) == 0);
+            let next_is_lower = next_base.is_some_and(char::is_lowercase);
+            if character.is_uppercase()
+                && !word.is_empty()
+                && (last_base.is_some_and(|c| c.is_lowercase() || c.is_numeric())
+                    || (last_base.is_some_and(char::is_uppercase) && next_is_lower))
+            {
+                words.push(std::mem::take(&mut word));
+            }
+            last_base = Some(character);
         }
         word.push(character);
-        last = Some(character);
     }
     if !word.is_empty() {
         words.push(word);
@@ -211,18 +243,86 @@ fn words(text: &str) -> Vec<String> {
 fn sentence(text: &str, tr: bool) -> String {
     let mut start = true;
     let mut result = String::with_capacity(text.len());
-    for c in text.chars() {
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
         if c.is_alphabetic() {
-            push_case(&mut result, c, start, tr);
+            push_case_iter(&mut result, c, &mut chars, start, tr);
             start = false;
         } else {
             result.push(c);
-            if matches!(c, '.' | '!' | '?') {
-                start = true;
+            match c {
+                '!' | '?' | '\n' | '\r' => start = true,
+                '.' => {
+                    // Preserve domain names, file extensions, and decimals (`vellium.dev`, `main.rs`, `3.14`):
+                    // only treat `.` as end-of-sentence when followed by whitespace, closing quote/bracket, or EOF.
+                    if chars.peek().is_none_or(|&next| {
+                        next.is_whitespace()
+                            || matches!(
+                                next,
+                                '"' | '\'' | ')' | ']' | '»' | '\u{201D}' | '\u{2019}'
+                            )
+                    }) {
+                        start = true;
+                    }
+                }
+                _ => {}
             }
         }
     }
     result
+}
+
+/// Splits text on `\r\n`, `\n`, and standalone `\r` (Word / RichEdit paragraph breaks),
+/// matching `str::lines()` semantics for empty strings and trailing line endings.
+pub(crate) fn split_text_lines(text: &str) -> Vec<&str> {
+    if text.is_empty() {
+        return Vec::new();
+    }
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut start = 0_usize;
+    let mut i = 0_usize;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\n' => {
+                out.push(&text[start..i]);
+                i += 1;
+                start = i;
+            }
+            b'\r' => {
+                out.push(&text[start..i]);
+                i += 1;
+                if bytes.get(i) == Some(&b'\n') {
+                    i += 1;
+                }
+                start = i;
+            }
+            _ => i += 1,
+        }
+    }
+    if start < bytes.len() {
+        out.push(&text[start..]);
+    }
+    out
+}
+
+fn decode_base64_utf8(text: &str) -> Option<String> {
+    let compact: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+    if compact.is_empty() {
+        return None;
+    }
+    let decoded = if compact.contains('-') || compact.contains('_') {
+        URL_SAFE
+            .decode(&compact)
+            .or_else(|_| URL_SAFE_NO_PAD.decode(&compact))
+            .ok()?
+    } else {
+        STANDARD
+            .decode(&compact)
+            .or_else(|_| STANDARD_NO_PAD.decode(&compact))
+            .ok()?
+    };
+    String::from_utf8(decoded).ok()
 }
 
 pub(super) fn transform(op: Transform, text: &str, tr: bool) -> Option<String> {
@@ -240,19 +340,24 @@ pub(super) fn transform(op: Transform, text: &str, tr: bool) -> Option<String> {
         Sentence => sentence(text, tr),
         Swap => {
             let mut out = String::with_capacity(text.len());
-            for c in text.chars() {
-                push_case(&mut out, c, c.is_lowercase(), tr);
+            let mut chars = text.chars().peekable();
+            while let Some(c) = chars.next() {
+                push_case_iter(&mut out, c, &mut chars, c.is_lowercase(), tr);
             }
             out
         }
         Camel | Pascal | Snake | LoudSnake | Kebab | Train | Dot => {
+            let parts = words(text);
+            if parts.is_empty() {
+                return None;
+            }
             let separator = match op {
                 Snake | LoudSnake => "_",
                 Kebab | Train => "-",
                 Dot => ".",
                 _ => "",
             };
-            words(text)
+            parts
                 .iter()
                 .enumerate()
                 .map(|(index, word)| match op {
@@ -265,50 +370,102 @@ pub(super) fn transform(op: Transform, text: &str, tr: bool) -> Option<String> {
                 .join(separator)
         }
         Trim => text.trim().into(),
-        Collapse => text
-            .lines()
+        Collapse => split_text_lines(text)
+            .into_iter()
             .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
             .collect::<Vec<_>>()
             .join("\n"),
-        RemoveBlankLines => text
-            .lines()
+        RemoveBlankLines => split_text_lines(text)
+            .into_iter()
             .filter(|line| !line.trim().is_empty())
             .collect::<Vec<_>>()
             .join("\n"),
         RemoveBreaks => text.replace(['\r', '\n'], ""),
-        JoinLines => text.lines().map(str::trim).collect::<Vec<_>>().join(" "),
+        JoinLines => split_text_lines(text)
+            .into_iter()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .collect::<Vec<_>>()
+            .join(" "),
         UniqueLines => {
             let mut seen = std::collections::HashSet::new();
-            text.lines()
+            split_text_lines(text)
+                .into_iter()
                 .filter(|line| seen.insert(*line))
                 .collect::<Vec<_>>()
                 .join("\n")
         }
         SortLines => {
-            let mut lines = text.lines().collect::<Vec<_>>();
+            let mut lines = split_text_lines(text);
             lines.sort_unstable();
             lines.join("\n")
         }
-        ReverseLines => text.lines().rev().collect::<Vec<_>>().join("\n"),
+        ReverseLines => split_text_lines(text)
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n"),
         Normalize => text.nfc().collect(),
         UrlEncode => url_encode(text),
         UrlDecode => url_decode(text)?,
         HtmlEscape => html_escape::encode_text(text).into_owned(),
         HtmlUnescape => html_escape::decode_html_entities(text).into_owned(),
         Base64Encode => STANDARD.encode(text),
-        Base64Decode => String::from_utf8(STANDARD.decode(text.trim()).ok()?).ok()?,
+        Base64Decode => decode_base64_utf8(text)?,
     })
 }
 
-pub(super) fn url_encode(text: &str) -> String {
+pub(crate) const MAX_SEARCH_URL_LEN: usize = 2048;
+pub(crate) const MAX_TRANSLATE_URL_LEN: usize = 2048;
+
+fn push_percent_encoded_char(ch: char, out: &mut String) {
     use std::fmt::Write;
-    let mut result = String::with_capacity(text.len());
-    for byte in text.bytes() {
+    let mut buf = [0_u8; 4];
+    for &byte in ch.encode_utf8(&mut buf).as_bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
-            result.push(char::from(byte));
+            out.push(char::from(byte));
         } else {
-            let _ = write!(result, "%{byte:02X}");
+            let _ = write!(out, "%{byte:02X}");
         }
+    }
+}
+
+/// Encodes `text` on clean Unicode `char` boundaries so the resulting encoded string never exceeds
+/// `max_encoded_len` bytes. When truncation is required, prefers backing up to the last whitespace
+/// boundary within the tail 20% so words are not split mid-token.
+fn encode_fitting(text: &str, max_encoded_len: usize, deepl_hash: bool) -> String {
+    if max_encoded_len == 0 {
+        return String::new();
+    }
+    let mut encoded = String::with_capacity(text.len().min(max_encoded_len));
+    let mut piece = String::with_capacity(16);
+    let mut last_word_end = 0_usize;
+    let mut truncated = false;
+    for ch in text.chars() {
+        piece.clear();
+        if deepl_hash && matches!(ch, '\\' | '/' | '|') {
+            push_percent_encoded_char('\\', &mut piece);
+        }
+        push_percent_encoded_char(ch, &mut piece);
+        if encoded.len() + piece.len() > max_encoded_len {
+            truncated = true;
+            break;
+        }
+        if ch.is_whitespace() && !encoded.is_empty() {
+            last_word_end = encoded.len();
+        }
+        encoded.push_str(&piece);
+    }
+    if truncated && last_word_end >= (max_encoded_len * 4) / 5 {
+        encoded.truncate(last_word_end);
+    }
+    encoded
+}
+
+pub(super) fn url_encode(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    for ch in text.chars() {
+        push_percent_encoded_char(ch, &mut result);
     }
     result
 }
@@ -396,29 +553,32 @@ impl BuiltinSearch {
 
     pub(crate) fn url(self, text: &str, active_lang: &str) -> Option<String> {
         let text = text.trim();
-        if text.is_empty() || text.len() > 2000 {
+        if text.is_empty() {
             return None;
         }
-        let encoded = url_encode(text);
-        let url = match self {
-            Self::Google => format!("https://www.google.com/search?q={encoded}"),
-            Self::Bing => format!("https://www.bing.com/search?q={encoded}"),
-            Self::DuckDuckGo => format!("https://duckduckgo.com/?q={encoded}"),
-            Self::Brave => format!("https://search.brave.com/search?q={encoded}"),
-            Self::Yandex => format!("https://yandex.com/search/?text={encoded}"),
-            Self::Ecosia => format!("https://www.ecosia.org/search?q={encoded}"),
-            Self::Startpage => format!("https://www.startpage.com/do/search?q={encoded}"),
+        let prefix = match self {
+            Self::Google => "https://www.google.com/search?q=".to_owned(),
+            Self::Bing => "https://www.bing.com/search?q=".to_owned(),
+            Self::DuckDuckGo => "https://duckduckgo.com/?q=".to_owned(),
+            Self::Brave => "https://search.brave.com/search?q=".to_owned(),
+            Self::Yandex => "https://yandex.com/search/?text=".to_owned(),
+            Self::Ecosia => "https://www.ecosia.org/search?q=".to_owned(),
+            Self::Startpage => "https://www.startpage.com/do/search?q=".to_owned(),
             Self::Wikipedia => {
                 let sub = wikipedia_subdomain(active_lang);
-                format!("https://{sub}.wikipedia.org/wiki/Special:Search?search={encoded}")
+                format!("https://{sub}.wikipedia.org/wiki/Special:Search?search=")
             }
-            Self::YouTube => format!("https://www.youtube.com/results?search_query={encoded}"),
-            Self::GoogleMaps => {
-                format!("https://www.google.com/maps/search/?api=1&query={encoded}")
-            }
-            Self::GitHub => format!("https://github.com/search?q={encoded}"),
+            Self::YouTube => "https://www.youtube.com/results?search_query=".to_owned(),
+            Self::GoogleMaps => "https://www.google.com/maps/search/?api=1&query=".to_owned(),
+            Self::GitHub => "https://github.com/search?q=".to_owned(),
         };
-        (url.len() <= 2048).then_some(url)
+        let budget = MAX_SEARCH_URL_LEN.checked_sub(prefix.len())?;
+        let encoded = encode_fitting(text, budget, false);
+        if encoded.is_empty() {
+            return None;
+        }
+        let url = format!("{prefix}{encoded}");
+        (url.len() <= MAX_SEARCH_URL_LEN).then_some(url)
     }
 }
 
@@ -609,12 +769,21 @@ pub(crate) fn validate_custom_search(
 pub(crate) fn build_custom_search_url(template: &str, text: &str) -> Option<String> {
     let valid = validate_custom_search("ok", template).ok()?;
     let text = text.trim();
-    if text.is_empty() || text.len() > 2000 {
+    if text.is_empty() {
         return None;
     }
-    let encoded = url_encode(text);
+    let occurrences = valid.template.matches("{query}").count();
+    let base_len = valid
+        .template
+        .len()
+        .saturating_sub(occurrences * "{query}".len());
+    let budget = MAX_SEARCH_URL_LEN.checked_sub(base_len)? / occurrences.max(1);
+    let encoded = encode_fitting(text, budget, false);
+    if encoded.is_empty() {
+        return None;
+    }
     let url = valid.template.replace("{query}", &encoded);
-    (url.len() <= 2048).then_some(url)
+    (url.len() <= MAX_SEARCH_URL_LEN).then_some(url)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -939,36 +1108,51 @@ impl TranslateProvider {
         let to_code = self.target_code(target_bcp47)?;
         let from_code = self.source_code(source_bcp47).unwrap_or("auto");
         let text = text.trim();
-        if text.is_empty() || text.len() > 2000 {
+        if text.is_empty() {
             return None;
         }
-        let url = match self {
-            Self::Google => {
-                let encoded = url_encode(text);
-                format!(
-                    "https://translate.google.com/?sl={from_code}&tl={to_code}&text={encoded}&op=translate"
-                )
-            }
-            Self::DeepL => {
-                let encoded = deepl_hash_encode(text);
-                format!("https://www.deepl.com/translator#{from_code}/{to_code}/{encoded}")
-            }
-            Self::Bing => {
-                let encoded = url_encode(text);
+        let (prefix, suffix, deepl_hash) = match self {
+            Self::Google => (
+                format!("https://translate.google.com/?sl={from_code}&tl={to_code}&text="),
+                "&op=translate",
+                false,
+            ),
+            Self::DeepL => (
+                format!("https://www.deepl.com/translator#{from_code}/{to_code}/"),
+                "",
+                true,
+            ),
+            Self::Bing => (
                 if from_code == "auto" {
-                    format!("https://www.bing.com/translator?to={to_code}&text={encoded}")
+                    format!("https://www.bing.com/translator?to={to_code}&text=")
                 } else {
-                    format!(
-                        "https://www.bing.com/translator?from={from_code}&to={to_code}&text={encoded}"
-                    )
-                }
-            }
-            Self::Yandex => {
-                let encoded = url_encode(text);
-                format!("https://translate.yandex.com/?lang={from_code}-{to_code}&text={encoded}")
-            }
+                    format!("https://www.bing.com/translator?from={from_code}&to={to_code}&text=")
+                },
+                "",
+                false,
+            ),
+            Self::Yandex => (
+                format!("https://translate.yandex.com/?lang={from_code}-{to_code}&text="),
+                "",
+                false,
+            ),
         };
-        (url.len() <= 2048).then_some(url)
+        // Bing Translator caps web URL query input around 1,000 characters.
+        let text = if self == Self::Bing {
+            match text.char_indices().nth(1000) {
+                Some((cut, _)) => text[..cut].trim_end(),
+                None => text,
+            }
+        } else {
+            text
+        };
+        let budget = MAX_TRANSLATE_URL_LEN.checked_sub(prefix.len() + suffix.len())?;
+        let encoded = encode_fitting(text, budget, deepl_hash);
+        if encoded.is_empty() {
+            return None;
+        }
+        let url = format!("{prefix}{encoded}{suffix}");
+        (url.len() <= MAX_TRANSLATE_URL_LEN).then_some(url)
     }
 }
 
@@ -1065,7 +1249,7 @@ pub(crate) fn build_custom_translate_url(
 ) -> Option<String> {
     let valid = validate_custom_translate("ok", template).ok()?;
     let text = text.trim();
-    if text.is_empty() || text.len() > 2000 {
+    if text.is_empty() {
         return None;
     }
     let from_val = if source_bcp47.eq_ignore_ascii_case("auto") {
@@ -1073,24 +1257,21 @@ pub(crate) fn build_custom_translate_url(
     } else {
         source_bcp47
     };
-    let encoded = url_encode(text);
-    let url = valid
+    let with_langs = valid
         .template
         .replace("{from}", from_val)
-        .replace("{to}", target_bcp47)
-        .replace("{text}", &encoded);
-    (url.len() <= 2048).then_some(url)
-}
-
-fn deepl_hash_encode(text: &str) -> String {
-    let mut escaped = String::with_capacity(text.len());
-    for ch in text.chars() {
-        if matches!(ch, '\\' | '/' | '|') {
-            escaped.push('\\');
-        }
-        escaped.push(ch);
+        .replace("{to}", target_bcp47);
+    let occurrences = with_langs.matches("{text}").count();
+    let base_len = with_langs
+        .len()
+        .saturating_sub(occurrences * "{text}".len());
+    let budget = MAX_TRANSLATE_URL_LEN.checked_sub(base_len)? / occurrences.max(1);
+    let encoded = encode_fitting(text, budget, false);
+    if encoded.is_empty() {
+        return None;
     }
-    url_encode(&escaped)
+    let url = with_langs.replace("{text}", &encoded);
+    (url.len() <= MAX_TRANSLATE_URL_LEN).then_some(url)
 }
 
 #[cfg(test)]
@@ -1148,13 +1329,27 @@ fn looks_like_date_literal(s: &str) -> bool {
     }
     for sep in ['-', '/'] {
         let parts: Vec<&str> = s.split(sep).collect();
-        if parts.len() == 3
+        if parts.len() >= 3
             && parts
                 .iter()
                 .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
         {
-            let lens = (parts[0].len(), parts[1].len(), parts[2].len());
-            if matches!(lens, (4, 1..=2, 1..=2) | (1..=2, 1..=2, 2 | 4)) {
+            if parts.len() == 3 {
+                let lens = (parts[0].len(), parts[1].len(), parts[2].len());
+                if matches!(lens, (4, 1..=2, 1..=2) | (1..=2, 1..=2, 2 | 4)) {
+                    return true;
+                }
+                // Reject unspaced hyphenated phone numbers, SSNs, and numeric IDs
+                // (e.g. `555-123-4567`, `123-45-6789`, `0532-123-4567`).
+                if sep == '-' {
+                    let has_leading_zero = parts.iter().any(|p| p.len() >= 2 && p.starts_with('0'));
+                    let total_digits: usize = parts.iter().map(|p| p.len()).sum();
+                    if has_leading_zero || matches!(lens, (3, 2..=3, 4)) || total_digits >= 7 {
+                        return true;
+                    }
+                }
+            } else if sep == '-' {
+                // 4+ unspaced hyphen-separated digit groups: cards, phone numbers, ISBNs.
                 return true;
             }
         }
@@ -1499,11 +1694,41 @@ mod tests {
         assert!(url_decode("%FF").is_none());
         assert!(url_decode("%0").is_none());
 
-        // 400 Turkish multi-byte chars = 800 raw UTF-8 bytes (< 2000), but expands to 2400 encoded chars (> 2048).
-        let expanded_unicode = "ğ".repeat(400);
-        assert!(expanded_unicode.len() < 2000);
-        assert!(browser_url(1, &expanded_unicode).is_none());
-        assert!(browser_url(11, &"ğ".repeat(200)).is_some());
+        // Long Turkish / non-ASCII queries must stay within the URL budget without silently
+        // dropping the user's Search or Translate click, and never leave truncated percent escapes.
+        let expanded_turkish = "ğ".repeat(300);
+        let search_url = browser_url(1, &expanded_turkish).expect("long Turkish search must work");
+        assert!(search_url.len() <= MAX_SEARCH_URL_LEN);
+        let search_q = search_url.split("?q=").nth(1).expect("q param");
+        assert_eq!(
+            url_decode(search_q).as_deref(),
+            Some(expanded_turkish.as_str())
+        );
+
+        let oversized_turkish = "ğ".repeat(500);
+        let truncated_search =
+            browser_url(1, &oversized_turkish).expect("oversized Turkish search must truncate");
+        assert!(truncated_search.len() <= MAX_SEARCH_URL_LEN);
+        let truncated_q = truncated_search.split("?q=").nth(1).expect("q param");
+        let decoded_q =
+            url_decode(truncated_q).expect("truncated search URL must remain valid UTF-8");
+        assert!(!decoded_q.is_empty() && oversized_turkish.starts_with(&decoded_q));
+
+        // Oversized multi-thousand-character non-ASCII text truncates cleanly on a UTF-8 char
+        // boundary without producing malformed percent-encoding or exceeding MAX_TRANSLATE_URL_LEN.
+        let huge_cjk = "日本語テスト ".repeat(400);
+        let trans_url = TranslateProvider::Google
+            .url("en", &huge_cjk)
+            .expect("huge CJK translate must truncate cleanly rather than failing silently");
+        assert!(trans_url.len() <= MAX_TRANSLATE_URL_LEN);
+        let trans_text = trans_url
+            .split("&text=")
+            .nth(1)
+            .and_then(|rest| rest.split("&op=").next())
+            .expect("text param");
+        let decoded = url_decode(trans_text).expect("truncated URL must remain valid UTF-8");
+        assert!(!decoded.is_empty() && huge_cjk.starts_with(&decoded));
+        assert!(TranslateProvider::Google.url("tr", "   ").is_none());
     }
 
     #[test]
@@ -1763,5 +1988,56 @@ mod tests {
             upper_trans.url("auto", "tr", "hello").as_deref(),
             Some("https://translate.kagi.com/?text=hello")
         );
+    }
+
+    #[test]
+    fn audit_regression_transforms_lines_base64_and_quick_calc() {
+        // Turkish NFD I + combining dot above stays clean across case transforms.
+        assert_eq!(
+            transform(Transform::Lower, "I\u{0307}STANBUL", true).as_deref(),
+            Some("istanbul")
+        );
+        assert_eq!(
+            transform(Transform::Upper, "i\u{0307}stanbul", true).as_deref(),
+            Some("İSTANBUL")
+        );
+        assert_eq!(
+            transform(Transform::Title, "_hello world", true).as_deref(),
+            Some("_Hello World")
+        );
+        assert_eq!(
+            transform(Transform::Snake, "v2Api", false).as_deref(),
+            Some("v2_api")
+        );
+        assert_eq!(
+            transform(Transform::Upper, "   ", false),
+            Some("   ".to_owned())
+        );
+        assert_eq!(transform(Transform::Camel, "---", false), None);
+        // Sentence case preserves domains/filenames/decimals and resets on newlines.
+        assert_eq!(
+            transform(
+                Transform::Sentence,
+                "visit vellium.dev and main.rs or 3.14\nnext line",
+                false
+            )
+            .as_deref(),
+            Some("Visit vellium.dev and main.rs or 3.14\nNext line")
+        );
+        // Line splitting handles CRLF, LF, and bare CR uniformly.
+        assert_eq!(split_text_lines("a\r\nb\nc\rd"), vec!["a", "b", "c", "d"]);
+        // Base64 decode accepts URL-safe, unpadded, and multiline wrapped input.
+        assert_eq!(
+            transform(Transform::Base64Decode, "SGVs\r\nbG8-", false).as_deref(),
+            Some("Hello>")
+        );
+        assert_eq!(
+            transform(Transform::Base64Decode, "aGVsbG8", false).as_deref(),
+            Some("hello")
+        );
+        // QuickCalc must not evaluate phone/SSN/card literals.
+        assert_eq!(eval_quick_calc("555-123-4567"), None);
+        assert_eq!(eval_quick_calc("123-45-6789"), None);
+        assert_eq!(eval_quick_calc("4111-1111-1111-1111"), None);
     }
 }

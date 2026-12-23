@@ -3,7 +3,7 @@ param(
     [ValidateSet("x64", "arm64")]
     [string] $Architecture = "x64",
     [string] $Binary = "target\release\vellium-text-actions.exe",
-    [string] $Version = "1.0.0.0",
+    [string] $Version = "",
     [string] $Destination = "",
     [string] $PfxPath = "",
     [string] $PfxPassword = "",
@@ -13,14 +13,24 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$cargoToml = Get-Content -LiteralPath (Join-Path $repoRoot "Cargo.toml") -Raw
+$cargoVersion = ""
+if ($cargoToml -match '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') {
+    $cargoVersion = $Matches[1]
+}
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    if (-not $cargoVersion) {
+        throw "Could not determine package version from Cargo.toml; pass -Version explicitly."
+    }
+    $Version = "$cargoVersion.0"
+}
 if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') {
     throw "Invalid MSIX version '$Version'. Expected four-part numeric version (e.g. 1.0.0.0)."
 }
-$cargoToml = Get-Content -LiteralPath (Join-Path $repoRoot "Cargo.toml") -Raw
-if ($cargoToml -match '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') {
-    $expectedPrefix = "$($Matches[1])."
+if ($cargoVersion) {
+    $expectedPrefix = "$cargoVersion."
     if (-not $Version.StartsWith($expectedPrefix)) {
-        throw "MSIX version '$Version' does not match Cargo.toml package version '$($Matches[1])'."
+        throw "MSIX version '$Version' does not match Cargo.toml package version '$cargoVersion'."
     }
 }
 $binInput = if ($PSBoundParameters.ContainsKey("Binary")) {

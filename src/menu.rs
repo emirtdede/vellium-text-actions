@@ -14,7 +14,7 @@ use windows::{
     ApplicationModel::{StartupTask, StartupTaskState},
     Win32::{
         Foundation::*,
-        Graphics::Gdi::*,
+        Graphics::{Dwm::DwmGetColorizationColor, Gdi::*},
         Storage::Packaging::Appx::GetCurrentPackageFullName,
         System::{Com::*, Registry::*},
         UI::{
@@ -30,6 +30,7 @@ use windows::{
 pub(super) const TRAY_EVENT: u32 = WM_APP + 4;
 pub(super) const TOOL_MENU: u32 = WM_APP + 5;
 pub(super) const REPLACE_FEEDBACK: u32 = WM_APP + 6;
+pub(super) const SHELL_OPEN_FAILED: u32 = WM_APP + 25;
 
 pub(super) static ENABLED: AtomicBool = AtomicBool::new(true);
 static TRAY_ICON_HWND: AtomicIsize = AtomicIsize::new(0);
@@ -854,7 +855,29 @@ pub(super) fn set_custom_accent_rgb(rgb: Option<(u8, u8, u8)>) -> bool {
 }
 
 pub(super) fn system_accent_rgb() -> (u8, u8, u8) {
-    // SAFETY: Standard Win32 read-only system color lookup (COLOR_HIGHLIGHT is 0x00BBGGRR).
+    // Windows 10/11 stores the active Personalization accent color in HKCU\...\DWM\AccentColor
+    // in 0xAABBGGRR byte order. Prefer it over classic COLOR_HIGHLIGHT (which stays static blue
+    // on Windows 11 even when the user picks purple/green/rose accent colors).
+    if let Some(abgr) = read_dword(w!(r"Software\Microsoft\Windows\DWM"), w!("AccentColor")) {
+        let r = (abgr & 0xFF) as u8;
+        let g = ((abgr >> 8) & 0xFF) as u8;
+        let b = ((abgr >> 16) & 0xFF) as u8;
+        if (r | g | b) != 0 {
+            return (r, g, b);
+        }
+    }
+    let mut colorization = 0_u32;
+    let mut opaque = windows::core::BOOL(0);
+    // SAFETY: Standard read-only DWM colorization query (0xAARRGGBB).
+    if unsafe { DwmGetColorizationColor(&mut colorization, &mut opaque) }.is_ok() {
+        let r = ((colorization >> 16) & 0xFF) as u8;
+        let g = ((colorization >> 8) & 0xFF) as u8;
+        let b = (colorization & 0xFF) as u8;
+        if (r | g | b) != 0 {
+            return (r, g, b);
+        }
+    }
+    // SAFETY: Fallback to classic Win32 COLOR_HIGHLIGHT (0x00BBGGRR).
     let raw = unsafe { GetSysColor(COLOR_HIGHLIGHT) };
     (
         (raw & 0xFF) as u8,
@@ -949,19 +972,11 @@ pub(super) fn effective_accent_colorref() -> COLORREF {
 }
 
 pub(super) fn effective_accent_text_colorref() -> COLORREF {
-    if custom_accent_rgb().is_some() {
-        rgb_to_colorref(accent_text_rgb(effective_accent_fill_rgb()))
-    } else {
-        // SAFETY: Standard read-only Win32 system highlight text color lookup.
-        COLORREF(unsafe { GetSysColor(COLOR_HIGHLIGHTTEXT) })
-    }
+    rgb_to_colorref(accent_text_rgb(effective_accent_fill_rgb()))
 }
 
 pub(super) fn effective_amoled_accent_rgb() -> (u8, u8, u8) {
-    match custom_accent_rgb() {
-        Some(rgb) => amoled_readable_accent_rgb(rgb),
-        None => (76, 194, 255),
-    }
+    amoled_readable_accent_rgb(effective_accent_rgb())
 }
 
 pub(super) fn parse_hex_color(input: &str) -> Option<(u8, u8, u8)> {
@@ -1155,6 +1170,22 @@ pub(super) fn replacement_feedback(hwnd: HWND, copied: bool) {
     show_tray_toast(hwnd, &i18n::t(key), !copied);
 }
 
+pub(super) fn plain_copy_feedback(hwnd: HWND, copied: bool) {
+    let key = if copied {
+        "toast-plain-copied"
+    } else {
+        "toast-plain-failed"
+    };
+    show_tray_toast(hwnd, &i18n::t(key), !copied);
+}
+
+pub(super) fn shell_open_failed_feedback(hwnd: HWND, code: usize) {
+    // Reuse localized labels so all 73 locales display clear failure feedback without adding
+    // an untranslated key across locales.pak.
+    let body = format!("{} (Windows #{code})", i18n::t("panel-open-link"));
+    show_tray_toast(hwnd, &body, true);
+}
+
 const TRAY_WHITE_ICO: &[u8] = include_bytes!("../assets/tray-white.ico");
 const TRAY_DARK_ICO: &[u8] = include_bytes!("../assets/tray-dark.ico");
 const APP_ICO: &[u8] = include_bytes!("../assets/app.ico");
@@ -1182,6 +1213,7 @@ enum MsixStartupOp {
         notify_hwnd: isize,
         notify_msg: u32,
         enable: bool,
+        allow_settings_fallback: bool,
     },
 }
 
@@ -1238,6 +1270,34 @@ pub(super) fn is_msix_packaged() -> bool {
         let err = unsafe { GetCurrentPackageFullName(&mut length, None) };
         err == ERROR_INSUFFICIENT_BUFFER || err == ERROR_SUCCESS
     })
+}
+
+pub(crate) fn is_portable_mode() -> bool {
+    if is_msix_packaged() {
+        return false;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let Some(exe_dir) = exe.parent() else {
+        return false;
+    };
+    if exe_dir.join("portable.mode").is_file() {
+        return true;
+    }
+    let Some(installed) = read_reg_sz_bounded(
+        w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\VelliumTextActions"),
+        w!("InstallLocation"),
+        1024,
+    ) else {
+        return true;
+    };
+    let norm = |p: &std::path::Path| -> String {
+        p.to_string_lossy()
+            .trim_end_matches(['\\', '/'])
+            .to_ascii_lowercase()
+    };
+    norm(exe_dir) != norm(std::path::Path::new(&installed))
 }
 
 fn high_contrast_light_surface() -> Option<bool> {
@@ -1520,15 +1580,19 @@ pub(super) fn restore_defaults(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32) -
     }
     refresh_tray_icon(hwnd);
     if is_msix_packaged() {
+        MSIX_STARTUP_ENABLED.store(true, Relaxed);
         enqueue_msix_startup(MsixStartupOp::Set {
             notify_hwnd: notify_hwnd.0 as isize,
             notify_msg,
             enable: true,
+            allow_settings_fallback: false,
         });
-    } else if write_startup_entry_for_current_exe() {
-        mark_startup_default_applied();
-    } else {
-        show_tray_toast(hwnd, &i18n::t("toast-startup-failed"), true);
+    } else if !is_portable_mode() {
+        if write_startup_entry_for_current_exe() {
+            mark_startup_default_applied();
+        } else {
+            show_tray_toast(hwnd, &i18n::t("toast-startup-failed"), true);
+        }
     }
     lang_saved && i18n::resolve_preference(i18n::SYSTEM_PREF).tag != prev_active
 }
@@ -2296,6 +2360,10 @@ pub(super) fn ensure_default_startup() {
         refresh_msix_startup_async(HWND::default(), 0);
         return;
     }
+    // Portable builds must never auto-register HKCU\...\Run on first launch.
+    if is_portable_mode() {
+        return;
+    }
     let applied = read_dword(SETTINGS_KEY, STARTUP_DEFAULT_APPLIED);
     if applied.is_none() {
         let ok = if should_apply_default_startup(applied, has_startup_entry()) {
@@ -2630,6 +2698,7 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
                             notify_hwnd,
                             notify_msg,
                             enable,
+                            allow_settings_fallback,
                         } => {
                             let result = (|| -> Option<StartupTaskState> {
                                 let task = StartupTask::GetAsync(h!("VelliumTextActionsStartup"))
@@ -2647,16 +2716,27 @@ fn enqueue_msix_startup(op: MsixStartupOp) {
                                 result,
                                 Some(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
                             );
-                            MSIX_STARTUP_ENABLED.store(now_enabled, Relaxed);
-                            let open_settings_uri = match result {
-                                Some(
-                                    StartupTaskState::DisabledByUser
-                                    | StartupTaskState::DisabledByPolicy,
-                                ) if enable => 1_usize,
-                                None if enable => 1_usize,
-                                _ => 0_usize,
-                            };
-                            post_msix_startup_sync(notify_hwnd, notify_msg, open_settings_uri);
+                            // Only publish this result if no newer user Set is already queued,
+                            // preventing rapid double-clicks from flickering back to a stale state.
+                            let superseded = MSIX_STARTUP_QUEUE.lock().ok().is_some_and(|q| {
+                                matches!(q.pending, Some(MsixStartupOp::Set { .. }))
+                            });
+                            if !superseded {
+                                MSIX_STARTUP_ENABLED.store(now_enabled, Relaxed);
+                                // Only redirect to Windows Startup Apps on explicit user enable when
+                                // the user previously disabled startup in Settings (`DisabledByUser`);
+                                // never open Settings for `DisabledByPolicy` (cannot be overridden) or
+                                // during Restore Defaults.
+                                let open_settings_uri = usize::from(
+                                    allow_settings_fallback
+                                        && enable
+                                        && matches!(
+                                            result,
+                                            Some(StartupTaskState::DisabledByUser) | None
+                                        ),
+                                );
+                                post_msix_startup_sync(notify_hwnd, notify_msg, open_settings_uri);
+                            }
                         }
                     }
                 }
@@ -2719,45 +2799,41 @@ pub(super) fn refresh_msix_startup_async(notify_hwnd: HWND, notify_msg: u32) {
 }
 
 pub(super) fn open_windows_startup_settings(hwnd: HWND) {
-    let uri = wide("ms-settings:startupapps");
-    // SAFETY: Fixed Windows Settings URI for Startup Apps.
-    let _ = unsafe {
-        ShellExecuteW(
-            Some(hwnd),
-            w!("open"),
-            PCWSTR(uri.as_ptr()),
-            None,
-            None,
-            SW_SHOWNORMAL,
-        )
+    shell_open_async(hwnd, "ms-settings:startupapps");
+}
+
+fn startup_entry_matches_exe(reg_value: &str, exe_path: &std::path::Path) -> bool {
+    let trimmed = reg_value.trim();
+    let target = if let Some(rest) = trimmed.strip_prefix('"') {
+        rest.split('"').next().unwrap_or("")
+    } else {
+        trimmed.split_whitespace().next().unwrap_or("")
     };
+    !target.is_empty() && target.eq_ignore_ascii_case(&exe_path.to_string_lossy())
 }
 
 pub(super) fn has_startup_entry() -> bool {
     if is_msix_packaged() {
         return MSIX_STARTUP_ENABLED.load(Relaxed);
     }
-    let mut bytes = 0;
-    // SAFETY: Only the size of this app's startup value is queried.
-    (unsafe {
-        RegGetValueW(
-            HKEY_CURRENT_USER,
-            STARTUP_KEY,
-            STARTUP_NAME,
-            RRF_RT_REG_SZ,
-            None,
-            None,
-            Some(&mut bytes),
-        )
-    }) == ERROR_SUCCESS
+    let Some(raw) = read_reg_sz_bounded(STARTUP_KEY, STARTUP_NAME, 2048) else {
+        return false;
+    };
+    match std::env::current_exe() {
+        Ok(exe) => startup_entry_matches_exe(&raw, &exe),
+        Err(_) => !raw.trim().is_empty(),
+    }
 }
 
 pub(super) fn toggle_startup_async(hwnd: HWND, notify_hwnd: HWND, notify_msg: u32, enabled: bool) {
     if is_msix_packaged() {
+        let target_enable = !enabled;
+        MSIX_STARTUP_ENABLED.store(target_enable, Relaxed);
         enqueue_msix_startup(MsixStartupOp::Set {
             notify_hwnd: notify_hwnd.0 as isize,
             notify_msg,
-            enable: !enabled,
+            enable: target_enable,
+            allow_settings_fallback: true,
         });
         return;
     }
@@ -2779,11 +2855,43 @@ fn toggle_startup_unpackaged(hwnd: HWND, enabled: bool) {
     }
 }
 
+pub(super) fn can_replace_inline(editable: bool, result: &str) -> bool {
+    if !editable || result.is_empty() {
+        return false;
+    }
+    let utf16_len = result.encode_utf16().count();
+    utf16_len <= 4096
+        && !result
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+}
+
+pub(super) fn normalize_crlf(text: &str) -> String {
+    if !text.contains(['\n', '\r']) {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len() + 16);
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\r' {
+            if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            out.push_str("\r\n");
+        } else if c == '\n' {
+            out.push_str("\r\n");
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 fn apply_text_result(hwnd: HWND, selection: Selection, result: &str) {
     if result.contains('\0') {
+        replacement_feedback(hwnd, false);
         return;
     }
-    let data: Vec<_> = result.encode_utf16().collect();
     if selection.editable && result.is_empty() {
         if let Some(requests) = REQUESTS.get() {
             let _ = requests.try_send(Request::Edit(
@@ -2792,7 +2900,11 @@ fn apply_text_result(hwnd: HWND, selection: Selection, result: &str) {
                 Instant::now(),
             ));
         }
-    } else if selection.editable && data.len() <= 4096 && !result.chars().any(char::is_control) {
+        return;
+    }
+    let normalized = normalize_crlf(result);
+    let data: Vec<_> = normalized.encode_utf16().collect();
+    if can_replace_inline(selection.editable, &normalized) {
         let received = REQUESTS.get().is_some_and(|requests| {
             requests
                 .try_send(Request::Replace(selection, data.clone(), Instant::now()))
@@ -2803,15 +2915,13 @@ fn apply_text_result(hwnd: HWND, selection: Selection, result: &str) {
             replacement_feedback(hwnd, unsafe { copy(hwnd, &data) });
         }
     } else {
-        // SAFETY: Copies the user-requested result when the target is read-only or multiline.
+        // SAFETY: Copies the user-requested result when the target is read-only or oversized.
         replacement_feedback(hwnd, unsafe { copy(hwnd, &data) });
     }
 }
 
 pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, selected: Option<usize>) {
-    let Ok(text) = String::from_utf16(&selection.text) else {
-        return;
-    };
+    let text = String::from_utf16_lossy(&selection.text);
     match kind {
         1 => {
             let enabled = enabled_search_entries();
@@ -2843,9 +2953,12 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
             let choice = selected.unwrap_or_else(|| direct_transform().unwrap_or(0));
             if let Some(&(operation, _, _)) =
                 choice.checked_sub(1).and_then(|i| text::TRANSFORMS.get(i))
-                && let Some(result) = text::transform(operation, &text, i18n::is_turkish_casing())
             {
-                apply_text_result(hwnd, selection, &result);
+                if let Some(result) = text::transform(operation, &text, i18n::is_turkish_casing()) {
+                    apply_text_result(hwnd, selection, &result);
+                } else {
+                    replacement_feedback(hwnd, false);
+                }
             }
         }
         4 => match selected.unwrap_or(0) {
@@ -2855,14 +2968,10 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                 }
             }
             2 => {
+                let normalized = super::normalize_crlf_u16(&selection.text);
                 // SAFETY: The user explicitly chose to copy the selected text.
-                let copied = unsafe { copy(hwnd, &selection.text) };
-                let key = if copied {
-                    "toast-plain-copied"
-                } else {
-                    "toast-plain-failed"
-                };
-                show_tray_toast(hwnd, &i18n::t(key), !copied);
+                let copied = unsafe { copy(hwnd, &normalized) };
+                plain_copy_feedback(hwnd, copied);
             }
             3 => {
                 let active = active_translator();
@@ -2889,18 +2998,19 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                 let read = unsafe { super::read_clipboard_text_status(hwnd) };
                 let existing = match read {
                     super::ClipboardReadResult::Empty => Vec::new(),
-                    super::ClipboardReadResult::Text(buf) => buf,
+                    super::ClipboardReadResult::Text(buf) => super::normalize_crlf_u16(&buf),
                     super::ClipboardReadResult::BusyOrUnsupported => {
                         show_tray_toast(hwnd, &i18n::t("toast-plain-failed"), true);
                         return;
                     }
                 };
+                let append_part = super::normalize_crlf_u16(&selection.text);
                 let needed = if existing.is_empty() {
-                    selection.text.len()
+                    append_part.len()
                 } else {
                     existing
                         .len()
-                        .saturating_add(selection.text.len())
+                        .saturating_add(append_part.len())
                         .saturating_add(2)
                 };
                 if needed > 2_097_152 {
@@ -2913,7 +3023,7 @@ pub(super) fn toolbar_menu(hwnd: HWND, kind: usize, selection: Selection, select
                     combined.push(b'\r' as u16);
                     combined.push(b'\n' as u16);
                 }
-                combined.extend_from_slice(&selection.text);
+                combined.extend_from_slice(&append_part);
                 // SAFETY: Writes combined plain text to clipboard on explicit user request.
                 let copied = unsafe { copy(hwnd, &combined) };
                 let key = if copied {
@@ -3027,7 +3137,7 @@ fn build_more_panel_items(
 ) -> Vec<(usize, String)> {
     let words = text.split_whitespace().count();
     let chars = text.chars().count();
-    let lines = text.lines().count();
+    let lines = text::split_text_lines(text).len();
     let stat_args = [
         ("words", FluentValue::from(words)),
         ("chars", FluentValue::from(chars)),
@@ -3054,7 +3164,12 @@ fn build_more_panel_items(
             )),
             MoreItem::QuickCalc => {
                 if let Some(result) = text::eval_quick_calc(text) {
-                    items.push((9, format!("= {result}")));
+                    let label = if i18n::is_rtl() {
+                        format!("\u{2066}\u{200E}= {result}\u{200E}\u{2069}")
+                    } else {
+                        format!("= {result}")
+                    };
+                    items.push((9, label));
                 }
             }
             MoreItem::OpenLink => {
@@ -3169,19 +3284,48 @@ pub(super) fn open_external(hwnd: HWND, url: &str) {
     open_browser(hwnd, url);
 }
 
+fn shell_open_async(hwnd: HWND, url: &str) {
+    let target = wide(url);
+    let notify = resolve_tray_hwnd(hwnd).0 as isize;
+    // Run ShellExecuteW off the UI thread so slow browser/DDE/protocol launches never stall
+    // message dispatch or animations.
+    let _ = std::thread::Builder::new()
+        .name("vellium-shell-open".into())
+        .spawn(move || {
+            // SAFETY: STA COM + ShellExecuteW on dedicated short-lived thread for validated URI.
+            unsafe {
+                let com =
+                    CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE).is_ok();
+                let res = ShellExecuteW(
+                    None,
+                    w!("open"),
+                    PCWSTR(target.as_ptr()),
+                    None,
+                    None,
+                    SW_SHOWNORMAL,
+                )
+                .0 as isize;
+                if res <= 32 && notify != 0 {
+                    let target_hwnd = HWND(notify as *mut _);
+                    if IsWindow(Some(target_hwnd)).as_bool() {
+                        let _ = PostMessageW(
+                            Some(target_hwnd),
+                            SHELL_OPEN_FAILED,
+                            WPARAM(res.max(0) as usize),
+                            LPARAM(0),
+                        );
+                    }
+                }
+                if com {
+                    CoUninitialize();
+                }
+            }
+        });
+}
+
 fn open_browser(hwnd: HWND, url: &str) {
-    let url = wide(url);
-    // SAFETY: Only fixed HTTPS endpoints or a validated HTTP(S) URL reach the shell. No command or parameters are passed.
-    let _ = unsafe {
-        ShellExecuteW(
-            Some(hwnd),
-            w!("open"),
-            PCWSTR(url.as_ptr()),
-            None,
-            None,
-            SW_SHOWNORMAL,
-        )
-    };
+    // SAFETY: Only fixed HTTPS endpoints or a validated HTTP(S)/mailto URL reach the shell.
+    shell_open_async(hwnd, url);
 }
 
 #[cfg(test)]
@@ -3653,6 +3797,7 @@ mod tests {
             notify_hwnd: 1,
             notify_msg: 2,
             enable: true,
+            allow_settings_fallback: true,
         }));
         // Passive refresh must never overwrite a queued explicit Set.
         assert!(!q.enqueue(MsixStartupOp::Refresh {
@@ -3670,6 +3815,7 @@ mod tests {
             notify_hwnd: 1,
             notify_msg: 2,
             enable: false,
+            allow_settings_fallback: false,
         }));
         // Atomic try_finish must keep running=true while pending is present.
         assert!(!q.try_finish());
@@ -3687,5 +3833,34 @@ mod tests {
             notify_msg: 2,
         }));
         assert!(q.running);
+    }
+
+    #[test]
+    fn inline_replace_allows_multiline_and_tabs_while_rejecting_unsafe_controls() {
+        // Fix #2: Multiline transforms (Sort lines, Remove blank lines, Wrap code, UPPERCASE)
+        // must replace in-place on editable targets, normalized to CRLF for Win32/browser parity.
+        assert!(can_replace_inline(true, "LINE 1\nLINE 2"));
+        assert!(can_replace_inline(true, "LINE 1\r\nLINE 2\tCOL"));
+        assert!(!can_replace_inline(false, "LINE 1\nLINE 2"));
+        assert!(!can_replace_inline(true, ""));
+        assert!(!can_replace_inline(true, "bad\x1b[31mseq"));
+        assert!(!can_replace_inline(true, &"a".repeat(4097)));
+
+        assert_eq!(normalize_crlf("plain"), "plain");
+        assert_eq!(normalize_crlf("a\nb\nc"), "a\r\nb\r\nc");
+        assert_eq!(normalize_crlf("a\r\nb\rc"), "a\r\nb\r\nc");
+    }
+
+    #[test]
+    fn startup_entry_matches_only_current_executable_path() {
+        let exe = std::path::Path::new(r"C:\Apps\Vellium Text Actions\Vellium Text Actions.exe");
+        assert!(startup_entry_matches_exe(
+            r#""C:\Apps\Vellium Text Actions\Vellium Text Actions.exe" --background"#,
+            exe
+        ));
+        assert!(!startup_entry_matches_exe(
+            r#""D:\Other\Vellium Text Actions.exe" --background"#,
+            exe
+        ));
     }
 }

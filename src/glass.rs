@@ -1141,8 +1141,14 @@ impl Glass {
                 let wedge_outer = (outer_r - 1.5).max(inner_r + 4.0);
                 let wedge_inner = inner_r + 2.0;
                 let opened_action = toolbar.panel_action();
-                let wp =
-                    WheelPalette::resolve(ts, high_contrast, hc_window, hover_fill, ink_enabled);
+                let wp = WheelPalette::resolve(
+                    ts,
+                    high_contrast,
+                    hc_window,
+                    hover_fill,
+                    hc_highlight_text,
+                    ink_enabled,
+                );
                 for (index, action) in toolbar.actions.iter().copied().enumerate() {
                     let enabled = toolbar.enabled.contains(&action);
                     let confirmed = action == Action::Copy && toolbar.copied_until.is_some();
@@ -1250,6 +1256,18 @@ impl Glass {
                         ts.emblem_ink
                     };
                     let k = (hub_r * 0.92 / 12.0).clamp(0.45, 20.0 / 19.0);
+                    if !high_contrast && !hub_confirmed && ts.text_shadow.a > 0.0 {
+                        draw_app_emblem(
+                            dc,
+                            &brush,
+                            &self.stroke_round,
+                            center.X - 12.0 * k,
+                            center.Y - 12.0 * k + 1.0,
+                            k,
+                            1.35,
+                            ts.text_shadow,
+                        );
+                    }
                     draw_app_emblem(
                         dc,
                         &brush,
@@ -1368,8 +1386,7 @@ impl Glass {
                 } else {
                     ink_disabled
                 };
-                let draw_shadow =
-                    !high_contrast && enabled && !item_highlight && ts.text_shadow.a > 0.0;
+                let draw_shadow = !high_contrast && !item_highlight && ts.text_shadow.a > 0.0;
                 brush.SetColor(&fg_color);
                 let vertical_list = toolbar.is_vertical_list();
                 let vertical_stack = toolbar.is_vertical() && !vertical_list;
@@ -1641,6 +1658,10 @@ pub(crate) fn refresh_transparency_cache() {
     TRANSPARENCY_CACHE.store(if enabled { 2 } else { 1 }, Ordering::Relaxed);
 }
 
+pub(crate) fn reset_host_backdrop_runtime() {
+    HOST_BACKDROP_RUNTIME.store(0, Ordering::Relaxed);
+}
+
 pub(crate) fn host_backdrop_supported() -> bool {
     match HOST_BACKDROP_RUNTIME.load(Ordering::Relaxed) {
         1 => false,
@@ -1720,21 +1741,42 @@ fn backdrop_tint(
     backdrop_tint_from_surface(&ts, wheel_only)
 }
 
+fn max_box_width_in_circle(label_r: f32, safe_outer: f32, count: usize, half_h: f32) -> f32 {
+    let mut limit = f32::MAX;
+    let slots = count.max(1);
+    for index in 0..slots {
+        let angle = std::f64::consts::TAU * index as f64 / slots as f64;
+        let (s, c) = angle.sin_cos();
+        let s = s.abs() as f32;
+        let c = c.abs() as f32;
+        let y_reach = c * label_r + half_h;
+        let avail_x = (safe_outer * safe_outer - y_reach * y_reach)
+            .max(0.0)
+            .sqrt()
+            - s * label_r;
+        limit = limit.min((avail_x * 2.0).max(28.0));
+    }
+    limit
+}
+
 fn main_wheel_label_width(inner_r: f32, outer_r: f32, count: usize, content: usize) -> f32 {
     let label_r = inner_r + (outer_r - inner_r) * 0.54;
-    let half_radial = if content == 0 { 22.0 } else { 7.0 };
-    let inner_text_r = (label_r - half_radial).max(inner_r + 4.0);
-    (2.0 * inner_text_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 6.0)
-        .clamp(36.0, 92.0)
+    let half_radial = if content == 0 { 22.0 } else { 10.0 };
+    let inner_text_r = (label_r - if content == 0 { 22.0 } else { 7.0 }).max(inner_r + 4.0);
+    let chord = 2.0 * inner_text_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 6.0;
+    let safe_outer = (outer_r - 4.5).max(inner_r + 6.0);
+    let circle_cap = max_box_width_in_circle(label_r, safe_outer, count, half_radial);
+    chord.min(circle_cap).clamp(28.0, 92.0)
 }
 
 fn subwheel_label_box(inner_r: f32, outer_r: f32, count: usize) -> (f32, f32) {
     let label_r = inner_r + (outer_r - inner_r) * 0.54;
     let box_h = ((outer_r - inner_r) * 0.54).clamp(30.0, 48.0);
     let inner_text_r = (label_r - box_h * 0.5).max(inner_r + 4.0);
-    let chord = (2.0 * inner_text_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 6.0)
-        .clamp(36.0, 92.0);
-    (chord, box_h)
+    let chord = 2.0 * inner_text_r * (std::f32::consts::PI / count.max(2) as f32).sin() - 6.0;
+    let safe_outer = (outer_r - 4.5).max(inner_r + 6.0);
+    let circle_cap = max_box_width_in_circle(label_r, safe_outer, count, box_h * 0.5);
+    (chord.min(circle_cap).clamp(28.0, 92.0), box_h)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1755,17 +1797,34 @@ unsafe fn draw_pagination(
         } else {
             ts.info_ink
         };
-        brush.SetColor(&count_color);
         let page_text: Vec<u16> = pager.page_text.encode_utf16().collect();
+        let page_box = rect(
+            pager.label_left as f32,
+            pager.label_top as f32,
+            pager.label_right as f32,
+            (pager.label_top + pager.label_height) as f32,
+        );
+        if !high_contrast && ts.text_shadow.a > 0.0 {
+            brush.SetColor(&ts.text_shadow);
+            target.DrawText(
+                &page_text,
+                left_format,
+                &rect(
+                    page_box.left,
+                    page_box.top + 1.0,
+                    page_box.right,
+                    page_box.bottom + 1.0,
+                ),
+                brush,
+                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                DWRITE_MEASURING_MODE_NATURAL,
+            );
+        }
+        brush.SetColor(&count_color);
         target.DrawText(
             &page_text,
             left_format,
-            &rect(
-                pager.label_left as f32,
-                pager.label_top as f32,
-                pager.label_right as f32,
-                (pager.label_top + pager.label_height) as f32,
-            ),
+            &page_box,
             brush,
             D2D1_DRAW_TEXT_OPTIONS_CLIP,
             DWRITE_MEASURING_MODE_NATURAL,
@@ -1851,12 +1910,34 @@ unsafe fn draw_pagination(
                 1.0,
                 None,
             );
-            brush.SetColor(&text_color);
+            let label_rect = rect(
+                box_rect.left + 8.0,
+                box_rect.top,
+                (box_rect.right - 8.0).max(box_rect.left + 8.0),
+                box_rect.bottom,
+            );
             crate::i18n::with_wide(button.label_key, |label| {
+                if !high_contrast && !is_hover && ts.text_shadow.a > 0.0 {
+                    brush.SetColor(&ts.text_shadow);
+                    target.DrawText(
+                        label,
+                        center_format,
+                        &rect(
+                            label_rect.left,
+                            label_rect.top + 1.0,
+                            label_rect.right,
+                            label_rect.bottom + 1.0,
+                        ),
+                        brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
+                    );
+                }
+                brush.SetColor(&text_color);
                 target.DrawText(
                     label,
                     center_format,
-                    &box_rect,
+                    &label_rect,
                     brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
@@ -1887,6 +1968,7 @@ impl WheelPalette {
         high_contrast: bool,
         hc_window: D2D1_COLOR_F,
         hc_highlight: D2D1_COLOR_F,
+        hc_highlight_text: D2D1_COLOR_F,
         ink_enabled: D2D1_COLOR_F,
     ) -> Self {
         if high_contrast {
@@ -1896,13 +1978,13 @@ impl WheelPalette {
                 confirmed_wedge: hc_highlight,
                 empty_wedge: hc_window,
                 rim: ink_enabled,
-                rim_hover: ink_enabled,
-                arc_hover: hc_highlight,
-                arc_confirmed: hc_highlight,
+                rim_hover: hc_highlight_text,
+                arc_hover: hc_highlight_text,
+                arc_confirmed: hc_highlight_text,
                 hub_fill: hc_window,
                 hub_fill_hover: hc_highlight,
                 hub_rim: ink_enabled,
-                hub_rim_hover: ink_enabled,
+                hub_rim_hover: hc_highlight_text,
             };
         }
         Self {
@@ -1982,7 +2064,14 @@ unsafe fn draw_subwheel(
     };
     // SAFETY: Called only inside BeginDraw..EndDraw on a live Direct2D render target.
     unsafe {
-        let wp = WheelPalette::resolve(ts, high_contrast, hc_window, hc_highlight, ink_enabled);
+        let wp = WheelPalette::resolve(
+            ts,
+            high_contrast,
+            hc_window,
+            hc_highlight,
+            hc_highlight_text,
+            ink_enabled,
+        );
         for (index, slot) in slots.iter().enumerate() {
             let hovered = slot.enabled && hovered_hit == Some(slot.hit);
             let is_empty = slot.label.is_empty();
@@ -2039,8 +2128,7 @@ unsafe fn draw_subwheel(
                     x + chord * 0.5,
                     y + box_h * 0.5,
                 );
-                let draw_sub_shadow =
-                    !high_contrast && !hovered && slot.enabled && ts.text_shadow.a > 0.0;
+                let draw_sub_shadow = !high_contrast && !hovered && ts.text_shadow.a > 0.0;
                 match &slot.label {
                     SlotLabel::Slice(wide) => {
                         if draw_sub_shadow {
@@ -2130,54 +2218,106 @@ unsafe fn draw_subwheel(
         } else {
             ink_enabled
         };
+        let draw_hub_shadow = !high_contrast && !back_hovered && ts.text_shadow.a > 0.0;
         if let Some(page_text) = toolbar.subwheel_page_text() {
-            brush.SetColor(&back_color);
+            let back_box = rect(
+                center.X - hub_r + 5.0,
+                center.Y - hub_r + 6.0,
+                center.X + hub_r - 5.0,
+                center.Y + 4.0,
+            );
             crate::i18n::with_wide("panel-back", |back_label| {
+                if draw_hub_shadow {
+                    brush.SetColor(&ts.text_shadow);
+                    target.DrawText(
+                        back_label,
+                        hub_format,
+                        &rect(
+                            back_box.left,
+                            back_box.top + 1.0,
+                            back_box.right,
+                            back_box.bottom + 1.0,
+                        ),
+                        brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
+                    );
+                }
+                brush.SetColor(&back_color);
                 target.DrawText(
                     back_label,
                     hub_format,
-                    &rect(
-                        center.X - hub_r + 5.0,
-                        center.Y - hub_r + 6.0,
-                        center.X + hub_r - 5.0,
-                        center.Y + 4.0,
-                    ),
+                    &back_box,
                     brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
                 );
             });
+            let page_wide: Vec<u16> = page_text.encode_utf16().collect();
+            let page_box = rect(
+                center.X - hub_r + 6.0,
+                center.Y + 4.0,
+                center.X + hub_r - 6.0,
+                center.Y + hub_r - 6.0,
+            );
+            if draw_hub_shadow {
+                brush.SetColor(&ts.text_shadow);
+                target.DrawText(
+                    &page_wide,
+                    sub_format,
+                    &rect(
+                        page_box.left,
+                        page_box.top + 1.0,
+                        page_box.right,
+                        page_box.bottom + 1.0,
+                    ),
+                    brush,
+                    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                    DWRITE_MEASURING_MODE_NATURAL,
+                );
+            }
             brush.SetColor(&if high_contrast && back_hovered {
                 back_color
             } else {
                 ink_info
             });
-            let page_wide: Vec<u16> = page_text.encode_utf16().collect();
             target.DrawText(
                 &page_wide,
                 sub_format,
-                &rect(
-                    center.X - hub_r + 6.0,
-                    center.Y + 4.0,
-                    center.X + hub_r - 6.0,
-                    center.Y + hub_r - 6.0,
-                ),
+                &page_box,
                 brush,
                 D2D1_DRAW_TEXT_OPTIONS_CLIP,
                 DWRITE_MEASURING_MODE_NATURAL,
             );
         } else {
-            brush.SetColor(&back_color);
+            let back_box = rect(
+                center.X - hub_r + 5.0,
+                center.Y - hub_r + 4.0,
+                center.X + hub_r - 5.0,
+                center.Y + hub_r - 4.0,
+            );
             crate::i18n::with_wide("panel-back", |back_label| {
+                if draw_hub_shadow {
+                    brush.SetColor(&ts.text_shadow);
+                    target.DrawText(
+                        back_label,
+                        hub_format,
+                        &rect(
+                            back_box.left,
+                            back_box.top + 1.0,
+                            back_box.right,
+                            back_box.bottom + 1.0,
+                        ),
+                        brush,
+                        D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                        DWRITE_MEASURING_MODE_NATURAL,
+                    );
+                }
+                brush.SetColor(&back_color);
                 target.DrawText(
                     back_label,
                     hub_format,
-                    &rect(
-                        center.X - hub_r + 5.0,
-                        center.Y - hub_r + 4.0,
-                        center.X + hub_r - 5.0,
-                        center.Y + hub_r - 4.0,
-                    ),
+                    &back_box,
                     brush,
                     D2D1_DRAW_TEXT_OPTIONS_CLIP,
                     DWRITE_MEASURING_MODE_NATURAL,
@@ -2528,6 +2668,7 @@ mod tests {
                     hover: None,
                     pressed: None,
                     original: RECT::default(),
+                    original_dpi: 96,
                     toolbar_x: 0,
                     toolbar_y: 0,
                     list_x: 0,
@@ -2549,6 +2690,7 @@ mod tests {
                     hover: None,
                     pressed: None,
                     original: RECT::default(),
+                    original_dpi: 96,
                     toolbar_x: 0,
                     toolbar_y: 0,
                     list_x: 160,
@@ -2576,6 +2718,7 @@ mod tests {
                     hover: None,
                     pressed: None,
                     original: RECT::default(),
+                    original_dpi: 96,
                     toolbar_x: 0,
                     toolbar_y: 0,
                     list_x: 0,

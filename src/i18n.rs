@@ -637,6 +637,9 @@ fn resolve_bcp47_opt(raw: &str) -> Option<&'static LocaleInfo> {
     // Script- and region-aware disambiguation for pluricentric global languages.
     match lang {
         "zh" => {
+            if matches!(script, Some("Hans")) {
+                return find_exact("zh-Hans");
+            }
             if matches!(script, Some("Hant")) || matches!(region, Some("TW" | "HK" | "MO")) {
                 return find_exact("zh-Hant");
             }
@@ -666,6 +669,7 @@ fn resolve_bcp47_opt(raw: &str) -> Option<&'static LocaleInfo> {
                         | "PR"
                         | "PY"
                         | "SV"
+                        | "US"
                         | "UY"
                         | "VE"
                 )
@@ -700,6 +704,7 @@ fn resolve_bcp47_opt(raw: &str) -> Option<&'static LocaleInfo> {
         "tl" | "fil" => return find_exact("fil"),
         "he" | "iw" => return find_exact("he"),
         "id" | "in" => return find_exact("id"),
+        "qu" | "quz" => return find_exact("qu"),
         _ => {}
     }
 
@@ -764,8 +769,24 @@ pub(crate) fn detect_system_locale() -> &'static LocaleInfo {
         }
     }
     // SAFETY: Read-only fallback to the user's Windows UI LANGID.
-    let primary = unsafe { GetUserDefaultUILanguage() } & 0x03ff;
-    from_primary_lang_id(primary)
+    let lang_id = unsafe { GetUserDefaultUILanguage() };
+    from_lang_id(lang_id)
+}
+
+pub(crate) fn from_lang_id(lang_id: u16) -> &'static LocaleInfo {
+    // Disambiguate Windows LANGIDs that share a primary ID across distinct supported locales.
+    match lang_id {
+        // Serbian (Latin & Cyrillic across RS / BA / ME / CS).
+        0x081a | 0x0c1a | 0x181a | 0x1c1a | 0x241a | 0x281a | 0x2c1a | 0x301a | 0x6c1a | 0x701a => {
+            return find_exact("sr").unwrap_or_else(english_locale);
+        }
+        // Traditional Chinese (TW / HK / MO).
+        0x0404 | 0x0c04 | 0x1404 | 0x7c04 => {
+            return find_exact("zh-Hant").unwrap_or_else(english_locale);
+        }
+        _ => {}
+    }
+    from_primary_lang_id(lang_id & 0x03ff)
 }
 
 pub(crate) fn from_primary_lang_id(primary: u16) -> &'static LocaleInfo {
@@ -1550,6 +1571,9 @@ mod tests {
         assert_eq!(resolve_bcp47("bn-BD").tag, "bn");
         assert_eq!(resolve_bcp47("ta-IN").tag, "ta");
         assert_eq!(resolve_bcp47("tl-PH").tag, "fil");
+        assert_eq!(resolve_bcp47("quz-PE").tag, "qu");
+        assert_eq!(resolve_bcp47("quz-BO").tag, "qu");
+        assert_eq!(resolve_bcp47("quz").tag, "qu");
         assert_eq!(resolve_bcp47("ar-EG").tag, "ar");
         assert!(resolve_bcp47("ar-SA").rtl);
         assert!(resolve_bcp47("fa-IR").rtl);
@@ -2107,5 +2131,18 @@ mod tests {
             missing.is_empty(),
             "missing FTL keys referenced in Rust source: {missing:?}"
         );
+    }
+
+    #[test]
+    fn bcp47_and_lang_id_preserve_script_region_and_serbian_variants() {
+        assert_eq!(
+            resolve_bcp47_opt("zh-Hans-HK").map(|l| l.tag),
+            Some("zh-Hans")
+        );
+        assert_eq!(resolve_bcp47_opt("es-US").map(|l| l.tag), Some("es-419"));
+        assert_eq!(from_lang_id(0x081a).tag, "sr");
+        assert_eq!(from_lang_id(0x0c1a).tag, "sr");
+        assert_eq!(from_lang_id(0x0404).tag, "zh-Hant");
+        assert_eq!(from_lang_id(0x0c04).tag, "zh-Hant");
     }
 }

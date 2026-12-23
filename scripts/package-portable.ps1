@@ -80,6 +80,7 @@ $sbom = [ordered]@{
     dependencies = @($dependencies)
 }
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[IO.File]::WriteAllText((Join-Path $folder "portable.mode"), "Vellium Text Actions portable mode marker`n", $utf8NoBom)
 $sbomJson = $sbom | ConvertTo-Json -Depth 8
 [IO.File]::WriteAllText((Join-Path $folder "sbom.cdx.json"), $sbomJson, $utf8NoBom)
 $binaryHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()

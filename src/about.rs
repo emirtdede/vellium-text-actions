@@ -44,6 +44,7 @@ const PAD_X: f32 = 24.0;
 const CONTENT_RIGHT: f32 = 850.0;
 const SCROLLBAR_X: f32 = 860.0;
 const SCROLLBAR_W: f32 = 12.0;
+const WM_DWMCOLORIZATIONCOLORCHANGED: u32 = 0x0320;
 const COPIED_TIMER: usize = 1;
 
 const COMPANY_NAME: &str = "Vellium Teknoloji Anonim Şirketi";
@@ -542,7 +543,7 @@ fn compute_layout(rtl: bool) -> Layout {
     let site_link = LogicalRect::new(hero_left.left + 272.0, hero_y + 90.0, 210.0, 22.0);
     let github_link = LogicalRect::new(hero_left.left + 18.0, hero_y + 136.0, 236.0, 22.0);
     let sponsor_link = LogicalRect::new(hero_left.left + 272.0, hero_y + 136.0, 226.0, 22.0);
-    let copy_sig = LogicalRect::new(hero_left.right - 96.0, hero_y + hero_h - 37.0, 80.0, 24.0);
+    let copy_sig = LogicalRect::new(hero_left.right - 108.0, hero_y + hero_h - 37.0, 92.0, 24.0);
     let company_box = LogicalRect::new(
         hero_right.left + 14.0,
         hero_y + hero_h - 76.0,
@@ -565,8 +566,8 @@ fn compute_layout(rtl: bool) -> Layout {
         let x = PAD_X + col * (col3_w + col3_gap);
         let y = contacts_top + row * (contact_h + contact_row_gap);
         contact_cards[i] = LogicalRect::new(x, y, col3_w, contact_h).mirror(rtl);
-        contact_emails[i] = LogicalRect::new(x + 12.0, y + 8.0, col3_w - 92.0, 22.0).mirror(rtl);
-        contact_copies[i] = LogicalRect::new(x + col3_w - 76.0, y + 8.0, 66.0, 22.0).mirror(rtl);
+        contact_emails[i] = LogicalRect::new(x + 12.0, y + 8.0, col3_w - 102.0, 22.0).mirror(rtl);
+        contact_copies[i] = LogicalRect::new(x + col3_w - 84.0, y + 8.0, 76.0, 22.0).mirror(rtl);
     }
 
     let legal_title_y = contacts_top + 2.0 * contact_h + contact_row_gap + 22.0;
@@ -831,6 +832,19 @@ pub(super) fn open(owner: HWND) {
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
         let _ = SetForegroundWindow(hwnd);
         let _ = InvalidateRect(Some(hwnd), None, false);
+    }
+}
+
+pub(super) fn close_if_owned_by(owner: HWND) {
+    let hwnd = DIALOG.with(Cell::get);
+    if !hwnd.is_invalid() {
+        // SAFETY: Destroys About only when it was opened as an owned child of `owner`.
+        unsafe {
+            let current_owner = GetWindow(hwnd, GW_OWNER).unwrap_or_default();
+            if current_owner == owner {
+                let _ = DestroyWindow(hwnd);
+            }
+        }
     }
 }
 
@@ -1390,6 +1404,10 @@ extern "system" fn dialog_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
             }
             WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
                 apply_amoled_chrome(hwnd, AMOLED_BORDER_DARK);
+                let _ = InvalidateRect(Some(hwnd), None, false);
+                LRESULT(0)
+            }
+            m if m == WM_DWMCOLORIZATIONCOLORCHANGED => {
                 let _ = InvalidateRect(Some(hwnd), None, false);
                 LRESULT(0)
             }
@@ -2141,12 +2159,12 @@ impl AboutPainter {
                 .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             self.target.Clear(Some(&p.bg));
 
-            // Compact subtitle directly under the native window titlebar (no duplicate heading).
-            if 34.0 - scroll >= 0.0 && 12.0 - scroll <= viewport_h {
+            // Compact subtitle directly under the native window titlebar (allow clean wrap).
+            if 42.0 - scroll >= 0.0 && 8.0 - scroll <= viewport_h {
                 self.text_key(
                     "about-subtitle",
-                    &self.small_fmt,
-                    d2d_rect(content_l, 12.0 - scroll, content_r, 32.0 - scroll),
+                    &self.body_wrap_fmt,
+                    d2d_rect(content_l, 8.0 - scroll, content_r, 40.0 - scroll),
                     p.muted,
                 );
             }
@@ -2354,7 +2372,7 @@ impl AboutPainter {
                 self.ltr_text(
                     SIG_COPYRIGHT_TEXT,
                     &self.small_bold_fmt,
-                    inline_rect(hl, 48.0, 104.0, hl.bottom - 37.0, hl.bottom - 13.0, rtl),
+                    inline_rect(hl, 48.0, 114.0, hl.bottom - 37.0, hl.bottom - 13.0, rtl),
                     p.text,
                     rtl,
                 );
@@ -2452,7 +2470,7 @@ impl AboutPainter {
                 self.ltr_text(
                     item.email,
                     &self.small_bold_fmt,
-                    inline_rect(card, 29.0, 82.0, card.top + 9.0, card.top + 29.0, rtl),
+                    inline_rect(card, 29.0, 92.0, card.top + 9.0, card.top + 29.0, rtl),
                     email_color,
                     rtl,
                 );
@@ -2642,32 +2660,49 @@ impl AboutPainter {
                     if hovered { p.tile_hover } else { p.tile },
                     if hovered { p.border_hover } else { p.border },
                 );
-                // Crate name (or localized third-party notice heading) gets the full card width.
-                let name_bounds =
-                    inline_rect(card, 11.0, 11.0, card.top + 8.0, card.top + 26.0, rtl);
+                // Row 1: crate name (leading) + version (trailing) so Row 2 gives the license
+                // badge the full card width without truncating compound SPDX expressions.
                 let name_color = if hovered { p.hover_text } else { p.text };
                 if let Some(key) = lic.name_key {
+                    let name_bounds =
+                        inline_rect(card, 11.0, 11.0, card.top + 8.0, card.top + 26.0, rtl);
                     self.text_key(key, &self.small_bold_fmt, name_bounds, name_color);
                 } else {
+                    let ver_w = 56.0;
+                    let name_bounds = inline_rect(
+                        card,
+                        11.0,
+                        11.0 + ver_w + 4.0,
+                        card.top + 8.0,
+                        card.top + 26.0,
+                        rtl,
+                    );
                     self.ltr_text(lic.name, &self.small_bold_fmt, name_bounds, name_color, rtl);
+                    let ver_rect = if rtl {
+                        d2d_rect(
+                            card.left + 10.0,
+                            card.top + 8.0,
+                            card.left + 10.0 + ver_w,
+                            card.top + 26.0,
+                        )
+                    } else {
+                        d2d_rect(
+                            card.right - 10.0 - ver_w,
+                            card.top + 8.0,
+                            card.right - 10.0,
+                            card.top + 26.0,
+                        )
+                    };
+                    self.ltr_text(
+                        lic.version,
+                        &self.mono_fmt,
+                        ver_rect,
+                        if hovered { p.hover_muted } else { p.muted },
+                        rtl,
+                    );
                 }
-                // Version start + license badge pill end on row 2 (mirrored in RTL).
-                let badge_w = if lic.license.len() > 8 { 92.0 } else { 40.0 };
-                let badge_rect = if rtl {
-                    d2d_rect(
-                        card.left + 10.0,
-                        card.top + 29.0,
-                        card.left + 10.0 + badge_w,
-                        card.top + 45.0,
-                    )
-                } else {
-                    d2d_rect(
-                        card.right - badge_w - 10.0,
-                        card.top + 29.0,
-                        card.right - 10.0,
-                        card.top + 45.0,
-                    )
-                };
+                let badge_rect =
+                    inline_rect(card, 10.0, 10.0, card.top + 28.0, card.top + 46.0, rtl);
                 self.round_box(
                     badge_rect,
                     5.0,
@@ -2691,28 +2726,6 @@ impl AboutPainter {
                     } else {
                         p.badge_text
                     },
-                    rtl,
-                );
-                let ver_rect = if rtl {
-                    d2d_rect(
-                        badge_rect.right + 6.0,
-                        card.top + 29.0,
-                        card.right - 11.0,
-                        card.top + 45.0,
-                    )
-                } else {
-                    d2d_rect(
-                        card.left + 11.0,
-                        card.top + 29.0,
-                        badge_rect.left - 6.0,
-                        card.top + 45.0,
-                    )
-                };
-                self.ltr_text(
-                    lic.version,
-                    &self.mono_fmt,
-                    ver_rect,
-                    if hovered { p.hover_muted } else { p.muted },
                     rtl,
                 );
                 self.ltr_text(

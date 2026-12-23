@@ -31,21 +31,33 @@ jobs:
       - run: rustup run stable cargo check --locked --all-targets --target ${{ matrix.target }}
       - run: rustup run stable cargo clippy --locked --all-targets --target ${{ matrix.target }} -- -D warnings
       - run: rustup run stable cargo test --locked --target ${{ matrix.target }}
-      - run: rustup run stable cargo build --locked --release --target ${{ matrix.target }}
+      - run: rustup run stable cargo build --locked --release --bins --target ${{ matrix.target }}
+      - name: Read package version from Cargo.toml
+        id: meta
+        shell: pwsh
+        run: |
+          $toml = Get-Content -LiteralPath Cargo.toml -Raw
+          if ($toml -notmatch '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') { throw "Version missing in Cargo.toml" }
+          "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Package unsigned standalone Setup EXE
+        shell: pwsh
+        run: ./scripts/package-setup.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/vellium-text-actions.exe" -SetupStub "target/${{ matrix.target }}/release/setup.exe" -Destination dist
       - name: Package unsigned portable build
         shell: pwsh
         run: ./scripts/package-portable.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/vellium-text-actions.exe" -Destination dist
       - name: Package unsigned Microsoft Store MSIX
         shell: pwsh
-        run: ./scripts/package-msix.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/vellium-text-actions.exe" -Version 1.0.0.0 -Destination dist
+        run: ./scripts/package-msix.ps1 -Architecture ${{ matrix.architecture }} -Binary "target/${{ matrix.target }}/release/vellium-text-actions.exe" -Version "${{ steps.meta.outputs.version }}.0" -Destination dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Vellium-Text-Actions-${{ matrix.architecture }}-unsigned
           path: |
+            dist/VelliumTextActions_Setup_${{ steps.meta.outputs.version }}_${{ matrix.architecture }}.exe
+            dist/VelliumTextActions_Setup_${{ steps.meta.outputs.version }}_${{ matrix.architecture }}.exe.sha256
             dist/Vellium Text Actions ${{ matrix.architecture }}.zip
             dist/Vellium Text Actions ${{ matrix.architecture }}.zip.sha256
-            dist/VelliumTextActions_1.0.0.0_${{ matrix.architecture }}.msix
-            dist/VelliumTextActions_1.0.0.0_${{ matrix.architecture }}.msix.sha256
+            dist/VelliumTextActions_${{ steps.meta.outputs.version }}.0_${{ matrix.architecture }}.msix
+            dist/VelliumTextActions_${{ steps.meta.outputs.version }}.0_${{ matrix.architecture }}.msix.sha256
 
   dependencies:
     runs-on: ubuntu-latest

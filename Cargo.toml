@@ -1,8 +1,9 @@
 [package]
 name = "vellium-text-actions"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "Apache-2.0"
+default-run = "vellium-text-actions"
 publish = false
 
 [dependencies]

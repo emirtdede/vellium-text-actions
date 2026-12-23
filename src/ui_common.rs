@@ -248,15 +248,15 @@ pub(crate) fn resolve_theme_surface_for_preset(
         };
         let text_shadow = if alpha <= 0.45 {
             if light_mode {
-                rgba_u8(255, 255, 255, 0.65)
+                rgba_u8(255, 255, 255, 0.78)
             } else {
-                rgba_u8(0, 0, 0, 0.64)
+                rgba_u8(0, 0, 0, 0.76)
             }
-        } else if alpha < 0.62 {
+        } else if alpha < 0.65 {
             if light_mode {
-                rgba_u8(255, 255, 255, 0.52)
+                rgba_u8(255, 255, 255, 0.60)
             } else {
-                rgba_u8(0, 0, 0, 0.46)
+                rgba_u8(0, 0, 0, 0.56)
             }
         } else {
             rgba_u8(0, 0, 0, 0.0)
@@ -441,7 +441,11 @@ pub(crate) fn resolve_theme_surface_for_preset(
         (
             LIGHT_INK,
             rgba_u8(12, 16, 24, 1.0),
-            rgba_u8(20, 26, 36, 0.44),
+            if glass_active && eff_pct <= 45 {
+                rgba_u8(20, 26, 36, 0.58)
+            } else {
+                rgba_u8(20, 26, 36, 0.46)
+            },
             LIGHT_CONFIRMED_INK,
             if glass_active && eff_pct < 70 {
                 rgba_u8(26, 34, 48, 1.0)
@@ -450,13 +454,17 @@ pub(crate) fn resolve_theme_surface_for_preset(
             } else {
                 rgba_u8(82, 92, 108, 1.0)
             },
-            rgba_u8(16, 20, 28, 0.68),
+            rgba_u8(16, 20, 28, 0.74),
         )
     } else {
         (
             DARK_INK,
             rgba_u8(255, 255, 255, 1.0),
-            rgba_u8(250, 252, 255, 0.48),
+            if glass_active && eff_pct <= 45 {
+                rgba_u8(250, 252, 255, 0.60)
+            } else {
+                rgba_u8(250, 252, 255, 0.50)
+            },
             DARK_CONFIRMED_INK,
             if glass_active && eff_pct <= 60 {
                 rgba_u8(242, 246, 255, 1.0)
@@ -465,7 +473,7 @@ pub(crate) fn resolve_theme_surface_for_preset(
             } else {
                 rgba_u8(176, 184, 198, 1.0)
             },
-            rgba_u8(255, 255, 255, 0.78),
+            rgba_u8(255, 255, 255, 0.82),
         )
     };
 
@@ -474,15 +482,23 @@ pub(crate) fn resolve_theme_surface_for_preset(
             (
                 rgba_u8(255, 255, 255, if eff_pct <= 45 { 0.68 } else { 0.42 }),
                 rgba_u8(15, 23, 42, 0.24),
-                rgba_u8(0, 0, 0, 0.0),
-                rgba_u8(15, 23, 42, 0.09),
+                if eff_pct <= 45 {
+                    rgba_u8(255, 255, 255, 0.24)
+                } else {
+                    rgba_u8(0, 0, 0, 0.0)
+                },
+                rgba_u8(15, 23, 42, 0.14),
             )
         } else {
             (
                 rgba_u8(10, 16, 28, if eff_pct <= 45 { 0.66 } else { 0.36 }),
                 rgba_u8(255, 255, 255, 0.28),
-                rgba_u8(0, 0, 0, 0.0),
-                rgba_u8(255, 255, 255, 0.10),
+                if eff_pct <= 45 {
+                    rgba_u8(10, 16, 28, 0.24)
+                } else {
+                    rgba_u8(0, 0, 0, 0.0)
+                },
+                rgba_u8(255, 255, 255, 0.15),
             )
         }
     } else if light_mode {
@@ -1633,7 +1649,7 @@ pub(crate) unsafe fn draw_dialog_text_input(
         ctx.brush
             .SetColor(&if hc { pal.bg } else { rgba_u8(18, 18, 24, 1.0) });
         ctx.target.FillRoundedRectangle(&rr, ctx.brush);
-        if input.select_all && !input.value.is_empty() {
+        if focused && input.select_all && !input.value.is_empty() {
             let sel_bg = if hc {
                 pal.accent
             } else {
@@ -1805,6 +1821,85 @@ pub(crate) unsafe fn draw_dialog_text_input(
                 DWRITE_MEASURING_MODE_NATURAL,
             );
         }
+    }
+}
+
+/// Maps a logical client X click inside a Direct2D text input rect `r` to a UTF-8 character index,
+/// matching `draw_dialog_text_input`'s horizontal scroll offset and RTL/URL layout.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn hit_test_text_input_caret(
+    write: &IDWriteFactory,
+    edit_fmt: &IDWriteTextFormat,
+    r: D2D_RECT_F,
+    input: &TextInput,
+    click_x: f32,
+    was_focused: bool,
+    rtl: bool,
+    is_url: bool,
+) -> usize {
+    let char_len = input.char_len();
+    if char_len == 0 {
+        return 0;
+    }
+    let text_left = r.left + 8.0;
+    let text_right = r.right - 8.0;
+    let inner_w = (text_right - text_left).max(1.0);
+    let inner_h = (r.bottom - r.top).max(1.0);
+    let is_rtl_field = rtl && !is_url;
+    let wide: Vec<u16> = input.value.encode_utf16().collect();
+    // SAFETY: Shared DirectWrite factory on the UI thread; read-only hit testing.
+    unsafe {
+        let Ok(layout) = write.CreateTextLayout(&wide, edit_fmt, inner_w, inner_h) else {
+            return char_len;
+        };
+        let shift_x = if was_focused {
+            let mut caret_x = if is_rtl_field { inner_w } else { 0.0 };
+            let mut caret_y = 0.0_f32;
+            let mut htm = DWRITE_HIT_TEST_METRICS::default();
+            let _ = layout.HitTestTextPosition(
+                input.utf16_offset(input.caret),
+                false,
+                &mut caret_x,
+                &mut caret_y,
+                &mut htm,
+            );
+            if is_rtl_field {
+                (2.0 - caret_x).max(0.0)
+            } else {
+                -((caret_x - (inner_w - 2.0)).max(0.0))
+            }
+        } else {
+            0.0
+        };
+        let rel_x = click_x - (text_left + shift_x);
+        let mut is_trailing = windows::core::BOOL(0);
+        let mut is_inside = windows::core::BOOL(0);
+        let mut htm = DWRITE_HIT_TEST_METRICS::default();
+        if layout
+            .HitTestPoint(
+                rel_x,
+                inner_h * 0.5,
+                &mut is_trailing,
+                &mut is_inside,
+                &mut htm,
+            )
+            .is_err()
+        {
+            return char_len;
+        }
+        let utf16_pos = if is_trailing.as_bool() {
+            htm.textPosition.saturating_add(htm.length)
+        } else {
+            htm.textPosition
+        } as usize;
+        let mut acc = 0_usize;
+        for (idx, ch) in input.value.chars().enumerate() {
+            if acc >= utf16_pos {
+                return idx;
+            }
+            acc += ch.len_utf16();
+        }
+        char_len
     }
 }
 

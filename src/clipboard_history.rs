@@ -390,7 +390,7 @@ impl ClipboardHistoryConfig {
         OccupancyMeter {
             live_count,
             max_items,
-            live_bytes,
+            live_bytes: live_bytes.min(ceiling_bytes),
             ceiling_bytes,
             percent,
             level,
@@ -900,7 +900,11 @@ pub(super) fn panel_items(radial: bool) -> Vec<(usize, String)> {
         };
         items.push((entry.id as usize, label));
     }
-    items.push((CLEAR_PANEL_ID, i18n::t("clipboard-clear-now")));
+    // Keep "Clear history" reachable on page 1: list panels fit 7 rows/page (slot index 6),
+    // while paged radial sub-wheels (>8 total items) fit 5 items/page (slot index 4).
+    let max_page1_idx = if radial && items.len() >= 8 { 4 } else { 6 };
+    let clear_pos = items.len().min(max_page1_idx);
+    items.insert(clear_pos, (CLEAR_PANEL_ID, i18n::t("clipboard-clear-now")));
     items
 }
 
@@ -959,12 +963,13 @@ pub(super) fn clipboard_owner_is_blocked() -> bool {
         if pid == 0 {
             return false;
         }
-        let Ok(proc_handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-            return false;
+        let proc_handle = match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
+            Ok(handle) if !handle.is_invalid() => handle,
+            // Fail closed when the clipboard owner is an elevated or protected process whose
+            // image name cannot be inspected (e.g. elevated password manager vault).
+            Err(err) => return err.code() == ERROR_ACCESS_DENIED.to_hresult(),
+            Ok(_) => return false,
         };
-        if proc_handle.is_invalid() {
-            return false;
-        }
         // Grow buffer cleanly up to Win32 long-path limit (32,768 UTF-16 units) so deep paths
         // enabled by `<longPathAware>true</longPathAware>` never fail open on ERROR_INSUFFICIENT_BUFFER.
         let mut cap = 1024_usize;
@@ -982,8 +987,12 @@ pub(super) fn clipboard_owner_is_blocked() -> bool {
                     path_opt = Some(String::from_utf16_lossy(&buf[..len as usize]));
                     break;
                 }
-                Err(_) if GetLastError() == ERROR_INSUFFICIENT_BUFFER => {
+                Err(err) if err.code() == ERROR_INSUFFICIENT_BUFFER.to_hresult() => {
                     cap *= 2;
+                }
+                Err(err) if err.code() == ERROR_ACCESS_DENIED.to_hresult() => {
+                    let _ = CloseHandle(proc_handle);
+                    return true;
                 }
                 _ => break,
             }
@@ -1241,6 +1250,22 @@ pub(super) fn classify_content_kind(trimmed: &str) -> ContentKind {
     ContentKind::PlainText
 }
 
+fn url_has_userinfo(s: &str) -> bool {
+    if s.contains(char::is_whitespace) || s.len() < 4 || s.len() > 2048 {
+        return false;
+    }
+    let lower = s.to_ascii_lowercase();
+    if let Some(rest) = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .or_else(|| lower.strip_prefix("ftp://"))
+    {
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+        return authority.contains('@');
+    }
+    false
+}
+
 fn is_url_text(s: &str) -> bool {
     if s.contains(char::is_whitespace) || s.len() < 4 || s.len() > 2048 {
         return false;
@@ -1252,13 +1277,85 @@ fn is_url_text(s: &str) -> bool {
         .or_else(|| lower.strip_prefix("ftp://"))
     {
         let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-        return !host.is_empty() && (host.contains('.') || host.starts_with("localhost"));
+        return !host.is_empty()
+            && !host.contains('@')
+            && (host.contains('.') || host.starts_with("localhost"));
     }
     if let Some(rest) = lower.strip_prefix("www.") {
         let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-        return host.contains('.') && host.len() >= 4;
+        return !host.contains('@') && host.contains('.') && host.len() >= 4;
     }
     false
+}
+
+fn is_apostrophe_word(s: &str) -> bool {
+    let mut chars = s.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    let Some(last) = s.chars().next_back() else {
+        return false;
+    };
+    first.is_alphabetic()
+        && last.is_alphabetic()
+        && s.chars()
+            .all(|c| c.is_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'))
+}
+
+fn is_braced_guid(s: &str) -> bool {
+    let inner = s
+        .strip_prefix('{')
+        .and_then(|v| v.strip_suffix('}'))
+        .unwrap_or(s);
+    let b = inner.as_bytes();
+    b.len() == 36
+        && b[8] == b'-'
+        && b[13] == b'-'
+        && b[18] == b'-'
+        && b[23] == b'-'
+        && b.iter()
+            .enumerate()
+            .all(|(i, &ch)| matches!(i, 8 | 13 | 18 | 23) || ch.is_ascii_hexdigit())
+}
+
+fn is_iso8601_timestamp(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() >= 19
+        && b.len() <= 35
+        && b[0..4].iter().all(u8::is_ascii_digit)
+        && b[4] == b'-'
+        && b[5..7].iter().all(u8::is_ascii_digit)
+        && b[7] == b'-'
+        && b[8..10].iter().all(u8::is_ascii_digit)
+        && matches!(b[10], b'T' | b't')
+        && b[11..13].iter().all(u8::is_ascii_digit)
+        && b[13] == b':'
+        && b[14..16].iter().all(u8::is_ascii_digit)
+        && b[16] == b':'
+        && b[17..19].iter().all(u8::is_ascii_digit)
+        && b[19..]
+            .iter()
+            .all(|&c| c.is_ascii_digit() || matches!(c, b'.' | b'Z' | b'z' | b'+' | b'-' | b':'))
+}
+
+fn is_relative_path_or_schemeless_url(s: &str) -> bool {
+    if !(s.contains('/') || s.contains('\\')) || s.contains('@') || s.contains('?') {
+        return false;
+    }
+    let parts: Vec<&str> = s.split(['/', '\\']).collect();
+    parts.len() >= 2
+        && parts.iter().any(|p| !p.is_empty())
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '\\' | '.' | '-' | '_'))
+}
+
+fn has_password_symbol(s: &str) -> bool {
+    s.chars().any(|c| {
+        matches!(
+            c,
+            '!' | '@' | '#' | '$' | '%' | '^' | '&' | '*' | '+' | '=' | '?' | '~' | '|' | ';'
+        )
+    })
 }
 
 fn is_path_text(raw: &str) -> bool {
@@ -1461,9 +1558,79 @@ fn looks_like_jwt(s: &str) -> bool {
     is_b64url(a) && is_b64url(b) && is_b64url(c)
 }
 
+fn looks_like_generated_password(trimmed: &str) -> bool {
+    let char_len = trimmed.chars().count();
+    if !(12..=128).contains(&char_len) {
+        return false;
+    }
+    let has_lower = trimmed.chars().any(char::is_lowercase);
+    let has_upper = trimmed.chars().any(char::is_uppercase);
+    let has_digit = trimmed.chars().any(|c| c.is_ascii_digit());
+    if !has_digit || !(has_lower || has_upper) {
+        return false;
+    }
+    // Pattern 1: Hyphenated generated passwords (Safari / Chrome / 1Password / Bitwarden style:
+    // `xK7m-pQ2n-rT9v`, `wub4-kix-mep-9zot`, `fR8k2M-pQ3n7L-vT9w4X`).
+    if trimmed.contains('-')
+        && !trimmed.contains('_')
+        && !trimmed.contains('.')
+        && trimmed
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        let parts: Vec<&str> = trimmed.split('-').collect();
+        if parts.len() >= 3 && parts.iter().all(|p| (3..=7).contains(&p.len())) {
+            let mixed_segments = parts
+                .iter()
+                .filter(|p| {
+                    p.bytes().any(|b| b.is_ascii_alphabetic())
+                        && p.bytes().any(|b| b.is_ascii_digit())
+                })
+                .count();
+            let entropy = shannon_entropy_bits(trimmed);
+            if entropy >= 3.5 && (mixed_segments >= 2 || (has_lower && has_upper)) {
+                return true;
+            }
+        }
+    }
+    // Pattern 2: High-entropy random alphanumeric passwords (`aB3x9Kq2mP7zR4`) that look like
+    // mixed-case words only because they lack punctuation. Distinguish from CamelCase/PascalCase
+    // identifiers (`Direct2D1Factory`, `Windows11Pro24H2`) by short lowercase runs and frequent
+    // character-class transitions.
+    if has_lower && has_upper && trimmed.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        let mut max_lower_run = 0_usize;
+        let mut cur_lower_run = 0_usize;
+        let mut transitions = 0_usize;
+        let mut prev_class = None::<u8>;
+        for b in trimmed.bytes() {
+            let cls = if b.is_ascii_lowercase() {
+                cur_lower_run += 1;
+                max_lower_run = max_lower_run.max(cur_lower_run);
+                0
+            } else {
+                cur_lower_run = 0;
+                if b.is_ascii_uppercase() { 1 } else { 2 }
+            };
+            if let Some(prev) = prev_class
+                && prev != cls
+            {
+                transitions += 1;
+            }
+            prev_class = Some(cls);
+        }
+        if max_lower_run <= 2 && transitions >= 5 && shannon_entropy_bits(trimmed) >= 3.5 {
+            return true;
+        }
+    }
+    false
+}
+
 /// Heuristic filter blocking obvious credentials, tokens, payment cards, and generated passwords.
 pub(super) fn looks_like_sensitive_secret(trimmed: &str) -> bool {
-    if trimmed.contains("-----BEGIN ") && trimmed.contains("PRIVATE KEY-----") {
+    if trimmed.contains("-----BEGIN ") && trimmed.contains("PRIVATE KEY") {
+        return true;
+    }
+    if url_has_userinfo(trimmed) {
         return true;
     }
     if is_luhn_payment_card(trimmed) || looks_like_jwt(trimmed) {
@@ -1513,8 +1680,17 @@ pub(super) fn looks_like_sensitive_secret(trimmed: &str) -> bool {
         {
             return true;
         }
-        // Never misclassify URLs, file paths, emails, or #RRGGBB hex colors as passwords.
-        if is_url_text(trimmed) || is_path_text(trimmed) || text::safe_email(trimmed).is_some() {
+        // Never misclassify clean URLs, file paths, emails, natural apostrophe words (e.g.,
+        // Turkish "İstanbul'da", English "Microsoft's"), GUIDs, ISO timestamps, relative paths,
+        // #RRGGBB colors, or non-secret code/JSON identifiers as passwords.
+        if is_url_text(trimmed)
+            || is_path_text(trimmed)
+            || text::safe_email(trimmed).is_some()
+            || is_apostrophe_word(trimmed)
+            || is_braced_guid(trimmed)
+            || is_iso8601_timestamp(trimmed)
+            || is_relative_path_or_schemeless_url(trimmed)
+        {
             return false;
         }
         if let Some(hex) = trimmed.strip_prefix('#')
@@ -1523,23 +1699,27 @@ pub(super) fn looks_like_sensitive_secret(trimmed: &str) -> bool {
         {
             return false;
         }
+        if looks_like_generated_password(trimmed) {
+            return true;
+        }
+        if !has_password_symbol(trimmed) && is_code_or_slug_text(trimmed) {
+            return false;
+        }
         let char_len = trimmed.chars().count();
         if (8..=128).contains(&char_len) {
             let has_lower = trimmed.chars().any(char::is_lowercase);
             let has_upper = trimmed.chars().any(char::is_uppercase);
             let has_digit = trimmed.chars().any(|c| c.is_ascii_digit());
-            let has_symbol = trimmed
-                .chars()
-                .any(|c| c.is_ascii_punctuation() && !matches!(c, '-' | '_' | '.'));
+            let has_symbol = has_password_symbol(trimmed);
             let classes = u8::from(has_lower)
                 + u8::from(has_upper)
                 + u8::from(has_digit)
                 + u8::from(has_symbol);
             let entropy = shannon_entropy_bits(trimmed);
-            if has_symbol && classes >= 3 && entropy >= 2.8 {
+            if has_symbol && classes >= 3 && entropy >= 3.0 {
                 return true;
             }
-            if classes >= 3 && char_len >= 12 && entropy >= 3.45 {
+            if classes >= 3 && char_len >= 12 && entropy >= 3.7 {
                 return true;
             }
         }
@@ -1816,6 +1996,61 @@ mod tests {
             r"C:\Users\Alex\Projects\vellium-text-actions"
         ));
         assert!(!looks_like_sensitive_secret("support@vellium.dev"));
+
+        // Turkish proper nouns, English possessives, code identifiers, relative paths, GUIDs,
+        // ISO-8601 timestamps, schemeless URLs, and product names must NOT be false-positived.
+        for safe in [
+            "İstanbul'da",
+            "Türkiye'nin",
+            "Vellium'un",
+            "Windows'ta",
+            "Microsoft's",
+            "Shouldn't",
+            "std::collections::HashMap",
+            "Option::Some",
+            "HWND::default()",
+            "ArrayList<String>",
+            r#"{"name":"Ali"}"#,
+            "docs/VERIFICATION.md",
+            "locales/zh-Hans.ftl",
+            r"Assets\StoreLogo.png",
+            "github.com/VelliumHQ/vellium-text-actions",
+            "{550e8400-e29b-41d4-a716-446655440000}",
+            "2026-12-21T11:21:03Z",
+            "Direct2D1Factory",
+            "Windows11Pro24H2",
+            "iPhone16ProMax",
+            "VisualStudio2022",
+        ] {
+            assert!(
+                !looks_like_sensitive_secret(safe),
+                "unexpected secret false positive for: {safe}"
+            );
+        }
+
+        // Credential-bearing URLs and PGP private key blocks MUST be blocked.
+        let cred_url = ["https://admin:", "MyS3cr3t!Pass", "@example.com/api"].concat();
+        let pat_url = ["https://", &fake_pat, "@github.com/org/repo.git"].concat();
+        let pgp_key = [
+            "-----BEGIN PGP ",
+            "PRIVATE KEY BLOCK-----\nabc\n-----END PGP ",
+            "PRIVATE KEY BLOCK-----",
+        ]
+        .concat();
+        assert!(looks_like_sensitive_secret(&cred_url));
+        assert!(looks_like_sensitive_secret(&pat_url));
+        assert!(looks_like_sensitive_secret(&pgp_key));
+        assert!(!is_url_text(&cred_url));
+
+        // Occupancy meter never displays Used > Cap even when struct overhead pushes RAM slightly over payload ceiling.
+        let full_cfg = ClipboardHistoryConfig {
+            enabled: true,
+            limit_index: 1, // 5 items = 40 KB ceiling
+            ..ClipboardHistoryConfig::default()
+        };
+        let occ = full_cfg.occupancy(5, 5 * MAX_ITEM_BYTES + 1024);
+        assert_eq!(occ.ceiling_bytes, 5 * MAX_ITEM_BYTES);
+        assert!(occ.live_bytes <= occ.ceiling_bytes);
         assert!(!looks_like_sensitive_secret("vellium-text-actions"));
         assert!(!looks_like_sensitive_secret("#0078D4"));
         assert!(!looks_like_sensitive_secret("getElementById"));
@@ -1960,5 +2195,12 @@ mod tests {
         assert!(mem.phys_avail_bytes <= mem.phys_total_bytes);
         assert!(mem.process_private_bytes > 0);
         assert!(format_bytes_u64(16 * 1024 * 1024 * 1024).ends_with(" GB"));
+    }
+
+    #[test]
+    fn generated_hyphenated_and_random_passwords_are_flagged_sensitive() {
+        assert!(looks_like_sensitive_secret("xK7m-pQ2n-rT9v"));
+        assert!(looks_like_sensitive_secret("wub4-kix-mep-9zot"));
+        assert!(!looks_like_sensitive_secret("vellium-text-actions"));
     }
 }

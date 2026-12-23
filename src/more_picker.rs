@@ -236,25 +236,25 @@ fn contains(r: D2D_RECT_F, x: f32, y: f32) -> bool {
 
 fn heading_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(LIST_LEFT + 246.0, 12.0, LIST_RIGHT - 2.0, 38.0)
+        rect(LIST_LEFT + 276.0, 12.0, LIST_RIGHT - 2.0, 38.0)
     } else {
-        rect(LIST_LEFT + 2.0, 12.0, LIST_RIGHT - 246.0, 38.0)
+        rect(LIST_LEFT + 2.0, 12.0, LIST_RIGHT - 276.0, 38.0)
     }
 }
 
 fn select_all_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(LIST_LEFT + 122.0, 12.0, LIST_LEFT + 238.0, 38.0)
+        rect(LIST_LEFT + 152.0, 12.0, LIST_LEFT + 268.0, 38.0)
     } else {
-        rect(LIST_RIGHT - 238.0, 12.0, LIST_RIGHT - 122.0, 38.0)
+        rect(LIST_RIGHT - 268.0, 12.0, LIST_RIGHT - 152.0, 38.0)
     }
 }
 
 fn reset_order_rect(rtl: bool) -> D2D_RECT_F {
     if rtl {
-        rect(LIST_LEFT, 12.0, LIST_LEFT + 116.0, 38.0)
+        rect(LIST_LEFT, 12.0, LIST_LEFT + 146.0, 38.0)
     } else {
-        rect(LIST_RIGHT - 116.0, 12.0, LIST_RIGHT, 38.0)
+        rect(LIST_RIGHT - 146.0, 12.0, LIST_RIGHT, 38.0)
     }
 }
 
@@ -358,7 +358,7 @@ fn smart_tooltip_key(item: menu::MoreItem) -> Option<&'static str> {
 
 fn tooltip_rect(anchor: D2D_RECT_F, rtl: bool) -> D2D_RECT_F {
     let tip_w = 320.0;
-    let tip_h = 46.0;
+    let tip_h = 58.0;
     let raw_left = if rtl {
         anchor.left
     } else {
@@ -982,9 +982,9 @@ impl DialogPainter {
             });
             if !hc {
                 let div_x = if rtl {
-                    LIST_LEFT + 119.0
+                    LIST_LEFT + 149.0
                 } else {
-                    LIST_RIGHT - 119.0
+                    LIST_RIGHT - 149.0
                 };
                 self.brush.SetColor(&pal.card_border);
                 self.target.DrawLine(
@@ -1174,8 +1174,16 @@ impl DialogPainter {
                 );
             });
 
-            // Floating hover tooltip when pointer rests on a "Smart" pill badge.
-            if let Some(pos) = hovered_badge
+            // Floating tooltip when pointer rests on a "Smart" pill badge OR keyboard focuses a Smart row.
+            let focused_smart_pos = match focus {
+                Some(FocusTarget::List(pos)) => order
+                    .get(pos)
+                    .and_then(|&idx_u8| menu::MORE_ITEMS.get(usize::from(idx_u8)).copied())
+                    .filter(|item| item.is_smart_conditional())
+                    .map(|_| pos),
+                _ => None,
+            };
+            if let Some(pos) = hovered_badge.or(focused_smart_pos)
                 && let Some(&idx_u8) = order.get(pos)
                 && let Some(item) = menu::MORE_ITEMS.get(usize::from(idx_u8)).copied()
                 && let Some(tip_key) = smart_tooltip_key(item)

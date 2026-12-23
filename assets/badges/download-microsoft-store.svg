@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="66" viewBox="0 0 232 66" role="img" aria-label="Download from the Microsoft Store">
+  <rect x="0.75" y="0.75" width="230.5" height="64.5" rx="9.5" fill="#18191c" stroke="#303238" stroke-width="1.5"/>
+  <!-- Microsoft Store Shopping Bag Icon -->
+  <g transform="translate(18, 13)">
+    <!-- Handle -->
+    <path d="M10.5 9V6.2C10.5 3.6 12.6 1.5 15.2 1.5H20.8C23.4 1.5 25.5 3.6 25.5 6.2V9" fill="none" stroke="#1890f1" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- White bag body -->
+    <rect x="2" y="9" width="32" height="30" rx="4.2" fill="#f5f6f8"/>
+    <!-- Subtle inner top lip -->
+    <rect x="2" y="9" width="32" height="4" rx="2" fill="#e6e8ec"/>
+    <!-- Official 4-color Windows tile -->
+    <rect x="10.2" y="16.2" width="7.1" height="7.1" fill="#f25022"/>
+    <rect x="18.7" y="16.2" width="7.1" height="7.1" fill="#7fba00"/>
+    <rect x="10.2" y="24.7" width="7.1" height="7.1" fill="#00a4ef"/>
+    <rect x="18.7" y="24.7" width="7.1" height="7.1" fill="#ffb900"/>
+  </g>
+  <!-- Typography -->
+  <text x="64" y="26" fill="#d4d7de" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" letter-spacing="0.15">Download from the</text>
+  <text x="63.5" y="48.5" fill="#ffffff" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20.5" font-weight="600" letter-spacing="-0.25">Microsoft Store</text>
+</svg>

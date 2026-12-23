@@ -56,7 +56,7 @@ const FOOTER_TOP: f32 = OPACITY_CARD_TOP + OPACITY_CARD_H + 14.0;
 const FOOTER_BOTTOM: f32 = FOOTER_TOP + DIALOG_PRIMARY_BTN_H;
 const STEP_BTN_W: f32 = 30.0;
 const STEP_BTN_H: f32 = 28.0;
-const RESET_BTN_W: f32 = 156.0;
+const RESET_BTN_W: f32 = 198.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Hit {
@@ -90,6 +90,7 @@ struct State {
     dragging_slider: bool,
     tracking_mouse: bool,
     dirty_registry: bool,
+    recreate_streak: u8,
     last_notified: Option<(ThemePreset, Option<u8>)>,
 }
 
@@ -107,6 +108,7 @@ impl Default for State {
             dragging_slider: false,
             tracking_mouse: false,
             dirty_registry: false,
+            recreate_streak: 0,
             last_notified: None,
         }
     }
@@ -282,25 +284,31 @@ struct DialogPainter {
 impl DialogPainter {
     fn new() -> Result<Self> {
         let rtl = i18n::is_rtl();
+        let locale_w = i18n::bcp47_wide();
         let make_fmt = |dwrite: &IDWriteFactory,
                         size: f32,
                         weight: DWRITE_FONT_WEIGHT,
-                        align: DWRITE_TEXT_ALIGNMENT|
+                        align: DWRITE_TEXT_ALIGNMENT,
+                        wrap: bool|
          -> Result<IDWriteTextFormat> {
             // SAFETY: Creates read-only DirectWrite text format objects for this UI thread.
             unsafe {
                 let fmt = dwrite.CreateTextFormat(
-                    w!("Segoe UI Variable Text"),
+                    w!("Segoe UI Variable"),
                     None,
                     weight,
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     size,
-                    w!(""),
+                    PCWSTR(locale_w.as_ptr()),
                 )?;
                 fmt.SetTextAlignment(align)?;
                 fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
-                fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                fmt.SetWordWrapping(if wrap {
+                    DWRITE_WORD_WRAPPING_WRAP
+                } else {
+                    DWRITE_WORD_WRAPPING_NO_WRAP
+                })?;
                 fmt.SetReadingDirection(if rtl {
                     DWRITE_READING_DIRECTION_RIGHT_TO_LEFT
                 } else {
@@ -325,39 +333,45 @@ impl DialogPainter {
             let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let card_fmt = make_fmt(
                 &dwrite,
-                12.0,
+                11.5,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
                 DWRITE_TEXT_ALIGNMENT_LEADING,
+                true,
             )?;
             let section_fmt = make_fmt(
                 &dwrite,
                 13.0,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
                 DWRITE_TEXT_ALIGNMENT_LEADING,
+                false,
             )?;
             let value_fmt = make_fmt(
                 &dwrite,
                 12.5,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
                 DWRITE_TEXT_ALIGNMENT_TRAILING,
+                false,
             )?;
             let hint_fmt = make_fmt(
                 &dwrite,
                 11.5,
                 DWRITE_FONT_WEIGHT_NORMAL,
                 DWRITE_TEXT_ALIGNMENT_LEADING,
+                false,
             )?;
             let btn_fmt = make_fmt(
                 &dwrite,
                 13.0,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
+                false,
             )?;
             let step_fmt = make_fmt(
                 &dwrite,
                 15.0,
                 DWRITE_FONT_WEIGHT_SEMI_BOLD,
                 DWRITE_TEXT_ALIGNMENT_CENTER,
+                false,
             )?;
             Ok(Self {
                 _factory: factory,
@@ -374,23 +388,23 @@ impl DialogPainter {
         }
     }
 
-    fn paint(&mut self, hwnd: HWND, state: &State) {
+    fn paint(&mut self, hwnd: HWND, state: &State) -> bool {
         // SAFETY: Paints strictly into our owned dialog HWND client rect via DIB + Direct2D.
         unsafe {
             let mut client = RECT::default();
             if GetClientRect(hwnd, &mut client).is_err() {
-                return;
+                return false;
             }
             let width = (client.right - client.left).max(1);
             let height = (client.bottom - client.top).max(1);
             let mut ps = PAINTSTRUCT::default();
             let hdc = BeginPaint(hwnd, &mut ps);
             if hdc.is_invalid() {
-                return;
+                return false;
             }
             if !self.dib.ensure_exact(width, height) {
                 let _ = EndPaint(hwnd, &ps);
-                return;
+                return false;
             }
             let mem_dc = self.dib.dc();
             let bind_rc = RECT {
@@ -401,7 +415,7 @@ impl DialogPainter {
             };
             if self.target.BindDC(mem_dc, &bind_rc).is_err() {
                 let _ = EndPaint(hwnd, &ps);
-                return;
+                return false;
             }
             let scale = state.scale.max(0.5);
             let rtl = i18n::is_rtl();
@@ -418,9 +432,16 @@ impl DialogPainter {
             self.draw_cards(&self.brush, state, &pal, rtl);
             self.draw_opacity_card(&self.brush, state, &pal, rtl);
             self.draw_footer(&self.brush, state, &pal, rtl);
-            let _ = self.target.EndDraw(None, None);
-            blit_dialog_buffer(hdc, width, height, mem_dc);
+            let hr = self.target.EndDraw(None, None);
+            let recreate = hr
+                .as_ref()
+                .err()
+                .is_some_and(|e| e.code() == D2DERR_RECREATE_TARGET);
+            if hr.is_ok() {
+                blit_dialog_buffer(hdc, width, height, mem_dc);
+            }
             let _ = EndPaint(hwnd, &ps);
+            recreate
         }
     }
 
@@ -545,13 +566,8 @@ impl DialogPainter {
                 brush.SetColor(&dot_col);
                 self.target.FillEllipse(&dot, brush);
 
-                // Theme name label.
-                let label_rc = rect(
-                    r.left + 10.0,
-                    r.bottom - 30.0,
-                    r.right - 10.0,
-                    r.bottom - 8.0,
-                );
+                // Theme name label (allows 2-line wrap so localized names fit across 73 languages).
+                let label_rc = rect(r.left + 9.0, r.top + 28.0, r.right - 9.0, r.bottom - 5.0);
                 brush.SetColor(&text_col);
                 let label = menu::wide(&i18n::t(preset.label_key()));
                 self.target.DrawText(
@@ -601,6 +617,18 @@ impl DialogPainter {
                     brush.SetColor(&ring_col);
                     self.target
                         .DrawRoundedRectangle(&outer, brush, ring_w, None);
+                    if selected && focused {
+                        let inner_ring = rrect(
+                            r.left + 2.0,
+                            r.top + 2.0,
+                            r.right - 2.0,
+                            r.bottom - 2.0,
+                            8.0,
+                        );
+                        brush.SetColor(&if pal.hc { pal.accent_text } else { pal.text });
+                        self.target
+                            .DrawRoundedRectangle(&inner_ring, brush, 1.5, None);
+                    }
                 }
             }
         }
@@ -641,14 +669,21 @@ impl DialogPainter {
             );
 
             let eff = menu::effective_opacity_pct(state.preset, state.custom_opacity);
-            let readout = if eff >= OPACITY_MAX {
+            let live_glass_ok = !pal.hc
+                && crate::toolbar::glass::host_backdrop_supported()
+                && crate::toolbar::glass::transparency_enabled();
+            let readout = if !live_glass_ok || eff >= OPACITY_MAX {
                 format!("{eff}% · {}", i18n::t("theme-picker-solid-tag"))
             } else if state.custom_opacity.is_none() {
                 format!("{eff}% · {}", i18n::t("theme-picker-default-tag"))
             } else {
                 format!("{eff}%")
             };
-            brush.SetColor(&pal.accent);
+            brush.SetColor(&if live_glass_ok || pal.hc {
+                pal.accent
+            } else {
+                pal.muted
+            });
             let readout_w = menu::wide(&readout);
             self.target.DrawText(
                 &readout_w[..readout_w.len().saturating_sub(1)],
@@ -689,11 +724,16 @@ impl DialogPainter {
                 } else {
                     pal.ctrl_bg
                 };
+                let hc_inverted = pal.hc && enabled && (hovered || pressed);
                 let rr = rrect(btn_r.left, btn_r.top, btn_r.right, btn_r.bottom, 7.0);
                 brush.SetColor(&fill);
                 self.target.FillRoundedRectangle(&rr, brush);
                 brush.SetColor(&if focused {
-                    pal.accent
+                    if hc_inverted {
+                        pal.accent_text
+                    } else {
+                        pal.accent
+                    }
                 } else if enabled {
                     pal.border
                 } else {
@@ -701,7 +741,13 @@ impl DialogPainter {
                 });
                 self.target
                     .DrawRoundedRectangle(&rr, brush, if focused { 1.8 } else { 1.0 }, None);
-                brush.SetColor(&if enabled { pal.text } else { pal.muted });
+                brush.SetColor(&if !enabled {
+                    if pal.hc { pal.disabled } else { pal.muted }
+                } else if hc_inverted {
+                    pal.accent_text
+                } else {
+                    pal.btn_text
+                });
                 let gw = menu::wide(glyph);
                 self.target.DrawText(
                     &gw[..gw.len().saturating_sub(1)],
@@ -741,7 +787,11 @@ impl DialogPainter {
             } else {
                 rrect(bar_l, track_mid_y - 3.5, thumb_x, track_mid_y + 3.5, 3.5)
             };
-            brush.SetColor(&pal.accent);
+            brush.SetColor(&if live_glass_ok || pal.hc {
+                pal.accent
+            } else {
+                pal.muted
+            });
             self.target.FillRoundedRectangle(&active_rr, brush);
 
             let thumb_hot = state.dragging_slider
@@ -826,6 +876,7 @@ impl DialogPainter {
                 reset_r.bottom,
                 DIALOG_PRIMARY_BTN_RADIUS,
             );
+            let reset_hc_inverted = pal.hc && can_reset && (reset_hover || reset_press);
             brush.SetColor(&if !can_reset {
                 pal.ctrl_disabled
             } else if reset_press {
@@ -837,7 +888,11 @@ impl DialogPainter {
             });
             self.target.FillRoundedRectangle(&reset_rr, brush);
             brush.SetColor(&if reset_focus {
-                pal.accent
+                if reset_hc_inverted {
+                    pal.accent_text
+                } else {
+                    pal.accent
+                }
             } else if can_reset {
                 pal.border
             } else {
@@ -849,12 +904,24 @@ impl DialogPainter {
                 if reset_focus { 1.8 } else { 1.0 },
                 None,
             );
-            brush.SetColor(&if can_reset { pal.text } else { pal.muted });
+            brush.SetColor(&if !can_reset {
+                if pal.hc { pal.disabled } else { pal.muted }
+            } else if reset_hc_inverted {
+                pal.accent_text
+            } else {
+                pal.btn_text
+            });
+            let reset_text_rc = rect(
+                reset_r.left + 10.0,
+                reset_r.top,
+                reset_r.right - 10.0,
+                reset_r.bottom,
+            );
             let rw = menu::wide(&i18n::t("theme-picker-reset-opacity"));
             self.target.DrawText(
                 &rw[..rw.len().saturating_sub(1)],
                 &self.btn_fmt,
-                &reset_r,
+                &reset_text_rc,
                 brush,
                 D2D1_DRAW_TEXT_OPTIONS_CLIP,
                 DWRITE_MEASURING_MODE_NATURAL,
@@ -895,11 +962,17 @@ impl DialogPainter {
                 self.target.DrawRoundedRectangle(&done_rr, brush, 1.8, None);
             }
             brush.SetColor(&pal.accent_text);
+            let done_text_rc = rect(
+                done_r.left + 10.0,
+                done_r.top,
+                done_r.right - 10.0,
+                done_r.bottom,
+            );
             let dw = menu::wide(&i18n::t("picker-done"));
             self.target.DrawText(
                 &dw[..dw.len().saturating_sub(1)],
                 &self.btn_fmt,
-                &done_r,
+                &done_text_rc,
                 brush,
                 D2D1_DRAW_TEXT_OPTIONS_CLIP,
                 DWRITE_MEASURING_MODE_NATURAL,
@@ -941,14 +1014,24 @@ fn flush_pending_save(state: &mut State) {
     }
 }
 
+fn step_opacity_target(preset: ThemePreset, custom_opacity: Option<u8>, delta: i16) -> Option<u8> {
+    let cur = menu::effective_opacity_pct(preset, custom_opacity);
+    let next = snap_opacity_pct(
+        (i16::from(cur) + delta).clamp(i16::from(OPACITY_MIN), i16::from(OPACITY_MAX)) as u8,
+    );
+    (next != cur).then_some(next)
+}
+
 fn step_opacity(state: &mut State, delta: i16) {
-    let cur = i16::from(menu::effective_opacity_pct(
-        state.preset,
-        state.custom_opacity,
-    ));
-    let next =
-        snap_opacity_pct((cur + delta).clamp(i16::from(OPACITY_MIN), i16::from(OPACITY_MAX)) as u8);
+    let Some(next) = step_opacity_target(state.preset, state.custom_opacity, delta) else {
+        return;
+    };
     state.custom_opacity = Some(next);
+    if (next == OPACITY_MIN && state.focus == Some(FocusTarget::StepMinus))
+        || (next == OPACITY_MAX && state.focus == Some(FocusTarget::StepPlus))
+    {
+        state.focus = Some(FocusTarget::SliderTrack);
+    }
     sync_live(state, true);
 }
 
@@ -1081,6 +1164,7 @@ pub(super) fn open(owner: HWND, on_change_msg: u32) -> Result<()> {
                 dragging_slider: false,
                 tracking_mouse: false,
                 dirty_registry: false,
+                recreate_streak: 0,
                 last_notified: Some((preset, custom_opacity)),
             };
         });
@@ -1125,6 +1209,18 @@ pub(super) fn close() {
     }
 }
 
+/// Discards any pending live-preview drag without flushing to Registry and closes the dialog.
+/// Called before restoring Settings defaults so closing cannot overwrite restored preferences.
+pub(super) fn discard_and_close() {
+    STATE.with(|slot| {
+        let mut st = slot.borrow_mut();
+        st.dirty_registry = false;
+        st.dragging_slider = false;
+        st.pressed = None;
+    });
+    close();
+}
+
 pub(super) fn invalidate() {
     let hwnd = DIALOG.with(Cell::get);
     if !hwnd.is_invalid() {
@@ -1137,14 +1233,24 @@ pub(super) fn invalidate() {
     }
 }
 
-fn next_focus(cur: Option<FocusTarget>, reverse: bool, can_reset: bool) -> FocusTarget {
+fn next_focus(
+    cur: Option<FocusTarget>,
+    reverse: bool,
+    can_minus: bool,
+    can_plus: bool,
+    can_reset: bool,
+) -> FocusTarget {
     let mut order = Vec::with_capacity(ALL_THEMES.len() + 5);
     for idx in 0..ALL_THEMES.len() {
         order.push(FocusTarget::Card(idx));
     }
-    order.push(FocusTarget::StepMinus);
+    if can_minus {
+        order.push(FocusTarget::StepMinus);
+    }
     order.push(FocusTarget::SliderTrack);
-    order.push(FocusTarget::StepPlus);
+    if can_plus {
+        order.push(FocusTarget::StepPlus);
+    }
     if can_reset {
         order.push(FocusTarget::ResetOpacity);
     }
@@ -1163,20 +1269,49 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
     unsafe {
         match msg {
             WM_ERASEBKGND => LRESULT(1),
+            WM_SETCURSOR => {
+                if (lp.0 & 0xFFFF) as u32 == HTCLIENT {
+                    let interactive = STATE.with(|slot| slot.borrow().hover.is_some());
+                    let cursor_id = if interactive { IDC_HAND } else { IDC_ARROW };
+                    if let Ok(cursor) = LoadCursorW(None, cursor_id) {
+                        SetCursor(Some(cursor));
+                    }
+                    return LRESULT(1);
+                }
+                DefWindowProcW(hwnd, msg, wp, lp)
+            }
             WM_PAINT => {
+                let mut should_repaint = false;
                 PAINTER.with(|slot| {
                     let mut guard = slot.borrow_mut();
                     if guard.is_none() {
                         *guard = DialogPainter::new().ok();
                     }
                     if let Some(painter) = guard.as_mut() {
-                        STATE.with(|st| painter.paint(hwnd, &st.borrow()));
+                        let recreate = STATE.with(|st| painter.paint(hwnd, &st.borrow()));
+                        if recreate {
+                            *guard = None;
+                            should_repaint = STATE.with(|st| {
+                                let mut s = st.borrow_mut();
+                                if s.recreate_streak < 2 {
+                                    s.recreate_streak += 1;
+                                    true
+                                } else {
+                                    false
+                                }
+                            });
+                        } else {
+                            STATE.with(|st| st.borrow_mut().recreate_streak = 0);
+                        }
                     } else {
                         let mut ps = PAINTSTRUCT::default();
                         let _ = BeginPaint(hwnd, &mut ps);
                         let _ = EndPaint(hwnd, &ps);
                     }
                 });
+                if should_repaint {
+                    repaint(hwnd);
+                }
                 LRESULT(0)
             }
             WM_MOUSEMOVE => {
@@ -1293,6 +1428,9 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                             Hit::ResetOpacity => {
                                 if st.custom_opacity.is_some() {
                                     st.custom_opacity = None;
+                                    if st.focus == Some(FocusTarget::ResetOpacity) {
+                                        st.focus = Some(FocusTarget::SliderTrack);
+                                    }
                                     sync_live(&mut st, true);
                                 }
                             }
@@ -1336,8 +1474,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                     VK_TAB => {
                         STATE.with(|slot| {
                             let mut st = slot.borrow_mut();
+                            let eff = menu::effective_opacity_pct(st.preset, st.custom_opacity);
+                            let can_minus = eff > OPACITY_MIN;
+                            let can_plus = eff < OPACITY_MAX;
                             let can_reset = st.custom_opacity.is_some();
-                            st.focus = Some(next_focus(st.focus, shift, can_reset));
+                            st.focus =
+                                Some(next_focus(st.focus, shift, can_minus, can_plus, can_reset));
                         });
                         repaint(hwnd);
                         return LRESULT(0);
@@ -1367,11 +1509,21 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                                         ),
                                         VK_UP => step_opacity(&mut st, i16::from(OPACITY_STEP)),
                                         VK_DOWN => step_opacity(&mut st, -i16::from(OPACITY_STEP)),
-                                        VK_HOME => {
+                                        VK_HOME
+                                            if menu::effective_opacity_pct(
+                                                st.preset,
+                                                st.custom_opacity,
+                                            ) != OPACITY_MIN =>
+                                        {
                                             st.custom_opacity = Some(OPACITY_MIN);
                                             sync_live(&mut st, true);
                                         }
-                                        VK_END => {
+                                        VK_END
+                                            if menu::effective_opacity_pct(
+                                                st.preset,
+                                                st.custom_opacity,
+                                            ) != OPACITY_MAX =>
+                                        {
                                             st.custom_opacity = Some(OPACITY_MAX);
                                             sync_live(&mut st, true);
                                         }
@@ -1440,6 +1592,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                                 Some(FocusTarget::ResetOpacity) => {
                                     if st.custom_opacity.is_some() {
                                         st.custom_opacity = None;
+                                        st.focus = Some(FocusTarget::SliderTrack);
                                         sync_live(&mut st, true);
                                     }
                                 }
@@ -1598,5 +1751,38 @@ mod tests {
         assert_eq!(st.pressed, None);
         let (_, activated) = complete_mouse_up(&mut st, rx, ry, false);
         assert_eq!(activated, None);
+    }
+
+    #[test]
+    fn keyboard_focus_skips_disabled_steppers_and_boundary_steps_do_not_create_spurious_override() {
+        // Solid theme starts at 100% (StepPlus disabled) with no custom override (Reset disabled).
+        let after_slider = next_focus(Some(FocusTarget::SliderTrack), false, true, false, false);
+        assert_eq!(after_slider, FocusTarget::DoneBtn);
+        // At 20% minimum, StepMinus is skipped when tabbing from the last card.
+        let after_last_card = next_focus(
+            Some(FocusTarget::Card(ALL_THEMES.len() - 1)),
+            false,
+            false,
+            true,
+            true,
+        );
+        assert_eq!(after_last_card, FocusTarget::SliderTrack);
+        // Stepping past boundary returns None so default solid 100% does not record custom Some(100).
+        assert_eq!(
+            step_opacity_target(ThemePreset::Amoled, None, i16::from(OPACITY_STEP)),
+            None
+        );
+        assert_eq!(
+            step_opacity_target(
+                ThemePreset::Glass,
+                Some(OPACITY_MIN),
+                -i16::from(OPACITY_STEP)
+            ),
+            None
+        );
+        assert_eq!(
+            step_opacity_target(ThemePreset::Amoled, None, -i16::from(OPACITY_STEP)),
+            Some(95)
+        );
     }
 }

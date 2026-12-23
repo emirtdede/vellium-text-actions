@@ -38,6 +38,27 @@ const SUPPORT_URL_EN: &str = "https://vellium.dev/en/legal/support";
 const SUPPORT_URL_TR: &str = "https://vellium.dev/tr/yasal/destek-politikasi";
 const SHORTCUT_NAME: &str = "Vellium Text Actions.lnk";
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+const REPARSE_TAG_NAME_SURROGATE_MASK: u32 = 0x2000_0000;
+
+#[repr(C)]
+struct Win32FindDataW {
+    dw_file_attributes: u32,
+    ft_creation_time: FILETIME,
+    ft_last_access_time: FILETIME,
+    ft_last_write_time: FILETIME,
+    n_file_size_high: u32,
+    n_file_size_low: u32,
+    dw_reserved0: u32,
+    dw_reserved1: u32,
+    c_file_name: [u16; 260],
+    c_alternate_file_name: [u16; 14],
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn FindFirstFileW(lp_file_name: *const u16, lp_find_file_data: *mut Win32FindDataW) -> isize;
+    fn FindClose(h_find_file: isize) -> i32;
+}
 const TOOLBAR_CLASS_UTF16: [u16; 25] = [
     b'V' as u16,
     b'e' as u16,
@@ -65,9 +86,10 @@ const TOOLBAR_CLASS_UTF16: [u16; 25] = [
     b'a' as u16,
     b'r' as u16,
 ];
-const DOC_FILES: [&str; 5] = [
+const DOC_FILES: [&str; 6] = [
     "README.md",
     "LICENSE",
+    "NOTICE",
     "PRIVACY.md",
     "SECURITY.md",
     "THIRD_PARTY_NOTICES.txt",
@@ -160,6 +182,7 @@ struct UninstallRegSnapshot {
     display_icon: Option<String>,
     install_location: Option<String>,
     uninstall_string: Option<String>,
+    installed_docs: Option<String>,
     url_info_about: Option<String>,
     help_link: Option<String>,
     estimated_size: Option<u32>,
@@ -176,6 +199,7 @@ fn snapshot_uninstall_entry() -> Option<UninstallRegSnapshot> {
         display_icon: read_reg_sz(UNINSTALL_REG_KEY, w!("DisplayIcon")),
         install_location: read_reg_sz(UNINSTALL_REG_KEY, w!("InstallLocation")),
         uninstall_string: read_reg_sz(UNINSTALL_REG_KEY, w!("UninstallString")),
+        installed_docs: read_reg_sz(UNINSTALL_REG_KEY, w!("InstalledDocs")),
         url_info_about: read_reg_sz(UNINSTALL_REG_KEY, w!("URLInfoAbout")),
         help_link: read_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink")),
         estimated_size: read_reg_dword(UNINSTALL_REG_KEY, w!("EstimatedSize")),
@@ -192,6 +216,7 @@ fn restore_uninstall_entry(snap: &UninstallRegSnapshot) {
         (w!("DisplayIcon"), &snap.display_icon),
         (w!("InstallLocation"), &snap.install_location),
         (w!("UninstallString"), &snap.uninstall_string),
+        (w!("InstalledDocs"), &snap.installed_docs),
         (w!("URLInfoAbout"), &snap.url_info_about),
         (w!("HelpLink"), &snap.help_link),
     ] {
@@ -293,11 +318,69 @@ fn is_reserved_dos_name(segment: &str) -> bool {
     )
 }
 
+pub(super) fn read_saved_language_pref() -> Option<String> {
+    read_reg_sz(PREFS_KEY, w!("Language")).filter(|s| !s.trim().is_empty())
+}
+
+pub(super) fn has_desktop_shortcut() -> bool {
+    known_folder(&FOLDERID_Desktop).is_some_and(|d| d.join(SHORTCUT_NAME).is_file())
+}
+
+pub(super) fn has_start_menu_shortcut() -> bool {
+    known_folder(&FOLDERID_Programs).is_some_and(|p| p.join(SHORTCUT_NAME).is_file())
+}
+
+pub(super) fn is_name_surrogate_reparse_tag(tag: u32) -> bool {
+    (tag & REPARSE_TAG_NAME_SURROGATE_MASK) != 0
+}
+
 fn is_reparse_point(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|meta| {
-        meta.file_type().is_symlink()
-            || (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
-    })
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) == 0 {
+        return false;
+    }
+    // Non-surrogate reparse tags (OneDrive Files On-Demand cloud placeholders, CompactOS WOF,
+    // NTFS deduplication) are regular files/folders, not symlinks or junctions.
+    let trimmed = path.to_string_lossy();
+    let trimmed = trimmed.trim_end_matches(['\\', '/']);
+    let wide = to_wide_str(trimmed);
+    let mut data = Win32FindDataW {
+        dw_file_attributes: 0,
+        ft_creation_time: FILETIME::default(),
+        ft_last_access_time: FILETIME::default(),
+        ft_last_write_time: FILETIME::default(),
+        n_file_size_high: 0,
+        n_file_size_low: 0,
+        dw_reserved0: 0,
+        dw_reserved1: 0,
+        c_file_name: [0; 260],
+        c_alternate_file_name: [0; 14],
+    };
+    // SAFETY: Reads directory metadata without following the reparse point target.
+    // Retry briefly on transient sharing/lock violations (Defender, OneDrive scan) so regular
+    // cloud-placeholder files are never misclassified as symlinks or junctions.
+    unsafe {
+        for attempt in 0..4 {
+            let handle = FindFirstFileW(wide.as_ptr(), &mut data);
+            if handle != -1 && handle != 0 {
+                let _ = FindClose(handle);
+                return is_name_surrogate_reparse_tag(data.dw_reserved0);
+            }
+            match io::Error::last_os_error().raw_os_error() {
+                Some(2 | 3) => return false, // ERROR_FILE_NOT_FOUND / ERROR_PATH_NOT_FOUND
+                Some(32 | 33) if attempt < 3 => {
+                    std::thread::sleep(Duration::from_millis(15));
+                }
+                _ => return true,
+            }
+        }
+        true
+    }
 }
 
 fn reject_reparse_point(path: &Path) -> std::result::Result<(), String> {
@@ -526,7 +609,60 @@ fn stage_replace_file(
     Ok((had_existing, true))
 }
 
-fn remove_auxiliary_files(dir: &Path) {
+fn remove_known_locale_files(locales_dir: &Path) {
+    if !locales_dir.is_dir() || is_reparse_point(locales_dir) {
+        return;
+    }
+    for loc in crate::i18n::SUPPORTED_LOCALES {
+        let ftl = locales_dir.join(format!("{}.ftl", loc.tag));
+        if ftl.is_file() && !is_reparse_point(&ftl) {
+            let _ = fs::remove_file(ftl);
+        }
+    }
+    let _ = fs::remove_dir(locales_dir);
+}
+
+fn dir_is_dedicated_vellium_folder(dir: &Path) -> bool {
+    if dir
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(APP_NAME))
+    {
+        return true;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    entries.flatten().all(|entry| {
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        matches!(
+            name.as_str(),
+            "vellium text actions.exe"
+                | "vellium text actions.exe.bak"
+                | "vellium text actions.exe.tmp"
+                | "locales.pak"
+                | "locales.pak.bak"
+                | "locales.pak.tmp"
+                | "locales"
+        ) || DOC_FILES.iter().any(|d| d.eq_ignore_ascii_case(&name))
+    })
+}
+
+fn owned_doc_files_for_removal(dir: &Path, recorded: Option<&str>) -> Vec<&'static str> {
+    if let Some(csv) = recorded {
+        return DOC_FILES
+            .iter()
+            .copied()
+            .filter(|doc| csv.split(',').any(|entry| entry.eq_ignore_ascii_case(doc)))
+            .collect();
+    }
+    if dir_is_dedicated_vellium_folder(dir) {
+        DOC_FILES.to_vec()
+    } else {
+        Vec::new()
+    }
+}
+
+fn remove_auxiliary_files(dir: &Path, remove_locales: bool, owned_docs: &[&str]) {
     for name in [
         "Vellium Text Actions.exe.bak",
         "Vellium Text Actions.exe.tmp",
@@ -536,12 +672,14 @@ fn remove_auxiliary_files(dir: &Path) {
     ] {
         let _ = fs::remove_file(dir.join(name));
     }
-    for doc in DOC_FILES {
-        let _ = fs::remove_file(dir.join(doc));
+    for doc in owned_docs {
+        let dst = dir.join(doc);
+        if !is_reparse_point(&dst) {
+            let _ = fs::remove_file(dst);
+        }
     }
-    let locales_dir = dir.join("locales");
-    if locales_dir.exists() && !is_reparse_point(&locales_dir) {
-        let _ = fs::remove_dir_all(&locales_dir);
+    if remove_locales {
+        remove_known_locale_files(&dir.join("locales"));
     }
 }
 
@@ -601,7 +739,14 @@ pub(super) fn run_install(
     let _ = fs::remove_file(&probe);
 
     report(26, ProgressStage::StopRunning);
-    stop_running_toolbar();
+    if !stop_running_toolbar() {
+        cleanup_new_dir();
+        return Err(err_sys(
+            cfg.locale,
+            "installer-err-copy-files",
+            "Running Vellium Text Actions instance did not exit in time.",
+        ));
+    }
 
     // Re-validate destination and ancestors after the stop window closes (TOCTOU hardening).
     validate_install_dir(&target_dir, cfg.locale).map_err(OpError::validation)?;
@@ -655,6 +800,16 @@ pub(super) fn run_install(
     let prev_uninstall = snapshot_uninstall_entry();
     let prev_autostart_cmd = read_reg_sz(RUN_KEY, RUN_VALUE);
     let mut created_files: Vec<PathBuf> = Vec::new();
+    let mut installed_docs: Vec<&'static str> = Vec::new();
+    let prev_owned_docs: Vec<&'static str> = prev_uninstall
+        .as_ref()
+        .filter(|snap| {
+            snap.install_location
+                .as_ref()
+                .is_some_and(|loc| same_path(Path::new(loc), &target_dir))
+        })
+        .map(|snap| owned_doc_files_for_removal(&target_dir, snap.installed_docs.as_deref()))
+        .unwrap_or_default();
     let dst_pak = target_dir.join(crate::i18n::LOCALES_PAK_NAME);
     let backup_pak = target_dir.join("locales.pak.bak");
     let mut had_existing_pak = false;
@@ -673,17 +828,30 @@ pub(super) fn run_install(
     // all succeed so any failure rolls back cleanly without version skew or missing locales.
     let post_steps = (|| -> std::result::Result<(), PostStepError> {
         if let Some(src_dir) = source_exe.parent() {
+            let dedicated_target = dir_is_dedicated_vellium_folder(&target_dir);
             for doc in DOC_FILES {
                 let src_doc = src_dir.join(doc);
                 let dst_doc = target_dir.join(doc);
                 if is_reparse_point(&dst_doc) {
                     continue;
                 }
-                if src_doc.exists() && !same_path(&src_doc, &dst_doc) {
-                    let existed = dst_doc.exists();
-                    if copy_to_fresh_file(&src_doc, &dst_doc).is_ok() && !existed {
+                let existed = dst_doc.exists();
+                let previously_owned = prev_owned_docs
+                    .iter()
+                    .any(|owned| owned.eq_ignore_ascii_case(doc));
+                if !existed {
+                    if src_doc.exists()
+                        && !same_path(&src_doc, &dst_doc)
+                        && copy_to_fresh_file(&src_doc, &dst_doc).is_ok()
+                    {
                         created_files.push(dst_doc);
+                        installed_docs.push(doc);
                     }
+                } else if previously_owned || (had_existing && dedicated_target) {
+                    if src_doc.exists() && !same_path(&src_doc, &dst_doc) {
+                        let _ = copy_to_fresh_file(&src_doc, &dst_doc);
+                    }
+                    installed_docs.push(doc);
                 }
             }
         }
@@ -754,15 +922,12 @@ pub(super) fn run_install(
         touched_autostart = true;
         set_autostart_entry(&target_exe, cfg.autostart).map_err(PostStepError::Register)?;
         touched_uninstall_reg = true;
-        register_uninstall_entry(&target_dir, &target_exe, cfg.locale)
+        register_uninstall_entry(&target_dir, &target_exe, cfg.locale, &installed_docs)
             .map_err(PostStepError::Register)?;
-        // After upgrading from an older loose-FTL installation to `locales.pak`, prune the
-        // redundant loose `locales/` directory once every install step has succeeded.
-        if copied_pak {
-            let legacy_locales = target_dir.join("locales");
-            if legacy_locales.is_dir() && !is_reparse_point(&legacy_locales) {
-                let _ = fs::remove_dir_all(&legacy_locales);
-            }
+        // After upgrading from an older loose-FTL installation to `locales.pak`, prune only
+        // recognized Vellium `.ftl` files once every install step has succeeded.
+        if copied_pak && had_existing {
+            remove_known_locale_files(&target_dir.join("locales"));
         }
         Ok(())
     })();
@@ -828,6 +993,29 @@ pub(super) fn run_install(
         let _ = fs::remove_file(&backup_pak);
     }
 
+    // If upgrading to a different install folder, remove only known Vellium artifacts from the old
+    // folder so we never leave stale binaries behind or touch unrelated user files.
+    if let Some(ref prev_reg) = prev_uninstall
+        && let Some(ref old_dir_str) = prev_reg.install_location
+    {
+        let old_dir = PathBuf::from(old_dir_str);
+        if !same_path(&old_dir, &target_dir)
+            && old_dir.is_dir()
+            && validate_install_dir_key(&old_dir).is_ok()
+        {
+            let old_exe = old_dir.join(EXE_NAME);
+            if !same_path(&source_exe, &old_exe) {
+                if old_exe.is_file() && !is_reparse_point(&old_exe) {
+                    let _ = fs::remove_file(&old_exe);
+                }
+                let old_owned_docs =
+                    owned_doc_files_for_removal(&old_dir, prev_reg.installed_docs.as_deref());
+                remove_auxiliary_files(&old_dir, true, &old_owned_docs);
+                let _ = fs::remove_dir(&old_dir);
+            }
+        }
+    }
+
     let _ = set_reg_dword(PREFS_KEY, w!("StartupDefaultApplied"), 1);
 
     if cfg.write_language_pref {
@@ -881,10 +1069,10 @@ pub(super) fn run_uninstall(
     mut report: impl FnMut(u8, ProgressStage),
 ) -> std::result::Result<Option<PathBuf>, OpError> {
     report(12, ProgressStage::StopRunning);
-    stop_running_toolbar();
+    let stopped_all = stop_running_toolbar();
 
     let reg_dir = read_reg_sz(UNINSTALL_REG_KEY, w!("InstallLocation")).map(PathBuf::from);
-    let target_dir = cfg.install_dir.clone().or(reg_dir);
+    let target_dir = cfg.install_dir.clone().or_else(|| reg_dir.clone());
     let mut deferred_self_dir = None;
 
     // Remove the installed executable BEFORE deleting Apps & Features registration so a locked
@@ -894,17 +1082,43 @@ pub(super) fn run_uninstall(
         && dir.exists()
     {
         let validated_dir = validate_install_dir(&dir, cfg.locale).map_err(OpError::validation)?;
+        let matches_reg = reg_dir
+            .as_ref()
+            .is_some_and(|r| same_path(r, &validated_dir));
+        let portable_marker = validated_dir.join("portable.mode").is_file();
+        if portable_marker && !matches_reg {
+            return Err(err_sys(
+                cfg.locale,
+                "installer-err-remove-files",
+                "Portable folder is not registered as an installed copy; delete the folder manually.",
+            ));
+        }
         let installed_exe = validated_dir.join(EXE_NAME);
         let self_exe = std::env::current_exe().ok();
         let is_self = !is_reparse_point(&installed_exe)
             && self_exe
                 .as_ref()
                 .is_some_and(|cur| same_path(cur, &installed_exe));
+        let had_exe = installed_exe.exists();
+        if !stopped_all && !is_self {
+            return Err(err_sys(
+                cfg.locale,
+                "installer-err-remove-files",
+                "Running Vellium Text Actions instance did not exit in time.",
+            ));
+        }
+        let clean_aux = is_self || had_exe || matches_reg;
+        let recorded_docs = if matches_reg {
+            read_reg_sz(UNINSTALL_REG_KEY, w!("InstalledDocs"))
+        } else {
+            None
+        };
+        let owned_docs = owned_doc_files_for_removal(&validated_dir, recorded_docs.as_deref());
         if is_self {
-            remove_auxiliary_files(&validated_dir);
+            remove_auxiliary_files(&validated_dir, clean_aux, &owned_docs);
             deferred_self_dir = Some(validated_dir);
         } else {
-            if installed_exe.exists() {
+            if had_exe {
                 fs::remove_file(&installed_exe).map_err(|e| {
                     err_sys(
                         cfg.locale,
@@ -913,7 +1127,9 @@ pub(super) fn run_uninstall(
                     )
                 })?;
             }
-            remove_auxiliary_files(&validated_dir);
+            if clean_aux {
+                remove_auxiliary_files(&validated_dir, true, &owned_docs);
+            }
             let _ = fs::remove_dir(&validated_dir);
         }
     }
@@ -964,7 +1180,7 @@ pub(super) fn schedule_self_cleanup(dir: &Path) {
         .env("VELLIUM_CLEANUP_EXE", &exe)
         .env("VELLIUM_CLEANUP_DIR", dir)
         .raw_arg(
-            "/D /V:OFF /S /C \"@for /L %I in (1,1,15) do @(del /f /q \"%VELLIUM_CLEANUP_EXE%\" >nul 2>&1 & if not exist \"%VELLIUM_CLEANUP_EXE%\" (rmdir \"%VELLIUM_CLEANUP_DIR%\" >nul 2>&1 & exit /b 0) & \"%VELLIUM_CLEANUP_PING%\" -n 2 127.0.0.1 >nul)\"",
+            "/D /V:OFF /S /C \"@for /L %I in (1,1,15) do @(del /f /q \"%VELLIUM_CLEANUP_EXE%\" >nul 2>&1 & if exist \"%VELLIUM_CLEANUP_EXE%\" (\"%VELLIUM_CLEANUP_PING%\" -n 2 127.0.0.1 >nul) else (rmdir \"%VELLIUM_CLEANUP_DIR%\" >nul 2>&1 && exit /b 0 || \"%VELLIUM_CLEANUP_PING%\" -n 2 127.0.0.1 >nul))\"",
         )
         .creation_flags(CREATE_NO_WINDOW.0)
         .spawn();
@@ -1007,13 +1223,14 @@ fn collect_toolbar_windows() -> Vec<HWND> {
     windows
 }
 
-fn stop_running_toolbar() {
+fn stop_running_toolbar() -> bool {
     let instances = collect_toolbar_windows();
     if instances.is_empty() {
-        return;
+        return true;
     }
     let mut proc_handles = Vec::new();
     let mut seen_pids = Vec::new();
+    let mut all_exited = true;
     // SAFETY: Opens SYNCHRONIZE-only handles on matching toolbar PIDs before posting WM_CLOSE,
     // then waits for actual process termination so the Windows .exe image lock is fully released.
     unsafe {
@@ -1028,21 +1245,25 @@ fn stop_running_toolbar() {
             }
             let _ = PostMessageW(Some(*hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
         }
-        let deadline = Instant::now() + Duration::from_secs(4);
+        let deadline = Instant::now() + Duration::from_secs(5);
         for handle in proc_handles {
             let remaining = deadline
                 .saturating_duration_since(Instant::now())
                 .as_millis()
                 .min(u32::MAX as u128) as u32;
-            if remaining > 0 {
-                let _ = WaitForSingleObject(handle, remaining);
+            if remaining == 0 || WaitForSingleObject(handle, remaining) != WAIT_OBJECT_0 {
+                all_exited = false;
             }
             let _ = CloseHandle(handle);
         }
         while Instant::now() < deadline && !collect_toolbar_windows().is_empty() {
             std::thread::sleep(Duration::from_millis(60));
         }
+        if !collect_toolbar_windows().is_empty() {
+            all_exited = false;
+        }
     }
+    all_exited
 }
 
 fn create_shortcut(
@@ -1096,6 +1317,7 @@ fn register_uninstall_entry(
     install_dir: &Path,
     exe_path: &Path,
     locale: Locale,
+    installed_docs: &[&str],
 ) -> std::result::Result<(), String> {
     let exe_str = exe_path.to_string_lossy();
     let dir_str = install_dir.to_string_lossy();
@@ -1109,6 +1331,15 @@ fn register_uninstall_entry(
     set_reg_sz(UNINSTALL_REG_KEY, w!("DisplayIcon"), &display_icon)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("InstallLocation"), &dir_str)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("UninstallString"), &uninstall_cmd)?;
+    if installed_docs.is_empty() {
+        delete_reg_value(UNINSTALL_REG_KEY, w!("InstalledDocs"));
+    } else {
+        set_reg_sz(
+            UNINSTALL_REG_KEY,
+            w!("InstalledDocs"),
+            &installed_docs.join(","),
+        )?;
+    }
     let support_url = support_url_for_locale(locale);
     set_reg_sz(UNINSTALL_REG_KEY, w!("URLInfoAbout"), SITE_URL)?;
     set_reg_sz(UNINSTALL_REG_KEY, w!("HelpLink"), support_url)?;
