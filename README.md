@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <a href="https://apps.microsoft.com/detail/9P96432GD883"><img src="assets/badges/download-microsoft-store.svg" alt="Download from the Microsoft Store" height="62" /></a>&nbsp;&nbsp;<a href="https://github.com/emirtdede/vellium-text-actions/releases/latest/download/VelliumTextActions_Setup_1.0.1_x64.exe"><img src="assets/badges/download-github-windows.svg" alt="Download for Windows from GitHub" height="62" /></a>
+  <a href="https://apps.microsoft.com/detail/9P96432GD883"><img src="assets/badges/download-microsoft-store.svg" alt="Download from the Microsoft Store" height="62" /></a>&nbsp;&nbsp;<a href="https://github.com/emirtdede/vellium-text-actions/releases/latest/download/VelliumTextActions_Setup_1.0.3_x64.exe"><img src="assets/badges/download-github-windows.svg" alt="Download for Windows from GitHub" height="62" /></a>
 </p>
 
 <p>
@@ -91,11 +91,11 @@ Search the web or translate selected phrases using your preferred service in you
 
 ## <img src="assets/icons/palette.svg" width="20" height="20" align="absmiddle" alt="" /> Designed to Feel at Home on Your Desktop
 
-Choose from twelve themes, ranging from translucent glass to solid black, white, or dark gray. Fine-tune transparency, pick your own accent color, scale the whole toolbar across five sizes, and turn on high contrast support whenever you want extra legibility.
+Choose from sixteen themes, ranging from translucent and smoked glass to solid black, white, or dark gray. Fine-tune transparency, pick your own accent color, scale the whole toolbar across five sizes, and turn on high contrast support whenever you want extra legibility.
 
 <div align="center">
-  <img src="assets/screenshots/themes-and-opacity.png" alt="Theme and transparency picker showing twelve themes and opacity slider" width="542" />
-  <p><em>Twelve themes and a smooth opacity slider let you tune the look live.</em></p>
+  <img src="assets/screenshots/themes-and-opacity.png" alt="Theme and transparency picker showing sixteen themes and opacity slider" width="542" />
+  <p><em>Sixteen themes and a smooth opacity slider let you tune the look live.</em></p>
 </div>
 
 ---

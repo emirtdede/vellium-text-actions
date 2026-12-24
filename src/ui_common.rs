@@ -228,7 +228,11 @@ pub(crate) fn resolve_theme_surface_for_preset(
         let alpha = (f32::from(eff_pct) / 100.0).clamp(0.20, 0.98);
         let hub_alpha = (alpha + 0.06).min(0.96);
         let empty_alpha = (alpha * 0.62).max(0.16);
-        let rim = if light_mode {
+        let is_smoked_glass = preset == menu::ThemePreset::SmokedGlass;
+        let rim = if is_smoked_glass {
+            // Calm frosted smoked-glass edge (no bright white glass rim).
+            rgba_u8(255, 255, 255, 0.08)
+        } else if light_mode {
             if alpha <= 0.45 {
                 rgba_u8(15, 23, 42, 0.25)
             } else {
@@ -239,14 +243,18 @@ pub(crate) fn resolve_theme_surface_for_preset(
         } else {
             rgba_u8(255, 255, 255, 0.24)
         };
-        let sheen = if light_mode {
+        let sheen = if is_smoked_glass {
+            rgba_u8(0, 0, 0, 0.0)
+        } else if light_mode {
             rgba_u8(255, 255, 255, 0.34)
         } else if alpha <= 0.45 {
             rgba_u8(255, 255, 255, 0.12)
         } else {
             rgba_u8(255, 255, 255, 0.09)
         };
-        let text_shadow = if alpha <= 0.45 {
+        let text_shadow = if is_smoked_glass {
+            rgba_u8(0, 0, 0, 0.48)
+        } else if alpha <= 0.45 {
             if light_mode {
                 rgba_u8(255, 255, 255, 0.78)
             } else {

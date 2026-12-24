@@ -1,5 +1,5 @@
-//! AMOLED black Theme & Transparency picker dialog with 12 visual theme swatch cards
-//! (Wallpaper, Glass, Light Glass, Mono, Ocean, Forest, Sunset, Rose, Violet, AMOLED, White, Gray),
+//! AMOLED black Theme & Transparency picker dialog with 16 visual theme swatch cards (4x4 grid)
+//! including Smoked Glass, Midnight, Nord, and Amber alongside the original 12 presets,
 //! interactive 20%..100% opacity slider with -/+ steppers, live preview sync, RTL, DPI, and High Contrast support.
 use super::{
     i18n, menu,
@@ -38,11 +38,11 @@ use windows::{
 use windows_numerics::{Matrix3x2, Vector2};
 
 const LOGICAL_W: i32 = 540;
-const LOGICAL_H: i32 = 432;
+const LOGICAL_H: i32 = 514;
 const MARGIN: f32 = 16.0;
 const GRID_TOP: f32 = 16.0;
 const GRID_COLS: usize = 4;
-const GRID_ROWS: usize = 3;
+const GRID_ROWS: usize = 4;
 const CARD_GAP_X: f32 = 10.0;
 const CARD_GAP_Y: f32 = 10.0;
 const CARD_W: f32 =
@@ -1697,7 +1697,7 @@ mod tests {
     }
 
     #[test]
-    fn all_12_theme_cards_are_non_overlapping_and_inside_dialog_bounds() {
+    fn all_16_theme_cards_are_non_overlapping_and_inside_dialog_bounds() {
         for rtl in [false, true] {
             let rects: Vec<_> = (0..ALL_THEMES.len()).map(|i| card_rect(i, rtl)).collect();
             for (i, a) in rects.iter().enumerate() {

@@ -466,11 +466,16 @@ pub(crate) enum ThemePreset {
     Amoled = 9,
     White = 10,
     Gray = 11,
+    SmokedGlass = 12,
+    Midnight = 13,
+    Nord = 14,
+    Amber = 15,
 }
 
-pub(crate) const ALL_THEMES: [ThemePreset; 12] = [
+pub(crate) const ALL_THEMES: [ThemePreset; 16] = [
     ThemePreset::Wallpaper,
     ThemePreset::Glass,
+    ThemePreset::SmokedGlass,
     ThemePreset::LightGlass,
     ThemePreset::Mono,
     ThemePreset::Ocean,
@@ -478,6 +483,9 @@ pub(crate) const ALL_THEMES: [ThemePreset; 12] = [
     ThemePreset::Sunset,
     ThemePreset::Rose,
     ThemePreset::Violet,
+    ThemePreset::Midnight,
+    ThemePreset::Nord,
+    ThemePreset::Amber,
     ThemePreset::Amoled,
     ThemePreset::White,
     ThemePreset::Gray,
@@ -498,6 +506,10 @@ impl ThemePreset {
             Self::Amoled => "amoled",
             Self::White => "white",
             Self::Gray => "gray",
+            Self::SmokedGlass => "smoked-glass",
+            Self::Midnight => "midnight",
+            Self::Nord => "nord",
+            Self::Amber => "amber",
         }
     }
 
@@ -522,6 +534,10 @@ impl ThemePreset {
             9 => Self::Amoled,
             10 => Self::White,
             11 => Self::Gray,
+            12 => Self::SmokedGlass,
+            13 => Self::Midnight,
+            14 => Self::Nord,
+            15 => Self::Amber,
             _ => Self::Glass,
         }
     }
@@ -560,12 +576,20 @@ impl ThemePreset {
             Self::Amoled => "settings-theme-amoled",
             Self::White => "settings-theme-white",
             Self::Gray => "settings-theme-gray",
+            Self::SmokedGlass => "settings-theme-smoked-glass",
+            Self::Midnight => "settings-theme-midnight",
+            Self::Nord => "settings-theme-nord",
+            Self::Amber => "settings-theme-amber",
         }
     }
 
     pub(crate) const fn default_opacity_pct(self) -> u8 {
         match self {
             Self::Glass => 40,
+            Self::SmokedGlass => 50,
+            Self::Midnight => 66,
+            Self::Amber => 68,
+            Self::Nord => 74,
             Self::LightGlass => 70,
             Self::Wallpaper
             | Self::Mono
@@ -596,6 +620,10 @@ impl ThemePreset {
             Self::Amoled => (0x00, 0x00, 0x00),
             Self::White => (0xFF, 0xFF, 0xFF),
             Self::Gray => (0x2B, 0x2B, 0x2E),
+            Self::SmokedGlass => (0x1C, 0x1C, 0x1E),
+            Self::Midnight => (0x0B, 0x10, 0x20),
+            Self::Nord => (0x23, 0x29, 0x36),
+            Self::Amber => (0x2A, 0x1E, 0x0F),
         }
     }
 
@@ -608,6 +636,10 @@ impl ThemePreset {
             Self::Sunset => Some((0xFF, 0xA5, 0x6E)),
             Self::Rose => Some((0xFF, 0x98, 0xC8)),
             Self::Violet => Some((0xBE, 0xA6, 0xFF)),
+            Self::SmokedGlass => Some((0x2B, 0xE4, 0xEA)),
+            Self::Midnight => Some((0x81, 0x8C, 0xF8)),
+            Self::Nord => Some((0x88, 0xC0, 0xD0)),
+            Self::Amber => Some((0xF5, 0x9E, 0x0B)),
             Self::Glass | Self::LightGlass | Self::Amoled | Self::White | Self::Gray => None,
         }
     }

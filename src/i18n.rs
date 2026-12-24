@@ -1854,6 +1854,22 @@ mod tests {
                     )
                     | ("fr" | "fr-CA", "settings-theme-mono")
                     | ("pl" | "ro" | "da" | "hr" | "sl", "settings-theme-ocean")
+                    | (_, "settings-theme-nord")
+                    | (
+                        "de" | "nl"
+                            | "da"
+                            | "nb"
+                            | "sv"
+                            | "is"
+                            | "af"
+                            | "hr"
+                            | "sl"
+                            | "et"
+                            | "pl"
+                            | "cs"
+                            | "sk",
+                        "settings-theme-amber"
+                    )
                     | ("nb", "settings-theme-glass")
                     | ("ro" | "ht", "theme-picker-solid-tag")
             )

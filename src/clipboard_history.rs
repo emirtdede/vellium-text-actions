@@ -2014,7 +2014,7 @@ mod tests {
             "docs/VERIFICATION.md",
             "locales/zh-Hans.ftl",
             r"Assets\StoreLogo.png",
-            "github.com/VelliumHQ/vellium-text-actions",
+            "github.com/emirtdede/vellium-text-actions",
             "{550e8400-e29b-41d4-a716-446655440000}",
             "2026-12-21T11:21:03Z",
             "Direct2D1Factory",

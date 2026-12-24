@@ -49,7 +49,7 @@ const OPEN_ANIM_MS: f32 = 160.0;
 const CLOSE_ANIM_MS: f32 = 105.0;
 const TOGGLE_DEBOUNCE_MS: u64 = 160;
 
-const SHADOW_PAD: f32 = 14.0;
+const SHADOW_PAD: f32 = 0.0;
 const CARD_RADIUS: f32 = 8.0;
 const PILL_RADIUS: f32 = 5.0;
 const PILL_INSET_X: f32 = 5.0;
@@ -571,32 +571,7 @@ impl TrayPainter {
                     .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
                 self.target.Clear(Some(&D2D1_COLOR_F::default()));
 
-                // Soft multi-layer ambient drop shadow (no hard outer border line).
-                if !pal.hc {
-                    for (spread, dy, alpha) in [
-                        (10.0_f32, 4.5_f32, 0.11_f32),
-                        (6.5, 3.0, 0.14),
-                        (3.5, 1.5, 0.17),
-                        (1.2, 0.6, 0.18),
-                    ] {
-                        self.brush.SetColor(&ui_common::rgba_u8(0, 0, 0, alpha));
-                        self.target.FillRoundedRectangle(
-                            &D2D1_ROUNDED_RECT {
-                                rect: D2D_RECT_F {
-                                    left: card_rect.left - spread,
-                                    top: card_rect.top + dy - spread * 0.55,
-                                    right: card_rect.right + spread,
-                                    bottom: card_rect.bottom + dy + spread * 0.65,
-                                },
-                                radiusX: CARD_RADIUS + spread * 0.5,
-                                radiusY: CARD_RADIUS + spread * 0.5,
-                            },
-                            &self.brush,
-                        );
-                    }
-                }
-
-                // Menu card fill (#202020 in normal dark Fluent mode).
+                // Menu card fill (#202020 in normal dark Fluent mode) with no drop shadow.
                 self.brush.SetColor(&pal.surface);
                 self.target.FillRoundedRectangle(&card_rr, &self.brush);
 

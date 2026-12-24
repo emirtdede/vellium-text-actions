@@ -1,4 +1,4 @@
-# Microsoft Store & GitHub Submission Checklist - Vellium Text Actions v1.0.1
+# Microsoft Store & GitHub Submission Checklist - Vellium Text Actions v1.0.3
 
 ## 1. Verified Partner Center Product Identity
 - **Store ID:** `9P96432GD883`
@@ -7,7 +7,7 @@
 - **Publisher Display Name:** `Vellium`
 - **Package Family Name (PFN):** `Vellium.VelliumTextActions_3ktyfn38rr7qr`
 - **Package SID:** `S-1-15-2-1978097480-1340781984-678604573-2249252317-1924761079-2500924116-3770872398`
-- **Version:** `1.0.1.0`
+- **Version:** `1.0.3.0`
 - **Architecture:** `x64` (`arm64` also supported via `scripts/package-msix.ps1 -Architecture arm64` on an ARM64 runner)
 - **Package Manifest Resources:** 69 Microsoft Store-recognized BCP-47 languages backed by tested `locales.pak` translations (plus 4 additional runtime locales `fj`, `ht`, `sm`, `so` loaded on demand from `locales.pak`, totaling 73 runtime languages)
 - **License & Attribution:** Apache-2.0 (`LICENSE` + mandatory `NOTICE` bundled in MSIX, standalone Setup EXE, and Portable ZIP)
@@ -22,7 +22,7 @@
 1. Launch Vellium Text Actions from the Start menu; Settings opens and its monochrome icon appears in the Windows notification area (system tray).
 2. Open Notepad or any text editor, type a sentence, and highlight a word with the mouse (or press `Ctrl+Alt+Shift+Space`).
 3. The floating toolbar / radial wheel appears near the selection. Try Copy, Transform (e.g., Title Case or UPPERCASE), or More -> Copy plain text.
-4. Click the notification-area icon to open Settings, preview all 12 themes (9 glass + 3 solid) and the 20%-100% opacity slider across 5 sizes, switch among 73 languages, open Transform options, and view About & Legal.
+4. Click the notification-area icon to open Settings, preview all 16 themes (13 glass + 3 solid) and the 20%-100% opacity slider across 5 sizes, switch among 73 languages, open Transform options, and view About & Legal.
 5. Password fields are intentionally suppressed during automatic selection and never read.
 6. The application runs 100% offline locally; Search and Translate open the chosen website in the default browser only after an explicit click.
 7. Start with Windows is enabled by default for convenience and can be toggled off anytime in Settings or Windows Startup Apps.
@@ -31,14 +31,14 @@
 
 ## 4. Open-Source Output & Media Locations
 - **Source Repository:** `V:\Projects\OpenSource\source-code\vellium-text-actions`
-- **Build Artifacts:** `V:\Projects\OpenSource\build\vellium-text-actions` (`VelliumTextActions_1.0.1.0_x64.msix`, `VelliumTextActions_Setup_1.0.1_x64.exe`, `Vellium Text Actions x64.zip`, `.sha256`)
+- **Build Artifacts:** `V:\Projects\OpenSource\build\vellium-text-actions` (`VelliumTextActions_1.0.3.0_x64.msix`, `VelliumTextActions_Setup_1.0.3_x64.exe`, `Vellium Text Actions x64.zip`, `.sha256`)
 - **Store Visuals (15 PNGs, v2.1):** `V:\Projects\OpenSource\media\vellium-text-actions\microsoft-store\` (`store-art/` = 5 PNGs, `screenshots/` = 10 PNGs)
 
 ## 5. Local WACK (Windows App Certification Kit) Verification
 Run from an **elevated Administrator PowerShell** before Partner Center upload:
 ```powershell
 & "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test `
-  -appxpackagepath "V:\Projects\OpenSource\build\vellium-text-actions\VelliumTextActions_1.0.1.0_x64.msix" `
+  -appxpackagepath "V:\Projects\OpenSource\build\vellium-text-actions\VelliumTextActions_1.0.3.0_x64.msix" `
   -reportoutputpath "V:\Projects\OpenSource\build\vellium-text-actions\wack-report.xml"
 ```
 *(Note: WACK requires interactive elevation and a locally trusted test certificate if testing unsigned MSIX locally; Partner Center signs automatically on upload.)*
@@ -47,6 +47,6 @@ Run from an **elevated Administrator PowerShell** before Partner Center upload:
 - [x] Reserve product name `Vellium Text Actions` in Partner Center (`Store ID: 9P96432GD883`) and lock `Identity Name="Vellium.VelliumTextActions"` in `packaging/msix/AppxManifest.xml`.
 - [ ] Complete Age Ratings questionnaire in Partner Center UI.
 - [ ] Set Pricing (`Free`), Availability, and Markets per explicit publisher decision.
-- [ ] Upload `VelliumTextActions_1.0.1.0_x64.msix` from `V:\Projects\OpenSource\build\vellium-text-actions\` (and optional `arm64` MSIX from GitHub Actions).
+- [ ] Upload `VelliumTextActions_1.0.3.0_x64.msix` from `V:\Projects\OpenSource\build\vellium-text-actions\` (and optional `arm64` MSIX from GitHub Actions).
 - [ ] Upload all 15 verified PNGs (5 Store art + 10 desktop screenshots) from `V:\Projects\OpenSource\media\vellium-text-actions\microsoft-store\` and apply localized listings.
 - [ ] Submit for Microsoft Store certification only after explicit approval.

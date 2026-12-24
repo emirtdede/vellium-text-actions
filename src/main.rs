@@ -25,8 +25,8 @@ use windows::{
             HiDpi::*,
             Input::KeyboardAndMouse::*,
             Shell::{
-                QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
-                SHQueryUserNotificationState,
+                QUERY_USER_NOTIFICATION_STATE, QUNS_PRESENTATION_MODE,
+                QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
             },
             WindowsAndMessaging::*,
         },
@@ -70,16 +70,39 @@ fn foreground_allowed_pids(source: isize, foreground_pid: u32) -> Vec<u32> {
     pids
 }
 
+/// Suppresses automatic popups only for exclusive Direct3D fullscreen games and explicit
+/// Windows Presentation Mode. Intentionally does NOT block `QUNS_BUSY`, which Windows also
+/// reports for F11 web browsers, fullscreen IDEs/terminals, fullscreen RDP (`mstsc`), and
+/// borderless desktop windows where users actively select text.
+const fn suppresses_auto_popup_for_notification_state(
+    state: QUERY_USER_NOTIFICATION_STATE,
+) -> bool {
+    matches!(state, QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+}
+
 fn is_fullscreen_app_active() -> bool {
     // SAFETY: Standard read-only Shell notification state query for fullscreen games/presentations.
     unsafe {
-        SHQueryUserNotificationState().is_ok_and(|state| {
-            matches!(
-                state,
-                QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE
-            )
-        })
+        SHQueryUserNotificationState().is_ok_and(suppresses_auto_popup_for_notification_state)
     }
+}
+
+/// Zero-allocation check for classic Win32 `Edit` controls (File Explorer / Desktop inline
+/// Rename, Run dialog, Save-As filename boxes, classic dialogs) that do not emit
+/// `EVENT_OBJECT_TEXTSELECTIONCHANGED` when text is programmatically selected via `EM_SETSEL`.
+const fn is_classic_edit_class_units(units: &[u16]) -> bool {
+    units.len() == 4
+        && (units[0] == b'E' as u16 || units[0] == b'e' as u16)
+        && (units[1] == b'D' as u16 || units[1] == b'd' as u16)
+        && (units[2] == b'I' as u16 || units[2] == b'i' as u16)
+        && (units[3] == b'T' as u16 || units[3] == b't' as u16)
+}
+
+unsafe fn is_classic_edit_window(hwnd: HWND) -> bool {
+    let mut class = [0_u16; 16];
+    // SAFETY: Kernel-side class atom lookup; never sends cross-process window messages.
+    let len = unsafe { GetClassNameW(hwnd, &mut class) };
+    len > 0 && is_classic_edit_class_units(&class[..len as usize])
 }
 
 pub(crate) fn normalize_crlf_u16(units: &[u16]) -> Vec<u16> {
@@ -1119,6 +1142,37 @@ fn main() -> windows::core::Result<()> {
             let _ = DestroyWindow(popup);
             return Err(err);
         }
+        // Classic Win32 `Edit` controls (File Explorer / Desktop Rename, Run, Save-As) never emit
+        // EVENT_OBJECT_TEXTSELECTIONCHANGED on EM_SETSEL; listen to focus + value-change events
+        // filtered strictly to `"Edit"` HWNDs so Rename pre-selections open cleanly and typing
+        // dismisses the toolbar without causing Alt+Tab false popups in browsers/editors.
+        let focus_hook = SetWinEventHook(
+            EVENT_OBJECT_FOCUS,
+            EVENT_OBJECT_FOCUS,
+            None,
+            Some(on_classic_edit_focus),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+        let value_hook = SetWinEventHook(
+            EVENT_OBJECT_VALUECHANGE,
+            EVENT_OBJECT_VALUECHANGE,
+            None,
+            Some(on_classic_edit_value_change),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+        let unhook_winevents = || {
+            if !value_hook.is_invalid() {
+                let _ = UnhookWinEvent(value_hook);
+            }
+            if !focus_hook.is_invalid() {
+                let _ = UnhookWinEvent(focus_hook);
+            }
+            let _ = UnhookWinEvent(hook);
+        };
         // Run WH_MOUSE_LL on a dedicated minimal message-pump thread that never performs D3D11
         // init, ShellExecuteW, Shell_NotifyIconW, or clipboard waits, eliminating desktop cursor
         // freezes and silent LowLevelHooksTimeout unhooking.
@@ -1148,7 +1202,7 @@ fn main() -> windows::core::Result<()> {
             }) {
             Ok(handle) => handle,
             Err(_) => {
-                let _ = UnhookWinEvent(hook);
+                unhook_winevents();
                 let _ = DestroyWindow(popup);
                 return Err(windows::core::Error::from_hresult(E_FAIL));
             }
@@ -1157,13 +1211,13 @@ fn main() -> windows::core::Result<()> {
             Ok(Ok(tid)) => tid,
             Ok(Err(err)) => {
                 let _ = mouse_hook_thread.join();
-                let _ = UnhookWinEvent(hook);
+                unhook_winevents();
                 let _ = DestroyWindow(popup);
                 return Err(err);
             }
             Err(_) => {
                 let _ = mouse_hook_thread.join();
-                let _ = UnhookWinEvent(hook);
+                unhook_winevents();
                 let _ = DestroyWindow(popup);
                 return Err(windows::core::Error::from_hresult(E_FAIL));
             }
@@ -1182,7 +1236,7 @@ fn main() -> windows::core::Result<()> {
                 Err(_) => {
                     let _ = PostThreadMessageW(mouse_hook_tid, WM_QUIT, WPARAM(0), LPARAM(0));
                     let _ = mouse_hook_thread.join();
-                    let _ = UnhookWinEvent(hook);
+                    unhook_winevents();
                     let _ = DestroyWindow(popup);
                     return Err(windows::core::Error::from_hresult(E_FAIL));
                 }
@@ -1236,7 +1290,7 @@ fn main() -> windows::core::Result<()> {
         let _ = UnregisterHotKey(Some(popup), HOTKEY_SHOW);
         let _ = PostThreadMessageW(mouse_hook_tid, WM_QUIT, WPARAM(0), LPARAM(0));
         let _ = mouse_hook_thread.join();
-        let _ = UnhookWinEvent(hook);
+        unhook_winevents();
         if let Some(queue) = REQUESTS.get() {
             queue.close();
         }
@@ -1292,6 +1346,61 @@ extern "system" fn on_selection(
             && !foreground.is_invalid()
             && GetAncestor(hwnd, GA_ROOT) == foreground
         {
+            enqueue(foreground, false);
+        }
+    }
+}
+
+extern "system" fn on_classic_edit_focus(
+    _: HWINEVENTHOOK,
+    _: u32,
+    hwnd: HWND,
+    id_object: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    if (id_object != OBJID_CLIENT.0 && id_object != 0)
+        || left_drag_in_progress()
+        || !menu::ENABLED.load(Ordering::Relaxed)
+    {
+        return;
+    }
+    // SAFETY: Read-only Win32 window queries + kernel class lookup on the UI thread.
+    unsafe {
+        if hwnd.is_invalid() || !is_classic_edit_window(hwnd) {
+            return;
+        }
+        let foreground = GetForegroundWindow();
+        if !foreground.is_invalid() && GetAncestor(hwnd, GA_ROOT) == foreground {
+            enqueue(foreground, false);
+        }
+    }
+}
+
+extern "system" fn on_classic_edit_value_change(
+    _: HWINEVENTHOOK,
+    _: u32,
+    hwnd: HWND,
+    id_object: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    if !toolbar::is_visible()
+        || (id_object != OBJID_CLIENT.0 && id_object != 0)
+        || left_drag_in_progress()
+        || !menu::ENABLED.load(Ordering::Relaxed)
+    {
+        return;
+    }
+    // SAFETY: Read-only Win32 window queries + kernel class lookup on the UI thread.
+    unsafe {
+        if hwnd.is_invalid() || !is_classic_edit_window(hwnd) {
+            return;
+        }
+        let foreground = GetForegroundWindow();
+        if !foreground.is_invalid() && GetAncestor(hwnd, GA_ROOT) == foreground {
             enqueue(foreground, false);
         }
     }
@@ -1953,6 +2062,11 @@ const fn selection_retry_delays_ms(is_browser: bool) -> &'static [u64] {
     if is_browser { &[50, 140, 260] } else { &[45] }
 }
 
+const fn is_text_input_control(control_type: UIA_CONTROLTYPE_ID) -> bool {
+    let id = control_type.0;
+    id == UIA_EditControlTypeId.0 || id == UIA_DocumentControlTypeId.0
+}
+
 const fn is_non_text_chrome_control(control_type: UIA_CONTROLTYPE_ID) -> bool {
     let id = control_type.0;
     id == UIA_ScrollBarControlTypeId.0
@@ -2001,11 +2115,15 @@ unsafe fn pointer_is_on_non_text_chrome(
         let Ok(mut el) = automation.ElementFromPoint(pt) else {
             return false;
         };
-        if el
-            .CurrentControlType()
-            .is_ok_and(is_non_text_chrome_control)
-        {
-            return true;
+        if let Ok(ct) = el.CurrentControlType() {
+            // Never suppress drags originating directly inside an editable input or document,
+            // even when hosted inside a ToolBar, MenuBar, or custom TitleBar.
+            if is_text_input_control(ct) {
+                return false;
+            }
+            if is_non_text_chrome_control(ct) {
+                return true;
+            }
         }
         let Ok(walker) = automation.ControlViewWalker() else {
             return false;
@@ -2017,10 +2135,13 @@ unsafe fn pointer_is_on_non_text_chrome(
             let Ok(ct) = parent.CurrentControlType() else {
                 break;
             };
+            if is_text_input_control(ct) {
+                return false;
+            }
             if is_non_text_chrome_control(ct) {
                 return true;
             }
-            if ct == UIA_WindowControlTypeId || ct == UIA_DocumentControlTypeId {
+            if ct == UIA_WindowControlTypeId {
                 break;
             }
             el = parent;
@@ -4906,5 +5027,36 @@ mod click_tests {
         assert_eq!(normalize_crlf_u16(&to_u16("plain")), to_u16("plain"));
         assert_eq!(normalize_crlf_u16(&to_u16("\r")), to_u16("\r\n"));
         assert_eq!(normalize_crlf_u16(&to_u16("\n")), to_u16("\r\n"));
+    }
+
+    #[test]
+    fn notification_state_classic_edit_and_text_input_chrome_guards_are_exact() {
+        use windows::Win32::UI::Shell::{QUNS_ACCEPTS_NOTIFICATIONS, QUNS_BUSY};
+        // F11 browsers, fullscreen IDEs, and RDP report QUNS_BUSY and MUST remain interactive.
+        assert!(!suppresses_auto_popup_for_notification_state(QUNS_BUSY));
+        assert!(!suppresses_auto_popup_for_notification_state(
+            QUNS_ACCEPTS_NOTIFICATIONS
+        ));
+        assert!(suppresses_auto_popup_for_notification_state(
+            QUNS_RUNNING_D3D_FULL_SCREEN
+        ));
+        assert!(suppresses_auto_popup_for_notification_state(
+            QUNS_PRESENTATION_MODE
+        ));
+
+        // Classic Win32 Edit class matcher (zero-alloc ASCII case-insensitive).
+        let u16s = |s: &str| -> Vec<u16> { s.encode_utf16().collect() };
+        assert!(is_classic_edit_class_units(&u16s("Edit")));
+        assert!(is_classic_edit_class_units(&u16s("EDIT")));
+        assert!(is_classic_edit_class_units(&u16s("edit")));
+        assert!(!is_classic_edit_class_units(&u16s("RichEditD2DPT")));
+        assert!(!is_classic_edit_class_units(&u16s("Chrome_WidgetWin_1")));
+        assert!(!is_classic_edit_class_units(&u16s("Edi")));
+
+        // Real text inputs/documents bypass ancestor ToolBar/TitleBar chrome suppression.
+        assert!(is_text_input_control(UIA_EditControlTypeId));
+        assert!(is_text_input_control(UIA_DocumentControlTypeId));
+        assert!(!is_text_input_control(UIA_ToolBarControlTypeId));
+        assert!(!is_text_input_control(UIA_TitleBarControlTypeId));
     }
 }

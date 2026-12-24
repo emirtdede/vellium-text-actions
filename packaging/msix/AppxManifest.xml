@@ -9,7 +9,7 @@
   <Identity
     Name="Vellium.VelliumTextActions"
     Publisher="CN=1DDB196A-421B-4090-8DC2-62C1AD43C8F0"
-    Version="1.0.1.0"
+    Version="1.0.3.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

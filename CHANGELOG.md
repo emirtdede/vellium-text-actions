@@ -4,6 +4,23 @@ All notable changes to Vellium Text Actions are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-24
+
+### Added
+- Four new surface themes in a symmetrical 4x4 Theme & Transparency picker (16 themes total across all 73 languages): **Smoked Glass** (deep calm frosted tint at 50% opacity with zero sheen), **Midnight**, **Nord**, and **Amber**.
+
+### Fixed
+- Selection detection no longer blocks text actions when Windows reports `QUNS_BUSY` (such as F11 browsers, fullscreen IDEs/terminals, fullscreen Remote Desktop, or borderless windows while running in the system tray); only exclusive Direct3D fullscreen games and Windows Presentation Mode suppress automatic popups.
+- Added low-overhead classic Win32 `Edit` focus and value-change tracking so pre-selected text in File Explorer / Desktop inline Rename (`F2` or right-click Rename), Run, and Save-As dialogs opens the floating toolbar cleanly and dismisses immediately as soon as you type.
+- Drag-selection inside embedded text inputs and documents hosted inside a toolbar or custom titlebar is no longer suppressed by ancestor chrome filtering.
+
+## [1.0.2] - 2026-12-24
+
+### Fixed
+- About dialog now links directly to the application's GitHub repository (`emirtdede/vellium-text-actions`) and uses the consistent Turkish label `Resmi GitHub`.
+- About dialog hero link external-link icons (`vellium.dev`, GitHub repository, and GitHub Sponsors) and their hit/focus bounds are now positioned dynamically from DirectWrite text width measurements in both LTR and RTL layouts, removing the wide static gaps.
+- System tray right-click menu removes the layered outer drop shadow and extra transparent padding around the rounded card.
+
 ## [1.0.1] - 2026-12-24
 
 ### Fixed

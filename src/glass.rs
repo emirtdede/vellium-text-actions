@@ -2408,10 +2408,17 @@ mod tests {
                     // the blurred backdrop and guarantees active text drop-shadow + bright rim.
                     let ultra_clear = ts.glass_active && ts.surface.a < 0.65;
                     if ultra_clear {
-                        assert!(
-                            ts.text_shadow.a >= 0.45 && ts.rim.a >= 0.24,
-                            "ultra-clear glass must enable legibility shadow and crisp rim for {preset:?}"
-                        );
+                        if preset == crate::menu::ThemePreset::SmokedGlass {
+                            assert!(
+                                ts.text_shadow.a >= 0.45 && ts.rim.a >= 0.07 && ts.sheen.a == 0.0,
+                                "Smoked Glass must keep legibility shadow, calm rim, and zero sheen"
+                            );
+                        } else {
+                            assert!(
+                                ts.text_shadow.a >= 0.45 && ts.rim.a >= 0.24,
+                                "ultra-clear glass must enable legibility shadow and crisp rim for {preset:?}"
+                            );
+                        }
                         if desktop.r < 0.5 {
                             assert!(
                                 contrast_ratio(ts.ink, base) >= 10.0,

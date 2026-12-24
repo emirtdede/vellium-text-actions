@@ -56,7 +56,8 @@ const SUB_VER_TEXT: &str = concat!(
 const VER_YEAR_TEXT: &str = concat!(env!("CARGO_PKG_VERSION"), " · © 2026");
 const SIG_COPYRIGHT_TEXT: &str = "© 2026 Vellium Teknoloji Anonim Şirketi";
 const SITE_URL: &str = "https://vellium.dev";
-const GITHUB_ORG_URL: &str = "https://github.com/VelliumHQ";
+const GITHUB_REPO_URL: &str = "https://github.com/emirtdede/vellium-text-actions";
+const GITHUB_REPO_LABEL: &str = "emirtdede/vellium-text-actions";
 const SPONSORS_URL: &str = "https://github.com/sponsors/emirtdede";
 const MSIX_DISPLAY_NAME: &str = "Vellium";
 const MSIX_PUBLISHER_CN: &str = "CN=1DDB196A-421B-4090-8DC2-62C1AD43C8F0";
@@ -540,9 +541,9 @@ fn compute_layout(rtl: bool) -> Layout {
     let hero_left = LogicalRect::new(PAD_X, hero_y, hero_left_w, hero_h);
     let hero_right = LogicalRect::new(PAD_X + hero_left_w + hero_gap, hero_y, hero_right_w, hero_h);
 
-    let site_link = LogicalRect::new(hero_left.left + 272.0, hero_y + 90.0, 210.0, 22.0);
-    let github_link = LogicalRect::new(hero_left.left + 18.0, hero_y + 136.0, 236.0, 22.0);
-    let sponsor_link = LogicalRect::new(hero_left.left + 272.0, hero_y + 136.0, 226.0, 22.0);
+    let site_link = LogicalRect::new(hero_left.left + 272.0, hero_y + 90.0, 90.0, 22.0);
+    let github_link = LogicalRect::new(hero_left.left + 18.0, hero_y + 136.0, 210.0, 22.0);
+    let sponsor_link = LogicalRect::new(hero_left.left + 272.0, hero_y + 136.0, 195.0, 22.0);
     let copy_sig = LogicalRect::new(hero_left.right - 108.0, hero_y + hero_h - 37.0, 92.0, 24.0);
     let company_box = LogicalRect::new(
         hero_right.left + 14.0,
@@ -688,6 +689,11 @@ thread_local! {
     static DIALOG: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
     static STATE: RefCell<State> = RefCell::new(State::default());
     static PAINTER: RefCell<Option<AboutPainter>> = const { RefCell::new(None) };
+    static HERO_LINK_RECTS: Cell<[Option<LogicalRect>; 3]> = const { Cell::new([None, None, None]) };
+}
+
+fn hero_link_rect(idx: usize, fallback: LogicalRect) -> LogicalRect {
+    HERO_LINK_RECTS.with(|c| c.get()[idx].unwrap_or(fallback))
 }
 
 pub(super) fn open(owner: HWND) {
@@ -798,6 +804,7 @@ pub(super) fn open(owner: HWND) {
             st.copied_key = None;
             st.tracking_mouse = false;
         });
+        HERO_LINK_RECTS.with(|c| c.set([None, None, None]));
 
         let Ok(hwnd) = CreateWindowExW(
             ex_style,
@@ -897,7 +904,14 @@ fn scrollbar_thumb_rect(scroll: f32, viewport_h: f32) -> Option<LogicalRect> {
     scrollbar_thumb_rect_dir(scroll, viewport_h, i18n::is_rtl())
 }
 
-fn hit_test_dir(x: f32, y: f32, scroll: f32, viewport_h: f32, rtl: bool) -> Option<Hit> {
+fn hit_test_with_hero(
+    x: f32,
+    y: f32,
+    scroll: f32,
+    viewport_h: f32,
+    rtl: bool,
+    hero_overrides: [Option<LogicalRect>; 3],
+) -> Option<Hit> {
     if let Some(thumb) = scrollbar_thumb_rect_dir(scroll, viewport_h, rtl) {
         if thumb.contains(x, y) {
             return Some(Hit::ScrollThumb);
@@ -914,13 +928,13 @@ fn hit_test_dir(x: f32, y: f32, scroll: f32, viewport_h: f32, rtl: bool) -> Opti
     }
     let cy = y + scroll;
     let l = layout_for(rtl);
-    if l.site_link.contains(x, cy) {
+    if hero_overrides[0].unwrap_or(l.site_link).contains(x, cy) {
         return Some(Hit::SiteLink);
     }
-    if l.github_link.contains(x, cy) {
+    if hero_overrides[1].unwrap_or(l.github_link).contains(x, cy) {
         return Some(Hit::GitHubLink);
     }
-    if !menu::is_msix_packaged() && l.sponsor_link.contains(x, cy) {
+    if !menu::is_msix_packaged() && hero_overrides[2].unwrap_or(l.sponsor_link).contains(x, cy) {
         return Some(Hit::SponsorLink);
     }
     if l.copy_sig.contains(x, cy) {
@@ -960,8 +974,14 @@ fn hit_test_dir(x: f32, y: f32, scroll: f32, viewport_h: f32, rtl: bool) -> Opti
     None
 }
 
+#[cfg(test)]
+fn hit_test_dir(x: f32, y: f32, scroll: f32, viewport_h: f32, rtl: bool) -> Option<Hit> {
+    hit_test_with_hero(x, y, scroll, viewport_h, rtl, [None, None, None])
+}
+
 fn hit_test(x: f32, y: f32, scroll: f32, viewport_h: f32) -> Option<Hit> {
-    hit_test_dir(x, y, scroll, viewport_h, i18n::is_rtl())
+    let overrides = HERO_LINK_RECTS.with(Cell::get);
+    hit_test_with_hero(x, y, scroll, viewport_h, i18n::is_rtl(), overrides)
 }
 
 fn is_pointer_hit(hit: Option<Hit>) -> bool {
@@ -1047,7 +1067,7 @@ fn trigger_hit(hwnd: HWND, hit: Hit) {
     let tr = i18n::uses_turkish_legal_urls();
     match hit {
         Hit::SiteLink => menu::open_external(hwnd, SITE_URL),
-        Hit::GitHubLink => menu::open_external(hwnd, GITHUB_ORG_URL),
+        Hit::GitHubLink => menu::open_external(hwnd, GITHUB_REPO_URL),
         Hit::SponsorLink => menu::open_external(hwnd, SPONSORS_URL),
         Hit::CopySignature => copy_with_feedback(hwnd, 0, SIGNATURE_COPY_TEXT),
         Hit::CompanySourceLink => {
@@ -1597,6 +1617,7 @@ fn current_palette() -> Palette {
 
 struct AboutPainter {
     factory: ID2D1Factory,
+    write: IDWriteFactory,
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     stroke_round: ID2D1StrokeStyle,
@@ -1736,6 +1757,7 @@ impl AboutPainter {
             let vellium_logo = build_vellium_logo_geometry(&factory, 0.0, 0.0, 22.0, 17.6).ok();
             Ok(Self {
                 factory,
+                write,
                 target,
                 brush,
                 stroke_round,
@@ -1774,6 +1796,77 @@ impl AboutPainter {
                 D2D1_DRAW_TEXT_OPTIONS_CLIP,
                 DWRITE_MEASURING_MODE_NATURAL,
             );
+        }
+    }
+
+    fn measure_wide(&self, wide: &[u16], fmt: &IDWriteTextFormat, max_w: f32) -> f32 {
+        if wide.is_empty() {
+            return 0.0;
+        }
+        // SAFETY: Shared DirectWrite factory on the UI thread; reads layout width metrics only.
+        unsafe {
+            if let Ok(layout) = self.write.CreateTextLayout(wide, fmt, max_w, 24.0) {
+                let mut metrics = DWRITE_TEXT_METRICS::default();
+                if layout.GetMetrics(&mut metrics).is_ok() {
+                    return metrics.widthIncludingTrailingWhitespace;
+                }
+            }
+        }
+        0.0
+    }
+
+    #[expect(clippy::too_many_arguments)]
+    fn draw_inline_link(
+        &self,
+        label: &str,
+        hl: D2D_RECT_F,
+        start_off: f32,
+        max_col_w: f32,
+        row_top: f32,
+        row_bottom: f32,
+        color: D2D1_COLOR_F,
+        rtl: bool,
+        scroll: f32,
+    ) -> LogicalRect {
+        const ICON_GAP: f32 = 5.0;
+        const ICON_HALF: f32 = 4.5;
+        let max_text_w = (max_col_w - ICON_GAP - ICON_HALF * 2.0 - 2.0).max(40.0);
+        let mut wide = self.wide_buf.borrow_mut();
+        wide.clear();
+        if rtl {
+            wide.push(0x2066);
+            wide.extend(label.encode_utf16());
+            wide.push(0x2069);
+        } else {
+            wide.extend(label.encode_utf16());
+        }
+        let measured = self
+            .measure_wide(&wide, &self.small_bold_fmt, max_text_w)
+            .min(max_text_w);
+        let txt_w = (measured.ceil() + 1.0).min(max_text_w);
+        let txt_box = inline_box(hl, start_off, txt_w, row_top, row_bottom, rtl);
+        self.draw_wide(&wide, &self.small_bold_fmt, txt_box, color);
+        let icon_cx = if rtl {
+            txt_box.left - ICON_GAP - ICON_HALF
+        } else {
+            txt_box.right + ICON_GAP + ICON_HALF
+        };
+        self.draw_external_icon(icon_cx, (row_top + row_bottom) * 0.5, color);
+        let left = if rtl {
+            icon_cx - ICON_HALF - 2.0
+        } else {
+            txt_box.left
+        };
+        let right = if rtl {
+            txt_box.right
+        } else {
+            icon_cx + ICON_HALF + 2.0
+        };
+        LogicalRect {
+            left,
+            top: row_top - 1.0 + scroll,
+            right,
+            bottom: row_bottom + 1.0 + scroll,
         }
     }
 
@@ -2218,22 +2311,16 @@ impl AboutPainter {
                 } else {
                     p.accent
                 };
-                let site_txt = inline_box(hl, col2_off, 68.0, hl.top + 90.0, hl.top + 110.0, rtl);
-                self.ltr_text(
+                let site_rect = self.draw_inline_link(
                     "vellium.dev",
-                    &self.small_bold_fmt,
-                    site_txt,
+                    hl,
+                    col2_off,
+                    col2_w,
+                    hl.top + 90.0,
+                    hl.top + 110.0,
                     site_color,
                     rtl,
-                );
-                self.draw_external_icon(
-                    if rtl {
-                        site_txt.left - 8.0
-                    } else {
-                        site_txt.right + 8.0
-                    },
-                    hl.top + 100.0,
-                    site_color,
+                    scroll,
                 );
 
                 // Row B
@@ -2248,25 +2335,19 @@ impl AboutPainter {
                 } else {
                     p.accent
                 };
-                let gh_txt = inline_box(hl, 18.0, 140.0, hl.top + 136.0, hl.top + 156.0, rtl);
-                self.ltr_text(
-                    "github.com/VelliumHQ",
-                    &self.small_bold_fmt,
-                    gh_txt,
+                let gh_rect = self.draw_inline_link(
+                    GITHUB_REPO_LABEL,
+                    hl,
+                    18.0,
+                    col1_w,
+                    hl.top + 136.0,
+                    hl.top + 156.0,
                     gh_color,
                     rtl,
-                );
-                self.draw_external_icon(
-                    if rtl {
-                        gh_txt.left - 10.0
-                    } else {
-                        gh_txt.right + 10.0
-                    },
-                    hl.top + 146.0,
-                    gh_color,
+                    scroll,
                 );
 
-                if menu::is_msix_packaged() {
+                let sp_rect = if menu::is_msix_packaged() {
                     self.text_key(
                         "about-channel",
                         &self.small_fmt,
@@ -2280,6 +2361,7 @@ impl AboutPainter {
                         p.text,
                         rtl,
                     );
+                    None
                 } else {
                     self.text_key(
                         "about-sponsor",
@@ -2292,25 +2374,19 @@ impl AboutPainter {
                     } else {
                         p.accent
                     };
-                    let sp_txt =
-                        inline_box(hl, col2_off, 168.0, hl.top + 136.0, hl.top + 156.0, rtl);
-                    self.ltr_text(
+                    Some(self.draw_inline_link(
                         "GitHub Sponsors (emirtdede)",
-                        &self.small_bold_fmt,
-                        sp_txt,
+                        hl,
+                        col2_off,
+                        col2_w,
+                        hl.top + 136.0,
+                        hl.top + 156.0,
                         sp_color,
                         rtl,
-                    );
-                    self.draw_external_icon(
-                        if rtl {
-                            sp_txt.left - 10.0
-                        } else {
-                            sp_txt.right + 10.0
-                        },
-                        hl.top + 146.0,
-                        sp_color,
-                    );
-                }
+                        scroll,
+                    ))
+                };
+                HERO_LINK_RECTS.with(|c| c.set([Some(site_rect), Some(gh_rect), sp_rect]));
 
                 // Row C
                 self.text_key(
@@ -2741,6 +2817,12 @@ impl AboutPainter {
             if let Some(focused) = focus
                 && let Some(raw_rect) = hit_rect(l, focused)
             {
+                let raw_rect = match focused {
+                    Hit::SiteLink => hero_link_rect(0, raw_rect),
+                    Hit::GitHubLink => hero_link_rect(1, raw_rect),
+                    Hit::SponsorLink => hero_link_rect(2, raw_rect),
+                    _ => raw_rect,
+                };
                 let mut fr = raw_rect.to_d2d(scroll);
                 let radius = match focused {
                     Hit::SiteLink | Hit::GitHubLink | Hit::SponsorLink | Hit::ContactEmail(_) => {
@@ -2994,6 +3076,11 @@ mod tests {
         }
         assert_eq!(MSIX_DISPLAY_NAME, "Vellium");
         assert_eq!(MSIX_PUBLISHER_CN, "CN=1DDB196A-421B-4090-8DC2-62C1AD43C8F0");
+        assert_eq!(
+            GITHUB_REPO_URL,
+            "https://github.com/emirtdede/vellium-text-actions"
+        );
+        assert_eq!(GITHUB_REPO_LABEL, "emirtdede/vellium-text-actions");
     }
 
     #[test]

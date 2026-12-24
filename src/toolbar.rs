@@ -45,6 +45,10 @@ fn set_visible_toolbar(hwnd: Option<HWND>) {
     VISIBLE_TOOLBAR.store(hwnd.map_or(0, |h| h.0 as isize), Ordering::Release);
 }
 
+pub(super) fn is_visible() -> bool {
+    VISIBLE_TOOLBAR.load(Ordering::Acquire) != 0
+}
+
 unsafe fn set_click_through(hwnd: HWND, enable: bool) {
     // SAFETY: Updates WS_EX_TRANSPARENT strictly on our owned toolbar popup HWND.
     unsafe {
